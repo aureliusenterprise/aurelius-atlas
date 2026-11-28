@@ -54,6 +54,21 @@ KEYCLOAK_PASSWORD_POLICIES = {
 }
 """Keycloak 26's built-in password policies; any other name fails the import ("Password policy not found")."""
 
+DEV_SCOPES = (
+    "acr",
+    "address",
+    "basic",
+    "microprofile-jwt",
+    "offline_access",
+    "organization",
+    "phone",
+    "role_list",
+    "saml_organization",
+    "web-origins",
+)
+"""The client scopes the production realm takes from the dev realm unchanged (TKS-01, DD-731): Keycloak's built-ins,
+which a realm file that lists client scopes no longer gets."""
+
 
 @pytest.mark.covers(rules=["CHT-16"])
 def test__prod_mode_boot_and_workload_shapes(kc_docs: list[dict[str, Any]]) -> None:
@@ -881,7 +896,9 @@ def test__prod_asset_carries_only_the_application_surface(kc_docs: list[dict[str
     # login proved it live twice: the authorize request died with
     # invalid_scope, and later the role gate denied every user, until the
     # realm defined them. The audience scope stays the only custom one.
-    assert [s["name"] for s in asset["clientScopes"]] == ["email", "profile", "otel-ingest", "roles"]
+    # TKS-01 (15.8a, DD-731): after the four, every other scope a client or the
+    # realm's defaults name, as the dev realm defines it.
+    assert [s["name"] for s in asset["clientScopes"]] == ["email", "profile", "otel-ingest", "roles", *DEV_SCOPES]
     assert not asset.get("components")
     assert not asset.get("authenticationFlows")
     roles = asset["roles"]["client"]
@@ -1146,7 +1163,7 @@ def test__prod_asset_stays_peer_faithful_to_the_dev_asset() -> None:
     # the grafana client they serve (the dev compose's Grafana stays
     # anonymous, DV-113) — trimmed to the mappers the logins read, in the
     # shape the live realm proved. They share no peer to drift from.
-    assert {s["name"] for s in prod["clientScopes"]} == {"email", "profile", "otel-ingest", "roles"}
+    assert {s["name"] for s in prod["clientScopes"]} == {"email", "profile", "otel-ingest", "roles", *DEV_SCOPES}
     email = next(s for s in prod["clientScopes"] if s["name"] == "email")
     assert {m["name"] for m in email["protocolMappers"]} == {"email", "email_verified"}
     profile = next(s for s in prod["clientScopes"] if s["name"] == "profile")
@@ -1225,6 +1242,43 @@ def test__prod_asset_names_the_account_pair_like_dev() -> None:
     for asset in (prod, dev):
         default = next(r for r in asset["roles"]["realm"] if r["name"].startswith("default-roles"))
         assert sorted(default["composites"]["client"]["account"]) == ["manage-account", "view-profile"]
+
+
+@pytest.mark.covers(rules=["TKS-01", "TKS-03"])
+def test__prod_asset_defines_every_scope_it_names() -> None:
+    """Every client scope a client or the realm's defaults name is defined in the production realm (TKS-01).
+
+    A realm file that lists client scopes gets none of Keycloak's built-in ones, and Keycloak drops a reference
+    it cannot resolve: with tenancy on, the webapp's sign-in asked for the undefined ``organization`` and failed
+    with ``invalid_scope``. The scopes the realm takes from dev are dev's own, ids aside, so the realms cannot drift.
+    The ``roles`` scope resolves the audience and carries the realm roles beside DD-661's mapper (TKS-03).
+    """
+    prod = json.loads((KC_CHART / "files/aurelius-atlas.json").read_text())
+    dev = _dev_asset()
+    defined = {scope["name"] for scope in prod["clientScopes"]}
+    named = set(prod["defaultDefaultClientScopes"]) | set(prod["defaultOptionalClientScopes"])
+    for client_ in prod["clients"]:
+        named |= set(client_.get("defaultClientScopes") or []) | set(client_.get("optionalClientScopes") or [])
+    assert named <= defined, sorted(named - defined)
+
+    def strip_ids(obj: dict[str, Any]) -> dict[str, Any]:
+        out = {k: v for k, v in obj.items() if k != "id"}
+        out["protocolMappers"] = [{k: v for k, v in pm.items() if k != "id"} for pm in out.get("protocolMappers", [])]
+        return out
+
+    prod_by_name = {scope["name"]: scope for scope in prod["clientScopes"]}
+    dev_by_name = {scope["name"]: scope for scope in dev["clientScopes"]}
+    for name in DEV_SCOPES:
+        assert "id" not in prod_by_name[name], name  # Keycloak makes the ids at import
+        assert strip_ids(prod_by_name[name]) == strip_ids(dev_by_name[name]), name
+    organization = prod_by_name["organization"]["protocolMappers"]
+    assert [mapper["protocolMapper"] for mapper in organization] == ["oidc-organization-membership-mapper"]
+    roles = {mapper["protocolMapper"] for mapper in prod_by_name["roles"]["protocolMappers"]}
+    assert roles == {
+        "oidc-usermodel-client-role-mapper",
+        "oidc-audience-resolve-mapper",
+        "oidc-usermodel-realm-role-mapper",
+    }
 
 
 @pytest.mark.covers(rules=["CHT-80", "CHT-87"])

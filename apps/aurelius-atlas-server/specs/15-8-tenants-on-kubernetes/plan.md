@@ -6,6 +6,8 @@ cluster check waits.
 
 ## 15.8a The chart's realm
 
+Steps 2 and 3 landed with #449 before this part started; 15.8a is steps 1, 4 and 5.
+
 1. **The client scopes** (TKS-01): copy into `infra/keycloak/helm/files/aurelius-atlas.json` the definitions
    of every scope its clients and defaults name, from `infra/keycloak/import/master.json`, without their ids.
 2. **The account set** (TKS-02): the `account` and `account-console` clients, the `account` roles, the
