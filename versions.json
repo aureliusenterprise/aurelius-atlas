@@ -175,6 +175,11 @@
     "aliases": []
   },
   {
+    "version": "chore-tenant-meyn-to-acme",
+    "title": "chore-tenant-meyn-to-acme",
+    "aliases": []
+  },
+  {
     "version": "chore-remove-template-example-stack",
     "title": "chore-remove-template-example-stack",
     "aliases": []
