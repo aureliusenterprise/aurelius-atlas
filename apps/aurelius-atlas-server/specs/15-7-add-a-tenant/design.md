@@ -25,13 +25,13 @@ character, from refusing it.
 
 **Alternatives.**
 
-- Passwords from variables, as the seeded demo and meyn have (DD-700): every tenant edits `infra/keycloak/.env`
+- Passwords from variables, as the seeded demo and acme have (DD-700): every tenant edits `infra/keycloak/.env`
   and the compose file, which is what this increment removes.
 - The command writes the passwords to a file: a secret on disk that someone has to delete.
 - No password, an invitation by email instead: the stack sends no email.
 
 **Consequences.** Whoever runs the command passes each printed password on, once; a lost one is reset in the
-console. The seeded demo and meyn keep their permanent passwords from the env file (DD-700), since a demo
+console. The seeded demo and acme keep their permanent passwords from the env file (DD-700), since a demo
 stack is signed in to again and again with the same ones.
 
 ### DD-702. The standalone stack's tenant command runs in its one shot `tenants`

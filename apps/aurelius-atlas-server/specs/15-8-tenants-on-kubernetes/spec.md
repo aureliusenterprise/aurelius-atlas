@@ -88,6 +88,6 @@ None against Apache Atlas.
   records each call and answers as the cluster would: the CronJob found, the Job and the Secret made with the
   right shape, both deleted on success, failure and interruption, the passwords printed after the Job and in no
   call to `kubectl` but the Secret's (TKS-08 to TKS-13).
-- By hand on the cluster: `helm/bin/tenant.sh -n atlas add acme --users all --sample small`, then a sign-in as
-  `acme_atlas` with its printed temporary password; `kubectl -n atlas get jobs,secrets` lists nothing the script
-  made; Loki holds no line with the password.
+- By hand on the cluster: `helm/bin/tenant.sh -n atlas add globex --users all --sample small`, then a sign-in
+  as `globex_atlas` with its printed temporary password; `kubectl -n atlas get jobs,secrets` lists nothing the
+  script made; Loki holds no line with the password.

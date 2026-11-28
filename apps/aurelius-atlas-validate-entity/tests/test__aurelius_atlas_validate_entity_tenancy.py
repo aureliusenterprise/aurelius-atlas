@@ -12,7 +12,7 @@ from aurelius_atlas_validate_entity.tenancy import tenant_of
         ({"organization": {"demo": {"groups": ["/atlas-read"]}}}, "demo"),
         ({}, None),
         ({"organization": []}, None),
-        ({"organization": ["demo", "meyn"]}, None),
+        ({"organization": ["demo", "acme"]}, None),
         ({"organization": "demo"}, None),
     ],
     ids=["list", "object", "no-claim", "empty", "several", "other-shape"],

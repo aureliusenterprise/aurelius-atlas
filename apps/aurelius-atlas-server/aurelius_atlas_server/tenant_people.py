@@ -1,7 +1,7 @@
 """A tenant's people: users made in the realm and put in the tenant with the groups of their role (15.7).
 
 The command `add` makes a tenant's standard users, `user add` one person; the standalone stack's one shot seeds
-demo's and meyn's through the same code (TAD-03 to TAD-07, TAD-13). A person is a member of the tenants they are
+demo's and acme's through the same code (TAD-03 to TAD-07, TAD-13). A person is a member of the tenants they are
 added to and of no other; a user the realm has already is found, not made again, and keeps its password
 (TAD-06). A person the command makes gets a temporary password, which they change at the first sign-in
 (DD-701).

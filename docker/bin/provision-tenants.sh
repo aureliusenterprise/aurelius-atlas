@@ -11,7 +11,7 @@
 # command names (DD-669).
 #
 # The stack must already be up (docker/README.md, Start). The one shot provisions the tenant `demo`
-# with the sample `TENANT_SAMPLE` (sample_data.zip by default) and the tenant `meyn` without one,
+# with the sample `TENANT_SAMPLE` (sample_data.zip by default) and the tenant `acme` without one,
 # their organizations and role groups included, and gives the platform an `operator` user in the
 # store. A tenant already provisioned is left as it is, so a repeat run changes nothing.
 #
