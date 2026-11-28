@@ -1,7 +1,8 @@
 # 15.8 Adding a tenant on Kubernetes
 
-- **Status:** planned
-- **Pull request:** three, one per part (15.8a, 15.8b, 15.8c)
+- **Status:** in progress (15.8a in review)
+- **Pull request:** three, one per part: 15.8a
+  [#496](https://github.com/aureliusenterprise/aurelius-atlas/pull/496), 15.8b, 15.8c
 - **Records:** ADR 063 (Proposed); DD-728 to DD-731 (here); relies on 15.7 (TAD-01 to TAD-13, DD-701,
   DD-702), 15.5b (TRM-05, DD-601), 17.1 (IRT-06, DD-700) and 10.15 (DD-661)
 
@@ -40,6 +41,10 @@ operators CronJob" is the server chart's `<fullname>-operators` (TRM-05), which 
 settings and the provisioning client's secret. "The script" is `helm/bin/tenant.sh`.
 
 ### 15.8a The chart's realm
+
+TKS-02 and TKS-03 reached the chart's realm before this part was built, with #449 (IRT-06, SHC-10): the account
+pair, its roles, the default role and the `roles` scope's three mappers. 15.8a delivers TKS-01 and pins TKS-03
+in the chart's tests.
 
 | Id     | Rule                                                                                                                                                                                                                                                                                                                                      |
 | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
