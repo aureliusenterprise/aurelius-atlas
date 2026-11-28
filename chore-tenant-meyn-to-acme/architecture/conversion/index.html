@@ -8797,6 +8797,13 @@ checks a PR must pass:</p>
 <td>done</td>
 </tr>
 <tr>
+<td>11.6</td>
+<td>The similarity cut-off</td>
+<td>A search by meaning answers only the entities at least as similar as a configured cosine threshold (<code>AURELIUS_ATLAS_SERVER_SEMANTIC_MIN_SIMILARITY</code>, 0.82); its total and facets count every match, the same on every page (SCT-01..07, DD-901..903)</td>
+<td>none</td>
+<td>planned</td>
+</tr>
+<tr>
 <td>12.1</td>
 <td>The data quality engine</td>
 <td><code>libs/python/aurelius-atlas-quality</code>: a rule is data — one of ten check kinds over a polars frame, with its dimension, parameters, and threshold; the row mask, score, verdict, and rejected rows of a rule; the per-dimension and overall rollup; the stored <code>m4i_data_quality</code> entity read as a rule and the run rendered as score documents (DQ-01..08, DD-450..454, DV-146)</td>
@@ -9053,7 +9060,7 @@ checks a PR must pass:</p>
 <td>Adding a tenant on Kubernetes</td>
 <td><code>helm/bin/tenant.sh</code> runs 15.7's command as a Job made from the operators CronJob, the passwords handed in through a short-lived Secret and printed on the terminal alone; the samples in the server's image; the chart's realm with the client scopes, account clients and <code>roles</code> mappers tenancy needs (ADR 063)</td>
 <td>none</td>
-<td>planned</td>
+<td>in progress</td>
 </tr>
 <tr>
 <td>15.9</td>
