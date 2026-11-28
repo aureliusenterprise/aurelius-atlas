@@ -104,19 +104,21 @@ async def ensure_person(  # noqa: PLR0913 - the realm and the person's details
     *,
     email: str,
     password: str | None = None,
+    temporary: bool = False,
 ) -> Person:
     """The person, found or made, a member of the organization in the groups of their role (TAD-04 to TAD-07).
 
     A user the realm has is not made again and keeps its password (TAD-06). A user made with ``password`` gets it
-    as permanent, the seeded tenants' way (TAD-13, DD-700); without, a generated temporary one, which they change
-    at the first sign-in (TAD-05, DD-701).
+    as permanent, the seeded tenants' way (TAD-13, DD-700), or with ``temporary`` as temporary, to change at the
+    first sign-in, the way a password handed in from a file is (TKS-05, DD-728); without, a generated temporary
+    one (TAD-05, DD-701). Only a generated password is returned with the person: a given one is the caller's.
     """
     shape = ROLES[role]
     user = await realm.find_user(username)
     made_password: str | None = None
     if user is None:
-        temporary = password is None
-        made_password = temporary_password() if temporary else password
+        temporary = password is None or temporary
+        made_password = temporary_password() if password is None else password
         user = await realm.create_user(
             {
                 "username": username,
