@@ -9307,6 +9307,13 @@ checks a PR must pass:</p>
 <td>none: the seam, its scan, and the recorded exception are Aurelius code (the front end state plan, finding 6)</td>
 <td>in review</td>
 </tr>
+<tr>
+<td>22.6</td>
+<td>One name for a store, and a gate that can see one</td>
+<td>Every file that owns mutable state is named <code>*.store.ts</code>, and a walk of the source tree fails on a retired <code>-state.ts</code> or <code>.state.ts</code> name (NMG-01); the twelve stores moved by name only, and a class name did not change (NMG-03, DD-931); no <code>*.store.ts</code> file constructs a <code>Subject</code>, <code>ReplaySubject</code>, or <code>BehaviorSubject</code>, because a store holds state in signals and an event stream stays in a service (NMG-02, DD-930, DD-932); the purity gate carries the rule and <code>store-naming.spec.ts</code> copies it, since the gate had no test of its own (DD-932)</td>
+<td>none: the file names, the gate rule, and the twelve-file set are Aurelius code (the front end state plan, finding 7)</td>
+<td>in review</td>
+</tr>
 </tbody>
 </table>
 <h2 id="after-phase-0">After phase 0<a class="headerlink" href="#after-phase-0" title="Permanent link">&para;</a></h2>

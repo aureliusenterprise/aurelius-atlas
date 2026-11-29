@@ -7651,8 +7651,11 @@ in <code>scripts/check-webapp-purity.sh</code> greps for <code>new BehaviorSubje
 the answer is right. The gate cannot tell that for itself.</p>
 <p><strong>Design notes.</strong></p>
 <ul>
-<li>Rename the ten state holders to <code>*.store.ts</code>. Keep <code>*.service.ts</code> for the HTTP clients, the session, and
-  the version read. The two suffixes then carry meaning, and a reader knows which files hold mutable state.</li>
+<li>Rename the state holders to <code>*.store.ts</code>. Keep <code>*.service.ts</code> for the HTTP clients, the session, and
+  the version read. The two suffixes then carry meaning, and a reader knows which files hold mutable state.
+  22.6 renamed twelve files, not the ten this plan first counted: 22.4 added
+  <code>lineage/lineage-read-state.ts</code> after this page was written, and <code>alerts.service.ts</code> is a signal owner
+  written as a service. DD-931 records the set and the boundary (NMG-03).</li>
 <li>Do the rename as one pure-move commit with no edit inside any file. Review it with rename detection, or the
   diff is unreadable.</li>
 <li>Then tighten the gate in its own commit: forbid any <code>Subject</code>, <code>ReplaySubject</code>, or <code>BehaviorSubject</code> in a
