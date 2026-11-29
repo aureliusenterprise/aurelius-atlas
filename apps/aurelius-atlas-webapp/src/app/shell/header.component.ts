@@ -12,6 +12,7 @@ import { SIGN_IN_SCOPE, TENANCY } from "../tenancy";
 import { APP_CONFIG } from "../tokens";
 import { DashboardsService } from "./dashboards.service";
 import { Session } from "./session.service";
+import { SignOut } from "./sign-out";
 
 /**
  * The documentation site's root (DD-886): mike publishes one folder per
@@ -133,6 +134,9 @@ export class ShellHeader {
 
     private readonly keycloak = inject(Keycloak);
 
+    /** The in-memory stores the sign-out empties (CCH-04, DD-918). */
+    private readonly signOut = inject(SignOut);
+
     /**
      * Keycloak's account console for the configured realm — the legacy
      * `accountManagement()` (keycloak-js dropped its `accountManager`, so the
@@ -158,8 +162,12 @@ export class ShellHeader {
 
     /** End the Keycloak session (SHC-05), returning to the sign-in page. */
     protected logout(): void {
-        // The navigation starts immediately; the promise resolves on the
-        // sign-in page, where this context is gone — nothing left to await.
+        // The in-memory answers go first (CCH-04): the view cache and the
+        // dashboards link belong to this person, and the next sign-in must
+        // read them again. The navigation starts immediately; the promise
+        // resolves on the sign-in page, where this context is gone — nothing
+        // left to await.
+        this.signOut.clearAll();
         void this.keycloak.logout();
     }
 }

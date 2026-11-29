@@ -115,6 +115,14 @@ Offline-safe: `test -c ci`, `lint`, `check-purity`, `extract-i18n`,
 - Components stay presentational; state in signal stores under the feature
   folder; HTTP only via `aurelius-atlas-data-access` services (`TypeDefsService`,
   `AdminService` — 7.3's live surface; search types arrive with 7.4, DD-140).
+- **Signing out destroys every in-memory answer** (CCH-04, DD-918): the header's
+  logout path calls `SignOut.clearAll()` (`shell/sign-out.ts`) before
+  `keycloak.logout()`, so no stored view or tenant link survives to the next
+  person. The list in `sign-out.ts` is the whole rule — a new root-scoped store
+  that keeps another person's answer must **join that list** and name that rule in
+  its own spec. A store that keeps no person's answer (the alerts feed, the version,
+  the `localStorage` preferences) stays off it (DD-920). Do not add a clear of
+  in-memory state anywhere else; add the store to the list.
 - Auth is `keycloak-angular` only: the root guard + `check-sso`/silent-SSO, and
   `includeBearerTokenInterceptor` on `/api`. Never hand-write an `updateToken`
   loop (APC-07) and never store tokens outside keycloak-js's own memory (DD-004).

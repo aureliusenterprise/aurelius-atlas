@@ -1,0 +1,96 @@
+import { provideHttpClient } from "@angular/common/http";
+import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
+import { TestBed } from "@angular/core/testing";
+import { firstValueFrom } from "rxjs";
+import { ViewEntityService } from "aurelius-atlas-data-access";
+
+import { AlertsService } from "../alerts/alerts.service";
+import { TENANCY } from "../tenancy";
+import { VIEW_URL } from "../../testing/api";
+import { provideFakeAppConfig } from "../../testing/config";
+import { view } from "../../testing/view-fixtures";
+import { DashboardsService } from "./dashboards.service";
+import { SignOut } from "./sign-out";
+
+/**
+ * The sign-out rule (CCH-04, DD-918): the list is the whole rule, and one call
+ * empties every member. These fill the two stores through their own doors, call
+ * what the header's logout path calls, and read again to prove the memory is
+ * gone. Without this test the next root-scoped store joins nothing.
+ */
+
+const DASHBOARDS_URL = "/api/aurelius/v1/tenancy/dashboards";
+const LINK = "https://atlas.example/grafana/d/tenant-catalogue?orgId=7";
+
+function setup(tenancyOn: boolean) {
+    TestBed.configureTestingModule({
+        providers: [
+            provideHttpClient(),
+            provideHttpClientTesting(),
+            provideFakeAppConfig(),
+            {
+                provide: TENANCY,
+                useValue: tenancyOn
+                    ? { enabled: true, operatorOrganization: "operators", operatorRole: "op" }
+                    : { enabled: false },
+            },
+        ],
+    });
+
+    return {
+        signOut: TestBed.inject(SignOut),
+        views: TestBed.inject(ViewEntityService),
+        dashboards: TestBed.inject(DashboardsService),
+        httpMock: TestBed.inject(HttpTestingController),
+    };
+}
+
+describe("SignOut (CCH-04)", () => {
+    it("CCH-03, CCH-04: empties the cached view, so the next read asks the door", async () => {
+        const { signOut, views, httpMock } = setup(false);
+
+        const first = firstValueFrom(views.view("e-1"));
+        httpMock.expectOne(`${VIEW_URL}e-1`).flush(view({ guid: "e-1" }));
+        expect(await first).toEqual(view({ guid: "e-1" }));
+
+        signOut.clearAll();
+
+        const again = firstValueFrom(views.view("e-1"));
+        httpMock.expectOne(`${VIEW_URL}e-1`).flush(view({ guid: "e-1" })); // asked again, not remembered
+        expect(await again).toEqual(view({ guid: "e-1" }));
+        httpMock.verify();
+    });
+
+    it("CCH-04: forgets the tenant's dashboards link, so the next person reads their own", () => {
+        const { signOut, dashboards, httpMock } = setup(true);
+
+        httpMock.expectOne(DASHBOARDS_URL).flush({ url: LINK });
+        expect(dashboards.url()).toBe(LINK);
+
+        signOut.clearAll();
+
+        expect(dashboards.url()).toBeUndefined();
+        httpMock.verify();
+    });
+
+    it("CCH-04: reaches every member, and survives one that holds nothing", () => {
+        const { signOut, dashboards, httpMock } = setup(true);
+
+        // The list's two members, one of them empty: the call touches both and throws for neither.
+        httpMock.expectOne(DASHBOARDS_URL).flush({ url: LINK });
+        expect(() => signOut.clearAll()).not.toThrow();
+        expect(dashboards.url()).toBeUndefined();
+        httpMock.verify();
+    });
+
+    it("CCH-04, DD-920: leaves the alerts feed alone, because it is not a person's answer", () => {
+        const { signOut } = setup(false);
+        const alerts = TestBed.inject(AlertsService);
+        alerts.add({ severity: "error", message: "Retrieving the entity details", source: "http" });
+        expect(alerts.alerts()).toHaveLength(1);
+
+        signOut.clearAll();
+
+        expect(alerts.alerts()).toHaveLength(1); // the drawer still explains why the read failed
+    });
+});

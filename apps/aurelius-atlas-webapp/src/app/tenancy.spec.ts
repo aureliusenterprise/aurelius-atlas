@@ -1,6 +1,4 @@
 import {
-    loadTenancy,
-    tenancyUrl,
     NO_TENANCY,
     parseTenancy,
     rememberedTenant,
@@ -28,31 +26,10 @@ describe("tenancy", () => {
         expect(() => parseTenancy({ enabled: true })).toThrow(/names its operator organization and role/);
     });
 
-    it("loads the answer below the API base, and fails the start when it can't (TNW-02)", async () => {
-        const fetch = vi.fn(async () => new Response(JSON.stringify(ON), { status: 200 }));
-        vi.stubGlobal("fetch", fetch);
-
-        expect(await loadTenancy("/api/")).toEqual(ON);
-        expect(fetch).toHaveBeenCalledWith("/api/aurelius/v1/tenancy");
-
-        vi.stubGlobal(
-            "fetch",
-            vi.fn(async () => new Response("down", { status: 503, statusText: "Unavailable" })),
-        );
-
-        await expect(loadTenancy("/api")).rejects.toThrow(
-            /Failed to load the tenancy \(\/api\/aurelius\/v1\/tenancy\): 503 Unavailable/,
-        );
-    });
-
-    it("keeps the read on the webapp's own origin, whatever the base names (TNW-02)", () => {
-        expect(tenancyUrl("/api")).toBe("/api/aurelius/v1/tenancy");
-        expect(tenancyUrl("/api/")).toBe("/api/aurelius/v1/tenancy");
-        expect(tenancyUrl("/gateway/api")).toBe("/gateway/api/aurelius/v1/tenancy");
-        expect(tenancyUrl("//evil.example/api")).toBe("/evil.example/api/aurelius/v1/tenancy");
-        expect(tenancyUrl("https://evil.example")).toBe("/https%3A/evil.example/aurelius/v1/tenancy");
-        expect(tenancyUrl("")).toBe("/aurelius/v1/tenancy");
-    });
+    // The read itself (the fetch, the URL, the origin guard) moved to
+    // `aurelius-atlas-data-access` (CCH-05, DD-919): `loadTenancyAnswer` and
+    // `tenancyUrl` are proven in `tenancy.service.spec.ts`. What stays here is
+    // the webapp's own rule — what a readable answer must contain (TNW-02).
 
     it("reads the one organization a token names, as the server does (TNW-06, TEN-02)", () => {
         expect(tenantOf({ organization: { acme: { groups: ["/atlas-read"] } } })).toBe("acme");
