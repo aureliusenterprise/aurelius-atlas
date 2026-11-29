@@ -43,7 +43,13 @@ nx build-storybook aurelius-atlas-ui -c ci  # compile all stories
 
 - Every component ships a story; visual regression depends on it.
 - Components are dumb: `input()`/`model()`/`output()` only, no services with side
-  effects (exception: `DarkModeService`, which owns theme persistence).
+  effects (exception: `DarkModeService`, which owns theme persistence). It is the
+  one app preference that does not go through the webapp's persistence seam
+  (THM-01, THM-02, DD-928). It writes `data-theme` itself and stores the bare word
+  `dark`/`light`, not JSON, because `apps/aurelius-atlas-webapp/src/index.html`
+  reads that key before Angular runs and CSP allows the script by its hash
+  (CHT-112). A host without that pre-render keeps the raw word too, so the toggle
+  needs no seam.
 - New components: export from `src/index.ts`, add stories, add unit tests.
 - Host-wrapper specs use signal inputs: under zoneless, plain host-field writes
   never mark the view dirty, so `detectChanges` would skip the binding change.
