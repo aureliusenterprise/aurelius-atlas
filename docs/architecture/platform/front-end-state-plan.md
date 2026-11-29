@@ -93,9 +93,13 @@ Settle these in the increment that needs them, and write the answer as a `DD-NNN
   its door contract and the webapp reaches the cache for the sign-out clear (CCH-04) without owning the map. The
   door's memory is part of the door's contract (VDR-07), so a webapp owner would leave this library unable to
   prove it.
-- **D3 (22.4): split the lineage store or keep one.** A split into a root-scoped selection and a page-scoped
-  read removes the shared surface. A single store with an explicit `release(guid)` is smaller. The plan
-  assumes the split.
+- **D3 (22.4): split the lineage store or keep one. Settled: it splits, and the model stays root-scoped,
+  DD-921 and DD-922.** A split into a root-scoped selection and a page-scoped read removes the shared
+  surface. A single store with an explicit `release(guid)` is smaller. 22.4 chose the split, with one
+  correction to the plan's shape: the model and its metadata cannot move to the page, because the routed
+  quickview reads only a root store (DD-415). The read moves and the answer stays. The page-scoped
+  `LineageReadState` owns the call, the loading flag, and the release, and it is the only writer of the root
+  store's model outside a test. The smaller option names no owner, so any component can start a fetch.
 
 ## The increments
 

@@ -28,7 +28,7 @@ import { APP_CONFIG } from "../../tokens";
 import { DetailsBreadcrumbState } from "./details-breadcrumb-state";
 import { DetailsState } from "./details-state";
 import { viewProperties } from "./property-filter";
-import { LineageModel, LineageModelState } from "../../lineage";
+import { LineageModel, LineageReadState } from "../../lineage";
 import { CatalogueCard } from "../shared/catalogue-card.component";
 import { ComplianceChartBox, type ComplianceChart } from "./compliance-chart.component";
 import { DetailsFirstRow } from "./first-row.component";
@@ -42,7 +42,7 @@ import { DetailsRuleVerdictsState } from "./sections/rule-verdicts.state";
 import { GovQualityCards } from "./sections/gov-quality-cards.component";
 import { DetailsLayoutState } from "./sections/layout.state";
 import { loadingLabel, RelatedSectionsState, type SectionView } from "./sections/related-sections.state";
-import { DATA_QUALITY_NOT_AVAILABLE, hasGovQualityBox } from "./sections/layouts";
+import { DATA_QUALITY_NOT_AVAILABLE, hasGovQualityBox, hasLineageBox } from "./sections/layouts";
 import { hasScoreSource, qualityRows, scorePercent } from "../shared/quality-mapping";
 import type { StatDef } from "./sections/section.model";
 import { peopleRowsOfSections } from "../shared/people";
@@ -91,12 +91,14 @@ import { cardTypeAlias } from "../shared/type-alias";
     selector: "aurelius-atlas-webapp-details",
     // LineageModelState is NOT listed here (DD-415): the routed quickview
     // drawer lives in the root `drawer` aux outlet and a page-scoped provider
-    // would hide the box's state from it, so the service is the root
-    // singleton both this page and the drawer read.
+    // would hide the model from it, so the shared surface stays the root
+    // singleton. The read owner is listed (22.4, DD-921): this page starts the
+    // LDG-01 call and is its only writer outside a test.
     providers: [
         DetailsState,
         DetailsBreadcrumbState,
         DetailsLayoutState,
+        LineageReadState,
         RelatedSectionsState,
         DetailsGovQualityState,
         DetailsRuleVerdictsState,
@@ -125,8 +127,9 @@ export class Details {
     /** The card sections of the entity's layout (DET-17..DET-22). */
     protected readonly sections = inject(RelatedSectionsState);
 
-    /** The Lineage Model fetch state (DD-400): the LDG-32 stat reads it. */
-    protected readonly lineage = inject(LineageModelState);
+    /** The page's lineage read (22.4, DD-921): this screen starts it and the
+     * LDG-32 stat reads it. */
+    protected readonly lineage = inject(LineageReadState);
 
     /** The Governance Quality Rules box of the layout (DET-42 as amended by 7.25a, DD-520/DD-841). */
     protected readonly govQuality = inject(DetailsGovQualityState);
@@ -170,6 +173,26 @@ export class Details {
             const guid = this.guid();
             if (guid !== "") {
                 this.state.load(guid);
+            }
+        });
+
+        // The lineage read follows the same address, from the same component
+        // (LGY-01, DD-921): the box used to start it (DD-400), which left this
+        // screen reading a fetch it never started. The layout is the second
+        // dependency because only a layout that carries the Lineage Model box
+        // may send the call (LDG-09, DD-921) — the same condition the template
+        // draws the box under, and the governance box's gate above. A guid
+        // without the box still reaches {@link LineageReadState.load} with the
+        // empty address, so the previous document releases rather than
+        // outliving its page (LGY-04). `readKey` keeps it to one ask per
+        // address: the layout resolves after the entity, so the effect re-runs
+        // when it lands, and an address this screen read must not ask twice.
+        let readKey = "";
+        effect(() => {
+            const key = hasLineageBox(this.layout()) ? this.guid() : "";
+            if (key !== readKey) {
+                readKey = key;
+                this.lineage.load(key);
             }
         });
 

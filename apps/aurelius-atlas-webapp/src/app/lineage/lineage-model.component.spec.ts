@@ -1,6 +1,6 @@
 import { provideHttpClient } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
-import { signal } from "@angular/core";
+import { Component, effect, inject, input, signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
 import Keycloak from "keycloak-js";
@@ -12,6 +12,7 @@ import { APP_CONFIG } from "../tokens";
 
 import { LineageModel } from "./lineage-model.component";
 import { LineageModelState } from "./lineage-state";
+import { LineageReadState } from "./lineage-read-state";
 
 /**
  * The Lineage Model box (LDG-09/LDG-10, DD-392): the three states of the
@@ -20,6 +21,12 @@ import { LineageModelState } from "./lineage-state";
  * spec; here the box only hands it the parsed model and the page's guid.
  * The answer body is the vendored 8.2 chain fixture (DD-391), the same
  * bytes the aux route answers in the 8.2 scenarios.
+ *
+ * 22.4 moved the trigger (LGY-01, DD-921): the box no longer starts the
+ * read, the page does. Most tests therefore mount the box inside a small
+ * host that provides the page's read store and loads the guid the way the
+ * details screen's effect does — the host stands in for the screen, and the
+ * box's own spec still pins only what the box renders.
  */
 /**
  * The LDG-01 call: the aux route's root with the always-sent query (the
@@ -32,36 +39,61 @@ const lineageCall = (guid: string) => (req: { url: string; params: { get(key: st
 /** The 8.2 chain's answer for the fixture graph: `{ model, metadata }`. */
 const MODEL_ANSWER = { model: fixture.model, metadata: [] };
 
+/** The shared harness providers (the viewer's save flow reads these). */
+const HARNESS_PROVIDERS = [
+    provideHttpClient(),
+    provideHttpClientTesting(),
+    LineageReadState,
+    { provide: Keycloak, useValue: { tokenParsed: {} } },
+    { provide: APP_CONFIG, useValue: { appName: "Aurelius Atlas" } },
+    // The viewer's save flow reads the version (VER-01, DD-725): the
+    // read is the service's own spec, not this box's.
+    { provide: VersionService, useValue: { version: signal("0.0.0") } },
+];
+
+/**
+ * The stand-in page (22.4, DD-921): provides the read store the way the
+ * details screen does, carries the box, and starts the read on its guid —
+ * the screen's effect, in miniature. Its lifecycle is what the store's
+ * teardown binds to (DD-924).
+ */
+@Component({
+    imports: [LineageModel],
+    template: `<aurelius-atlas-webapp-lineage-model [guid]="guid()" />`,
+})
+class PageHost {
+    readonly guid = input.required<string>();
+
+    readonly read = inject(LineageReadState);
+
+    constructor() {
+        effect(() => {
+            const guid = this.guid();
+            if (guid !== "") {
+                this.read.load(guid);
+            }
+        });
+    }
+}
+
 function setup(guid = "ds-1"): {
-    fixture: ComponentFixture<LineageModel>;
+    fixture: ComponentFixture<PageHost>;
     compiled: HTMLElement;
     httpMock: HttpTestingController;
 } {
     TestBed.configureTestingModule({
-        imports: [LineageModel],
-        // DD-400: the fetch state is the page's; mounted alone here, the
-        // box gets its own instance — the page's provider is the Details
-        // spec's (the stat reads the same one). The diagram state mounts
-        // the viewer, whose save flow injects the session and the config.
-        providers: [
-            provideHttpClient(),
-            provideHttpClientTesting(),
-            LineageModelState,
-            { provide: Keycloak, useValue: { tokenParsed: {} } },
-            { provide: APP_CONFIG, useValue: { appName: "Aurelius Atlas" } },
-            // The viewer's save flow reads the version (VER-01, DD-725): the
-            // read is the service's own spec, not this box's.
-            { provide: VersionService, useValue: { version: signal("0.0.0") } },
-        ],
+        imports: [PageHost],
+        // DD-921: the read store is the page's; this host is the page.
+        providers: HARNESS_PROVIDERS,
     });
-    const fixture = TestBed.createComponent(LineageModel);
+    const fixture = TestBed.createComponent(PageHost);
     fixture.componentRef.setInput("guid", guid);
-    fixture.detectChanges(); // the guid effect fires the LDG-01 call
+    fixture.detectChanges(); // the host's effect fires the LDG-01 call
     return { fixture, compiled: fixture.nativeElement as HTMLElement, httpMock: TestBed.inject(HttpTestingController) };
 }
 
 describe("LineageModel box (LDG-09/LDG-10, DD-392)", () => {
-    it("LDG-10: the box asks for the model and waits with the loading message", () => {
+    it("LDG-10: the box waits with the loading message while the page's call is in flight", () => {
         const { compiled, httpMock } = setup("ds-1");
 
         // LDG-01's call: the aux route's root with the guid (the client's
@@ -152,5 +184,35 @@ describe("LineageModel box (LDG-09/LDG-10, DD-392)", () => {
         browse?.click();
         // DD-416: the overlay's route leaves the page's scroll where it is.
         expect(navigate).toHaveBeenCalledWith([{ outlets: { drawer: ["lineage", "browse"] } }], { scroll: "manual" });
+    });
+
+    it("LGY-01, DD-921: a mounted box alone starts no read", () => {
+        // The trigger left the box (22.4): the page starts the read, so the
+        // box's own mount cannot be a fetch. It renders pending (LDG-10) and
+        // sends nothing until a page store loads a guid.
+        TestBed.configureTestingModule({ imports: [LineageModel], providers: HARNESS_PROVIDERS });
+        const fixture = TestBed.createComponent(LineageModel);
+        fixture.componentRef.setInput("guid", "ds-1");
+        fixture.detectChanges();
+
+        expect((fixture.nativeElement as HTMLElement).querySelector(".aurelius-lineage-loading")).toBeTruthy();
+        TestBed.inject(HttpTestingController).expectNone(() => true);
+    });
+
+    it("LGY-06, DD-922: the box, the store, and the root signals answer from one model", () => {
+        // One fact, one signal: the store's model is the root signal the
+        // quickview reads, so a drawn box and a drawer opened against it
+        // cannot disagree (LGY-06).
+        const guid = "00000000-0000-4000-8000-000000000001";
+        const { fixture, compiled, httpMock } = setup(guid);
+        const read = fixture.componentInstance.read;
+        const shared = TestBed.inject(LineageModelState);
+
+        httpMock.expectOne(lineageCall(guid)).flush(MODEL_ANSWER);
+        fixture.detectChanges();
+
+        expect(read.model()).toBe(shared.model());
+        expect(read.loading()).toBe(false);
+        expect(compiled.querySelector("aurelius-atlas-webapp-lineage-viewer")).toBeTruthy();
     });
 });

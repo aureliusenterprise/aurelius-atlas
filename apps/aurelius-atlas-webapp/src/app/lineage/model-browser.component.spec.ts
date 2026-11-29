@@ -185,14 +185,15 @@ describe("LineageModelBrowser — routed drawer (LDG-19, LDG-25, DD-415)", () =>
     });
 
     it("DD-415: the concept re-asserts when its model arrives after mount (the live reload)", async () => {
-        // The live reload's race: the panel and the page's fetch mount
-        // together, and load() clears the selection with the old document
-        // (DD-415) — after the effect first set it. The effect depends on
-        // the entity index, so the arriving model re-asserts the concept.
+        // The live reload's race: the panel and the page's read mount
+        // together, and the page store releases the selection with the old
+        // document before it asks (22.4, LGY-03/DD-924) — after the effect
+        // first set it. The effect depends on the entity index, so the
+        // arriving model re-asserts the concept.
         const { created, state } = setup({ tab: "selection", concept: PROCESS, selected: null });
         expect(state.selected()).toBe(PROCESS);
-        // What load() does when the page refetches: the old document and its
-        // selection go, the new one arrives.
+        // What a release does when the page refetches: the old document and
+        // its selection go, the new one arrives.
         state.model.set(null);
         state.selected.set(null);
         await created.whenStable();
@@ -424,9 +425,11 @@ describe("LineageModelBrowser — routed drawer (LDG-19, LDG-25, DD-415)", () =>
         expect(styles).toContain("flex-shrink: 0");
     });
 
-    it("the drawer's entities are the state's model (LDG-19's index)", () => {
+    it("the drawer's entities are the state's model (LDG-19's index, LGY-05)", () => {
         // The panel derives the entity index from the shared model — the
         // Selection tab's content proves the read (the concept's name, DD-415).
+        // LGY-05: the drawer reads the root store's model and keeps no copy of
+        // its own, so it can only show the document the page's read wrote.
         const { browser, state } = setup({ tab: "selection", concept: PROCESS });
         const expected = buildEntitiesById(state.model()!);
         expect([...browser["entities"]().keys()]).toEqual([...expected.keys()]);

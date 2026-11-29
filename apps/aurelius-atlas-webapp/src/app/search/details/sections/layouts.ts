@@ -1019,6 +1019,17 @@ export function hasGovQualityBox(layout: TypeLayout | undefined): boolean {
 }
 
 /**
+ * Whether a layout carries the Lineage Model box (LDG-09): the `lineageAfter`
+ * anchor is the box's position, so its presence is the box's presence — the
+ * template's condition, and the condition the details screen reads the model
+ * under (22.4, LGY-01, DD-921).
+ * @param layout the layout, or undefined for the default screen
+ */
+export function hasLineageBox(layout: TypeLayout | undefined): boolean {
+    return layout?.lineageAfter !== undefined;
+}
+
+/**
  * The score box's placeholder — `search.components.dataqualitylist.notAvailable`,
  * the legacy list's own `notAvailable` branch (DET-56, DET-63). The card
  * never shows it (DET-60): UIC-37's empty-string rule.

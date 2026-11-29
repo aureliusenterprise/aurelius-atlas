@@ -24,8 +24,8 @@ import { DRAWER_SCROLL } from "./lineage-shapes";
  * amended by DD-419): the details page's chrome around the shared
  * {@link ModelViewer} canvas. The canvas (the UI lib since DD-419) draws
  * the model and answers clicks; this shell owns what the page owns: the
- * shared state (the model the box fetched, the selection both surfaces read,
- * the drawn view — DD-400/DD-415), the routed drawer the clicks drive
+ * shared state (the model the page fetched (22.4, DD-921), the selection both
+ * surfaces read, the drawn view — DD-415), the routed drawer the clicks drive
  * (LDG-17/LDG-25), 7.22d's control column (LDG-27), the fullscreen toggle
  * (LDG-28), the reset-zoom button (LDG-29, forwarded to the canvas), and the
  * save-as-PNG flow (LDG-30/LDG-31), which reads the canvas's svg.
@@ -157,10 +157,10 @@ export class LineageViewer {
     /** The page's entity guid (LDG-18): its node gains the highlight stroke. */
     readonly highlightedGuid = input<string | null>(null);
 
-    /** The shared diagram state (DD-415/DD-400): the model the box fetched,
-        the selection both surfaces share, and the drawn view. The viewer is
-        the diagram's writer; the routed quickview drawer (DD-415) is its
-        reader, so neither mounts the other any more. */
+    /** The shared diagram state (DD-415): the model the page's read store
+        fetched (22.4, DD-921), the selection both surfaces share, and the
+        drawn view. The viewer is the diagram's writer; the routed quickview
+        drawer (DD-415) is its reader, so neither mounts the other any more. */
     protected readonly state = inject(LineageModelState);
 
     private readonly router = inject(Router);

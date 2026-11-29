@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, viewChild } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, inject, input, viewChild } from "@angular/core";
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import { faSearch } from "@fortawesome/free-solid-svg-icons";
 
-import { LineageModelState } from "./lineage-state";
+import { LineageReadState } from "./lineage-read-state";
 import { LineageViewer } from "./lineage-viewer.component";
 
 /**
@@ -26,10 +26,11 @@ import { LineageViewer } from "./lineage-viewer.component";
  * and message markup follows the details page's box pattern (the card
  * sections' `h3.title.is-3`), the legacy box's `h5.title.is-5` messages.
  *
- * The fetch state lives in the page's {@link LineageModelState} (DD-400):
- * the box keeps the trigger (its effect follows the guid, so only a page
- * that renders the box ever calls), while the LDG-32 stat reads the same
- * signals without mounting this component.
+ * The fetch lives with the page (22.4, DD-921): the details screen starts the
+ * read and {@link LineageReadState} holds its state, which this box reads for
+ * its three states and the LDG-32 stat reads without mounting the box. Before
+ * 22.4 the box started the call from its own effect (DD-400), which let the
+ * page render a fetch it never started.
  */
 @Component({
     selector: "aurelius-atlas-webapp-lineage-model",
@@ -77,17 +78,18 @@ import { LineageViewer } from "./lineage-viewer.component";
     `,
 })
 export class LineageModel {
-    /** The page's fetch state (DD-400): the stats bar reads the same signals. */
-    private readonly state = inject(LineageModelState);
+    /** The page's read state (22.4, DD-921): the stats bar reads the same
+     * store, and the page — not this box — starts the call it holds. */
+    private readonly read = inject(LineageReadState);
 
     /** The page's entity guid (LDG-09): the box draws its lineage, highlighted. */
     readonly guid = input.required<string>();
 
     /** Whether the model call is in flight (LDG-10's pending state). */
-    protected readonly loading = computed(() => this.state.loading());
+    protected readonly loading = this.read.loading;
 
     /** The parsed model, or null for the empty/failed states (LDG-10). */
-    protected readonly drawn = computed(() => this.state.model());
+    protected readonly drawn = this.read.model;
 
     /** The drawn view's name — the box header (LDG-09), the model's data. */
     protected readonly viewName = computed(() => this.drawn()?.views[0]?.name ?? "");
@@ -100,14 +102,4 @@ export class LineageModel {
         (Named apart from the `#viewer` template ref, which shadows a
         member of the same name inside the template.) */
     protected readonly viewerRef = viewChild.required<LineageViewer>("viewer");
-
-    constructor() {
-        // The call follows the guid (LDG-01 via the 7.22a client): every
-        // arrival and every guid change re-fetches through the page state
-        // (DD-400) — the state's own newest-load guard drops a superseded
-        // answer (the DET-08 idiom), so the trigger can stay this cheap.
-        effect(() => {
-            this.state.load(this.guid());
-        });
-    }
 }
