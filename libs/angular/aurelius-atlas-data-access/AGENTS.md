@@ -105,6 +105,18 @@ only, never a subfolder path.
 - `src/index.ts` is the public API
 - `src/lib/api-config.ts` — `API_BASE_URL` injection token (root default `/api`) and
   `provideApiBaseUrl()`; every service builds all URLs from it (APC-01)
+- `src/lib/aurelius/` — the Aurelius doors (ADR 064's view family, the verdicts
+  and quality reads). Two of them carry a decision, not only a route:
+    - `entity-view-cache.ts` — `EntityViewCache`, the last 50 entity views (CCH-01,
+      VDR-07, DD-605). `ViewEntityService` reads through it and holds no map. It
+      owns the cap, the LRU order, `evict`, and `clear()`; the webapp's sign-out path
+      calls `clear()` (CCH-04, DD-918). The cache knows nothing of auth — no session
+      listener here (DD-915).
+    - `tenancy.service.ts` — the two `routes/tenancy.py` reads (TNW-02, TDL-08):
+      `TenancyService.readDashboards()` (behind the guard, bearer token) and the
+      library function `loadTenancyAnswer()`/`tenancyUrl()` (before sign-in, no
+      token, so no provider exists yet — DD-917, DD-919). The webapp's `tenancy.ts`
+      keeps the answer's meaning and the `TENANCY` token; this file sends the `GET`.
 - `.spec.ts` files colocated with source
 
 ## Wiring Checklist

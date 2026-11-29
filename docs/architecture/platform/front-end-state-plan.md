@@ -86,9 +86,13 @@ Settle these in the increment that needs them, and write the answer as a `DD-NNN
   a superseded answer but cannot cancel the call on the wire. Today's manual `unsubscribe` has the same limit,
   so the seam gains nothing there either way. 22.2 chose the hand-rolled seam: the workspace has no such
   dependency, and DD-907 names what the seam owns and what it must not grow.
-- **D2 (22.3): does the view cache stay in `aurelius-atlas-data-access`?** The cache is a deployment policy,
-  and the library's own rule is that it is a thin typed client. Keeping it there is smaller. Moving it to the
-  webapp follows the library's rule. The plan assumes it stays in the library and gains its own injectable.
+- **D2 (22.3): does the view cache stay in `aurelius-atlas-data-access`? Settled: it stays, as its own
+  injectable, DD-915.** The cache is a deployment policy, and the library's own rule is that it is a thin
+  typed client. Keeping it there is smaller. Moving it to the webapp follows the library's rule. 22.3 chose the
+  smaller move: `EntityViewCache` lives in the library as a root-scoped injectable, so `ViewEntityService` keeps
+  its door contract and the webapp reaches the cache for the sign-out clear (CCH-04) without owning the map. The
+  door's memory is part of the door's contract (VDR-07), so a webapp owner would leave this library unable to
+  prove it.
 - **D3 (22.4): split the lineage store or keep one.** A split into a root-scoped selection and a page-scoped
   read removes the shared surface. A single store with an explicit `release(guid)` is smaller. The plan
   assumes the split.

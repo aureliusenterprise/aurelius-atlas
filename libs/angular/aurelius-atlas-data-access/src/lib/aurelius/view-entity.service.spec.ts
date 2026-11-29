@@ -4,6 +4,7 @@ import { TestBed } from "@angular/core/testing";
 import { firstValueFrom } from "rxjs";
 import { API_BASE_URL } from "../api-config";
 import { EntityView } from "../atlas/atlas-view";
+import { EntityViewCache } from "./entity-view-cache";
 import { ViewEntityService } from "./view-entity.service";
 
 describe("ViewEntityService", () => {
@@ -85,5 +86,18 @@ describe("ViewEntityService", () => {
         const retried = firstValueFrom(service.view("e-1")); // the next read goes out again
         httpMock.expectOne("/api/aurelius/v1/entity/guid/e-1").flush(view("e-1"));
         expect(await retried).toEqual(view("e-1"));
+    });
+
+    it("asks the door again for every guid after the cache clears (CCH-03, CCH-04)", async () => {
+        const first = firstValueFrom(service.view("e-1"));
+        httpMock.expectOne("/api/aurelius/v1/entity/guid/e-1").flush(view("e-1"));
+        await first;
+
+        TestBed.inject(EntityViewCache).clear(); // the sign-out path (CCH-04)
+
+        const after = firstValueFrom(service.view("e-1"));
+        httpMock.expectOne("/api/aurelius/v1/entity/guid/e-1").flush(view("e-1"));
+
+        expect(await after).toEqual(view("e-1"));
     });
 });
