@@ -9279,6 +9279,13 @@ checks a PR must pass:</p>
 <td>none: the dispatch and its cache are Aurelius code (DET-15, DD-366)</td>
 <td>in review</td>
 </tr>
+<tr>
+<td>22.2</td>
+<td>One seam reads a request into signals</td>
+<td>A hand-rolled request lifecycle collapses to one shared seam that owns the loading flag, the dropped-late-answer guard, the teardown, and the dispatch; the guard counts asks, so a re-ask of the same guid re-reads and paints (DET-08, DET-51), and destroy clears loading and cancels the pending read; the three stores that read one request move, and the five that need more than four members stay, each with a named reason (FCH-01 to FCH-08, DD-907 to DD-914)</td>
+<td>none: the seam is Aurelius code (the front end state plan, findings 2 and 8)</td>
+<td>in review</td>
+</tr>
 </tbody>
 </table>
 <h2 id="after-phase-0">After phase 0<a class="headerlink" href="#after-phase-0" title="Permanent link">&para;</a></h2>
