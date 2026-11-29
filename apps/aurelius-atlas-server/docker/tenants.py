@@ -1,6 +1,6 @@
 """The standalone stack's tenants: the ``tenants`` service of the profile ``tenancy`` (ADR 063, series 15).
 
-It provisions the tenant ``demo`` with the sample ``TENANT_SAMPLE`` from ``SAMPLE_DIR`` and the tenant ``meyn``
+It provisions the tenant ``demo`` with the sample ``TENANT_SAMPLE`` from ``SAMPLE_DIR`` and the tenant ``acme``
 without one, through the server's own command, which keeps their organizations in the realm aurelius-atlas too
 (TRM-02). Each tenant gets its own users, made through the server's own code and not in the realm file (DD-700,
 TAD-13): ``<tenant>_atlas`` with every role, its administrator (TRM-06), ``<tenant>_steward`` reading and writing,
@@ -31,11 +31,11 @@ STORE_ADMIN_ROLE = "aurelius_atlas_store_admin"
 
 
 def provision() -> None:
-    """Provision demo with the sample and meyn without one, their organizations and users included (TRM-02,
+    """Provision demo with the sample and acme without one, their organizations and users included (TRM-02,
     DD-700); an active tenant is left as it is but its realm and its missing users.
     """  # noqa: D205 - one sentence
     sample = Path(os.environ.get("SAMPLE_DIR", "/sample")) / os.environ.get("TENANT_SAMPLE", "sample_data.zip")
-    for alias, extra in (("demo", ["--sample", str(sample)]), ("meyn", [])):
+    for alias, extra in (("demo", ["--sample", str(sample)]), ("acme", [])):
         if main(["provision", alias, "--existing-ok", *extra]) != 0:
             sys.exit(1)
         if asyncio.run(with_realm(alias)) and main(["admin", alias, "add", f"{alias}_atlas"]) != 0:

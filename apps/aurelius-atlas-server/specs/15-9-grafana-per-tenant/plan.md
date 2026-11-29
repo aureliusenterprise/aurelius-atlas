@@ -22,7 +22,7 @@ request; it reworks the unmerged commit 303fcf80d, whose dashboards it keeps.
 5. **Tests**: `test__aurelius_atlas_server_grafana_tenants.py` against a stand-in Grafana API, recording its calls
    and answering as Grafana does; the command's tests extended; the workspace test of the realm, the compose
    pieces and the proxy route.
-6. **The stack's seeding** (TGF-13): the one shot `tenants` names the Grafana settings and seeds demo and meyn;
+6. **The stack's seeding** (TGF-13): the one shot `tenants` names the Grafana settings and seeds demo and acme;
    `grafana_demo_reader`, its role and `GRAFANA_ES_READER_PASSWORD` retired.
 7. **Docs**: the stack's README and the tenant guide: Grafana's address, signing in, what each person sees, and
    `grafana sync` for people added in the console.

@@ -14,7 +14,7 @@ const config: AppConfig = {
     appName: "Aurelius Atlas Data Governance",
 };
 
-const USER = { username: "meyn_steward", email: "meyn.steward@example.com", attributes: { team: ["data"] } };
+const USER = { username: "acme_steward", email: "acme.steward@example.com", attributes: { team: ["data"] } };
 
 function service({ tokenParsed = {}, token = "t0ken" }: { tokenParsed?: object; token?: string | null } = {}) {
     TestBed.configureTestingModule({

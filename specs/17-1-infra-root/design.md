@@ -478,7 +478,7 @@ tenancy's one shot makes each tenant's users when it provisions the tenant, thro
 client's admin API: `<tenant>_atlas` in all four role groups and the tenant's administrator,
 `<tenant>_steward` in read and write, and `<tenant>_scientist` in read, each a member of its tenant alone,
 with the password `<TENANT>_USER_<ROLE>_PASSWORD` from `infra/keycloak/.env`. A user already there keeps
-its password; a role without a password gets no user. The six passwords of demo and meyn return to
+its password; a role without a password gets no user. The six passwords of demo and acme return to
 `infra/keycloak/.env.enc`.
 
 **Reason.** The operator is part of the platform, not of a tenant: every deployment of the stack has one,

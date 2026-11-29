@@ -11,7 +11,7 @@ The steps, in order, each with the rules it delivers and its tests. The spec is 
 3. **The command** (`provisioning.py`): the subcommands `add`, `user` and `samples`, the sample folder as the
    setting `sample_dir`, and the summary. `add` reuses `provision --existing-ok` and `admin`. TAD-01, TAD-02,
    TAD-07 to TAD-11. Tests in `tests/test__aurelius_atlas_server_tenant_people.py`.
-4. **The stack** : the one shot `tenants` seeds demo and meyn through `ensure_person` with their permanent
+4. **The stack** : the one shot `tenants` seeds demo and acme through `ensure_person` with their permanent
    passwords (TAD-13), and gets `AURELIUS_ATLAS_SERVER_SAMPLE_DIR`; `docker/bin/tenant.sh` runs the command in
    it (TAD-12). The bundle's README names the script, and the workspace tests list it.
 5. **The guide**: `docs/user-guide/standalone-tenants.md` rewritten around `docker/bin/tenant.sh`.

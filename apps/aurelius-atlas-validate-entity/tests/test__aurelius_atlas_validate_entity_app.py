@@ -461,13 +461,13 @@ async def test__a_tenants_caller_reads_its_rules_with_its_own_token(
 async def test__each_tenant_has_its_own_cached_rules(
     client: httpx.AsyncClient, token: Callable[..., str], catalogue: FakeCatalogue
 ) -> None:
-    """Demo twice reads once; meyn reads its own; a caller in no tenant reads as the app, into its own entry."""
+    """Demo twice reads once; acme reads its own; a caller in no tenant reads as the app, into its own entry."""
     _answers_one_page(catalogue, NAME_RULE)
     demo = _bearer(token(organization=["demo"]))
 
     await client.post("/", json=DRAFT, headers=demo)
     await client.post("/", json=DRAFT, headers=demo)
-    await client.post("/", json=DRAFT, headers=_bearer(token(organization=["meyn"])))
+    await client.post("/", json=DRAFT, headers=_bearer(token(organization=["acme"])))
     await client.post("/", json=DRAFT, headers=_bearer(token()))
 
     bearers = [search.headers["authorization"] for search in catalogue.searches()]
@@ -480,17 +480,17 @@ async def test__each_tenant_has_its_own_cached_rules(
 async def test__a_refused_tenant_read_answers_502_and_spares_the_others(
     client: httpx.AsyncClient, token: Callable[..., str], catalogue: FakeCatalogue
 ) -> None:
-    """The server refusing meyn's caller answers 502 and caches nothing for meyn; demo's cached set still answers."""
-    demo, meyn = token(organization=["demo"]), token(organization=["meyn"])
+    """The server refusing acme's caller answers 502 and caches nothing for acme; demo's cached set still answers."""
+    demo, acme = token(organization=["demo"]), token(organization=["acme"])
 
     def answer(request: httpx.Request) -> httpx.Response:
-        if request.headers["authorization"] == f"Bearer {meyn}":
+        if request.headers["authorization"] == f"Bearer {acme}":
             return FakeCatalogue.json(403, {"errorCode": "AURELIUS-403-00-001"})
         return FakeCatalogue.json(200, search_result([NAME_RULE], "-1" if _marker(request) == "*" else None))
 
     catalogue.handler = answer
     assert (await client.post("/", json=DRAFT, headers=_bearer(demo))).status_code == 200
-    assert (await client.post("/", json=DRAFT, headers=_bearer(meyn))).status_code == 502
-    assert (await client.post("/", json=DRAFT, headers=_bearer(meyn))).status_code == 502
+    assert (await client.post("/", json=DRAFT, headers=_bearer(acme))).status_code == 502
+    assert (await client.post("/", json=DRAFT, headers=_bearer(acme))).status_code == 502
     assert (await client.post("/", json=DRAFT, headers=_bearer(demo))).status_code == 200
     assert len(catalogue.searches()) == 3

@@ -95,7 +95,7 @@ services:
             - *sample-volume
 
     # One shot of the profile tenancy (SPC-07, DD-697; docker/bin/provision-tenants.sh): provisions the tenant
-    # demo with the sample and meyn without one, their organizations included, and gives the realm's operator a
+    # demo with the sample and acme without one, their organizations included, and gives the realm's operator a
     # store user of its own. A tenant already provisioned is left as it is, so a repeat run changes nothing.
     tenants:
         image: ${SERVER_IMAGE:-ghcr.io/aureliusenterprise/aurelius-atlas-server:local}
@@ -123,9 +123,9 @@ services:
             DEMO_USER_ATLAS_PASSWORD: ${DEMO_USER_ATLAS_PASSWORD:-}
             DEMO_USER_STEWARD_PASSWORD: ${DEMO_USER_STEWARD_PASSWORD:-}
             DEMO_USER_SCIENTIST_PASSWORD: ${DEMO_USER_SCIENTIST_PASSWORD:-}
-            MEYN_USER_ATLAS_PASSWORD: ${MEYN_USER_ATLAS_PASSWORD:-}
-            MEYN_USER_STEWARD_PASSWORD: ${MEYN_USER_STEWARD_PASSWORD:-}
-            MEYN_USER_SCIENTIST_PASSWORD: ${MEYN_USER_SCIENTIST_PASSWORD:-}
+            ACME_USER_ATLAS_PASSWORD: ${ACME_USER_ATLAS_PASSWORD:-}
+            ACME_USER_STEWARD_PASSWORD: ${ACME_USER_STEWARD_PASSWORD:-}
+            ACME_USER_SCIENTIST_PASSWORD: ${ACME_USER_SCIENTIST_PASSWORD:-}
             SAMPLE_DIR: /sample
             TENANT_SAMPLE: ${TENANT_SAMPLE:-sample_data.zip}
             # The samples the tenant command offers (TAD-02, TAD-10): the same folder, read by the server's settings.

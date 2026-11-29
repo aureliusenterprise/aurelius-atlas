@@ -129,7 +129,7 @@ on and run `docker compose` with `--profile tenancy` or `run --rm tenants`.
 | Organization | What the one shot makes                         | Catalogue                             |
 | ------------ | ----------------------------------------------- | ------------------------------------- |
 | `demo`       | the organization and its four `/atlas-*` groups | the sample, `TENANT_SAMPLE`           |
-| `meyn`       | the organization and its four `/atlas-*` groups | empty                                 |
+| `acme`       | the organization and its four `/atlas-*` groups | empty                                 |
 | `operators`  | already in the realm file, with its four groups | the stack's catalogue without tenancy |
 
 The one shot makes each tenant's users when it provisions the tenant, not the realm file (DD-700):
@@ -171,15 +171,16 @@ ATLAS_TENANCY_ENABLED=true docker compose -f docker/docker-compose.yaml \
     --env-file apps/aurelius-atlas-server/.env --env-file infra/keycloak/.env \
     --env-file infra/elasticsearch/.env \
     run --rm --no-deps --entrypoint python aurelius-atlas-server \
-    -m aurelius_atlas_server.provisioning provision acme
+    -m aurelius_atlas_server.provisioning provision globex
 ```
 
 The command keeps the realm in step too, as the client `aurelius-atlas-provisioning`: it makes the tenant's
 organization and its four `/atlas-*` groups, and makes each operator a member who reads it while the tenant
-trusts the operators. `list` shows the tenants. `trust acme off` closes a tenant to the operators and removes
+trusts the operators. `list` shows the tenants. `trust globex off` closes a tenant to the operators and removes
 them from it. `operators` brings every tenant in step after an operator joins or leaves `operators`.
-`admin acme add <username>` lets that user manage the role groups of acme's members, and nothing outside acme.
-`remove acme` deletes its indices, about a minute after it stops serving the tenant, then its organization. The
+`admin globex add <username>` lets that user manage the role groups of globex's members, and nothing outside
+globex. `remove globex` deletes its indices, about a minute after it stops serving the tenant, then its
+organization. The
 server picks up a new tenant within `tenancy_refresh_seconds`, 30 by default, without a restart. A tenant's
 members are added in Keycloak's admin console, or by invitation: Keycloak doesn't yet let a tenant's
 administrator list or add them. The stack's Keycloak keeps no data of its own beyond its database
