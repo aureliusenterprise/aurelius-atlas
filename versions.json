@@ -70,6 +70,11 @@
     "aliases": []
   },
   {
+    "version": "fe-22-6-store-naming",
+    "title": "fe-22-6-store-naming",
+    "aliases": []
+  },
+  {
     "version": "fe-22-5-preference-writer",
     "title": "fe-22-5-preference-writer",
     "aliases": []
