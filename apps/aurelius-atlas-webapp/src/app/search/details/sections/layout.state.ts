@@ -1,11 +1,48 @@
+import { HttpErrorResponse } from "@angular/common/http";
 import { inject, Injectable, signal } from "@angular/core";
-import { TypeDefsService, type AtlasEntityDef, type AtlasTypeDef } from "aurelius-atlas-data-access";
+import { TypeDefsService, isAtlasErrorBody, type AtlasEntityDef, type AtlasTypeDef } from "aurelius-atlas-data-access";
 
 import { layoutForTypeName } from "./layouts";
 import type { TypeLayout } from "./section.model";
 
 /** A typedef answer: the definition, or null for a name without one. */
 type TypeDefAnswer = AtlasTypeDef | null;
+
+/**
+ * What one typedef read said about the name it read (TYP-02, TYP-03).
+ * `dropped` marks the reads that said nothing about the name at all — a
+ * timeout, a 500, a body that is not an Atlas error — so the caller can
+ * forget them.
+ */
+type TypeDefRead = { readonly typedef: TypeDefAnswer; readonly dropped: boolean };
+
+/** One walk's outcome (TYP-04): the layout it found, and whether a dropped
+ * read (TYP-03) could have hidden one. */
+type WalkOutcome = { readonly layout: TypeLayout | undefined; readonly truncated: boolean };
+
+/**
+ * The Atlas codes that answer "this name has no typedef to walk" (TYP-02):
+ * `SYSTEM_TYPE` for a built-in, array or map type and `TYPE_NAME_NOT_FOUND`
+ * for a name the registry does not hold (`typedef_store.get_by_name`,
+ * TYR-01). Both end the walk's branch and both stay cached, which is the
+ * reason DET-15's cache keeps errors at all.
+ */
+const NO_TYPEDEF_CODES = new Set(["ATLAS-400-00-024", "ATLAS-404-00-001"]);
+
+/**
+ * Whether a failed read is the server's definite "no typedef for this name"
+ * (TYP-02). Anything else — another status, another code, a body that is not
+ * an Atlas error body, a transport failure — said nothing about the name.
+ * @param error the failed read's error
+ * @returns true when the cache may keep the answer
+ */
+function isNoTypedefAnswer(error: unknown): boolean {
+    return (
+        error instanceof HttpErrorResponse &&
+        isAtlasErrorBody(error.error) &&
+        NO_TYPEDEF_CODES.has(error.error.errorCode)
+    );
+}
 
 /**
  * The layout dispatch (DET-15, DD-366): the entity's type name selects a
@@ -17,17 +54,19 @@ type TypeDefAnswer = AtlasTypeDef | null;
  * The walk reads `GET /v2/types/typedef/name/{name}` (APC-01: one URL, the
  * base the service carries), memoized per name — the typedef cache DET-15
  * names, kept here because `TypeDefsService` holds none, so no second
- * typedef call is ever made for one name. A name the server answers with
- * an error has no typedef and ends its branch: the built-ins
- * (`Referenceable`, `AtlasEntity`) raise `SYSTEM_TYPE` and the walk stops
- * there, never walking past the m4i roots.
+ * typedef call is ever made for one name (TYP-01). The cache keeps an answer
+ * that is definite about the name: a definition, or the server's "no typedef
+ * for this name" (TYP-02, `ATLAS-400-00-024` and `ATLAS-404-00-001`). A read
+ * that failed for any other reason is dropped, so a later walk asks again
+ * (TYP-03) — one timeout must not cost a type its layout for the page
+ * session.
  */
 @Injectable()
 export class DetailsLayoutState {
     private readonly typeDefs = inject(TypeDefsService);
 
     /** The typedef answers by name — DET-15's cache, one read per name. */
-    private readonly typedefs = new Map<string, Promise<TypeDefAnswer>>();
+    private readonly typedefs = new Map<string, Promise<TypeDefRead>>();
 
     /** The entity type the layout answers for — the re-resolve guard. */
     private resolvedFor: string | null = null;
@@ -66,9 +105,17 @@ export class DetailsLayoutState {
         // The walk is in flight: the default chrome until it answers (DET-15
         // — dispatch never flashes the previous entity's half-layout).
         this.layout.set(undefined);
-        void this.layoutOf(typeName).then((layout) => {
-            if (this.resolvedFor === typeName) {
-                this.layout.set(layout);
+        void this.layoutOf(typeName).then((outcome) => {
+            if (this.resolvedFor !== typeName) {
+                return;
+            }
+            this.layout.set(outcome.layout);
+            // TYP-04: a walk a dropped read (TYP-03) could have cut short did
+            // not resolve this name, so the next arrival walks again. A walk
+            // that found a layout, or that ran whole on definite answers,
+            // stays resolved (DET-15's guard).
+            if (outcome.layout === undefined && outcome.truncated) {
+                this.resolvedFor = null;
             }
         });
     }
@@ -78,47 +125,63 @@ export class DetailsLayoutState {
      * among its super types' answers (the legacy dispatch's `getSuperTypes`
      * rule), breadth-deep in declaration order.
      * @param typeName the type name
-     * @returns the layout, or undefined for the default
+     * @returns the layout, or undefined for the default, and whether a
+     * dropped read cut the search short (TYP-04)
      */
-    private async layoutOf(typeName: string): Promise<TypeLayout | undefined> {
+    private async layoutOf(typeName: string): Promise<WalkOutcome> {
         const direct = layoutForTypeName(typeName);
         if (direct !== undefined) {
-            return direct;
+            return { layout: direct, truncated: false };
         }
 
-        const typedef = await this.typedefOf(typeName);
+        const read = await this.typedefOf(typeName);
         const superTypes =
-            typedef !== null && "superTypes" in typedef ? ((typedef as AtlasEntityDef).superTypes ?? []) : [];
+            read.typedef !== null && "superTypes" in read.typedef
+                ? ((read.typedef as AtlasEntityDef).superTypes ?? [])
+                : [];
 
+        let truncated = read.dropped;
         for (const superType of superTypes) {
             const found = await this.layoutOf(superType);
-            if (found !== undefined) {
+            if (found.layout !== undefined) {
                 return found;
             }
+            truncated = truncated || found.truncated;
         }
-        return undefined;
+        return { layout: undefined, truncated };
     }
 
     /**
-     * The typedef of one name, memoized (DET-15's cache). A failed read —
-     * a built-in's `SYSTEM_TYPE` among them — is a null answer, kept like
-     * any other: one read per name.
+     * The typedef of one name, memoized (DET-15's cache, TYP-01). The entry
+     * stands for an answer that is definite about the name — a definition or
+     * the server's "no typedef for this name" (TYP-02). A read that failed
+     * for another reason is forgotten, so a later walk asks again (TYP-03).
      * @param typeName the type name
-     * @returns the typedef, or null
+     * @returns the typedef, or null, and whether the read dropped
      */
-    private typedefOf(typeName: string): Promise<TypeDefAnswer> {
+    private typedefOf(typeName: string): Promise<TypeDefRead> {
         const cached = this.typedefs.get(typeName);
         if (cached !== undefined) {
             return cached;
         }
 
-        const answer = new Promise<TypeDefAnswer>((resolve) => {
+        const answer = new Promise<TypeDefRead>((resolve) => {
             this.typeDefs.getTypeDefByName(typeName).subscribe({
-                next: (typedef) => resolve(typedef),
-                error: () => resolve(null),
+                next: (typedef) => resolve({ typedef, dropped: false }),
+                error: (error: unknown) => resolve({ typedef: null, dropped: !isNoTypedefAnswer(error) }),
             });
         });
         this.typedefs.set(typeName, answer);
+
+        // TYP-03, after the set so the entry exists to drop: a read that
+        // failed for a reason the "no typedef" codes do not cover is no
+        // answer about this name, and one timeout must not keep a type at
+        // the default layout for the rest of the page session.
+        void answer.then(({ dropped }) => {
+            if (dropped) {
+                this.typedefs.delete(typeName);
+            }
+        });
         return answer;
     }
 }

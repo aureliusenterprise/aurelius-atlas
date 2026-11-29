@@ -3,7 +3,6 @@ import { HttpTestingController, provideHttpClientTesting } from "@angular/common
 import { TestBed } from "@angular/core/testing";
 
 import { LAYOUTS } from "./layouts";
-import type { TypeLayout } from "./section.model";
 import { DetailsLayoutState } from "./layout.state";
 
 /**
@@ -11,13 +10,36 @@ import { DetailsLayoutState } from "./layout.state";
  * the eight names answer directly, a type naming one of them among its super
  * types inherits that layout, and everything else — built-in errors among
  * them — keeps the default. The typedef cache rule: one read per name, one
- * URL (APC-01).
+ * URL (APC-01, TYP-01), kept for the answers that are definite about the
+ * name (22.1, TYP-02/TYP-03, DD-904).
  */
 const TYPEDEF_URL = "/api/atlas/v2/types/typedef/name/";
+
+/**
+ * The two answers that are definite about a name (TYP-02). The server's
+ * `typedef_store.get_by_name` raises them (TYR-01), so a fixture that means
+ * "this type has no typedef to walk" names one of them — not any other
+ * failure, which the cache drops (TYP-03).
+ */
+const SYSTEM_TYPE = { errorCode: "ATLAS-400-00-024", errorMessage: "x is a System-type" };
+const TYPE_NOT_FOUND = { errorCode: "ATLAS-404-00-001", errorMessage: "Given typename x was invalid" };
 
 /** An entity typedef answer with the given super types. */
 function entityDef(superTypes: string[]): Record<string, unknown> {
     return { category: "ENTITY_DEF", name: "whatever", superTypes };
+}
+
+/** A failed read: the status and the body the server sent with it. */
+type ReadFailure = { readonly status: number; readonly body: Record<string, unknown> };
+
+/** The server's "no typedef for this name" answers (TYP-02). */
+function noTypedef(body: typeof SYSTEM_TYPE | typeof TYPE_NOT_FOUND): ReadFailure {
+    return { status: body === SYSTEM_TYPE ? 400 : 404, body };
+}
+
+/** A read that failed for a reason that says nothing about the name (TYP-03). */
+function gatewayFailure(): ReadFailure {
+    return { status: 500, body: { detail: "upstream connect error" } };
 }
 
 function setup() {
@@ -30,13 +52,16 @@ function setup() {
 }
 
 /** Settle every in-flight typedef read with the given answer. */
-function flushTypeDefs(httpMock: HttpTestingController, answer: Record<string, unknown> | "error") {
+function flushTypeDefs(httpMock: HttpTestingController, answer: Record<string, unknown>) {
     for (const request of httpMock.match((r) => r.url.startsWith(TYPEDEF_URL))) {
-        if (answer === "error") {
-            request.flush({}, { status: 404, statusText: "Not Found" });
-        } else {
-            request.flush(answer);
-        }
+        request.flush(answer);
+    }
+}
+
+/** Fail every in-flight typedef read with the given status and body. */
+function failTypeDefs(httpMock: HttpTestingController, failure: ReadFailure) {
+    for (const request of httpMock.match((r) => r.url.startsWith(TYPEDEF_URL))) {
+        request.flush(failure.body, { status: failure.status, statusText: "Error" });
     }
 }
 
@@ -65,7 +90,7 @@ describe("Layout dispatch (DET-15)", () => {
         // answers SYSTEM_TYPE, and the branch ends at the default.
         store.resolve("Process");
         expect(store.layout()).toBeUndefined();
-        flushTypeDefs(httpMock, "error");
+        failTypeDefs(httpMock, noTypedef(SYSTEM_TYPE));
         await settle();
 
         expect(store.layout()).toBeUndefined();
@@ -80,11 +105,11 @@ describe("Layout dispatch (DET-15)", () => {
         flushTypeDefs(httpMock, entityDef(["Asset", "Process"]));
         await settle();
         // Each non-m4i supertype is read in turn; none has a typedef of
-        // its own (the error ends the branch) and none names one of the
-        // seven, so the walk ends at the default.
-        flushTypeDefs(httpMock, "error");
+        // its own (the "no typedef" answer ends the branch, TYP-02) and none
+        // names one of the seven, so the walk ends at the default.
+        failTypeDefs(httpMock, noTypedef(SYSTEM_TYPE));
         await settle();
-        flushTypeDefs(httpMock, "error");
+        failTypeDefs(httpMock, noTypedef(SYSTEM_TYPE));
         await settle();
 
         expect(store.layout()).toBeUndefined();
@@ -125,16 +150,16 @@ describe("Layout dispatch (DET-15)", () => {
         flushTypeDefs(httpMock, entityDef(["Referenceable"]));
         await settle();
         // Referenceable is a built-in: its read answers SYSTEM_TYPE (the
-        // error), the branch ends there with a null memo, and no further
-        // URL rides the walk.
-        flushTypeDefs(httpMock, "error");
+        // definite "no typedef" answer, TYP-02), the branch ends there with
+        // a null memo, and no further URL rides the walk.
+        failTypeDefs(httpMock, noTypedef(SYSTEM_TYPE));
         await settle();
 
         expect(store.layout()).toBeUndefined();
         httpMock.verify(); // the two reads above, nothing more
     });
 
-    it("reads each name once: the typedef cache, and a re-resolve is free (DET-15)", async () => {
+    it("reads each name once: the typedef cache, and a re-resolve is free (DET-15, TYP-01)", async () => {
         const { store, httpMock } = setup();
 
         store.resolve("typed_once");
@@ -179,6 +204,94 @@ describe("Layout dispatch (DET-15)", () => {
 
         store.resolve(null);
         expect(store.layout()).toBeUndefined();
+        httpMock.verify();
+    });
+
+    it("a built-in's SYSTEM_TYPE is kept: a second walk reaching it asks nothing (TYP-02)", async () => {
+        const { store, httpMock } = setup();
+
+        store.resolve("asset_once");
+        flushTypeDefs(httpMock, entityDef(["Referenceable"]));
+        await settle();
+        failTypeDefs(httpMock, noTypedef(SYSTEM_TYPE)); // ATLAS-400-00-024
+        await settle();
+        expect(store.layout()).toBeUndefined();
+
+        // The answer is definite about the name, so it stands (TYP-02): a
+        // second entity whose walk reaches Referenceable reads only itself.
+        store.resolve("asset_twice");
+        const request = httpMock.expectOne(`${TYPEDEF_URL}asset_twice`);
+        request.flush(entityDef(["Referenceable"]));
+        await settle();
+        httpMock.expectNone(TYPEDEF_URL);
+        expect(store.layout()).toBeUndefined();
+        httpMock.verify();
+    });
+
+    it("an unknown name's TYPE_NAME_NOT_FOUND is kept like any answer (TYP-02)", async () => {
+        const { store, httpMock } = setup();
+
+        store.resolve("draft_type");
+        flushTypeDefs(httpMock, entityDef(["gone_type"]));
+        await settle();
+        failTypeDefs(httpMock, noTypedef(TYPE_NOT_FOUND)); // ATLAS-404-00-001
+        await settle();
+        expect(store.layout()).toBeUndefined();
+
+        store.resolve("other_type");
+        const request = httpMock.expectOne(`${TYPEDEF_URL}other_type`);
+        request.flush(entityDef(["gone_type"]));
+        await settle();
+        httpMock.expectNone(TYPEDEF_URL);
+        expect(store.layout()).toBeUndefined();
+        httpMock.verify();
+    });
+
+    it("a read that failed for another reason is dropped: the next walk asks again (TYP-03)", async () => {
+        const { store, httpMock } = setup();
+
+        store.resolve("flaky_type");
+        failTypeDefs(httpMock, gatewayFailure()); // a 500 that names nothing
+        await settle();
+        expect(store.layout()).toBeUndefined(); // the default, as today
+
+        // The failed read said nothing about the name, so the cache holds
+        // nothing (TYP-03): the next walk that needs it reads it again.
+        store.resolve("another_type");
+        const first = httpMock.expectOne(`${TYPEDEF_URL}another_type`);
+        first.flush(entityDef(["flaky_type"]));
+        await settle();
+        const second = httpMock.expectOne(`${TYPEDEF_URL}flaky_type`);
+        second.flush(entityDef(["m4i_data_entity"]));
+        await settle();
+
+        // The retry answers, and the layout arrives through it.
+        expect(store.layout()).toBe(LAYOUTS.m4i_data_entity);
+        httpMock.verify();
+    });
+
+    it("an entity whose read dropped keeps the default and re-walks on its next arrival (TYP-04)", async () => {
+        const { store, httpMock } = setup();
+
+        store.resolve("flaky_type");
+        failTypeDefs(httpMock, gatewayFailure());
+        await settle();
+        expect(store.layout()).toBeUndefined();
+
+        // The store repairs nothing behind the screen's back (TYP-04): no
+        // timer and no read of its own, and no alert (DD-906).
+        httpMock.verify();
+        await settle();
+        expect(store.layout()).toBeUndefined();
+
+        // The walk a dropped read cut short never resolved the type, so the
+        // guard lets the next arrival walk again (DD-905) and the layout
+        // arrives once the read answers.
+        store.resolve("flaky_type");
+        const request = httpMock.expectOne(`${TYPEDEF_URL}flaky_type`);
+        request.flush(entityDef(["m4i_data_entity"]));
+        await settle();
+        expect(store.layout()).toBe(LAYOUTS.m4i_data_entity);
         httpMock.verify();
     });
 });
