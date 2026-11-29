@@ -16,6 +16,11 @@
 # feature, and the shared layers never import a feature. Code two features need
 # lives in `shared/` (or `meta/`), not in one of the features.
 #
+# A `*.store.ts` file may hold no RxJS Subject at all (NMG-02, DD-930). The
+# rule needs the store name to ask its question: `new BehaviorSubject` alone
+# cannot tell a state-owning Subject from the event stream a service is allowed
+# to hold (SHL-01's exception, and the reason `SearchModeService` passes).
+#
 # Patterns match *usage* (imports, decorators, directives, `new`), so prose in
 # comments/docs that names a forbidden construct as context is allowed.
 set -euo pipefail
@@ -55,6 +60,29 @@ for check in "${checks[@]}"; do
             status=1
         fi
     done
+done
+
+# --- a store holds its state in signals (NMG-02, DD-930) --------------------
+#
+# A `*.store.ts` file is a file that owns mutable state, and signals are the
+# state primitive (SHL-01). A bare `Subject` passes the `new BehaviorSubject`
+# check above, so the gate could not tell a state-owning Subject from an event
+# stream until the stores had a name it could scope to. Services keep the
+# exception: `SearchModeService` publishes a `Subject` as a stream, which is
+# correct. `*.store.spec.ts` is outside the include, so a spec may still fake a
+# stream. The same fact lives as a test in `src/app/store-naming.spec.ts`,
+# because this script has no test of its own (DD-932).
+#
+# The pattern reads a line that starts with code (not `//` or `*`), so a comment
+# naming the class in prose stays allowed. A line that merely *ends* with such a
+# comment fails, on purpose: the gate is conservative inside a store.
+store_subject_re='^[[:space:]]*([^/*[:space:]].*)?\b(Behavior|Replay)?Subject\b'
+for root in "${roots[@]}"; do
+    if matches=$(grep -rn --include='*.store.ts' -E "$store_subject_re" "$root" 2>/dev/null); then
+        echo "FAIL: forbidden construct — RxJS Subject in a *.store.ts (a store holds state in signals; an event stream belongs in a service, NMG-02, DD-930)"
+        echo "$matches"
+        status=1
+    fi
 done
 
 # --- search layer boundaries (DD-869's rule, enforced by DD-870) ------------
@@ -112,6 +140,6 @@ if matches=$(grep -rn --include='*.ts' -E "$lineage_re" "$search" 2>/dev/null); 
 fi
 
 if [ "$status" -eq 0 ]; then
-    echo "webapp purity check passed (WBP-02, SHL-01, SHL-09, SHL-10, UIC-07; search layers DD-869/DD-870, lineage barrel DD-884)."
+    echo "webapp purity check passed (WBP-02, SHL-01, SHL-09, SHL-10, UIC-07; search layers DD-869/DD-870, lineage barrel DD-884, store signals NMG-02)."
 fi
 exit "$status"
