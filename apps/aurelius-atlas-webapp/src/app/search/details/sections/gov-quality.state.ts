@@ -1,5 +1,6 @@
 import { computed, inject, Injectable, signal } from "@angular/core";
 import {
+    type AtlasSearchResult,
     SearchService,
     ValidateEntityService,
     type EntityValidationResponse,
@@ -10,6 +11,7 @@ import {
 import type { CardFacetGroup, CardSortOption, FacetItem } from "aurelius-atlas-ui";
 
 import { entityFromView } from "../../shared/entity-from-view";
+import { ReadIntoSignals } from "../../shared/read-into-signals";
 import { PAGE_SIZE } from "./related-sections.state";
 import { FACET_GROUP_TITLES, GOV_QUALITY_TITLE } from "./layouts";
 import type { FacetGroupKey } from "./section.model";
@@ -97,8 +99,6 @@ interface GovQualityRecord {
     rules: { guid: string; name: string; description: string; dimension: string; ruleType: string }[];
     /** The verdicts by rule guid (the aux API's join key, DD-520). */
     verdicts: Map<string, GovernanceVerdict>;
-    /** Whether the rule read is in flight. */
-    loading: boolean;
 }
 
 /**
@@ -117,7 +117,10 @@ interface GovQualityRecord {
  * Both calls fail quietly (DD-521, the EDT-23 swallow): no rules, no lines,
  * no alert. The store is per-screen (provided by `Details`): {@link load}
  * re-runs on every entity arrival, and a superseded round paints nothing
- * (the generation guard, DET-08's sibling).
+ * (DET-08's sibling). Each read rides its own seam — two
+ * {@link ReadIntoSignals}s that supersede independently (FCH-07, DD-912): the
+ * rules seam owns the box's loading flag, and the verdict read rides it
+ * without loading, exactly as the split lived in the hand-rolled code.
  */
 @Injectable()
 export class DetailsGovQualityState {
@@ -125,14 +128,19 @@ export class DetailsGovQualityState {
 
     private readonly validateEntity = inject(ValidateEntityService);
 
-    /** The read generation: a re-load drops every in-flight answer. */
-    private generation = 0;
+    /** The rules read's seam (22.2): owns loading, the supersede guard, the
+     * teardown. Declared before {@link loading}, which reads it. */
+    private readonly rulesRead = new ReadIntoSignals<AtlasSearchResult>();
+
+    /** The verdict read's seam: the same guard, no loading flag (FCH-03),
+     * because the verdicts paint only as decoration on rules already held
+     * (DD-912). */
+    private readonly verdictsRead = new ReadIntoSignals<EntityValidationResponse>();
 
     private readonly record = signal<GovQualityRecord>({
         entity: null,
         rules: [],
         verdicts: new Map(),
-        loading: false,
     });
 
     /**
@@ -160,8 +168,10 @@ export class DetailsGovQualityState {
         });
     });
 
-    /** Whether a read is in flight (DET-44: the chrome shows its spinner). */
-    readonly loading = computed(() => this.record().loading);
+    /** Whether a read is in flight (DET-44: the chrome shows its spinner). The
+     * rules seam's flag, as before the seam: a verdict answer never moves it
+     * (FCH-03, DD-912). */
+    readonly loading = this.rulesRead.loading;
 
     /**
      * The box as the chrome draws it (DET-44..DET-47): keyword, then facets,
@@ -291,31 +301,32 @@ export class DetailsGovQualityState {
      * @param entity the read door's answer for the opened entity, or null
      */
     load(entity: EntityView | null): void {
-        this.generation++;
-        const generation = this.generation;
         // Every arrival re-reads from scratch, the funnel with it — the
         // sections store's rule (DD-327's sibling): a saved entity redraws
-        // the box as if fresh.
+        // the box as if fresh. Both seams drop their in-flight answer first
+        // (FCH-04's stop), which is what the shared generation counter did
+        // when one arrival superseded both reads (DD-912).
         this.filter.set({ ...DEFAULT_FILTER });
+        this.rulesRead.stop();
+        this.verdictsRead.stop();
         if (entity === null) {
-            this.record.set({ entity: null, rules: [], verdicts: new Map(), loading: false });
+            this.record.set({ entity: null, rules: [], verdicts: new Map() });
             return;
         }
 
-        this.record.set({ entity, rules: [], verdicts: new Map(), loading: true });
-        this.readRules(entity, generation);
-        this.readVerdicts(entity, generation);
+        this.record.set({ entity, rules: [], verdicts: new Map() });
+        this.readRules(entity);
+        this.readVerdicts(entity);
     }
 
     /**
      * The rules of the entity's type (DET-42): one basic search, the
      * qualified-name prefix the server filters (DD-520). A failed answer
      * keeps the box empty and alerts nothing (DD-521); a loading flag
-     * clears with the round.
+     * clears with the round (the seam's, FCH-03).
      * @param entity the entity whose type names the prefix
-     * @param generation the round the answer belongs to
      */
-    private readRules(entity: EntityView, generation: number): void {
+    private readRules(entity: EntityView): void {
         const parameters: SearchParameters = {
             typeName: RULE_TYPE_NAME,
             excludeDeletedEntities: true,
@@ -329,11 +340,11 @@ export class DetailsGovQualityState {
             },
         };
 
-        this.search.searchWithParameters(parameters).subscribe({
+        this.rulesRead.ask(this.search.searchWithParameters(parameters), {
             next: (answer) => {
-                if (this.generation !== generation) {
-                    return; // a newer entity superseded this answer
-                }
+                // The seam calls this only while the ask is current (FCH-01),
+                // which retires both the generation check and the entity
+                // equality here (DD-912): a late answer reaches neither.
                 const rules = (answer.entities ?? [])
                     .filter((header) => typeof header?.guid === "string" && header.guid !== "")
                     .filter((header) => isActive(header.attributes?.["active"]))
@@ -346,19 +357,11 @@ export class DetailsGovQualityState {
                     }))
                     // The legacy's first sort option was the name (DET-42).
                     .sort((a, b) => a.name.localeCompare(b.name));
-                this.record.update((current) =>
-                    this.generation === generation && current.entity?.guid === entity.guid
-                        ? { ...current, rules, loading: false }
-                        : current,
-                );
+                this.record.update((current) => ({ ...current, rules }));
             },
             error: () => {
-                // The quiet swallow (DD-521): an empty box, no alert.
-                this.record.update((current) =>
-                    this.generation === generation && current.entity?.guid === entity.guid
-                        ? { ...current, rules: [], loading: false }
-                        : current,
-                );
+                // The quiet swallow (DD-521): an empty box, no alert (FCH-05).
+                this.record.update((current) => ({ ...current, rules: [] }));
             },
         });
     }
@@ -374,31 +377,23 @@ export class DetailsGovQualityState {
      * here answers with the ends the view carries — the same verdict the
      * editor's banner paints for the same entity (DD-632).
      * @param entity the opened entity, folded into the draft shape
-     * @param generation the round the answer belongs to
      */
-    private readVerdicts(entity: EntityView, generation: number): void {
-        this.validateEntity.validateEntity(entityFromView(entity)).subscribe({
-            next: (answer: EntityValidationResponse) => {
-                if (this.generation !== generation) {
-                    return;
-                }
-                const verdicts = new Map((answer.verdicts ?? []).map((verdict) => [verdict.ruleGuid, verdict]));
-                this.record.update((current) =>
-                    this.generation === generation && current.entity?.guid === entity.guid
-                        ? { ...current, verdicts }
-                        : current,
-                );
+    private readVerdicts(entity: EntityView): void {
+        this.verdictsRead.ask(
+            this.validateEntity.validateEntity(entityFromView(entity)),
+            {
+                next: (answer) => {
+                    const verdicts = new Map((answer.verdicts ?? []).map((verdict) => [verdict.ruleGuid, verdict]));
+                    this.record.update((current) => ({ ...current, verdicts }));
+                },
+                error: () => {
+                    // No lines at all (the editor's rule, EDT-23): the box keeps
+                    // its rows, every one iconless.
+                    this.record.update((current) => ({ ...current, verdicts: new Map() }));
+                },
             },
-            error: () => {
-                // No lines at all (the editor's rule, EDT-23): the box keeps
-                // its rows, every one iconless.
-                this.record.update((current) =>
-                    this.generation === generation && current.entity?.guid === entity.guid
-                        ? { ...current, verdicts: new Map() }
-                        : current,
-                );
-            },
-        });
+            { loading: false }, // the box's spinner is the rules read's (DET-44, DD-912)
+        );
     }
 }
 
