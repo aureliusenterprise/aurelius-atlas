@@ -9300,6 +9300,13 @@ checks a PR must pass:</p>
 <td>none: the split is Aurelius code (the front end state plan, finding 3)</td>
 <td>in review</td>
 </tr>
+<tr>
+<td>22.5</td>
+<td>One writer for stored preferences</td>
+<td>The persistence seam already holds the app's only storage writer, and a source-tree scan fails if another file reaches <code>localStorage</code> or <code>sessionStorage</code> (THM-01); the theme owner in the UI library is the one written exception, keeping its raw <code>data-theme</code> because the CSP-pinned pre-render reads that word before Angular runs (THM-02); the tenant key stays in the seam, named a session fact and not a preference (THM-03, DD-927 to DD-929)</td>
+<td>none: the seam, its scan, and the recorded exception are Aurelius code (the front end state plan, finding 6)</td>
+<td>in review</td>
+</tr>
 </tbody>
 </table>
 <h2 id="after-phase-0">After phase 0<a class="headerlink" href="#after-phase-0" title="Permanent link">&para;</a></h2>
