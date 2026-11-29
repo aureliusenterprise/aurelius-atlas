@@ -75,7 +75,7 @@ the store user `grafana_<tenant>_reader`.
 | Id     | Rule                                                                                                                                                                                                                                                                                                                                  |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | TGF-12 | The command reaches Grafana's API at `AURELIUS_ATLAS_SERVER_GRAFANA_URL` as `AURELIUS_ATLAS_SERVER_GRAFANA_ADMIN_USER` with `AURELIUS_ATLAS_SERVER_GRAFANA_ADMIN_PASSWORD`; the stack's one shot `tenants` names them, the password `GRAFANA_ADMIN_PASSWORD`, which also sets Grafana's local administrator                           |
-| TGF-13 | The stack's one shot `tenants` seeds demo's and meyn's Grafana organizations through the same code as `add` (TAD-13), so a fresh stack shows the demo tenant's dashboards as 303fcf80d did. The files of that commit's data sources and dashboards, its store user `grafana_demo_reader` and `GRAFANA_ES_READER_PASSWORD` are retired |
+| TGF-13 | The stack's one shot `tenants` seeds demo's and acme's Grafana organizations through the same code as `add` (TAD-13), so a fresh stack shows the demo tenant's dashboards as 303fcf80d did. The files of that commit's data sources and dashboards, its store user `grafana_demo_reader` and `GRAFANA_ES_READER_PASSWORD` are retired |
 
 ## Java origin
 
@@ -94,11 +94,11 @@ None against Apache Atlas.
 - By hand, on the standalone stack:
     - a fresh stack with tenancy: signing in at `https://localhost:9000/grafana/` as `demo_atlas` shows the
       organization `demo` with the two dashboards and the demo tenant's data, and no other organization;
-    - as `meyn_scientist`, the organization `meyn` alone, its dashboards empty of demo's data;
-    - as `operator`, the platform's organization with the infra slice's dashboards, and `demo` and `meyn`;
-    - `docker/bin/tenant.sh add acme --sample small`, then `acme_atlas`'s first sign-in to Grafana shows the
-      organization `acme` with the small sample's data;
-    - `docker/bin/tenant.sh user acme remove acme_atlas` takes `acme` from that person's Grafana;
+    - as `acme_scientist`, the organization `acme` alone, its dashboards empty of demo's data;
+    - as `operator`, the platform's organization with the infra slice's dashboards, and `demo` and `acme`;
+    - `docker/bin/tenant.sh add globex --sample small`, then `globex_atlas`'s first sign-in to Grafana shows the
+      organization `globex` with the small sample's data;
+    - `docker/bin/tenant.sh user globex remove globex_atlas` takes `globex` from that person's Grafana;
     - a person made in Keycloak's console and added to `demo` there sees nothing in Grafana until
       `docker/bin/tenant.sh grafana sync`, then sees `demo`;
-    - after `docker/bin/tenant.sh remove acme` and `grafana sync`, `acme_atlas` is no longer a Grafana user.
+    - after `docker/bin/tenant.sh remove globex` and `grafana sync`, `globex_atlas` is no longer a Grafana user.

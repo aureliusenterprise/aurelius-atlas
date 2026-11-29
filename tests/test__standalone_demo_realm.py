@@ -79,7 +79,7 @@ def test__the_realm_holds_service_identities_and_the_operator_alone(realm: dict[
     assert operator["credentials"] == [{"type": "password", "value": "${DEMO_USER_OPERATOR_PASSWORD}"}]
     assert sorted(operator["realmRoles"]) == ["atlas-operator", "default-roles-aurelius-atlas"]
     assert "${DEMO_USER_ATLAS" not in json.dumps(realm)
-    assert "${MEYN_USER" not in json.dumps(realm)
+    assert "${ACME_USER" not in json.dumps(realm)
     prov = users["service-account-aurelius-atlas-provisioning"]
     assert "manage-users" in prov["clientRoles"]["realm-management"]
     admin = users["service-account-aurelius-atlas-admin"]

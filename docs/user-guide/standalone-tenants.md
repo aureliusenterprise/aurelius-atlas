@@ -4,7 +4,7 @@ This page adds a tenant, a customer or department with its own catalogue and its
 [Standalone Server](./standalone-server.md) with tenancy on. One command does it: `docker/bin/tenant.sh` makes
 the tenant, its people and, if you name one, its sample catalogue. You edit no file. The tenant and its people
 live in the store and in Keycloak, which the stack keeps across restarts until `down -v` (15.7). The example
-tenant is `acme`; replace it with yours throughout.
+tenant is `globex`; replace it with yours throughout.
 
 !!! NOTE "Before you start"
 
@@ -24,16 +24,16 @@ The command refuses an alias that breaks either rule, before it does anything.
 ## Add the tenant
 
 ```bash
-bash docker/bin/tenant.sh add acme
+bash docker/bin/tenant.sh add globex
 ```
 
-This makes the tenant `acme`: its indices and models, its organization with the four role groups, and the
-operators as read members. It makes the user `acme_atlas`, with every role in acme and acme's administrator.
+This makes the tenant `globex`: its indices and models, its organization with the four role groups, and the
+operators as read members. It makes the user `globex_atlas`, with every role in globex and globex's administrator.
 The command ends with a summary:
 
 ```text
-Tenant acme: no sample
-  acme_atlas (atlas): made, temporary password 7f?Kq2…
+Tenant globex: no sample
+  globex_atlas (atlas): made, temporary password 7f?Kq2…
 ```
 
 Each password is temporary and printed once: the person sets their own at the first sign-in. Pass it on and
@@ -41,14 +41,14 @@ keep no copy.
 
 Two options choose what the tenant starts with:
 
-| Option            | What it adds                                                          |
-| ----------------- | --------------------------------------------------------------------- |
-| `--users all`     | `acme_steward`, who reads and writes, and `acme_scientist`, who reads |
-| `--sample <name>` | that sample's catalogue, imported into the new tenant                 |
+| Option            | What it adds                                                              |
+| ----------------- | ------------------------------------------------------------------------- |
+| `--users all`     | `globex_steward`, who reads and writes, and `globex_scientist`, who reads |
+| `--sample <name>` | that sample's catalogue, imported into the new tenant                     |
 
 ```bash
 bash docker/bin/tenant.sh samples                               # the samples you can name
-bash docker/bin/tenant.sh add acme --users all --sample small   # three users and the small sample
+bash docker/bin/tenant.sh add globex --users all --sample small   # three users and the small sample
 ```
 
 `samples` lists the export ZIPs in the stack's sample folder, `SAMPLE_DIR`, by name without `.zip`, such as
@@ -62,7 +62,7 @@ the users it is missing, and a user that exists keeps their password, so none is
 Add a person to a tenant with their role:
 
 ```bash
-bash docker/bin/tenant.sh user acme add jane --role steward --email jane@acme.example
+bash docker/bin/tenant.sh user globex add jane --role steward --email jane@globex.example
 ```
 
 | Role        | What the person may do in the tenant |
@@ -74,12 +74,12 @@ bash docker/bin/tenant.sh user acme add jane --role steward --email jane@acme.ex
 A new person gets a temporary password in the summary, as above; the email is `<username>@example.com` unless
 you give one. A person the realm has already, such as a member of another tenant, joins this tenant too and keeps
 their password. The role `atlas` grants the groups, not the tenant's administration: to make someone a tenant
-administrator, run `bash docker/bin/tenant.sh admin acme add jane`.
+administrator, run `bash docker/bin/tenant.sh admin globex add jane`.
 
 To take a person out of a tenant, with their groups and administration there:
 
 ```bash
-bash docker/bin/tenant.sh user acme remove jane
+bash docker/bin/tenant.sh user globex remove jane
 ```
 
 The person stays in Keycloak, with any other tenant they belong to.
@@ -90,8 +90,8 @@ The person stays in Keycloak, with any other tenant they belong to.
 bash docker/bin/tenant.sh list
 ```
 
-`acme` is listed `active`. Sign in to `https://localhost:9000/` as `acme_atlas` with the printed password:
-Keycloak asks for a new one, then the webapp opens acme's catalogue without asking for a tenant.
+`globex` is listed `active`. Sign in to `https://localhost:9000/` as `globex_atlas` with the printed password:
+Keycloak asks for a new one, then the webapp opens globex's catalogue without asking for a tenant.
 
 !!! NOTE "A sign-in refused right after the start"
 
@@ -120,7 +120,7 @@ Keycloak's console reaches Grafana the same way, and the webapp's menu at the pe
 ## Remove a tenant
 
 ```bash
-bash docker/bin/tenant.sh remove acme
+bash docker/bin/tenant.sh remove globex
 ```
 
 `remove` deletes the tenant's indices, about a minute after the server stops serving it, then its
@@ -128,9 +128,9 @@ organization, its Grafana organization and its record. Its people stay in Keyclo
 delete them in Keycloak's admin console at `https://localhost:9000/auth/admin/` if they should go too, and run
 `bash docker/bin/tenant.sh grafana sync` to delete them from Grafana.
 
-## The seeded tenants demo and meyn
+## The seeded tenants demo and acme
 
-`bash docker/bin/provision-tenants.sh` seeds the tenants demo, with the sample `sample_data`, and meyn, each
+`bash docker/bin/provision-tenants.sh` seeds the tenants demo, with the sample `sample_data`, and acme, each
 with its three users. Unlike the tenants the command adds, their users have fixed passwords,
 `<TENANT>_USER_<ROLE>_PASSWORD` in `infra/keycloak/.env`, because a demo is signed in to again and again
 (DD-700). To make another tenant part of that seed, add it to the list in
