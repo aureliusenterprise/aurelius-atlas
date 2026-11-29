@@ -1,7 +1,7 @@
 # 22.3 The view cache has an owner and a sign-out clear
 
-- **Status:** in progress
-- **Pull request:** –
+- **Status:** in review
+- **Pull request:** [#502](https://github.com/aureliusenterprise/aurelius-atlas/pull/502)
 - **Records:** CCH-01 to CCH-06 new; DD-915 to DD-917 (here) and DD-918 to DD-920
   (the [webapp part](../../../../../apps/aurelius-atlas-webapp/specs/22-3-view-cache/spec.md));
   relies on 16.5b (VDR-07, DD-605), 7.3 (TNW-02, APC-01), 15.1 (TDL-08), and the

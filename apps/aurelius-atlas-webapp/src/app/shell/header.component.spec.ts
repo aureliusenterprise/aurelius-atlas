@@ -3,6 +3,7 @@ import { TestBed } from "@angular/core/testing";
 import { provideRouter, Router, type Routes } from "@angular/router";
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import Keycloak from "keycloak-js";
+import { EntityViewCache } from "aurelius-atlas-data-access";
 
 import { AlertsService } from "../alerts/alerts.service";
 import { type AppConfig } from "../config";
@@ -14,6 +15,7 @@ import { Session } from "./session.service";
 
 import { fakeAppConfig } from "../../testing/config";
 import { normalize } from "../../testing/dom";
+import { view } from "../../testing/view-fixtures";
 
 /** The deployed config (SHL-10) on the realm the account link is pinned to. */
 const config = fakeAppConfig({
@@ -327,6 +329,22 @@ describe("ShellHeader", () => {
         button?.click();
 
         expect(logout).toHaveBeenCalledOnce();
+    });
+
+    it("empties the in-memory stores before Logout leaves the page (CCH-04)", () => {
+        // The real sign-out list (DD-918): the header's click must reach it, or
+        // the next signed-in person reads the previous one's cached view. The
+        // beforeEach already configured the module, so inject directly.
+        const views = TestBed.inject(EntityViewCache);
+        views.remember(view({ guid: "e-1" }));
+
+        const compiled = render();
+        const button = [...compiled.querySelectorAll<HTMLButtonElement>("button.navbar-item")].find((item) =>
+            item.textContent?.includes("Logout"),
+        );
+        button?.click();
+
+        expect(views.get("e-1")).toBeUndefined();
     });
 
     it("ends the session fire-and-forget even when logout rejects (SHC-05)", async () => {

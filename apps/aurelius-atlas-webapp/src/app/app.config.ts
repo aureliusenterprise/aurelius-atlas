@@ -10,6 +10,7 @@ import {
 } from "@angular/core";
 import { provideRouter, TitleStrategy, withComponentInputBinding, withInMemoryScrolling } from "@angular/router";
 import {
+    loadTenancyAnswer,
     provideApiBaseUrl,
     provideLineageModelBaseUrl,
     provideValidateEntityBaseUrl,
@@ -38,7 +39,7 @@ import { retryHttpInterceptor } from "./http/retry-http.interceptor";
 import { routes } from "./routes";
 import { TelemetryService } from "./settings/telemetry.service";
 import { TimezoneService } from "./settings/timezone.service";
-import { loadTenancy, NO_TENANCY, rememberedTenant, silentScope, type Tenancy, TENANCY } from "./tenancy";
+import { NO_TENANCY, parseTenancy, rememberedTenant, silentScope, type Tenancy, TENANCY } from "./tenancy";
 import { APP_CONFIG } from "./tokens";
 
 /**
@@ -146,7 +147,8 @@ export function setNavbarScrollOffset(): void {
 export async function initialize(): Promise<ApplicationConfig> {
     const config = await loadConfig();
     // Whether the server serves tenants, read before signing in (TNW-02, DD-636).
-    const tenancy = await loadTenancy(config.apiBaseUrl);
+    // The read is the client's (CCH-05); the validation is the start's (DD-919).
+    const tenancy = parseTenancy(await loadTenancyAnswer(config.apiBaseUrl));
     const sessionResource = createAureliusSessionResource();
     // The OTLP credential seam (DD-193, aurelius-atlas-observability): the
     // exporters read the user's token through its headers factory, lazily —

@@ -5,7 +5,8 @@ import { readPreference, TENANT_KEY, writePreference } from "./settings/user-pre
 /**
  * Whether the server serves tenants, as it answers `GET /api/aurelius/v1/tenancy`
  * (TNW-01, DD-636): with tenancy on, the organization whose members run the
- * platform and the realm role that marks an operator.
+ * platform and the realm role that marks an operator. The read itself is the
+ * client's (`loadTenancyAnswer`, CCH-05); this file owns what the answer means.
  */
 export interface Tenancy {
     readonly enabled: boolean;
@@ -22,11 +23,10 @@ export const TENANCY = new InjectionToken<Tenancy>("TENANCY", { providedIn: "roo
 /** The scopes a sign-in asks for: the organization scope, which lets the person choose (TNW-04, DD-582). */
 export const SIGN_IN_SCOPE = "openid organization";
 
-/** The answer's path below the API base. */
-export const TENANCY_PATH = "/aurelius/v1/tenancy";
-
 /**
- * Validate the server's answer (TNW-02).
+ * Validate the server's answer (TNW-02). The client sends the `GET` and hands
+ * back its wire shape (`TenancyAnswer`, CCH-05); what the answer must contain
+ * and what a failure costs are the start's rules, so they stay here (DD-919).
  *
  * @param value the parsed answer
  * @returns the tenancy it states
@@ -44,41 +44,6 @@ export function parseTenancy(value: unknown): Tenancy {
         throw new TypeError("Invalid tenancy answer: tenancy on names its operator organization and role.");
     }
     return { enabled, operatorOrganization, operatorRole };
-}
-
-/**
- * The answer's URL: a path on the webapp's own origin, below the API base (TNW-02).
- *
- * The base comes from `/config.json`, which the config documents as same-origin;
- * it is rebuilt from its encoded segments, so no scheme, host or `//` of the
- * base can send the read to another origin.
- *
- * @param apiBaseUrl the API's base, `/api`
- * @returns the same-origin path of the answer
- */
-export function tenancyUrl(apiBaseUrl: string): string {
-    const segments = apiBaseUrl
-        .split("/")
-        .filter((segment) => segment.length > 0)
-        .map((segment) => encodeURIComponent(segment));
-
-    return `/${segments.join("/")}${TENANCY_PATH}`.replace(/^\/\//, "/");
-}
-
-/**
- * Read the server's tenancy before signing in (TNW-02): an answer that can't be
- * read fails the start, as a bad `/config.json` does (SHL-02).
- *
- * @param apiBaseUrl the API's base, `/api`
- * @returns the tenancy the server states
- */
-export async function loadTenancy(apiBaseUrl: string): Promise<Tenancy> {
-    const url = tenancyUrl(apiBaseUrl);
-    const response = await fetch(url);
-    if (!response.ok) {
-        throw new Error(`Failed to load the tenancy (${url}): ${response.status} ${response.statusText}`);
-    }
-    return parseTenancy(await response.json());
 }
 
 /** The parts of a parsed token the tenant is read from. */
