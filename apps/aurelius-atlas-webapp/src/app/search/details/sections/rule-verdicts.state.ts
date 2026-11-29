@@ -1,20 +1,21 @@
 import { computed, inject, Injectable, signal } from "@angular/core";
 import { type EntityView, type RuleVerdict, RuleVerdictsService } from "aurelius-atlas-data-access";
 
+import { ReadIntoSignals } from "../../shared/read-into-signals";
+
 /**
  * One verdict row of the opened rule (AVS-12, VDR-15): the door's answer as the
  * screen holds it. Re-exported for the screen's template and tests.
  */
 export type { RuleVerdict };
 
-/** The store's record: the opened rule, its rows, and whether a read is in flight. */
+/** The store's record: the opened rule and its rows. The read's loading flag
+ * lives on the seam (FCH-03, 22.2), not here. */
 interface RuleVerdictsRecord {
     /** The entity the read was asked for — {@link rows}' re-load guard. */
     entity: EntityView | null;
     /** The door's rows, in the store's document id order (ASG-09). */
     rows: RuleVerdict[];
-    /** Whether the verdict read is in flight. */
-    loading: boolean;
 }
 
 /**
@@ -35,22 +36,25 @@ interface RuleVerdictsRecord {
  * keeps the page and renders both boxes empty at count `0` and score `0`,
  * quietly — DET-49's posture, DET-55. The store is per-screen (provided by
  * `Details`): {@link load} re-runs on every entity arrival, and a superseded
- * round paints nothing (the generation guard, DET-08's sibling).
+ * round paints nothing (DET-08's sibling, now the shared read seam's guard —
+ * FCH-01, 22.2, DD-907).
  */
 @Injectable()
 export class DetailsRuleVerdictsState {
     private readonly verdicts = inject(RuleVerdictsService);
 
-    /** The read generation: a re-load drops every in-flight answer. */
-    private generation = 0;
+    /** The verdict read's lifecycle (22.2, FCH): the seam owns the loading flag,
+     * the supersede guard, and the teardown. DET-55's quiet failure posture stays
+     * here, in the store's own error handler (FCH-05). */
+    private readonly read = new ReadIntoSignals<{ verdicts?: RuleVerdict[] }>();
 
-    private readonly record = signal<RuleVerdictsRecord>({ entity: null, rows: [], loading: false });
+    private readonly record = signal<RuleVerdictsRecord>({ entity: null, rows: [] });
 
     /** The door's rows for the opened rule, in store order (ASG-09). Empty without a rule. */
     readonly rows = computed(() => this.record().rows);
 
     /** Whether a verdict read is in flight (DET-52: the counts sit at `0` until it answers). */
-    readonly loading = computed(() => this.record().loading);
+    readonly loading = this.read.loading;
 
     /** The rows the rule refuses — the Non-compliant box's seed (DET-51, DET-53). */
     readonly nonCompliantRows = computed(() => this.record().rows.filter((row) => row.compliant === false));
@@ -96,35 +100,27 @@ export class DetailsRuleVerdictsState {
             // arrival (the screen's gate), and a page with nothing held has
             // nothing to drop. Re-setting the record would hand the sections
             // store's seed a new array identity and re-seed its boxes for
-            // nothing.
+            // nothing. The seam drops any in-flight answer (FCH-04).
             const held = this.record();
-            if (held.entity === null && held.rows.length === 0 && !held.loading) {
+            if (held.entity === null && held.rows.length === 0 && !this.read.loading()) {
                 return;
             }
-            this.generation++;
-            this.record.set({ entity: null, rows: [], loading: false });
+            this.read.stop();
+            this.record.set({ entity: null, rows: [] });
             return;
         }
 
-        this.generation++;
-        const generation = this.generation;
-        this.record.set({ entity, rows: [], loading: true });
-        this.verdicts.verdicts(entity.guid).subscribe({
+        this.record.set({ entity, rows: [] });
+        this.read.ask(this.verdicts.verdicts(entity.guid), {
             next: (answer) => {
-                if (this.generation !== generation) {
-                    return; // a newer arrival superseded this answer
-                }
-                this.record.set({ entity, rows: answer.verdicts ?? [], loading: false });
+                this.record.set({ entity, rows: answer.verdicts ?? [] });
             },
             // DET-55 (DET-49's posture): a failed read keeps the page and
-            // renders the boxes empty at count 0 — quietly, no alert. The
-            // opened rule's own view already answered or the screen would not
-            // be showing it.
+            // renders the boxes empty at count 0 — quietly, no alert (FCH-05).
+            // The opened rule's own view already answered or the screen would
+            // not be showing it.
             error: () => {
-                if (this.generation !== generation) {
-                    return;
-                }
-                this.record.set({ entity, rows: [], loading: false });
+                this.record.set({ entity, rows: [] });
             },
         });
     }
