@@ -40,19 +40,62 @@ async def browser() -> AsyncIterator[Browser]:
         await browser.close()
 
 
-async def _rest_at_the_sign_in_page(page: Page) -> None:
-    """Poll until the browser rests at the Keycloak sign-in page, within 30 seconds.
+async def _rests_at_the_sign_in_page(page: Page, seconds: float) -> bool:
+    """Poll whether the browser comes to rest at the Keycloak sign-in page within ``seconds``.
 
     The sign-out ends there through hops the test does not control (v3 stops at /n/login.jsp first) and the
     dashboard's own in-flight requests abort navigations on the way (ERR_ABORTED), which fails a
     ``wait_for_url`` waiting for one of those events even though the browser lands correctly. Polling the
     URL ignores the aborts and counts only the address the browser finally rests at.
     """
-    deadline = time.monotonic() + 30.0
+    deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
         if SIGN_IN_PAGE.search(page.url):
-            return
+            return True
         await asyncio.sleep(0.25)
+    return False
+
+
+async def _open_at_the_sign_in_page(page: Page, url: str, before: Callable[[], None] = lambda: None) -> None:
+    """Open ``url``, which sends a signed-out browser to the Keycloak sign-in page, with one retry.
+
+    A concurrent suite's compose stack starting its networks aborts this first navigation with
+    ERR_NETWORK_CHANGED (the webapp suite's documented race, DD-224): one retry rides over the route change.
+    ``wait_for_url`` is inside the guard because the abort can surface there too; re-navigating is idempotent.
+    ``before`` runs ahead of each attempt, so an attempt's leftovers never count against the next.
+    """
+    for attempt in (1, 2):
+        before()
+        try:
+            await page.goto(url)
+            await page.wait_for_url(SIGN_IN_PAGE)
+        except PlaywrightError:
+            if attempt == 2:
+                raise
+            await asyncio.sleep(1)
+        else:
+            return
+
+
+async def _leave_for_the_sign_in_page(page: Page, url: str) -> None:
+    """Leave the dashboard for ``url`` and wait until the browser rests at the Keycloak sign-in page.
+
+    The first try goes by the page's own location, because the dashboard's requests may navigate the page at
+    the same moment and abort a ``goto``. That leave can still be lost: the dashboard's navigation can win and
+    keep the browser where it was, or a concurrent suite's network change (DD-224) can end it on Chromium's
+    error page. So a browser that has not reached the sign-in page within 15 seconds leaves once more, by
+    ``goto`` to the absolute ``url``, since a relative address on the error page would resolve against
+    ``chrome-error://``. Both leaves ask the same idempotent thing of the server, and a browser Keycloak signs
+    back in never reaches the sign-in page, so the retry hides no failed sign-out.
+    """
+    with contextlib.suppress(PlaywrightError):
+        await page.evaluate("url => window.location.assign(url)", url)
+    if await _rests_at_the_sign_in_page(page, 15.0):
+        return
+    with contextlib.suppress(PlaywrightError):
+        await page.goto(url)
+    if await _rests_at_the_sign_in_page(page, 30.0):
+        return
     pytest.fail(f"the sign-out never reached the sign-in page: the browser rests at {page.url}")
 
 
@@ -81,20 +124,7 @@ async def test__dashboard_loads_and_asks_the_server_for_the_session(browser: Bro
             broken.append(f"{response.status} {response.url}")
 
     page.on("response", record)
-    # A concurrent suite's compose stack starting its networks aborts this first
-    # navigation with ERR_NETWORK_CHANGED (the webapp suite's documented race,
-    # DD-224): one retry rides over the route change. wait_for_url is inside the
-    # guard because the abort can surface there too; re-navigating is idempotent.
-    for attempt in (1, 2):
-        broken.clear()
-        try:
-            await page.goto(f"{server}{path}")
-            await page.wait_for_url(SIGN_IN_PAGE)
-            break
-        except PlaywrightError:
-            if attempt == 2:
-                raise
-            await asyncio.sleep(1)
+    await _open_at_the_sign_in_page(page, f"{server}{path}", broken.clear)
     await page.locator("#username").fill(USERNAME)
     await page.locator("#password").fill(os.environ["DEV_USER_WRITER_PASSWORD"])
     async with page.expect_response(lambda response: SESSION in response.url, timeout=30_000) as session:
@@ -105,10 +135,7 @@ async def test__dashboard_loads_and_asks_the_server_for_the_session(browser: Bro
     assert page.url.startswith(f"{server}{path}")
     assert await page.title() == "Atlas"
     assert broken == []
-    # The dashboard's own requests may navigate the page at the same moment, which aborts a goto; leave by the
-    # page's location instead and wait for where the sign-out ends.
-    await page.evaluate("window.location.assign('/logout.html')")
-    await _rest_at_the_sign_in_page(page)
+    await _leave_for_the_sign_in_page(page, f"{server}/logout.html")
     await context.close()
 
 
@@ -127,8 +154,7 @@ async def test__a_sign_out_cut_short_still_ends_at_the_sign_in_page(browser: Bro
     """
     context = await browser.new_context(ignore_https_errors=True)
     page = await context.new_page()
-    await page.goto(f"{server}/n/")
-    await page.wait_for_url(SIGN_IN_PAGE)
+    await _open_at_the_sign_in_page(page, f"{server}/n/")
     await page.locator("#username").fill(USERNAME)
     await page.locator("#password").fill(os.environ["DEV_USER_WRITER_PASSWORD"])
     async with page.expect_response(lambda response: SESSION in response.url, timeout=30_000):
@@ -140,10 +166,8 @@ async def test__a_sign_out_cut_short_still_ends_at_the_sign_in_page(browser: Bro
     out = await context.request.get(f"{server}/logout.html", max_redirects=0)
     assert out.status == 302
     assert "/protocol/openid-connect/logout" in out.headers["location"]
-    # dashboardv3's script may already be on its way there, which ends the page this runs in
-    with contextlib.suppress(PlaywrightError):
-        await page.evaluate("window.location.assign('/n/login.jsp')")
-    await _rest_at_the_sign_in_page(page)
+    # dashboardv3's script may already be on its way there, which ends the page this runs in: the leave tolerates it.
+    await _leave_for_the_sign_in_page(page, f"{server}/n/login.jsp")
     # The address can be the sign-in page's before its form is drawn: wait for the field. A browser Keycloak signed
     # back in leaves the page instead, so the wait fails then.
     await page.locator("#password").wait_for(state="visible", timeout=15_000)
