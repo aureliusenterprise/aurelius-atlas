@@ -1767,7 +1767,7 @@ describe("Details m4i sections (DET-15..DET-26)", () => {
         httpMock.expectNone(TYPEDEF_URL);
     });
 
-    it("the Lineage Model stat follows the box's fetch state (LDG-32, DD-400)", () => {
+    it("the Lineage Model stat follows the page's read (LDG-32, LGY-01, LGY-06)", () => {
         const { fixture, compiled, httpMock } = setup("ds-1");
         arrive(fixture, httpMock, m4iDataset());
         for (const request of httpMock.match((r) => r.url === "/api/aurelius/v1/search")) {
@@ -1782,14 +1782,16 @@ describe("Details m4i sections (DET-15..DET-26)", () => {
             return normalize(item?.querySelector("p.title")?.textContent) ?? "";
         };
 
-        // Pending: the box's call is in flight — the stat is blank, never a
-        // count and never a spinner (LDG-32's shape).
+        // Pending: the page's call is in flight — the stat is blank, never a
+        // count and never a spinner (LDG-32's shape). The page started it
+        // beside the entity read (LGY-01, DD-921): the box's own trigger left
+        // with 22.4, so the stat no longer waits on whether a child mounted.
         expect(statValue()).toBe("");
         const lineageCall = httpMock.expectOne((request) => request.url === "/lineage-model/");
 
         // A model that draws reads "Available" — the page's fetch state
-        // (DD-400), not the box's internals: the stat is on the bar while
-        // the box renders its diagram below.
+        // (LGY-06, DD-400's states kept), not the box's internals: the stat is
+        // on the bar while the box renders its diagram below.
         lineageCall.flush({ model: modelFixture.model, metadata: modelFixture.metadata });
         fixture.detectChanges();
         expect(statValue()).toBe("Available");

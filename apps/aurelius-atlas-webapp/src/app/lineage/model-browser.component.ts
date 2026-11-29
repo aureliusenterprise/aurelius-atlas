@@ -209,7 +209,8 @@ const DEFAULT_TAB: ModelBrowserTab = "browse";
 })
 export class LineageModelBrowser {
     /** The shared diagram state (DD-415): model, metadata, selection, and
-        drawn view — one instance, read by the box and the viewer too. */
+        drawn view — one root instance, read by the viewer and the page's read
+        store too (22.4, DD-922). */
     protected readonly state = inject(LineageModelState);
 
     private readonly router = inject(Router);
@@ -236,11 +237,11 @@ export class LineageModelBrowser {
         // switching to Browse must not deselect. In-app row clicks set the
         // signal before navigating, so this only fills it when it is not set.
         // The index read makes the page's fetch a dependency: a reload
-        // mounts this panel and the page's load together, and load() clears
-        // the selection with the old document (DD-415) — so the concept is
-        // re-asserted when its model arrives, and a concept the loaded
-        // document does not know (a drawer that outlived its page) never
-        // paints.
+        // mounts this panel and the page's read together, and the page store
+        // releases the selection with the old document before its ask
+        // (22.4, DD-924) — so the concept is re-asserted when its model
+        // arrives, and a concept the loaded document does not know (a drawer
+        // that outlived its page) never paints.
         effect(() => {
             const concept = this.routeParams()?.get("concept") ?? null;
             if (concept !== null && concept !== "" && this.entities().has(concept)) {

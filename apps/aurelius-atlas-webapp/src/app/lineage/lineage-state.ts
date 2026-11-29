@@ -1,45 +1,37 @@
-import { computed, inject, Injectable, signal } from "@angular/core";
+import { computed, Injectable, signal } from "@angular/core";
 import type { CategoryMap } from "aurelius-atlas-ui";
-import { LineageModelService, type LineageModelMetadata } from "aurelius-atlas-data-access";
+import type { LineageModelMetadata } from "aurelius-atlas-data-access";
 
-import { parseAr3Model, type Ar3Model, type Ar3View } from "./parse-ar3";
+import type { Ar3Model, Ar3View } from "./parse-ar3";
 
 /**
- * The Lineage Model state (DD-400, widened by DD-415): the app-scoped
- * signal set that owns the LDG-01 call and the diagram's shared surface
- * state, so the stats bar, the box, the viewer, and the routed quickview
- * drawer read one instance (DET-23's rule: one owner, many readers — the
- * legacy polls `lineageModelStatus$` onto the page display service the
- * same way). App-scoped since DD-415 (provided by the details screen
- * before it): the drawer lives in the root `drawer` aux outlet and a
- * route there cannot see a page-level provider, so the shared selection
- * rides the app singleton; the guid-keyed stale-answer guard below makes
- * one instance correct across detail pages.
+ * The diagram's shared surface (DD-415's need, reshaped by 22.4's DD-921 to
+ * DD-923): the app-scoped signals the canvas and the routed quickview both
+ * read, because the quickview lives in the root `drawer` aux outlet and a
+ * route there cannot see a page-level provider. It holds the selection, the
+ * view the reader chose, the colour view's categories, the picked colours,
+ * and — for the same reason — the model and its metadata (DD-922).
  *
- * The three fetch values are the box's three states (LDG-10): pending,
- * drawn (a model), or at-rest (the 204, a failure, or an unparseable
- * document all rest empty — DD-392's single fallback). {@link load}
- * follows the route's guid; the newest load wins (the `DetailsState`
- * stale-answer guard, DET-08's idiom), so a superseded answer never
- * paints.
+ * The store owns no read (22.4). `LineageReadState`, provided by the details
+ * screen, starts the LDG-01 call and is the only writer of the model and the
+ * metadata outside a test; it calls {@link release} when a new read replaces
+ * the document and when the page that owns the read is destroyed (LGY-03,
+ * LGY-04). Before 22.4 this class owned the call as well (DD-400), so a child
+ * box started a fetch the page then read, and the answer outlived the page.
  */
 @Injectable({ providedIn: "root" })
 export class LineageModelState {
-    private readonly lineageModel = inject(LineageModelService);
-
-    /** The guid of the newest load — the stale-answer guard's key. */
-    private latestGuid = "";
-
-    /** Whether the newest load is in flight (LDG-10's pending state). */
-    readonly loading = signal(true);
-
-    /** The parsed model, or null for the empty/failed states (LDG-10). */
+    /**
+     * The parsed model, or null for the empty/failed states (LDG-10). Written
+     * by the page's read store (DD-922); read here by the viewer, the box's
+     * drawn state through {@link activeView}, and the routed quickview.
+     */
     readonly model = signal<Ar3Model | null>(null);
 
     /**
      * The answer's metadata rows (LDG-02's list): 7.22c's quickview merges
      * them into the Selection tab's Properties table (LDG-21), so they ride
-     * beside the parsed model.
+     * beside the parsed model. The page's read store writes them (DD-922).
      */
     readonly metadata = signal<readonly LineageModelMetadata[]>([]);
 
@@ -105,60 +97,20 @@ export class LineageModelState {
     });
 
     /**
-     * Fetch the model for one guid (LDG-01 via the 7.22a client): the
-     * newest load wins, a superseded answer paints nothing. The old
-     * document's selection and drawn view clear with it (DD-415) — both
-     * are ids into the model being replaced, and the routed drawer must
-     * not outlive them.
-     * @param guid the route's entity address
+     * Drop the current document and everything keyed into it (LGY-03, LGY-04,
+     * DD-924): the model and its metadata, plus the selection, the drawn view,
+     * and the categories — all three are ids into the document being replaced,
+     * so a routed quickview must not keep them (the harm the plan's finding 3
+     * names). The picked colours stay: UIC-31's picks are keyed by category
+     * name and live for the session (DD-420), and an override for a category
+     * the next document has no row for simply colours nothing, as in the
+     * legacy's regenerated legend.
      */
-    load(guid: string): void {
-        this.latestGuid = guid;
-        this.loading.set(true);
+    release(): void {
         this.model.set(null);
         this.metadata.set([]);
         this.selected.set(null);
         this.drawnViewId.set(null);
-        // UIC-30: the categories are keyed by the replaced document's ids
-        // too, so they clear with it. The picks (UIC-31) are keyed by
-        // category name and stay — an override for a category the next
-        // document has no row for simply colours nothing, as in the legacy,
-        // whose regenerated legend dropped a pick only when the palette
-        // re-ran.
         this.categories.set(null);
-        if (guid === "") {
-            return;
-        }
-        this.lineageModel.getLineageModel(guid).subscribe({
-            next: (response) => {
-                if (this.latestGuid !== guid) {
-                    return;
-                }
-                this.loading.set(false);
-                // A 204 answers null (LDG-03); a malformed document throws
-                // in the reader (LDG-11). Both rest at the empty state
-                // (LDG-10, DD-392).
-                if (response === null) {
-                    return;
-                }
-                try {
-                    this.model.set(parseAr3Model(response.model));
-                    this.metadata.set(response.metadata);
-                } catch {
-                    this.model.set(null);
-                    this.metadata.set([]);
-                }
-            },
-            // DD-392: the legacy's silent catch, kept — the drawer is this
-            // app's error channel (the widened 7.19 chain).
-            error: () => {
-                if (this.latestGuid !== guid) {
-                    return;
-                }
-                this.loading.set(false);
-                this.model.set(null);
-                this.metadata.set([]);
-            },
-        });
     }
 }
