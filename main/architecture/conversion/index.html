@@ -9293,6 +9293,13 @@ checks a PR must pass:</p>
 <td>none: the cache, the sign-out list and the two reads are Aurelius code (the front end state plan, findings 4 and 9)</td>
 <td>in review</td>
 </tr>
+<tr>
+<td>22.4</td>
+<td>The details page owns the lineage read</td>
+<td>The details screen starts the lineage read beside the entity read, and the diagram's box keeps its three states as a reader only (LGY-01); the page-scoped <code>LineageReadState</code> owns the fetch through 22.2's seam and is the only writer of the model the routed quickview reads (LGY-02, LGY-03, LGY-05, LGY-06); destroying the page releases the shared selection, drawn view, and categories so a quickview cannot answer from a previous entity (LGY-04); the feature barrel swaps its store name and stays two names wide (LGY-07, DD-921 to DD-926)</td>
+<td>none: the split is Aurelius code (the front end state plan, finding 3)</td>
+<td>in review</td>
+</tr>
 </tbody>
 </table>
 <h2 id="after-phase-0">After phase 0<a class="headerlink" href="#after-phase-0" title="Permanent link">&para;</a></h2>
