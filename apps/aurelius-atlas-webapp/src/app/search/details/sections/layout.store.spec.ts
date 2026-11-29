@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from "@angular/common
 import { TestBed } from "@angular/core/testing";
 
 import { LAYOUTS } from "./layouts";
-import { DetailsLayoutState } from "./layout.state";
+import { DetailsLayoutState } from "./layout.store";
 
 /**
  * The layout dispatch (DET-15, DD-366; 7.21c's eighth name, DET-33/DD-383):

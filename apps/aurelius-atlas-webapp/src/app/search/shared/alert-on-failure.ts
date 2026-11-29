@@ -2,7 +2,7 @@ import { effect, inject } from "@angular/core";
 import type { Signal } from "@angular/core";
 import type { AlertSeverity } from "aurelius-atlas-ui";
 
-import { AlertsService } from "../../alerts/alerts.service";
+import { AlertsService } from "../../alerts/alerts.store";
 
 /**
  * A failure a store holds until the screen that shows it drains it (DD-871):

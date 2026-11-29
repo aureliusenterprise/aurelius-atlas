@@ -81,6 +81,14 @@ and the increment specs in `docs/architecture/conversion/increments/`.
 - Angular idiom only: signals for state, standalone components, `inject()`,
   zoneless. The purity gate blocks NgModules, `@models4insight/`, ngx-translate,
   `environment.ts`, and state-owning `BehaviorSubject`s — do not loosen it to land code.
+- A file that owns mutable state is named `*.store.ts` (NMG-01, DD-930). The old
+  `-state.ts` and `.state.ts` spellings are retired, and 22.6 moved the twelve
+  stores to the new name. The gate also forbids `Subject`, `ReplaySubject`, and
+  `BehaviorSubject` inside a `*.store.ts` (NMG-02, DD-932). A store holds state in
+  signals. A service may still publish a `Subject` as an event stream, and
+  `SearchModeService` does. That is why the rule is scoped to the suffix, and why
+  a new state holder must take the suffix instead of staying a `.service.ts`.
+  `src/app/store-naming.spec.ts` pins the set of twelve (NMG-03).
 - Search layering: `browse`, `details`, `editor`, `results` are peers and import
   nothing across each other; `shared/` and `meta/` sit under them and import no
   feature. Code two features need moves to `shared/` (DD-869, DD-870) — the gate fails it.
@@ -113,8 +121,9 @@ Offline-safe: `test -c ci`, `lint`, `check-purity`, `extract-i18n`,
 ## Conventions
 
 - Components stay presentational; state in signal stores under the feature
-  folder; HTTP only via `aurelius-atlas-data-access` services (`TypeDefsService`,
-  `AdminService` — 7.3's live surface; search types arrive with 7.4, DD-140).
+  folder (named `*.store.ts`, NMG-01); HTTP only via `aurelius-atlas-data-access`
+  services (`TypeDefsService`, `AdminService` — 7.3's live surface; search types
+  arrive with 7.4, DD-140).
 - **Signing out destroys every in-memory answer** (CCH-04, DD-918): the header's
   logout path calls `SignOut.clearAll()` (`shell/sign-out.ts`) before
   `keycloak.logout()`, so no stored view or tenant link survives to the next

@@ -4,8 +4,8 @@ import { NavigationEnd, Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { vi } from "vitest";
 
-import { AlertsService } from "../alerts/alerts.service";
-import { SearchState } from "./search-state";
+import { AlertsService } from "../alerts/alerts.store";
+import { SearchState } from "./search.store";
 import { SearchLayout } from "./search-layout.component";
 
 import { SEARCH_URL } from "../../testing/api";

@@ -13,7 +13,7 @@ import { Router } from "@angular/router";
 
 import { ViewEntityService, type EntityView, type ViewSaveRequest } from "aurelius-atlas-data-access";
 
-import { EditorState } from "./editor-state";
+import { EditorState } from "./editor.store";
 import { EntityWritten } from "../shared/entity-written";
 
 import { ATLAS_ENTITY_URL, VIEW_POST_URL, VIEW_URL } from "../../../testing/api";

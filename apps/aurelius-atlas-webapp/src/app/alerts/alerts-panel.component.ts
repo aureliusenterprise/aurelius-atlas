@@ -3,7 +3,7 @@ import { Router } from "@angular/router";
 import { AlertInbox, AlertList, Drawer } from "aurelius-atlas-ui";
 import type { AlertSeverity } from "aurelius-atlas-ui";
 
-import { AlertsService } from "./alerts.service";
+import { AlertsService } from "./alerts.store";
 
 /**
  * The alerts panel (ALR-01, ALR-06, ALR-07): the drawer the header bell

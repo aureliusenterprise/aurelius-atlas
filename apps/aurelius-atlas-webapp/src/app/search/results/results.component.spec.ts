@@ -5,7 +5,7 @@ import { ActivatedRoute, ParamMap, Router, convertToParamMap } from "@angular/ro
 import { Subject } from "rxjs";
 import { vi } from "vitest";
 
-import { SearchState } from "../search-state";
+import { SearchState } from "../search.store";
 import { Results } from "./results.component";
 
 import { SEARCH_URL as DOOR } from "../../../testing/api";

@@ -1,7 +1,7 @@
 import { Injectable, inject } from "@angular/core";
 import Keycloak from "keycloak-js";
 
-import { AlertsService } from "../alerts/alerts.service";
+import { AlertsService } from "../alerts/alerts.store";
 
 /**
  * The sign-in again a mid-session token loss needs (ALR-13, DD-706).

@@ -70,7 +70,7 @@ export class ReadIntoSignals<T> {
 
     constructor() {
         // Every seam tears down with its provider (DD-910), which is today's
-        // one store's DestroyRef usage (audit-state.ts:80) made universal.
+        // one store's DestroyRef usage (audit.store.ts:80) made universal.
         inject(DestroyRef).onDestroy(() => this.teardown());
     }
 

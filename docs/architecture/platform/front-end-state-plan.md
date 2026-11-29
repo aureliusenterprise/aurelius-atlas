@@ -239,8 +239,11 @@ the answer is right. The gate cannot tell that for itself.
 
 **Design notes.**
 
-- Rename the ten state holders to `*.store.ts`. Keep `*.service.ts` for the HTTP clients, the session, and
+- Rename the state holders to `*.store.ts`. Keep `*.service.ts` for the HTTP clients, the session, and
   the version read. The two suffixes then carry meaning, and a reader knows which files hold mutable state.
+  22.6 renamed twelve files, not the ten this plan first counted: 22.4 added
+  `lineage/lineage-read-state.ts` after this page was written, and `alerts.service.ts` is a signal owner
+  written as a service. DD-931 records the set and the boundary (NMG-03).
 - Do the rename as one pure-move commit with no edit inside any file. Review it with rename detection, or the
   diff is unreadable.
 - Then tighten the gate in its own commit: forbid any `Subject`, `ReplaySubject`, or `BehaviorSubject` in a

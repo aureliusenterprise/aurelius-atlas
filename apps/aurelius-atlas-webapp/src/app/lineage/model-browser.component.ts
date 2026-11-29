@@ -10,7 +10,7 @@ import type { LineageEntity } from "./lineage-entities";
 import { buildEntitiesById } from "./lineage-entities";
 import type { LineageIndexes } from "./lineage-indexes";
 import { buildIndexes } from "./lineage-indexes";
-import { LineageModelState } from "./lineage-state";
+import { LineageModelState } from "./lineage.store";
 import { DRAWER_SCROLL } from "./lineage-shapes";
 import { LineageBrowseTab } from "./browse-tab.component";
 import { LineageModelTab } from "./model-tab.component";

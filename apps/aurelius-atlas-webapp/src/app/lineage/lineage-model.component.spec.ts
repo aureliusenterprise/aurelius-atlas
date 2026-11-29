@@ -11,8 +11,8 @@ import { VersionService } from "../shell/version.service";
 import { APP_CONFIG } from "../tokens";
 
 import { LineageModel } from "./lineage-model.component";
-import { LineageModelState } from "./lineage-state";
-import { LineageReadState } from "./lineage-read-state";
+import { LineageModelState } from "./lineage.store";
+import { LineageReadState } from "./lineage-read.store";
 
 /**
  * The Lineage Model box (LDG-09/LDG-10, DD-392): the three states of the

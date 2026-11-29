@@ -8,7 +8,7 @@ import { Hero, SearchField } from "aurelius-atlas-ui";
 
 import { alertOnFailure } from "./shared/alert-on-failure";
 import { canWriteEntities } from "./shared/can-write-entities";
-import { SearchState } from "./search-state";
+import { SearchState } from "./search.store";
 
 /**
  * The search subtree's chrome (SRH-01, DD-218): the legacy

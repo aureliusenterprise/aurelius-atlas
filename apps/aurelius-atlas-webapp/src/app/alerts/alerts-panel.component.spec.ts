@@ -10,7 +10,7 @@
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 
-import { AlertsService } from "./alerts.service";
+import { AlertsService } from "./alerts.store";
 import { AlertsPanel } from "./alerts-panel.component";
 
 function setup() {

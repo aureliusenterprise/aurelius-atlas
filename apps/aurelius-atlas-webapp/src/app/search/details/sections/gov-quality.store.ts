@@ -12,7 +12,7 @@ import type { CardFacetGroup, CardSortOption, FacetItem } from "aurelius-atlas-u
 
 import { entityFromView } from "../../shared/entity-from-view";
 import { ReadIntoSignals } from "../../shared/read-into-signals";
-import { PAGE_SIZE } from "./related-sections.state";
+import { PAGE_SIZE } from "./related-sections.store";
 import { FACET_GROUP_TITLES, GOV_QUALITY_TITLE } from "./layouts";
 import type { FacetGroupKey } from "./section.model";
 

@@ -5,7 +5,7 @@ import { Router } from "@angular/router";
 import Keycloak from "keycloak-js";
 import { vi } from "vitest";
 
-import { SearchState } from "../../search-state";
+import { SearchState } from "../../search.store";
 import { GovernanceResponsibilities } from "./governance-responsibilities.component";
 
 /**

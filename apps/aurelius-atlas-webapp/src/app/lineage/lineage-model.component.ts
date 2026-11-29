@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, viewChild 
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import { faSearch } from "@fortawesome/free-solid-svg-icons";
 
-import { LineageReadState } from "./lineage-read-state";
+import { LineageReadState } from "./lineage-read.store";
 import { LineageViewer } from "./lineage-viewer.component";
 
 /**

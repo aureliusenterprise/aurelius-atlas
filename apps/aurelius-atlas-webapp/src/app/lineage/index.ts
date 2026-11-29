@@ -27,4 +27,4 @@
  * nothing outside should.
  */
 export { LineageModel } from "./lineage-model.component";
-export { LineageReadState } from "./lineage-read-state";
+export { LineageReadState } from "./lineage-read.store";

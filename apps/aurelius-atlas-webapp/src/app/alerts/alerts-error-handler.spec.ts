@@ -6,7 +6,7 @@
 import { TestBed } from "@angular/core/testing";
 
 import { AlertsErrorHandler } from "./alerts-error-handler";
-import { AlertsService } from "./alerts.service";
+import { AlertsService } from "./alerts.store";
 
 describe("AlertsErrorHandler (ALR-04)", () => {
     let alerts: AlertsService;

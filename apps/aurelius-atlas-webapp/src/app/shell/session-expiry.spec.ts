@@ -6,7 +6,7 @@
 import { TestBed } from "@angular/core/testing";
 import Keycloak from "keycloak-js";
 
-import { AlertsService } from "../alerts/alerts.service";
+import { AlertsService } from "../alerts/alerts.store";
 import { SessionExpiry } from "./session-expiry";
 
 function setup() {

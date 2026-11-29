@@ -1,7 +1,7 @@
 import { HttpTestingController } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 
-import { SearchState } from "../search-state";
+import { SearchState } from "../search.store";
 import { Browse } from "./browse.component";
 
 import { normalize } from "../../../testing/dom";

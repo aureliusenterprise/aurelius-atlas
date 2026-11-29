@@ -2,7 +2,7 @@ import { computed, DestroyRef, inject, Injectable, signal } from "@angular/core"
 import { LineageModelService, type LineageModelResponse } from "aurelius-atlas-data-access";
 
 import { ReadIntoSignals } from "../search/shared/read-into-signals";
-import { LineageModelState } from "./lineage-state";
+import { LineageModelState } from "./lineage.store";
 import { parseAr3Model } from "./parse-ar3";
 
 /**

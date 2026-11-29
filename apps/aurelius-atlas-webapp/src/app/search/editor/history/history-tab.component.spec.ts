@@ -16,7 +16,7 @@ import { Router } from "@angular/router";
 
 import { type EntityAuditEventV2 } from "aurelius-atlas-data-access";
 
-import { AlertsService } from "../../../alerts/alerts.service";
+import { AlertsService } from "../../../alerts/alerts.store";
 
 import { EntityEditor } from "../entity-editor.component";
 import { ATLAS_ENTITY_URL, VIEW_URL } from "../../../../testing/api";

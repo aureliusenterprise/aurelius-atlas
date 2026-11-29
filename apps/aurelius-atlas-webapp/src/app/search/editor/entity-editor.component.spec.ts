@@ -4,7 +4,7 @@
  * details screen's idiom: a fake `ActivatedRoute` (paramMap + snapshot data
  * carry the mode, DD-355), the real http client through HttpTestingController,
  * and a spy on the Router. The field builder and the merge are specced at
- * their owner (form-fields); the door store at its owner (editor-state); here:
+ * their owner (form-fields); the door store at its owner (editor.store.ts); here:
  * the read (EDT-02, VDE-01), the picker's pick and seed (EDT-04, VDE-05, DD-330),
  * the tag box (EDT-05, VDE-03), the pickers and their door body (EDT-13..EDT-16,
  * VDE-04,
@@ -33,7 +33,7 @@ import {
     type ViewSaveRequest,
 } from "aurelius-atlas-data-access";
 
-import { AlertsService } from "../../alerts/alerts.service";
+import { AlertsService } from "../../alerts/alerts.store";
 import { createEntityMatcher } from "../../routes";
 
 import { EntityEditor } from "./entity-editor.component";

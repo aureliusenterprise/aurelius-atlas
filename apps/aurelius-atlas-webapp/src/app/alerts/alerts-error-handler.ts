@@ -1,7 +1,7 @@
 import { ErrorHandler, inject } from "@angular/core";
 import { AureliusTraceErrorHandler } from "aurelius-atlas-observability";
 
-import { AlertsService } from "./alerts.service";
+import { AlertsService } from "./alerts.store";
 
 /**
  * The app's `ErrorHandler` (ALR-04, DD-172): an uncaught runtime error

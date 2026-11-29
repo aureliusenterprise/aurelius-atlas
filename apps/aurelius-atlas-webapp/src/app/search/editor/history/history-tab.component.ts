@@ -14,7 +14,7 @@ import { type EntityAuditEventV2 } from "aurelius-atlas-data-access";
 
 import { typeIcon } from "../../meta/type-icons";
 import { LOAD_NEXT_PAGE } from "../../shared/labels";
-import { EditorState } from "../editor-state";
+import { EditorState } from "../editor.store";
 import { attributeLabels } from "../attribute-labels";
 import { fieldLabel, type EditorLabels } from "../form-fields";
 import {
@@ -25,7 +25,7 @@ import {
 } from "./audit-details";
 import { auditActionDisplay } from "./audit-display";
 import { type ProsePart, diffProse } from "./description-diff";
-import { AuditTrail } from "./audit-state";
+import { AuditTrail } from "./audit.store";
 
 /**
  * The History tab's pane (HST-02..HST-16, DD-816, DD-872): the trail the

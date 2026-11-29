@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from "@an
 import { Select, TypeName } from "aurelius-atlas-ui";
 import { nameDisplay } from "../meta/type-display";
 import { typeIcon } from "../meta/type-icons";
-import { type PickerType } from "./editor-state";
+import { type PickerType } from "./editor.store";
 
 /** What the edit-mode badge shows (EDT-04, DD-330): the stored entity's raw
  * type and the alias it carries, when it does (MMS-09). The drawer answers it
