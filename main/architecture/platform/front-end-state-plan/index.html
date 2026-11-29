@@ -7522,9 +7522,13 @@ touch no shared file once 22.2 has merged, and can run in parallel.</p>
   a superseded answer but cannot cancel the call on the wire. Today's manual <code>unsubscribe</code> has the same limit,
   so the seam gains nothing there either way. 22.2 chose the hand-rolled seam: the workspace has no such
   dependency, and DD-907 names what the seam owns and what it must not grow.</li>
-<li><strong>D2 (22.3): does the view cache stay in <code>aurelius-atlas-data-access</code>?</strong> The cache is a deployment policy,
-  and the library's own rule is that it is a thin typed client. Keeping it there is smaller. Moving it to the
-  webapp follows the library's rule. The plan assumes it stays in the library and gains its own injectable.</li>
+<li><strong>D2 (22.3): does the view cache stay in <code>aurelius-atlas-data-access</code>? Settled: it stays, as its own
+  injectable, DD-915.</strong> The cache is a deployment policy, and the library's own rule is that it is a thin
+  typed client. Keeping it there is smaller. Moving it to the webapp follows the library's rule. 22.3 chose the
+  smaller move: <code>EntityViewCache</code> lives in the library as a root-scoped injectable, so <code>ViewEntityService</code> keeps
+  its door contract and the webapp reaches the cache for the sign-out clear (CCH-04) without owning the map. The
+  door's memory is part of the door's contract (VDR-07), so a webapp owner would leave this library unable to
+  prove it.</li>
 <li><strong>D3 (22.4): split the lineage store or keep one.</strong> A split into a root-scoped selection and a page-scoped
   read removes the shared surface. A single store with an explicit <code>release(guid)</code> is smaller. The plan
   assumes the split.</li>
