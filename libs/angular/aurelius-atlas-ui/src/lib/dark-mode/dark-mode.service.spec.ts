@@ -74,10 +74,15 @@ describe("DarkModeService", () => {
         expect(root().hasAttribute("data-theme")).toBe(false);
     });
 
-    it("persists the choice to the data-theme key and removes it on auto (SPL-04)", () => {
+    it("persists the choice raw to data-theme and removes it on auto (SPL-04, THM-02, DD-928)", () => {
+        // Raw, not JSON: index.html's pre-render reads this value as the bare word
+        // before Angular runs (CSP pins it by hash, CHT-112), and the app's
+        // persisted() seam stores JSON. This owner keeps the write in the library,
+        // which is the app's one recorded exception to the seam (THM-01).
         service.setMode("dark");
         settle();
         expect(localStorage.getItem("data-theme")).toBe("dark");
+        expect(localStorage.getItem("data-theme")).not.toBe(JSON.stringify("dark"));
 
         service.setMode("light");
         settle();

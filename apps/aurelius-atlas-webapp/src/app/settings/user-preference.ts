@@ -6,7 +6,14 @@ import { signal, Signal, WritableSignal } from "@angular/core";
  * preference here; a server-backed store replaces this module's internals
  * (GET/PUT behind the same signal API) without touching owners, facade, or
  * panel. The keys are browser-scoped (DD-161) — see each owner for what it
- * stores.
+ * stores. `user-preference.spec.ts` walks the source tree and fails if any
+ * other file under `src/` reaches `localStorage` directly (THM-01, DD-927).
+ *
+ * One exception is written down (THM-02, DD-928): the theme owner
+ * `DarkModeService` lives in the UI library and writes its `data-theme` key
+ * itself, storing the bare word `dark`/`light` and not JSON. The pre-render in
+ * `index.html` reads that word before Angular runs, and CSP allows that script
+ * only by its hash (CHT-112), so the value stays raw.
  */
 
 /** The theme's key — `DarkModeService`'s existing one, kept (SPL-04). */
@@ -24,7 +31,14 @@ export const TELEMETRY_KEY = "aurelius-atlas.settings.telemetry";
 /** The search mode: how the search field searches (SBX-01, DD-473). */
 export const SEARCH_MODE_KEY = "aurelius-atlas.settings.searchMode";
 
-/** The tenant the browser last signed in to, the silent check's choice (TNW-05, DD-634). */
+/**
+ * The tenant the browser last signed in to, the silent check's choice (TNW-05,
+ * DD-634). This is the seam's second stored fact, and it is a session fact, not
+ * a preference (THM-03, DD-929): it records which tenant the browser tried last,
+ * and it is not a setting the person configures. It stays here because the seam
+ * is the only storage writer (THM-01), and `tenancy.ts` reads and writes it
+ * through these functions.
+ */
 export const TENANT_KEY = "aurelius-atlas.session.tenant";
 
 /**
