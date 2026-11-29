@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 
 import fixture from "../../../tests/fixtures/lineage-graph.extract.json";
 
-import { LineageModelState } from "./lineage-state";
-import { LineageReadState } from "./lineage-read-state";
+import { LineageModelState } from "./lineage.store";
+import { LineageReadState } from "./lineage-read.store";
 
 /**
  * The page-scoped lineage read (22.4, LGY-01..06): the store the plan's risk

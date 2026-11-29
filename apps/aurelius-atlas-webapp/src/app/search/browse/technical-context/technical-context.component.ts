@@ -4,7 +4,7 @@ import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import { faCompass, faInfoCircle, faSearch, faServer } from "@fortawesome/free-solid-svg-icons";
 import { SearchField } from "aurelius-atlas-ui";
 
-import { SearchState } from "../../search-state";
+import { SearchState } from "../../search.store";
 import { TechnicalContextInfoModal } from "./technical-context-info-modal.component";
 
 /**

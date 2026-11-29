@@ -4,7 +4,7 @@ import { TestBed } from "@angular/core/testing";
 import type { EntityCard, EntityView, RuleScore } from "aurelius-atlas-data-access";
 
 import { LAYOUTS } from "./layouts";
-import { CHUNK_SIZE, PAGE_SIZE, type SectionCard, RelatedSectionsState } from "./related-sections.state";
+import { CHUNK_SIZE, PAGE_SIZE, type SectionCard, RelatedSectionsState } from "./related-sections.store";
 
 import { SEARCH_URL } from "../../../../testing/api";
 import { ends } from "../../../../testing/view-fixtures";

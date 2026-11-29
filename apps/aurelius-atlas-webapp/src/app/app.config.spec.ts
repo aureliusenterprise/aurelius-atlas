@@ -30,7 +30,7 @@ import { INCLUDE_BEARER_TOKEN_INTERCEPTOR_CONFIG } from "keycloak-angular";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { AlertsService } from "./alerts/alerts.service";
+import { AlertsService } from "./alerts/alerts.store";
 import {
     bearerTokenConfig,
     initialize,

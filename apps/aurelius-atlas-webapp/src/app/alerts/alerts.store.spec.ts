@@ -1,6 +1,6 @@
 import { TestBed } from "@angular/core/testing";
 
-import { AlertsService, ALERT_CLOCK, GROUP_WINDOW_MS, MAX_GROUPS } from "./alerts.service";
+import { AlertsService, ALERT_CLOCK, GROUP_WINDOW_MS, MAX_GROUPS } from "./alerts.store";
 
 /** A controllable clock: `at(t)` moves wall time to `t` (ALR-03). */
 function setupService(start = 1_000) {

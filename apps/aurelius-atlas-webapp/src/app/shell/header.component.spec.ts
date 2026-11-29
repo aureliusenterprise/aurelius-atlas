@@ -5,7 +5,7 @@ import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import Keycloak from "keycloak-js";
 import { EntityViewCache } from "aurelius-atlas-data-access";
 
-import { AlertsService } from "../alerts/alerts.service";
+import { AlertsService } from "../alerts/alerts.store";
 import { type AppConfig } from "../config";
 import { APP_CONFIG } from "../tokens";
 import { ShellHeader } from "./header.component";

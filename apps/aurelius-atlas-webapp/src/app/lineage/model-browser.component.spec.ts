@@ -10,7 +10,7 @@ import type { LineageModelMetadata } from "aurelius-atlas-data-access";
 import fixture from "../../../tests/fixtures/lineage-graph.extract.json";
 
 import { buildEntitiesById } from "./lineage-entities";
-import { LineageModelState } from "./lineage-state";
+import { LineageModelState } from "./lineage.store";
 import { LineageModelBrowser } from "./model-browser.component";
 import { parseAr3Model, type Ar3Model } from "./parse-ar3";
 

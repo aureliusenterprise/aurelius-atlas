@@ -3,7 +3,7 @@ import { TestBed } from "@angular/core/testing";
 import { provideRouter, Routes } from "@angular/router";
 import Keycloak from "keycloak-js";
 
-import { AlertsService } from "./alerts/alerts.service";
+import { AlertsService } from "./alerts/alerts.store";
 import { AppConfig } from "./config";
 import { APP_CONFIG } from "./tokens";
 import { App } from "./app.component";

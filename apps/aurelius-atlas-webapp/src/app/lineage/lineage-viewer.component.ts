@@ -16,7 +16,7 @@ import { ModelViewer } from "aurelius-atlas-ui";
 import type { Ar3View } from "./parse-ar3";
 import { SaveViewAsImage } from "./save-view-as-image";
 
-import { LineageModelState } from "./lineage-state";
+import { LineageModelState } from "./lineage.store";
 import { DRAWER_SCROLL } from "./lineage-shapes";
 
 /**

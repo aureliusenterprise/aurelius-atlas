@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from "@angular/common
 import { TestBed } from "@angular/core/testing";
 import type { EntityView } from "aurelius-atlas-data-access";
 
-import { type GovSectionView, DetailsGovQualityState } from "./gov-quality.state";
+import { type GovSectionView, DetailsGovQualityState } from "./gov-quality.store";
 
 /**
  * The Governance Quality Rules store (DET-42, DD-520/DD-521): the rule read

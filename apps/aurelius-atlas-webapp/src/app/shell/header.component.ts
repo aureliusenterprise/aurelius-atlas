@@ -5,7 +5,7 @@ import { RouterLink, RouterLinkActive } from "@angular/router";
 import { Badge, Header } from "aurelius-atlas-ui";
 import Keycloak from "keycloak-js";
 
-import { AlertsService } from "../alerts/alerts.service";
+import { AlertsService } from "../alerts/alerts.store";
 import { type AppConfig } from "../config";
 import { realmUrl } from "../settings/account-language.service";
 import { SIGN_IN_SCOPE, TENANCY } from "../tenancy";

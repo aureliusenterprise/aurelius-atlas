@@ -5,7 +5,7 @@ import { EntityCard } from "aurelius-atlas-ui";
 
 import { nameDisplay } from "../../meta/type-display";
 import { typeIcon } from "../../meta/type-icons";
-import type { GovQualityRow } from "./gov-quality.state";
+import type { GovQualityRow } from "./gov-quality.store";
 
 /**
  * The rows of the Governance Quality Rules box (DET-42 as amended by 7.25a,
@@ -22,7 +22,7 @@ import type { GovQualityRow } from "./gov-quality.state";
  * own (`display: contents`, the propagated chips' idiom): each row's column
  * joins the chrome's `.columns` directly (7.25a, DD-841).
  *
- * The state lives with the screen's store (`gov-quality.state.ts`); this
+ * The state lives with the screen's store (`gov-quality.store.ts`); this
  * part knows nothing but the rows it is handed (the DD-136 split). A title
  * click emits `ruleClicked(guid)` — the screen routes, the part never does
  * (DET-06).

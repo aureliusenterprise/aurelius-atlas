@@ -4,7 +4,7 @@ import { TestBed } from "@angular/core/testing";
 import { EntityCard, FacetEntry, ViewSearchAnswer } from "aurelius-atlas-data-access";
 
 import { SearchMode, SearchModeService } from "../settings/search-mode.service";
-import { SearchState } from "./search-state";
+import { SearchState } from "./search.store";
 
 /** The search door's endpoint (VSR-03, AVR-01, APC-11). */
 const DOOR = "/api/aurelius/v1/search";

@@ -1,6 +1,6 @@
 import type { Breadcrumb } from "aurelius-atlas-ui";
 
-import { DetailsBreadcrumbState } from "./details-breadcrumb-state";
+import { DetailsBreadcrumbState } from "./details-breadcrumb.store";
 
 /**
  * The breadcrumb trail store (DET-12, DD-317): the app-side seam the API

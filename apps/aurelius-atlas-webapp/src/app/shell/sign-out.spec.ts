@@ -4,7 +4,7 @@ import { TestBed } from "@angular/core/testing";
 import { firstValueFrom } from "rxjs";
 import { ViewEntityService } from "aurelius-atlas-data-access";
 
-import { AlertsService } from "../alerts/alerts.service";
+import { AlertsService } from "../alerts/alerts.store";
 import { TENANCY } from "../tenancy";
 import { VIEW_URL } from "../../testing/api";
 import { provideFakeAppConfig } from "../../testing/config";

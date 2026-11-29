@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 
 import { GovQualityCards } from "./gov-quality-cards.component";
-import type { GovQualityRow } from "./gov-quality.state";
+import type { GovQualityRow } from "./gov-quality.store";
 
 import { normalize } from "../../../../testing/dom";
 

@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from "@angular/common
 import { TestBed } from "@angular/core/testing";
 import type { EntityView } from "aurelius-atlas-data-access";
 
-import { DetailsRuleVerdictsState } from "./rule-verdicts.state";
+import { DetailsRuleVerdictsState } from "./rule-verdicts.store";
 
 /**
  * The rule page's verdict store (DET-51, DET-52, DET-55, DD-850): the screen's

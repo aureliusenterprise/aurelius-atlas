@@ -3,7 +3,7 @@ import { inject } from "@angular/core";
 import { catchError, throwError } from "rxjs";
 
 import { SessionExpiry } from "../shell/session-expiry";
-import { AlertsService } from "./alerts.service";
+import { AlertsService } from "./alerts.store";
 
 /**
  * The same shape the bearer interceptor keys on (APC-06): the Atlas API and

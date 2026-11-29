@@ -4,7 +4,7 @@ import { TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
 import { vi } from "vitest";
 
-import { SearchState } from "../../search-state";
+import { SearchState } from "../../search.store";
 import { BusinessContext } from "./business-context.component";
 
 /**

@@ -12,7 +12,7 @@ import { Breadcrumbs, PropertiesItem } from "aurelius-atlas-ui";
 
 import modelFixture from "../../../../tests/fixtures/lineage-graph.extract.json";
 
-import { AlertsService } from "../../alerts/alerts.service";
+import { AlertsService } from "../../alerts/alerts.store";
 import { VersionService } from "../../shell/version.service";
 import { EntityWritten } from "../shared/entity-written";
 

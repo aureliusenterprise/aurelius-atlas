@@ -11,7 +11,7 @@ import { HttpTestingController, provideHttpClientTesting } from "@angular/common
 import { TestBed } from "@angular/core/testing";
 import Keycloak from "keycloak-js";
 
-import { AlertsService } from "./alerts.service";
+import { AlertsService } from "./alerts.store";
 import { alertsHttpInterceptor } from "./alerts-http.interceptor";
 
 function setup() {

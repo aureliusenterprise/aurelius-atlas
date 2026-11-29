@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 
-import { AlertsService } from "./alerts/alerts.service";
+import { AlertsService } from "./alerts/alerts.store";
 import { ShellFooter } from "./shell/footer.component";
 import { ShellHeader } from "./shell/header.component";
 import { NavLoadingBar } from "./shell/nav-loading-bar.component";
