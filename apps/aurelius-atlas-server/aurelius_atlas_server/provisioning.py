@@ -1,6 +1,6 @@
 """``python -m aurelius_atlas_server.provisioning``: provision, trust, list or remove tenants, keep the operators in
 step, name a tenant's administrators, and add a tenant with its people (TPR-01 to TPR-06, TRM-01 to TRM-10,
-TAD-01 to TAD-11).
+TAD-01 to TAD-11, TKS-05, TKS-06).
 
 The command reads the server's settings from the same environment, so it runs from the server's image: by hand,
 or as a Job of the chart (15.4). A tenant is provisioned with the server's own start sequence and its sample
@@ -10,10 +10,11 @@ secret, the realm is kept in step too: the tenant's organization, its operators 
 
 import argparse
 import asyncio
+import json
 import socket
 import sys
 import time
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from pathlib import Path
 
 from aurelius_atlas_core.audits_writer import AuditsWriter
@@ -47,6 +48,9 @@ NO_GRAFANA = "Grafana is left as it is: grafana_url or grafana_admin_password is
 
 REMOVAL_WAITS = 2
 """How many of the servers' refresh intervals removal waits: their next read, then their workers' stop (DD-577)."""
+
+PASSWORDS_HELP = "a JSON object of usernames and passwords: each user made gets its password, temporary (TKS-05)"
+"""The help of ``--passwords-from``, on ``add`` and ``user``."""
 
 IMPORTED = frozenset({OperationStatus.SUCCESS, OperationStatus.PARTIAL_SUCCESS})
 """The import results a provisioning accepts, as the standalone sample import does."""
@@ -89,12 +93,14 @@ def parser() -> argparse.ArgumentParser:
     adding.add_argument(
         "--users", choices=["atlas", "all"], default="atlas", help="atlas: <tenant>_atlas alone; all: the three"
     )
+    adding.add_argument("--passwords-from", type=Path, metavar="FILE", help=PASSWORDS_HELP)
     people = choices.add_parser("user", help="add a person to a tenant, or take them out (TAD-07, TAD-09)")
     people.add_argument("alias")
     people.add_argument("change", choices=["add", "remove"])
     people.add_argument("username")
     people.add_argument("--role", choices=[role.value for role in Role], default=Role.SCIENTIST.value)
     people.add_argument("--email", help="the person's email; <username>@example.com unless given")
+    people.add_argument("--passwords-from", type=Path, metavar="FILE", help=f"with add: {PASSWORDS_HELP}")
     choices.add_parser("samples", help="the samples of the sample folder (TAD-10)")
     grafana = choices.add_parser("grafana", help="bring every tenant's Grafana organization in step (TGF-10)")
     grafana.add_argument("action", choices=["sync"])
@@ -164,11 +170,21 @@ async def _dispatch(args: argparse.Namespace, provisioner: Provisioner) -> None:
 
 
 async def _dispatch_people(args: argparse.Namespace, provisioner: Provisioner) -> None:
-    """Run a command of 15.7's or 15.9's: a tenant with its people, one person, the samples, or Grafana."""
+    """Run a command of 15.7's or 15.9's: a tenant with its people, one person, the samples, or Grafana.
+
+    Raises:
+        ProvisioningError: Before anything is done, for ``--passwords-from`` on ``user remove`` or a file that is
+            not a JSON object of usernames and passwords (TKS-05).
+    """
+    path: Path | None = getattr(args, "passwords_from", None)
+    if path is not None and args.command == "user" and args.change != "add":
+        msg = "--passwords-from goes with add: user remove makes no one"
+        raise ProvisioningError(msg)
+    passwords = None if path is None else await asyncio.to_thread(_read_passwords, path)
     if args.command == "add":
-        await provisioner.add(args.alias, sample=args.sample, everyone=args.users == "all")
+        await provisioner.add(args.alias, sample=args.sample, everyone=args.users == "all", passwords=passwords)
     elif args.command == "user" and args.change == "add":
-        await provisioner.user_add(args.alias, args.username, Role(args.role), email=args.email)
+        await provisioner.user_add(args.alias, args.username, Role(args.role), email=args.email, passwords=passwords)
     elif args.command == "user":
         await provisioner.user_remove(args.alias, args.username)
     elif args.command == "samples":
@@ -345,25 +361,37 @@ class Provisioner:
             await self._in_step(record)
         self._out(f"{username} {'administers' if add else 'no longer administers'} {alias}")
 
-    async def add(self, alias: str, *, sample: str | None, everyone: bool) -> None:
+    async def add(
+        self, alias: str, *, sample: str | None, everyone: bool, passwords: Mapping[str, str] | None = None
+    ) -> None:
         """Provision the tenant as ``provision --existing-ok`` does, the sample named imported into a new one, make
         its standard users and ``<tenant>_atlas`` its administrator, then write the summary (TAD-01 to TAD-06,
-        TAD-08).
+        TAD-08). With ``passwords``, each user made gets its password from them, temporary (TKS-05, TKS-06).
 
         Raises:
             ProvisioningError: Before anything is done, for an alias ``provision`` refuses, a sample the sample
-                folder doesn't have or no realm; else for the step that failed (TAD-11).
+                folder doesn't have, no realm, or a user to be made that ``passwords`` doesn't name; else for the
+                step that failed (TAD-11).
         """  # noqa: D205 - one sentence
         _check_alias(alias, self._settings)
         realm = self._people_realm()
         content = None if sample is None else await asyncio.to_thread(self._sample, sample)
+        roles = list(Role) if everyone else [Role.ATLAS]
+        await _check_passwords(realm, [standard_username(alias, role) for role in roles], passwords)
         existing = await self._tenants.get(alias)
         new = existing is None or existing.state is not TenantState.ACTIVE
         await self.provision(alias, sample=content if new else None, trusts_operators=True, existing_ok=True)
         org = await self._organization(realm, alias)
-        roles = list(Role) if everyone else [Role.ATLAS]
         people = [
-            await ensure_person(realm, org, standard_username(alias, role), role, email=standard_email(alias, role))
+            await ensure_person(
+                realm,
+                org,
+                standard_username(alias, role),
+                role,
+                email=standard_email(alias, role),
+                password=None if passwords is None else passwords.get(standard_username(alias, role)),
+                temporary=True,
+            )
             for role in roles
         ]
         await self.admin(alias, standard_username(alias, Role.ATLAS), add=True)
@@ -376,19 +404,38 @@ class Provisioner:
             loaded = f"no sample: {alias} was provisioned already, so {sample} is not loaded"
         self._summary(alias, loaded, people)
 
-    async def user_add(self, alias: str, username: str, role: Role, *, email: str | None) -> None:
+    async def user_add(
+        self,
+        alias: str,
+        username: str,
+        role: Role,
+        *,
+        email: str | None,
+        passwords: Mapping[str, str] | None = None,
+    ) -> None:
         """Add one person to an ``active`` tenant: found or made, a member in the groups of their role (TAD-07).
+        With ``passwords``, a person made gets their password from them, temporary (TKS-05, TKS-06).
 
         Raises:
-            ProvisioningError: Without the realm, or for a tenant that isn't ``active``.
-        """
+            ProvisioningError: Without the realm, for a tenant that isn't ``active``, or before anything is done for
+                a person to be made that ``passwords`` doesn't name.
+        """  # noqa: D205 - one sentence
         realm = self._people_realm()
         record = await self._recorded(alias)
         if record.state is not TenantState.ACTIVE:
             msg = f"tenant {alias} is {record.state.value}"
             raise ProvisioningError(msg)
         org = await self._organization(realm, alias)
-        person = await ensure_person(realm, org, username, role, email=email or f"{username}@example.com")
+        await _check_passwords(realm, [username], passwords)
+        person = await ensure_person(
+            realm,
+            org,
+            username,
+            role,
+            email=email or f"{username}@example.com",
+            password=None if passwords is None else passwords.get(username),
+            temporary=True,
+        )
         await self._grafana_tenant(alias)
         self._summary(alias, None, [person])
 
@@ -608,6 +655,42 @@ def _read_sample(path: Path) -> tuple[str, bytes]:
         msg = f"no export ZIP at {path}"
         raise ProvisioningError(msg)
     return path.name, path.read_bytes()
+
+
+def _read_passwords(path: Path) -> dict[str, str]:
+    """The usernames and passwords of a ``--passwords-from`` file (TKS-05).
+
+    Raises:
+        ProvisioningError: When the file can't be read, or is not a JSON object of strings. The message names the
+            file and never its content, which holds passwords.
+    """
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        msg = f"--passwords-from {path}: not a readable JSON file ({type(error).__name__})"
+        raise ProvisioningError(msg) from None
+    if not isinstance(loaded, dict) or not all(
+        isinstance(name, str) and isinstance(password, str) and password for name, password in loaded.items()
+    ):
+        msg = f"--passwords-from {path}: not a JSON object of usernames and non-empty passwords"
+        raise ProvisioningError(msg)
+    return loaded
+
+
+async def _check_passwords(realm: RealmTenants, usernames: Sequence[str], passwords: Mapping[str, str] | None) -> None:
+    """Refuse, before anything is done, a user to be made that ``passwords`` doesn't name (TKS-05).
+
+    A user the realm has already is found, not made, so it needs no password (TAD-06).
+
+    Raises:
+        ProvisioningError: Naming every such user.
+    """
+    if passwords is None:
+        return
+    missing = [name for name in usernames if name not in passwords and await realm.find_user(name) is None]
+    if missing:
+        msg = f"--passwords-from names no password for {', '.join(missing)}, who would be made"
+        raise ProvisioningError(msg)
 
 
 def _check_alias(alias: str, settings: ServerSettings) -> None:

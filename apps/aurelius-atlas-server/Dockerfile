@@ -51,6 +51,12 @@ COPY --chown=root:root --chmod=0755 --from=build-image /build ./
 COPY --chown=root:root --chmod=0755 apps/aurelius-atlas-dashboard/dist ./dashboard
 ENV AURELIUS_ATLAS_SERVER_DASHBOARD_DIR=/application/dashboard
 
+# The repository's samples, so the tenant command's `samples` and `add --sample` work in any pod of this image
+# (TKS-07, DD-729). The standalone one shot `tenants` names its own folder, which overrides this one. 0755, as the
+# other copies: --chmod sets the folder COPY creates too, and the image's nonroot user must be able to enter it.
+COPY --chown=root:root --chmod=0755 data/atlas-sample/*.zip ./samples/
+ENV AURELIUS_ATLAS_SERVER_SAMPLE_DIR=/application/samples
+
 USER nonroot
 
 EXPOSE 21000

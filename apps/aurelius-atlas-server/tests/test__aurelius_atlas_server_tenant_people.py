@@ -4,6 +4,7 @@ Apache Atlas has no tenants (ADR 063); the expected results are the spec's. The 
 ``Location``, refuses a taken username and a member already in a group with 409, as Keycloak 26.7 does.
 """
 
+import json
 import re
 from pathlib import Path
 from typing import Any
@@ -335,3 +336,130 @@ def test__the_standard_names() -> None:
 
     assert standard_username("acme", Role.STEWARD) == "acme_steward"
     assert standard_email("acme", Role.SCIENTIST) == "acme.scientist@example.com"
+
+
+def passwords_file(tmp_path: Path, passwords: object) -> str:
+    """A ``--passwords-from`` file holding ``passwords`` as JSON; its path."""
+    path = tmp_path / "passwords.json"
+    path.write_text(json.dumps(passwords), encoding="utf-8")
+    return str(path)
+
+
+GIVEN = {
+    "acme_atlas": "Given-Atlas-Pass-1!",
+    "acme_steward": "Given-Steward-Pass-2#",
+    "acme_scientist": "Given-Scientist-Pass-3%",
+}
+"""Passwords a caller hands in, one per standard user of acme."""
+
+
+@pytest.mark.covers(
+    f"{P}.add",
+    f"{P}._summary",
+    f"{T}.ensure_person",
+    "aurelius_atlas_server.provisioning._read_passwords",
+    rules=["TKS-05", "TKS-06"],
+)
+async def test__add_takes_each_made_user_s_password_from_the_file_temporary_and_writes_none(
+    command: Command, keycloak: FakeKeycloak, tmp_path: Path
+) -> None:
+    """``add acme --users all --passwords-from``: each user made gets the file's password, temporary with the update
+    required; the summary says ``made`` for each and no line names a password.
+    """  # noqa: D205 - one sentence
+    lines = await command("add", "acme", "--users", "all", "--passwords-from", passwords_file(tmp_path, GIVEN))
+
+    for name, password in GIVEN.items():
+        made = user(keycloak, name)
+        assert made["credentials"] == [{"type": "password", "value": password, "temporary": True}]
+        assert made["requiredActions"] == ["UPDATE_PASSWORD"]
+        assert f"  {name} ({name.removeprefix('acme_')}): made" in lines
+    written = "\n".join(lines)
+    assert "temporary password" not in written
+    assert not any(password in written for password in GIVEN.values())
+
+
+@pytest.mark.covers(f"{P}.add", "aurelius_atlas_server.provisioning._check_passwords", rules=["TKS-05"])
+async def test__a_user_to_be_made_that_the_file_does_not_name_is_refused_before_anything_is_done(
+    command: Command, keycloak: FakeKeycloak, fake_es: FakeClient, tmp_path: Path
+) -> None:
+    """The file names the administrator alone, ``--users all`` would make three: refused naming the two, with no
+    tenant record, no organization and no user made.
+    """  # noqa: D205 - one sentence
+    path = passwords_file(tmp_path, {"acme_atlas": GIVEN["acme_atlas"]})
+
+    with pytest.raises(ProvisioningError, match="names no password for acme_steward, acme_scientist"):
+        await command("add", "acme", "--users", "all", "--passwords-from", path)
+
+    assert keycloak.by_alias("acme") is None
+    assert {u["username"] for u in keycloak.users.values()} == {"ann"}
+    assert "acme" not in fake_es.documents.get(fake_es.aliases.get(TENANTS_INDEX, ""), {})
+
+
+@pytest.mark.covers(f"{P}.add", "aurelius_atlas_server.provisioning._check_passwords", rules=["TKS-05", "TKS-06"])
+async def test__a_user_the_realm_has_needs_no_password_in_the_file(
+    command: Command, keycloak: FakeKeycloak, tmp_path: Path
+) -> None:
+    """After ``add acme``, ``--users all`` with the steward's and the scientist's passwords alone: the administrator
+    is found, keeps its password and is summed up as ``existed``.
+    """  # noqa: D205 - one sentence
+    await command("add", "acme")
+    kept = user(keycloak, "acme_atlas")["credentials"]
+    path = passwords_file(tmp_path, {k: v for k, v in GIVEN.items() if k != "acme_atlas"})
+
+    lines = await command("add", "acme", "--users", "all", "--passwords-from", path)
+
+    assert "  acme_atlas (atlas): existed, password unchanged" in lines
+    assert "  acme_steward (steward): made" in lines
+    assert user(keycloak, "acme_atlas")["credentials"] == kept
+
+
+@pytest.mark.covers(f"{P}.user_add", "aurelius_atlas_server.provisioning._check_passwords", rules=["TKS-05", "TKS-06"])
+async def test__user_add_takes_the_person_s_password_from_the_file(
+    command: Command, keycloak: FakeKeycloak, tmp_path: Path
+) -> None:
+    """``user acme add jane --passwords-from``: jane made with the file's password, temporary; a file without jane is
+    refused before she is made.
+    """  # noqa: D205 - one sentence
+    await command("add", "acme")
+    with pytest.raises(ProvisioningError, match="names no password for jane"):
+        await command("user", "acme", "add", "jane", "--passwords-from", passwords_file(tmp_path, {}))
+    assert not any(u["username"] == "jane" for u in keycloak.users.values())
+
+    path = passwords_file(tmp_path, {"jane": "Jane-Given-Pass-4="})
+    lines = await command("user", "acme", "add", "jane", "--passwords-from", path)
+
+    assert user(keycloak, "jane")["credentials"] == [
+        {"type": "password", "value": "Jane-Given-Pass-4=", "temporary": True}
+    ]
+    assert "  jane (scientist): made" in lines
+    assert "Jane-Given-Pass-4=" not in "\n".join(lines)
+
+
+@pytest.mark.parametrize(
+    "content",
+    ["not json", '["acme_atlas"]', '{"acme_atlas": 7}', '{"acme_atlas": ""}'],
+    ids=["not-json", "a-list", "a-number", "an-empty-password"],
+)
+@pytest.mark.covers("aurelius_atlas_server.provisioning._read_passwords", rules=["TKS-05"])
+async def test__a_file_that_is_not_an_object_of_passwords_is_refused_without_its_content(
+    command: Command, keycloak: FakeKeycloak, tmp_path: Path, content: str
+) -> None:
+    """Refused naming the file, never what it holds; nothing is made."""
+    path = tmp_path / "passwords.json"
+    path.write_text(content, encoding="utf-8")
+
+    with pytest.raises(ProvisioningError, match=f"--passwords-from {re.escape(str(path))}: not a") as refused:
+        await command("add", "acme", "--passwords-from", str(path))
+
+    assert content not in str(refused.value)
+    assert keycloak.by_alias("acme") is None
+
+
+@pytest.mark.covers("aurelius_atlas_server.provisioning._dispatch_people", rules=["TKS-05"])
+async def test__passwords_go_with_add_alone(command: Command, tmp_path: Path) -> None:
+    """``user remove`` makes no one, so it refuses ``--passwords-from``; a missing file is refused too."""
+    await command("add", "acme")
+    with pytest.raises(ProvisioningError, match="--passwords-from goes with add"):
+        await command("user", "acme", "remove", "acme_atlas", "--passwords-from", passwords_file(tmp_path, {}))
+    with pytest.raises(ProvisioningError, match="not a readable JSON file"):
+        await command("add", "acme", "--passwords-from", str(tmp_path / "missing.json"))

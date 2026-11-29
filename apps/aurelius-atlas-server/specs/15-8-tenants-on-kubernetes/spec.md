@@ -1,8 +1,9 @@
 # 15.8 Adding a tenant on Kubernetes
 
-- **Status:** in progress (15.8a in review)
+- **Status:** in progress (15.8a done, 15.8b in review)
 - **Pull request:** three, one per part: 15.8a
-  [#496](https://github.com/aureliusenterprise/aurelius-atlas/pull/496), 15.8b, 15.8c
+  [#496](https://github.com/aureliusenterprise/aurelius-atlas/pull/496), 15.8b
+  [#499](https://github.com/aureliusenterprise/aurelius-atlas/pull/499), 15.8c
 - **Records:** ADR 063 (Proposed); DD-728 to DD-731 (here); relies on 15.7 (TAD-01 to TAD-13, DD-701,
   DD-702), 15.5b (TRM-05, DD-601), 17.1 (IRT-06, DD-700) and 10.15 (DD-661)
 
