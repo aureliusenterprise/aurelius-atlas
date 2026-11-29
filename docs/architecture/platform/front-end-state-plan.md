@@ -77,14 +77,15 @@ touch no shared file once 22.2 has merged, and can run in parallel.
 Settle these in the increment that needs them, and write the answer as a `DD-NNN` entry in that increment's
 `design.md`.
 
-- **D1 (22.2): `rxResource()` or a hand-rolled seam.** Both `resource()` and `rxResource()` are stable public
-  API in the Angular version this workspace pins (`@publicApi 22.0`). The case for `rxResource()` is that the
-  stores all map an `Observable` and it gives the stale-answer guard, the loading flag, and teardown for
-  free. The case against is that this workspace has no `resource` call today, so the first use sets a pattern
-  every later screen follows. The deciding fact is that `HttpClient` in this version has no abort support
-  (the package carries no `AbortSignal` reference at all), so `resource()` drops a superseded answer but
-  cannot cancel the call on the wire. Today's manual `unsubscribe` has the same limit, so the seam gains
-  nothing there either way. The plan assumes `rxResource()` and leaves the choice open.
+- **D1 (22.2): `rxResource()` or a hand-rolled seam. Settled: a hand-rolled seam, DD-907.** Both `resource()`
+  and `rxResource()` are stable public API in the Angular version this workspace pins (`@publicApi 22.0`). The
+  case for `rxResource()` is that the stores all map an `Observable` and it gives the stale-answer guard, the
+  loading flag, and teardown for free. The case against is that this workspace has no `resource` call today,
+  so the first use sets a pattern every later screen follows. The deciding fact is that `HttpClient` in this
+  version has no abort support (the package carries no `AbortSignal` reference at all), so `resource()` drops
+  a superseded answer but cannot cancel the call on the wire. Today's manual `unsubscribe` has the same limit,
+  so the seam gains nothing there either way. 22.2 chose the hand-rolled seam: the workspace has no such
+  dependency, and DD-907 names what the seam owns and what it must not grow.
 - **D2 (22.3): does the view cache stay in `aurelius-atlas-data-access`?** The cache is a deployment policy,
   and the library's own rule is that it is a thin typed client. Keeping it there is smaller. Moving it to the
   webapp follows the library's rule. The plan assumes it stays in the library and gains its own injectable.
