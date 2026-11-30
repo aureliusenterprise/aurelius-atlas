@@ -51,3 +51,13 @@ atlas-webapp:
             - 10.4.0.0/14
 atlas-server:
     forwardedAllowIps: "10.4.0.0/14"
+
+# The daily Keycloak dumps go on the standard tier (pd-standard) rather than
+# the database's balanced one. On GKE standard-rwo, dynamic-rwo and premium-rwo
+# are all SSD and share the SSD_TOTAL_GB quota, which a small cluster fills
+# long before it runs out of disk; a dump volume nobody reads until a recovery
+# has no business competing for it (CHT-141). The database keeps
+# global.storageClass.
+atlas-keycloak:
+    backup:
+        storageClass: standard

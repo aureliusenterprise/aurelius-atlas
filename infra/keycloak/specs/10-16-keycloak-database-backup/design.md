@@ -151,8 +151,9 @@ data tier's class, and a full SSD quota blocked a volume no one reads.
 
 **Consequences.**
 
-- The default changes nothing for a cluster that leaves both values empty. `atlas-dev` sets `backup.storageClass`
-  to its HDD class, so its dumps land on a standard disk, where the quota has room.
+- The default changes nothing for a cluster that leaves both values empty. The GKE overlay
+  (`helm/environments/gke.yaml`) sets `backup.storageClass` to `standard`, so every GKE deployment's dumps land
+  on a standard disk, where the quota has room; a cluster that names nothing keeps the database's class.
 - A recovery reads a dump once and in order, so a slower class costs nothing the operator notices. A dump
   volume no longer sits on the database's hot tier.
 
