@@ -108,7 +108,10 @@ describe("the class member order (22.8)", () => {
         // not code — the DD-932 shape for a spec that tests a lint rule.
         const probe = orderComplaints("class Late { private helper() {} call() {} }");
         expect(probe.length).toBeGreaterThan(0);
-    });
+        // The rule runs over every file under src, so on CI's runner the walk
+        // takes far longer than Vitest's 5s default — raise it just for this
+        // whole-tree sweep, not for the suite.
+    }, 120_000);
 
     it("interfaces keep their own order, because the rule covers classes only (ORD-03)", () => {
         expect(entry[1].default).toBe("never");
@@ -167,5 +170,7 @@ describe("the class member order (22.8)", () => {
             visit(sf);
         }
         expect(downward).toEqual([]);
-    });
+        // Same whole-tree sweep as ORD-02: parse every file, so the walk needs
+        // more than the 5s default on a busy CI runner.
+    }, 60_000);
 });
