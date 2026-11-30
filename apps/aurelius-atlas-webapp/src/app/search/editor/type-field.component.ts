@@ -14,7 +14,7 @@ export type EditorTypeBadge = { typeName: string; alias?: string };
 /**
  * The type field above the entity form (EDT-04, DD-330) as its own component
  * (DD-873). Create mode picks the type from it — a plain dropdown over the
- * shipped entity typedefs (the rows the drawer reads off `EditorState`, VDE-02)
+ * shipped entity typedefs (the rows the drawer reads off `EditorStore`, VDE-02)
  * — and a pick rides out as {@link picked} for the drawer to navigate: the
  * chosen type lives in the route (`create/<type>`), never here. Edit mode
  * shows the entity's type as a static badge instead (the type never changes

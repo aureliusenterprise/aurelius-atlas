@@ -3,14 +3,14 @@ import { Router } from "@angular/router";
 import { AlertInbox, AlertList, Drawer } from "aurelius-atlas-ui";
 import type { AlertSeverity } from "aurelius-atlas-ui";
 
-import { AlertsService } from "./alerts.store";
+import { AlertsStore } from "./alerts.store";
 
 /**
  * The alerts panel (ALR-01, ALR-06, ALR-07): the drawer the header bell
- * opens, showing the {@link AlertsService} store through the ui-lib
+ * opens, showing the {@link AlertsStore} through the ui-lib
  * {@link AlertList}, under the {@link AlertInbox} bar (ALR-11). The
  * panel stores the filter and nothing else — dismissal (per group and
- * clear-all) and read-marking write through the service (ALR-06,
+ * clear-all) and read-marking write through the store (ALR-06,
  * ALR-12), the feed renders what the store holds (ALR-03).
  *
  * Like the settings panel, it is a routed component in the `drawer` aux
@@ -33,7 +33,7 @@ import { AlertsService } from "./alerts.store";
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AlertsPanel {
-    protected readonly alerts = inject(AlertsService);
+    protected readonly alerts = inject(AlertsStore);
 
     private readonly router = inject(Router);
 

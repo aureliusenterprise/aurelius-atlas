@@ -11,8 +11,8 @@ import { VersionService } from "../shell/version.service";
 import { APP_CONFIG } from "../tokens";
 
 import { LineageModel } from "./lineage-model.component";
-import { LineageModelState } from "./lineage.store";
-import { LineageReadState } from "./lineage-read.store";
+import { LineageStore } from "./lineage.store";
+import { LineageReadStore } from "./lineage-read.store";
 
 /**
  * The Lineage Model box (LDG-09/LDG-10, DD-392): the three states of the
@@ -43,7 +43,7 @@ const MODEL_ANSWER = { model: fixture.model, metadata: [] };
 const HARNESS_PROVIDERS = [
     provideHttpClient(),
     provideHttpClientTesting(),
-    LineageReadState,
+    LineageReadStore,
     { provide: Keycloak, useValue: { tokenParsed: {} } },
     { provide: APP_CONFIG, useValue: { appName: "Aurelius Atlas" } },
     // The viewer's save flow reads the version (VER-01, DD-725): the
@@ -64,7 +64,7 @@ const HARNESS_PROVIDERS = [
 class PageHost {
     readonly guid = input.required<string>();
 
-    readonly read = inject(LineageReadState);
+    readonly read = inject(LineageReadStore);
 
     constructor() {
         effect(() => {
@@ -206,7 +206,7 @@ describe("LineageModel box (LDG-09/LDG-10, DD-392)", () => {
         const guid = "00000000-0000-4000-8000-000000000001";
         const { fixture, compiled, httpMock } = setup(guid);
         const read = fixture.componentInstance.read;
-        const shared = TestBed.inject(LineageModelState);
+        const shared = TestBed.inject(LineageStore);
 
         httpMock.expectOne(lineageCall(guid)).flush(MODEL_ANSWER);
         fixture.detectChanges();

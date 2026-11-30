@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, viewChild 
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import { faSearch } from "@fortawesome/free-solid-svg-icons";
 
-import { LineageReadState } from "./lineage-read.store";
+import { LineageReadStore } from "./lineage-read.store";
 import { LineageViewer } from "./lineage-viewer.component";
 
 /**
@@ -27,7 +27,7 @@ import { LineageViewer } from "./lineage-viewer.component";
  * sections' `h3.title.is-3`), the legacy box's `h5.title.is-5` messages.
  *
  * The fetch lives with the page (22.4, DD-921): the details screen starts the
- * read and {@link LineageReadState} holds its state, which this box reads for
+ * read and {@link LineageReadStore} holds its state, which this box reads for
  * its three states and the LDG-32 stat reads without mounting the box. Before
  * 22.4 the box started the call from its own effect (DD-400), which let the
  * page render a fetch it never started.
@@ -80,7 +80,7 @@ import { LineageViewer } from "./lineage-viewer.component";
 export class LineageModel {
     /** The page's read state (22.4, DD-921): the stats bar reads the same
      * store, and the page — not this box — starts the call it holds. */
-    private readonly read = inject(LineageReadState);
+    private readonly read = inject(LineageReadStore);
 
     /** The page's entity guid (LDG-09): the box draws its lineage, highlighted. */
     readonly guid = input.required<string>();

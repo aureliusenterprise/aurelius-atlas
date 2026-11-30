@@ -13,10 +13,10 @@
  * - `LineageModel` — the `#lineage-model` box the details screen places between
  *   its card boxes (LDG-09), which reads the page's read state for its three
  *   states (LDG-10).
- * - `LineageReadState` — the page-scoped read store the details screen provides
+ * - `LineageReadStore` — the page-scoped read store the details screen provides
  *   and starts (22.4, DD-921), for the box's fetch and the stat's word.
  *
- * `LineageModelState` left the barrel with 22.4 (DD-926, LGY-07): after the
+ * `LineageStore` left the barrel with 22.4 (DD-926, LGY-07): after the
  * split the details screen reads nothing from it, and only the diagram's own
  * files and the routed quickview do. The routed quickview
  * (`LineageModelBrowser`, LDG-25) stays unexported as before: `routes.ts` loads
@@ -27,4 +27,4 @@
  * nothing outside should.
  */
 export { LineageModel } from "./lineage-model.component";
-export { LineageReadState } from "./lineage-read.store";
+export { LineageReadStore } from "./lineage-read.store";

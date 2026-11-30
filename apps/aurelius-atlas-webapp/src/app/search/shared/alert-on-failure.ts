@@ -2,7 +2,7 @@ import { effect, inject } from "@angular/core";
 import type { Signal } from "@angular/core";
 import type { AlertSeverity } from "aurelius-atlas-ui";
 
-import { AlertsService } from "../../alerts/alerts.store";
+import { AlertsStore } from "../../alerts/alerts.store";
 
 /**
  * A failure a store holds until the screen that shows it drains it (DD-871):
@@ -20,7 +20,7 @@ export interface AlertNotice {
  * holds every failure awaiting the screen's {@link alertOnFailure} relay, and
  * {@link handled} drains the list so a shown failure never re-alerts.
  *
- * A store owns this instead of injecting {@link AlertsService} directly so the
+ * A store owns this instead of injecting {@link AlertsStore} directly so the
  * store stays a description of state — what a screen would show — not a side
  * effect. The alerts store is a UI concern, and a state service that writes to
  * it can fire an alert behind a screen that has already navigated away.
@@ -28,7 +28,7 @@ export interface AlertNotice {
  * It is a list, not one slot, because one user action can fail more than once
  * before the screen reacts — a section's resolve fires several cards chunks and
  * each failed chunk alerts (DET-18) — and each must surface, exactly as it does
- * today when the store calls {@link AlertsService.add} per failure.
+ * today when the store calls {@link AlertsStore.add} per failure.
  */
 export interface FailureHolder {
     /** The failures awaiting the relay, oldest first; empty when none is pending. */
@@ -49,13 +49,13 @@ export interface FailureHolder {
  * reaction to store state, and it re-arms after draining so a later failure
  * fires again. Each alert carries the store's exact severity and message with
  * the passed `source` — the message must stay byte-identical to the pre-refactor
- * call, because {@link AlertsService} groups repeats on the exact
+ * call, because {@link AlertsStore} groups repeats on the exact
  * severity+source+message triple within its window (ALR-03).
  * @param store the store whose held failures the screen shows
  * @param source the alert's source, `search` for every search screen
  */
 export function alertOnFailure(store: FailureHolder, source = "search"): void {
-    const alerts = inject(AlertsService);
+    const alerts = inject(AlertsStore);
     effect(() => {
         const failures = store.failures();
         if (failures.length === 0) {

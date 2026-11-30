@@ -3,7 +3,7 @@ import { inject } from "@angular/core";
 import { catchError, throwError } from "rxjs";
 
 import { SessionExpiry } from "../shell/session-expiry";
-import { AlertsService } from "./alerts.store";
+import { AlertsStore } from "./alerts.store";
 
 /**
  * The same shape the bearer interceptor keys on (APC-06): the Atlas API and
@@ -38,7 +38,7 @@ const BEARER_URL = /\/api\/|\/lineage-model\/|\/validate-entity\//;
  * endpoint's repeated 500s into one burst, so the drawer stays readable.
  */
 export const alertsHttpInterceptor: HttpInterceptorFn = (req, next) => {
-    const alerts = inject(AlertsService);
+    const alerts = inject(AlertsStore);
     const expiry = inject(SessionExpiry);
 
     return next(req).pipe(

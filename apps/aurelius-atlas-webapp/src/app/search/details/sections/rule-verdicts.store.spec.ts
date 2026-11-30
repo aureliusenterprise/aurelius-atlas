@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from "@angular/common
 import { TestBed } from "@angular/core/testing";
 import type { EntityView } from "aurelius-atlas-data-access";
 
-import { DetailsRuleVerdictsState } from "./rule-verdicts.store";
+import { RuleVerdictsStore } from "./rule-verdicts.store";
 
 /**
  * The rule page's verdict store (DET-51, DET-52, DET-55, DD-850): the screen's
@@ -30,9 +30,9 @@ function row(entity: string, compliant: boolean | null): Record<string, unknown>
 
 function setup() {
     TestBed.configureTestingModule({
-        providers: [DetailsRuleVerdictsState, provideHttpClient(), provideHttpClientTesting()],
+        providers: [RuleVerdictsStore, provideHttpClient(), provideHttpClientTesting()],
     });
-    const store = TestBed.inject(DetailsRuleVerdictsState);
+    const store = TestBed.inject(RuleVerdictsStore);
     const httpMock = TestBed.inject(HttpTestingController);
     return { store, httpMock };
 }

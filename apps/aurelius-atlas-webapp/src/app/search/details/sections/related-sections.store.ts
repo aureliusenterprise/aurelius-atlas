@@ -217,7 +217,7 @@ function ruleScoresByRule(def: SectionDef, ruleScores: readonly RuleScore[]): Ma
  * sibling).
  */
 @Injectable()
-export class RelatedSectionsState {
+export class RelatedSectionsStore {
     private readonly search = inject(ViewSearchService);
 
     /** The sections of the current entity's layout. */

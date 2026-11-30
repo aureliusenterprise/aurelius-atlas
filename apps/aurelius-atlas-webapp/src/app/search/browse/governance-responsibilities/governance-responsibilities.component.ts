@@ -4,7 +4,7 @@ import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import { faCompass, faInfoCircle, faSearch, faUser } from "@fortawesome/free-solid-svg-icons";
 import { SearchField } from "aurelius-atlas-ui";
 
-import { SearchState } from "../../search.store";
+import { SearchStore } from "../../search.store";
 import { Session } from "../../../shell/session.service";
 import { GovernanceResponsibilitiesInfoModal } from "./governance-responsibilities-info-modal.component";
 
@@ -26,7 +26,7 @@ import { GovernanceResponsibilitiesInfoModal } from "./governance-responsibiliti
 export class GovernanceResponsibilities {
     private readonly router = inject(Router);
 
-    private readonly search = inject(SearchState);
+    private readonly search = inject(SearchStore);
 
     private readonly session = inject(Session);
 

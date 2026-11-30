@@ -4,7 +4,7 @@ import { TestBed } from "@angular/core/testing";
 import { firstValueFrom } from "rxjs";
 import { ViewEntityService } from "aurelius-atlas-data-access";
 
-import { AlertsService } from "../alerts/alerts.store";
+import { AlertsStore } from "../alerts/alerts.store";
 import { TENANCY } from "../tenancy";
 import { VIEW_URL } from "../../testing/api";
 import { provideFakeAppConfig } from "../../testing/config";
@@ -85,7 +85,7 @@ describe("SignOut (CCH-04)", () => {
 
     it("CCH-04, DD-920: leaves the alerts feed alone, because it is not a person's answer", () => {
         const { signOut } = setup(false);
-        const alerts = TestBed.inject(AlertsService);
+        const alerts = TestBed.inject(AlertsStore);
         alerts.add({ severity: "error", message: "Retrieving the entity details", source: "http" });
         expect(alerts.alerts()).toHaveLength(1);
 

@@ -10,7 +10,7 @@ import type { LineageEntity } from "./lineage-entities";
 import { buildEntitiesById } from "./lineage-entities";
 import type { LineageIndexes } from "./lineage-indexes";
 import { buildIndexes } from "./lineage-indexes";
-import { LineageModelState } from "./lineage.store";
+import { LineageStore } from "./lineage.store";
 import { DRAWER_SCROLL } from "./lineage-shapes";
 import { LineageBrowseTab } from "./browse-tab.component";
 import { LineageModelTab } from "./model-tab.component";
@@ -40,7 +40,7 @@ const DEFAULT_TAB: ModelBrowserTab = "browse";
  * in step with it. The four tabs ride the drawer's sticky subhead strip
  * (DD-180's anatomy, the markdown-editor's tablist roles).
  *
- * The diagram's state is the app-scoped {@link LineageModelState} (DD-415):
+ * The diagram's state is the app-scoped {@link LineageStore} (DD-415):
  * the parsed model — from which the entity index (LDG-19), the LDG-22 maps,
  * and the organization tree derive here — the metadata rows, the selected
  * concept, and the drawn view, all read by the box and the viewer too. The
@@ -211,7 +211,7 @@ export class LineageModelBrowser {
     /** The shared diagram state (DD-415): model, metadata, selection, and
         drawn view — one root instance, read by the viewer and the page's read
         store too (22.4, DD-922). */
-    protected readonly state = inject(LineageModelState);
+    protected readonly state = inject(LineageStore);
 
     private readonly router = inject(Router);
 

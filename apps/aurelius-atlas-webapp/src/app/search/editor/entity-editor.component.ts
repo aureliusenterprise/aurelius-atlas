@@ -29,8 +29,8 @@ import { attributeLabels } from "./attribute-labels";
 import { alertOnFailure } from "../shared/alert-on-failure";
 import { canWriteEntities } from "../shared/can-write-entities";
 import { ClassificationCombobox } from "./classification-combobox.component";
-import { EditorState, type PickerType } from "./editor.store";
-import { AUDIT_RETRIEVE_LINE, AuditTrail } from "./history/audit.store";
+import { EditorStore, type PickerType } from "./editor.store";
+import { AUDIT_RETRIEVE_LINE, AuditStore } from "./history/audit.store";
 import { EntityFields } from "./entity-fields.component";
 import { HistoryTab } from "./history/history-tab.component";
 import { EntityRelationshipInput } from "./entity-relationship-input.component";
@@ -105,14 +105,14 @@ type EditorTab = "entity" | "history";
         QualityFields,
         TypeField,
     ],
-    providers: [EditorState, AuditTrail],
+    providers: [EditorStore, AuditStore],
     selector: "aurelius-atlas-webapp-entity-editor",
     templateUrl: "./entity-editor.component.html",
     styleUrl: "./entity-editor.component.scss",
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EntityEditor {
-    protected readonly state = inject(EditorState);
+    protected readonly state = inject(EditorStore);
 
     private readonly router = inject(Router);
 
@@ -122,7 +122,7 @@ export class EntityEditor {
 
     /** The History trail's read store (HST-03..HST-10, DD-872): the drawer
      * opens it on a History visit and hands it to the tab. */
-    protected readonly trail = inject(AuditTrail);
+    protected readonly trail = inject(AuditStore);
 
     /** The write-tick bus (DD-327, DD-803): the code that performs a save
      * or a delete fires its outcome here, heard to fill the outcome line
@@ -422,7 +422,7 @@ export class EntityEditor {
         this.state.mode.set(this.isCreate ? "create" : "edit");
         this.state.loadSlices();
 
-        // EditorState's held failures reach the drawer through the shared
+        // EditorStore's held failures reach the drawer through the shared
         // relay (DD-871): the one place this drawer's store alerts.
         alertOnFailure(this.state);
 

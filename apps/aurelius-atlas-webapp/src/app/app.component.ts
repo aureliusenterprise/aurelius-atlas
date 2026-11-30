@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 
-import { AlertsService } from "./alerts/alerts.store";
+import { AlertsStore } from "./alerts/alerts.store";
 import { ShellFooter } from "./shell/footer.component";
 import { ShellHeader } from "./shell/header.component";
 import { NavLoadingBar } from "./shell/nav-loading-bar.component";
@@ -25,7 +25,7 @@ import { NavLoadingBar } from "./shell/nav-loading-bar.component";
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
-    protected readonly alerts = inject(AlertsService);
+    protected readonly alerts = inject(AlertsStore);
 
     /**
      * The alert announcer's text (LR-003, WCAG 4.1.3): every alert enters

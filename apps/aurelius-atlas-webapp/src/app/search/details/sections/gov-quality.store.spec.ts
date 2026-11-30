@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from "@angular/common
 import { TestBed } from "@angular/core/testing";
 import type { EntityView } from "aurelius-atlas-data-access";
 
-import { type GovSectionView, DetailsGovQualityState } from "./gov-quality.store";
+import { type GovSectionView, GovQualityStore } from "./gov-quality.store";
 
 /**
  * The Governance Quality Rules store (DET-42, DD-520/DD-521): the rule read
@@ -37,9 +37,9 @@ function rule(guid: string, name: string, extra: Record<string, unknown> = {}): 
 
 function setup() {
     TestBed.configureTestingModule({
-        providers: [DetailsGovQualityState, provideHttpClient(), provideHttpClientTesting()],
+        providers: [GovQualityStore, provideHttpClient(), provideHttpClientTesting()],
     });
-    const store = TestBed.inject(DetailsGovQualityState);
+    const store = TestBed.inject(GovQualityStore);
     const httpMock = TestBed.inject(HttpTestingController);
     return { store, httpMock };
 }
@@ -309,7 +309,7 @@ interface SeedRule {
  * The store sorts the rules by name (DET-42), so that order is what the
  * Relevance sort shows — the seeds below name themselves accordingly.
  */
-function seed(store: DetailsGovQualityState, httpMock: HttpTestingController, rules: SeedRule[]): void {
+function seed(store: GovQualityStore, httpMock: HttpTestingController, rules: SeedRule[]): void {
     store.load(PERSON);
     // The helper spreads its extra straight into the header's attributes.
     flushRules(

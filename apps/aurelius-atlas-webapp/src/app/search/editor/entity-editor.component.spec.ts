@@ -33,7 +33,7 @@ import {
     type ViewSaveRequest,
 } from "aurelius-atlas-data-access";
 
-import { AlertsService } from "../../alerts/alerts.store";
+import { AlertsStore } from "../../alerts/alerts.store";
 import { createEntityMatcher } from "../../routes";
 
 import { EntityEditor } from "./entity-editor.component";
@@ -100,7 +100,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         httpMock.expectOne(`${VIEW_URL}missing`).flush({}, { status: 404, statusText: "Not Found" });
         fixture.detectChanges();
 
-        expect(TestBed.inject(AlertsService).hasAlerts()).toBe(true);
+        expect(TestBed.inject(AlertsStore).hasAlerts()).toBe(true);
         // The drawer stays open (EDT-02): the panel is still rendered.
         expect(fixture.nativeElement.querySelector("dialog.aurelius-drawer-panel")).toBeTruthy();
     });
@@ -945,7 +945,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
     it("a lost version race re-edits from the stored view (VDE-07, DD-610)", () => {
         const { fixture, compiled, httpMock } = setup();
         arrive(fixture, httpMock);
-        const add = vi.spyOn(TestBed.inject(AlertsService), "add");
+        const add = vi.spyOn(TestBed.inject(AlertsStore), "add");
         const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
 
         // Edit the name; leave the prose and the hidden base attributes alone.
@@ -1003,7 +1003,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
     it("a name-taken create answers one line and keeps the drawer (VDE-08, DD-591)", () => {
         const { fixture, compiled, httpMock } = setup({ create: true, createType: "DataSet" });
         arriveTypeDefs(fixture, httpMock, "DataSet");
-        const add = vi.spyOn(TestBed.inject(AlertsService), "add");
+        const add = vi.spyOn(TestBed.inject(AlertsStore), "add");
         const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
 
         const nameInput = compiled.querySelector<HTMLInputElement>("#editor-name")!;
@@ -1066,7 +1066,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
 
         // The refusal is an alert (EDT-08's shape), not an "Entity deleted"
         // lie on the outcome line.
-        expect(TestBed.inject(AlertsService).hasAlerts()).toBe(true);
+        expect(TestBed.inject(AlertsStore).hasAlerts()).toBe(true);
         expect(normalize(compiled.querySelector(".aurelius-editor-outcome")?.textContent ?? "")).toBe("");
     });
 
@@ -1078,7 +1078,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         // line. Inferring the outcome from alert text (the old effect) would
         // read this refusal as a success and lie "Entity deleted"; the tick
         // (WFE-01) never compares text, so the outcome line stays empty.
-        const alerts = TestBed.inject(AlertsService);
+        const alerts = TestBed.inject(AlertsStore);
         const original = alerts.add.bind(alerts);
         vi.spyOn(alerts, "add").mockImplementation((alert) => {
             original({ ...alert, message: "Die entiteit kan nie verwijder word nie" });
@@ -1099,7 +1099,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
     it("a refused save adds one alert and keeps the drawer (EDT-08, VDE-09)", () => {
         const { fixture, compiled, httpMock } = setup();
         arrive(fixture, httpMock);
-        const add = vi.spyOn(TestBed.inject(AlertsService), "add");
+        const add = vi.spyOn(TestBed.inject(AlertsStore), "add");
         const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
 
         compiled.querySelector<HTMLButtonElement>("button.aurelius-editor-save")!.click();
@@ -1274,7 +1274,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         );
         fixture.detectChanges();
 
-        expect(TestBed.inject(AlertsService).hasAlerts()).toBe(true);
+        expect(TestBed.inject(AlertsStore).hasAlerts()).toBe(true);
         expect(navigate).not.toHaveBeenCalled();
         expect(compiled.querySelector("dialog.aurelius-drawer-panel")).toBeTruthy();
     });
@@ -1365,7 +1365,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
 
         // The quiet swallow (DD-446): no lines, no alert, the drawer intact.
         expect(compiled.querySelectorAll("[data-gov-line]")).toHaveLength(0);
-        expect(TestBed.inject(AlertsService).hasAlerts()).toBe(false);
+        expect(TestBed.inject(AlertsStore).hasAlerts()).toBe(false);
         expect(compiled.querySelector("dialog.aurelius-drawer-panel")).toBeTruthy();
 
         // And the form still saves (the drawer stays usable).

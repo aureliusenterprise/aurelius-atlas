@@ -2,19 +2,19 @@ import { computed, DestroyRef, inject, Injectable, signal } from "@angular/core"
 import { LineageModelService, type LineageModelResponse } from "aurelius-atlas-data-access";
 
 import { ReadIntoSignals } from "../search/shared/read-into-signals";
-import { LineageModelState } from "./lineage.store";
+import { LineageStore } from "./lineage.store";
 import { parseAr3Model } from "./parse-ar3";
 
 /**
  * The lineage read of the details page (22.4, LGY-01..04, DD-921/DD-922):
  * the store that starts the LDG-01 call, provided by the details screen
- * beside `DetailsState`, so one component owns both reads (DET-08's rule
+ * beside `DetailsStore`, so one component owns both reads (DET-08's rule
  * the plan's finding 3 asks for). Before 22.4 the child box started the
  * call (DD-400) while the page rendered its signals — the page could show a
  * pending stat for a fetch it never started, and the answer outlived the page.
  *
  * The store owns the read, not the answer's home: the model and the metadata
- * signals live on the root `LineageModelState`, because the routed quickview
+ * signals live on the root `LineageStore`, because the routed quickview
  * can read only a root store (DD-415, DD-922). This class is their only
  * writer outside a test: {@link load} releases the shared surface first, and
  * destroying this store releases it again (LGY-04, DD-924) — the page's life
@@ -29,8 +29,8 @@ import { parseAr3Model } from "./parse-ar3";
  * page's pending ask ends silently.
  */
 @Injectable()
-export class LineageReadState {
-    private readonly shared = inject(LineageModelState);
+export class LineageReadStore {
+    private readonly shared = inject(LineageStore);
 
     private readonly lineageModel = inject(LineageModelService);
 

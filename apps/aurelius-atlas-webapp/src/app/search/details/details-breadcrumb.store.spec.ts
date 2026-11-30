@@ -1,22 +1,22 @@
 import type { Breadcrumb } from "aurelius-atlas-ui";
 
-import { DetailsBreadcrumbState } from "./details-breadcrumb.store";
+import { DetailsBreadcrumbStore } from "./details-breadcrumb.store";
 
 /**
  * The breadcrumb trail store (DET-12, DD-317): the app-side seam the API
  * join fills later — it reads empty, round-trips a set, and clears.
  */
-describe("DetailsBreadcrumbState (DET-12, DD-317)", () => {
+describe("DetailsBreadcrumbStore (DET-12, DD-317)", () => {
     const crumb = (guid: string): Breadcrumb => ({ guid, name: `name-${guid}`, typeName: "DataSet" });
 
     it("reads empty until something fills it (DET-12)", () => {
-        const store = new DetailsBreadcrumbState();
+        const store = new DetailsBreadcrumbStore();
 
         expect(store.trail()).toEqual([]);
     });
 
     it("round-trips a set trail, oldest first (DET-12)", () => {
-        const store = new DetailsBreadcrumbState();
+        const store = new DetailsBreadcrumbStore();
 
         store.setTrail([crumb("g1"), crumb("g2")]);
 
@@ -24,7 +24,7 @@ describe("DetailsBreadcrumbState (DET-12, DD-317)", () => {
     });
 
     it("empties on clear (DET-12)", () => {
-        const store = new DetailsBreadcrumbState();
+        const store = new DetailsBreadcrumbStore();
         store.setTrail([crumb("g1")]);
 
         store.clear();

@@ -5,7 +5,7 @@ import { ActivatedRoute, ParamMap, Router, convertToParamMap } from "@angular/ro
 import { Subject } from "rxjs";
 import { vi } from "vitest";
 
-import { SearchState } from "../search.store";
+import { SearchStore } from "../search.store";
 import { Results } from "./results.component";
 
 import { SEARCH_URL as DOOR } from "../../../testing/api";
@@ -56,7 +56,7 @@ function setup() {
         providers: [
             provideHttpClient(),
             provideHttpClientTesting(),
-            SearchState,
+            SearchStore,
             { provide: Router, useValue: { navigate } },
             { provide: ActivatedRoute, useValue: { queryParamMap } },
         ],
@@ -67,7 +67,7 @@ function setup() {
         fixture,
         navigate,
         queryParamMap,
-        store: TestBed.inject(SearchState),
+        store: TestBed.inject(SearchStore),
         httpMock: TestBed.inject(HttpTestingController),
         compiled: fixture.nativeElement as HTMLElement,
         /** The arrival's list-everything request (the empty stream). */

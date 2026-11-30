@@ -4,7 +4,7 @@ import { TestBed } from "@angular/core/testing";
 import type { EntityCard, EntityView, RuleScore } from "aurelius-atlas-data-access";
 
 import { LAYOUTS } from "./layouts";
-import { CHUNK_SIZE, PAGE_SIZE, type SectionCard, RelatedSectionsState } from "./related-sections.store";
+import { CHUNK_SIZE, PAGE_SIZE, type SectionCard, RelatedSectionsStore } from "./related-sections.store";
 
 import { SEARCH_URL } from "../../../../testing/api";
 import { ends } from "../../../../testing/view-fixtures";
@@ -58,9 +58,9 @@ function opened(seed: Record<string, unknown>[]): EntityView {
 
 function setup() {
     TestBed.configureTestingModule({
-        providers: [RelatedSectionsState, provideHttpClient(), provideHttpClientTesting()],
+        providers: [RelatedSectionsStore, provideHttpClient(), provideHttpClientTesting()],
     });
-    const store = TestBed.inject(RelatedSectionsState);
+    const store = TestBed.inject(RelatedSectionsStore);
     const httpMock = TestBed.inject(HttpTestingController);
     return { store, httpMock };
 }
@@ -426,7 +426,7 @@ describe("The rules box' rule score rows (DET-65, DET-66, AVS-13, DD-865)", () =
     }
 
     /** The rules box view. */
-    function rules(store: RelatedSectionsState) {
+    function rules(store: RelatedSectionsStore) {
         return store.views().find((view) => view.anchor === "related-rules")!;
     }
 
@@ -704,7 +704,7 @@ describe("The section facet filters (VCF-09..VCF-14, VCF-18, DD-619/DD-620/DD-62
     }
 
     /** The Fields section view. */
-    function fields(store: RelatedSectionsState) {
+    function fields(store: RelatedSectionsStore) {
         return store.views().find((view) => view.anchor === "related-fields")!;
     }
 

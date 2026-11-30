@@ -12,6 +12,6 @@ import * as barrel from "./index";
  */
 describe("Lineage barrel (LGY-07, DD-884)", () => {
     it("LGY-07: the barrel exports the box and the read store, and nothing else", () => {
-        expect(Object.keys(barrel).sort()).toEqual(["LineageModel", "LineageReadState"]);
+        expect(Object.keys(barrel).sort()).toEqual(["LineageModel", "LineageReadStore"]);
     });
 });

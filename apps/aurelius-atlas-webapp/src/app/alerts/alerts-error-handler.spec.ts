@@ -6,16 +6,16 @@
 import { TestBed } from "@angular/core/testing";
 
 import { AlertsErrorHandler } from "./alerts-error-handler";
-import { AlertsService } from "./alerts.store";
+import { AlertsStore } from "./alerts.store";
 
 describe("AlertsErrorHandler (ALR-04)", () => {
-    let alerts: AlertsService;
+    let alerts: AlertsStore;
     let delegate: { handleError(error: unknown): void };
     let handler: AlertsErrorHandler;
 
     beforeEach(() => {
-        TestBed.configureTestingModule({ providers: [AlertsService] });
-        alerts = TestBed.inject(AlertsService);
+        TestBed.configureTestingModule({ providers: [AlertsStore] });
+        alerts = TestBed.inject(AlertsStore);
         delegate = { handleError: vi.fn() };
         handler = new AlertsErrorHandler(alerts, delegate);
     });

@@ -4,7 +4,7 @@ import { TestBed } from "@angular/core/testing";
 import { EntityCard, FacetEntry, ViewSearchAnswer } from "aurelius-atlas-data-access";
 
 import { SearchMode, SearchModeService } from "../settings/search-mode.service";
-import { SearchState } from "./search.store";
+import { SearchStore } from "./search.store";
 
 /** The search door's endpoint (VSR-03, AVR-01, APC-11). */
 const DOOR = "/api/aurelius/v1/search";
@@ -45,11 +45,11 @@ function typeFacet(entries: [string, number][]): Record<string, FacetEntry[]> {
 }
 
 function setup() {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), SearchState] });
-    return { store: TestBed.inject(SearchState), httpMock: TestBed.inject(HttpTestingController) };
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), SearchStore] });
+    return { store: TestBed.inject(SearchStore), httpMock: TestBed.inject(HttpTestingController) };
 }
 
-describe("SearchState (SRH-02..06, SDX-01..07, VSR-03..09)", () => {
+describe("SearchStore (SRH-02..06, SDX-01..07, VSR-03..09)", () => {
     it("run posts the door body with the mode, the facets and the page of ten (VSR-03, SRH-04)", () => {
         const { store, httpMock } = setup();
 
@@ -447,7 +447,7 @@ function chooseMode(mode: SearchMode): void {
     TestBed.inject(SearchModeService).set(mode);
 }
 
-describe("SearchState by meaning (SBW-03..SBW-06, SBX-02, VSR-03/05/08/09)", () => {
+describe("SearchStore by meaning (SBW-03..SBW-06, SBX-02, VSR-03/05/08/09)", () => {
     // The mode is a stored setting: every test starts, and leaves, with Words.
     beforeEach(() => localStorage.clear());
     afterEach(() => localStorage.clear());

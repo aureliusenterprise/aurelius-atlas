@@ -4,7 +4,7 @@ import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import { faCompass, faInfoCircle, faProjectDiagram, faSearch } from "@fortawesome/free-solid-svg-icons";
 import { SearchField } from "aurelius-atlas-ui";
 
-import { SearchState } from "../../search.store";
+import { SearchStore } from "../../search.store";
 import { BusinessContextInfoModal } from "./business-context-info-modal.component";
 
 /**
@@ -24,7 +24,7 @@ import { BusinessContextInfoModal } from "./business-context-info-modal.componen
 export class BusinessContext {
     private readonly router = inject(Router);
 
-    private readonly search = inject(SearchState);
+    private readonly search = inject(SearchStore);
 
     /**
      * Open state of the card's info modal: the card owns it, the modal

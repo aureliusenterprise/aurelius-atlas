@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import fixture from "../../../tests/fixtures/lineage-graph.extract.json";
 import { VersionService } from "../shell/version.service";
 import { APP_CONFIG } from "../tokens";
-import { LineageModelState } from "./lineage.store";
+import { LineageStore } from "./lineage.store";
 import { parseAr3Model, type Ar3Model } from "./parse-ar3";
 import { SaveViewAsImage } from "./save-view-as-image";
 import { LineageViewer } from "./lineage-viewer.component";
@@ -39,7 +39,7 @@ const PROCESS = "00000000-0000-4000-8000-000000000002";
  */
 function setup(model: Ar3Model = MODEL): {
     viewer: LineageViewer;
-    state: LineageModelState;
+    state: LineageStore;
     created: ComponentFixture<LineageViewer>;
     compiled: HTMLElement;
     navigate: ReturnType<typeof vi.spyOn>;
@@ -56,7 +56,7 @@ function setup(model: Ar3Model = MODEL): {
             { provide: VersionService, useValue: { version: signal("0.0.0") } },
         ],
     });
-    const state = TestBed.inject(LineageModelState);
+    const state = TestBed.inject(LineageStore);
     state.model.set(model);
     const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
     const created = TestBed.createComponent(LineageViewer);
