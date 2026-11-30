@@ -8791,6 +8791,13 @@ checks a PR must pass:</p>
 <td>in review</td>
 </tr>
 <tr>
+<td>10.17</td>
+<td>Identity restore rehearsal</td>
+<td>The dump closes FND-002 by proving it restores: a restore Job replays the newest dump into an empty bundled database, gated on <code>replicas=0</code> so a running Keycloak cannot overwrite it (CHT-146..148, DD-941), and the server's e2e suite rehearses the whole cycle on its own ephemeral Keycloak and Postgres (DD-940, DD-942). A user the realm file never named signs in on the rebuilt cluster, the server's own verifier and one catalogue read accept it, and a negative control rebuilds without a dump to prove the dump is what brought the user back (RSR-01..04).</td>
+<td>– (FND-002 closing evidence, no Java twin)</td>
+<td>in review</td>
+</tr>
+<tr>
 <td>11.1</td>
 <td>Spike: Apache HugeGraph as the store</td>
 <td>Whether HugeGraph, with HugeGraph-AI, can replace Elasticsearch behind the three store protocols: conditional writes, unique values, runtime schema, text ranking, facets by <code>groupCount()</code>, filtered kNN, backup (HGS-01..11); measured against Elasticsearch at up to 1,000,000 entities (HGS-20..26); ends in ADR 059, Proposed</td>

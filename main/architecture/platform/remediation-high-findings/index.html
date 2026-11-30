@@ -7842,6 +7842,8 @@ never edited.</p>
 </ol>
 <p>Write the table at the bottom of <a href="../resilience/backup-and-restore/">Backup &amp; Restore</a>. It replaces the single
 line that says "no: a named gap".</p>
+<p>(Done on 2026-11-30. The probe ran against the dev Keycloak and its bundled Postgres. The table answers the
+question, and the last three rows are what step B had to fix.)</p>
 <h3 id="step-b-back-up-keycloaks-state">Step B: Back up Keycloak's state<a class="headerlink" href="#step-b-back-up-keycloaks-state" title="Permanent link">&para;</a></h3>
 <p><strong>Chosen: the database dump.</strong> Recorded as DD-936 in <code>infra/keycloak/specs/10-16-keycloak-database-backup/
 design.md</code>; the chart work is increment 10.16 (rules CHT-137 to CHT-143). The two shapes considered:</p>
@@ -7887,12 +7889,20 @@ design.md</code>; the chart work is increment 10.16 (rules CHT-137 to CHT-143). 
 Keycloak only to verify tokens, and proves nothing about identity recovery.</p>
 <ol>
 <li>Extend that e2e suite, or add a sibling, so a realm user is created, a Keycloak backup is taken, the
-   cluster is removed, and the user signs in on the second cluster.</li>
+   cluster is removed, and the user signs in on the second cluster. (Done in increment 10.17: the sibling
+   <code>test__identity_restore_e2e.py</code> runs both the restore and its negative control, rules RSR-01 to RSR-04.)</li>
 <li>Record the measured time beside the catalogue's 6.5 seconds in
-   <a href="../resilience/disaster-recovery/">Disaster Recovery</a>.</li>
+   <a href="../resilience/disaster-recovery/">Disaster Recovery</a>. (Done: the rebuild's cost is named there.)</li>
 <li>Keep the suite off restarting the shared <code>infra/*</code> services (DD-223). Take the cluster down inside the
-   suite's own namespaces, as SNP-06 already does.</li>
+   suite's own namespaces, as SNP-06 already does. (Done: the rehearsal starts its own Keycloak and
+   Postgres on their own Docker network, and destroys them at the end.)</li>
 </ol>
+<div class="admonition note">
+<p class="admonition-title">The finding stays open until a person signs it off</p>
+<p>The three closing rows of <a href="#evidence-that-closes-each-finding">Evidence that closes each finding</a> can all
+be produced now. <a href="../../adr/028-operational-secret-handling-has-a-named-owner/">ADR 028</a> gives the
+maintainers team the sign-off, so the finding stays open until that team reviews the rows.</p>
+</div>
 <div class="admonition warning">
 <p class="admonition-title">Do not claim the finding closed on the unit test alone</p>
 <p>A test that restores a realm export proves the export works. It does not prove the passwords came back.

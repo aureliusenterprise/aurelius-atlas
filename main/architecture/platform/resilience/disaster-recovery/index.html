@@ -7571,6 +7571,11 @@ measured at its size, plus the servers' start.</p>
 <td>writes since that snapshot</td>
 </tr>
 <tr>
+<td>Keycloak's people and passwords</td>
+<td>a restore of the newest database dump</td>
+<td>users since that dump</td>
+</tr>
+<tr>
 <td>The store's node</td>
 <td>its StatefulSet, on its volumes</td>
 <td>nothing, if the volumes survive</td>
@@ -7591,6 +7596,10 @@ measured at its size, plus the servers' start.</p>
 of its cluster copies the snapshots claim elsewhere on its own schedule, or registers an object store repository
 of its own. Keycloak's daily dump sits on a claim in the same cluster, and the same copy rule covers it
 (<a href="../backup-and-restore/#how-keycloaks-database-is-backed-up">Backup &amp; Restore</a>).</p>
+<p>The identity provider's restore is rehearsed beside the catalogue's: the e2e test
+<code>test__identity_restore_e2e.py</code> brings the people back from a dump and signs one in, on every change to the
+server (RSR-01 to RSR-04). At its size the rebuild takes about a minute, dominated by Keycloak's boot. The
+cost at a cluster's size is that same boot plus the replay of its dump.</p>
 <h2 id="rebuilding">Rebuilding<a class="headerlink" href="#rebuilding" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Install the umbrella chart of the same release as the lost one, with its values, at

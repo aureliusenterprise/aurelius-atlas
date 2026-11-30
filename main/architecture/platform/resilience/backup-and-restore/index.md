@@ -96,6 +96,38 @@ kubectl -n atlas exec deploy/atlas-server -- python -m aurelius_atlas_server.sna
 
 When the store's volumes are lost but the snapshots claim is not, install the release with the snapshots claim bound to the old volume (its `PersistentVolume`, by `volumeName` or a pre-created claim of the same name), at `atlas-server.replicaCount=0`. Then run steps 2 and 3. The restore registers the repository on the new store itself. [Disaster Recovery](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/disaster-recovery/index.md>) covers the loss of the cluster.
 
+### The Keycloak database
+
+A new Keycloak starts from the realm file, so the people come back from the dump, not from the file (DD-941). The Keycloak chart's restore Job, `atlas-keycloak-db-restore`, replays the newest dump into an empty bundled database. A running Keycloak writes its own schema into that database, so the Job renders only at `replicas` 0, the server chart's rule. The commands below are for a release named `atlas` in the namespace `atlas`.
+
+1. Stop Keycloak and wait until its pod is gone:
+
+   ```
+   helm upgrade atlas <chart> --reuse-values --set atlas-keycloak.replicas=0
+   kubectl -n atlas wait --for=delete pod -l app.kubernetes.io/name=atlas-keycloak --timeout=5m
+   ```
+2. Run the restore, of the newest dump or of one named:
+
+   ```
+   helm upgrade atlas <chart> --reuse-values --set atlas-keycloak.replicas=0 \
+       --set atlas-keycloak.restore.enabled=true \
+       --set atlas-keycloak.restore.dump=keycloak-20261130T030000Z.sql.gz
+   kubectl -n atlas wait --for=condition=complete job/atlas-keycloak-db-restore --timeout=30m
+   kubectl -n atlas logs job/atlas-keycloak-db-restore
+   ```
+
+   The log names the dump it replayed. A failed Job is not retried. Its log says why.
+3. Start Keycloak again, which removes the Job:
+
+   ```
+   helm upgrade atlas <chart> --reuse-values --set atlas-keycloak.replicas=1 \
+       --set atlas-keycloak.restore.enabled=false
+   ```
+
+Keycloak's boot then imports the realm file and skips the realm, which is correct: the declarative parts are already in the restored database. Only the bundled database is covered. A deployment with `database.flavor=external` restores its own database with its own tools.
+
+The rehearsal (rules RSR-01 to RSR-04, increment 10.17, DD-940) runs on every change to the server, by the e2e test `test__identity_restore_e2e.py`. It makes a user through the admin API, dumps the database, destroys it, replays the dump, and signs in as that user on the rebuilt cluster. The Atlas server's own token verifier and one catalogue read accept the token, so the evidence covers the server's trust of the identity too. A second run repeats the loss with no dump replayed: there the console-made user cannot sign in and the realm-declared user still can, which makes the first run's sign-in mean the dump. A rendered restore Job alone proves the chart is wired, not that a password came back.
+
 ### In dev
 
 The dev server keeps snapshots off: the dev store's data is disposable. To rehearse by hand, start the server with `AURELIUS_ATLAS_SERVER_SNAPSHOT_ENABLED=true`, take a snapshot, stop the server, and restore:

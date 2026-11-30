@@ -6935,6 +6935,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-keycloak-database" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The Keycloak database
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#in-dev" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -7473,6 +7484,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-keycloak-database" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The Keycloak database
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#in-dev" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -7882,6 +7904,45 @@ log says why.</p>
 bound to the old volume (its <code>PersistentVolume</code>, by <code>volumeName</code> or a pre-created claim of the same name), at
 <code>atlas-server.replicaCount=0</code>. Then run steps 2 and 3. The restore registers the repository on the new store
 itself. <a href="../disaster-recovery/">Disaster Recovery</a> covers the loss of the cluster.</p>
+<h3 id="the-keycloak-database">The Keycloak database<a class="headerlink" href="#the-keycloak-database" title="Permanent link">&para;</a></h3>
+<p>A new Keycloak starts from the realm file, so the people come back from the dump, not from the file (DD-941).
+The Keycloak chart's restore Job, <code>atlas-keycloak-db-restore</code>, replays the newest dump into an empty bundled
+database. A running Keycloak writes its own schema into that database, so the Job renders only at <code>replicas</code> 0,
+the server chart's rule. The commands below are for a release named <code>atlas</code> in the namespace <code>atlas</code>.</p>
+<ol>
+<li>
+<p>Stop Keycloak and wait until its pod is gone:</p>
+<div class="highlight"><pre><span></span><code>helm<span class="w"> </span>upgrade<span class="w"> </span>atlas<span class="w"> </span>&lt;chart&gt;<span class="w"> </span>--reuse-values<span class="w"> </span>--set<span class="w"> </span>atlas-keycloak.replicas<span class="o">=</span><span class="m">0</span>
+kubectl<span class="w"> </span>-n<span class="w"> </span>atlas<span class="w"> </span><span class="nb">wait</span><span class="w"> </span>--for<span class="o">=</span>delete<span class="w"> </span>pod<span class="w"> </span>-l<span class="w"> </span>app.kubernetes.io/name<span class="o">=</span>atlas-keycloak<span class="w"> </span>--timeout<span class="o">=</span>5m
+</code></pre></div>
+</li>
+<li>
+<p>Run the restore, of the newest dump or of one named:</p>
+<div class="highlight"><pre><span></span><code>helm<span class="w"> </span>upgrade<span class="w"> </span>atlas<span class="w"> </span>&lt;chart&gt;<span class="w"> </span>--reuse-values<span class="w"> </span>--set<span class="w"> </span>atlas-keycloak.replicas<span class="o">=</span><span class="m">0</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--set<span class="w"> </span>atlas-keycloak.restore.enabled<span class="o">=</span><span class="nb">true</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--set<span class="w"> </span>atlas-keycloak.restore.dump<span class="o">=</span>keycloak-20261130T030000Z.sql.gz
+kubectl<span class="w"> </span>-n<span class="w"> </span>atlas<span class="w"> </span><span class="nb">wait</span><span class="w"> </span>--for<span class="o">=</span><span class="nv">condition</span><span class="o">=</span><span class="nb">complete</span><span class="w"> </span>job/atlas-keycloak-db-restore<span class="w"> </span>--timeout<span class="o">=</span>30m
+kubectl<span class="w"> </span>-n<span class="w"> </span>atlas<span class="w"> </span>logs<span class="w"> </span>job/atlas-keycloak-db-restore
+</code></pre></div>
+<p>The log names the dump it replayed. A failed Job is not retried. Its log says why.</p>
+</li>
+<li>
+<p>Start Keycloak again, which removes the Job:</p>
+<div class="highlight"><pre><span></span><code>helm<span class="w"> </span>upgrade<span class="w"> </span>atlas<span class="w"> </span>&lt;chart&gt;<span class="w"> </span>--reuse-values<span class="w"> </span>--set<span class="w"> </span>atlas-keycloak.replicas<span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--set<span class="w"> </span>atlas-keycloak.restore.enabled<span class="o">=</span><span class="nb">false</span>
+</code></pre></div>
+</li>
+</ol>
+<p>Keycloak's boot then imports the realm file and skips the realm, which is correct: the declarative parts are
+already in the restored database. Only the bundled database is covered. A deployment with
+<code>database.flavor=external</code> restores its own database with its own tools.</p>
+<p>The rehearsal (rules RSR-01 to RSR-04, increment 10.17, DD-940) runs on every change to the server, by the
+e2e test <code>test__identity_restore_e2e.py</code>. It makes a user through the admin API, dumps the database, destroys
+it, replays the dump, and signs in as that user on the rebuilt cluster. The Atlas server's own token verifier
+and one catalogue read accept the token, so the evidence covers the server's trust of the identity too. A
+second run repeats the loss with no dump replayed: there the console-made user cannot sign in and the
+realm-declared user still can, which makes the first run's sign-in mean the dump. A rendered restore Job
+alone proves the chart is wired, not that a password came back.</p>
 <h3 id="in-dev">In dev<a class="headerlink" href="#in-dev" title="Permanent link">&para;</a></h3>
 <p>The dev server keeps snapshots off: the dev store's data is disposable. To rehearse by hand, start the server
 with <code>AURELIUS_ATLAS_SERVER_SNAPSHOT_ENABLED=true</code>, take a snapshot, stop the server, and restore:</p>
