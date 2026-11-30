@@ -78,6 +78,9 @@ Do this first. The answer decides step B, and it is cheaper than the fix.
 Write the table at the bottom of [Backup & Restore](resilience/backup-and-restore.md). It replaces the single
 line that says "no: a named gap".
 
+(Done on 2026-11-30. The probe ran against the dev Keycloak and its bundled Postgres. The table answers the
+question, and the last three rows are what step B had to fix.)
+
 ### Step B: Back up Keycloak's state
 
 **Chosen: the database dump.** Recorded as DD-936 in `infra/keycloak/specs/10-16-keycloak-database-backup/
@@ -110,11 +113,19 @@ The catalogue restore is already rehearsed on every change, by
 Keycloak only to verify tokens, and proves nothing about identity recovery.
 
 1. Extend that e2e suite, or add a sibling, so a realm user is created, a Keycloak backup is taken, the
-   cluster is removed, and the user signs in on the second cluster.
+   cluster is removed, and the user signs in on the second cluster. (Done in increment 10.17: the sibling
+   `test__identity_restore_e2e.py` runs both the restore and its negative control, rules RSR-01 to RSR-04.)
 2. Record the measured time beside the catalogue's 6.5 seconds in
-   [Disaster Recovery](resilience/disaster-recovery.md).
+   [Disaster Recovery](resilience/disaster-recovery.md). (Done: the rebuild's cost is named there.)
 3. Keep the suite off restarting the shared `infra/*` services (DD-223). Take the cluster down inside the
-   suite's own namespaces, as SNP-06 already does.
+   suite's own namespaces, as SNP-06 already does. (Done: the rehearsal starts its own Keycloak and
+   Postgres on their own Docker network, and destroys them at the end.)
+
+!!! NOTE "The finding stays open until a person signs it off"
+
+    The three closing rows of [Evidence that closes each finding](#evidence-that-closes-each-finding) can all
+    be produced now. [ADR 028](../adr/028-operational-secret-handling-has-a-named-owner.md) gives the
+    maintainers team the sign-off, so the finding stays open until that team reviews the rows.
 
 !!! WARNING "Do not claim the finding closed on the unit test alone"
 

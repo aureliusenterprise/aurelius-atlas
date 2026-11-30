@@ -261,6 +261,25 @@ backup:
         limits:
             memory: 256Mi
 
+# The Keycloak database restore (CHT-146..148, FND-002, DD-941). A one-shot Job
+# that replays the newest backup dump onto a fresh empty bundled database, so a
+# rebuilt cluster gets back the people, not only the realm file. Off by default:
+# it is a recovery action, not a standing workload, and it is refused while
+# Keycloak has replicas (a boot against the empty database writes its own schema
+# first). The operator scales Keycloak to 0, upgrades with this on, waits for the
+# Job, then scales back.
+restore:
+    enabled: false
+    # Name of the file on the backups claim to replay; empty picks the newest
+    # keycloak-*.sql.gz (CHT-147).
+    dump: ""
+    resources:
+        requests:
+            cpu: 50m
+            memory: 128Mi
+        limits:
+            memory: 256Mi
+
 service:
     # 8443 is the browser-facing TLS port (the gateway routes keycloak host);
     # 9000 is the management port (health probes, never routed by the
