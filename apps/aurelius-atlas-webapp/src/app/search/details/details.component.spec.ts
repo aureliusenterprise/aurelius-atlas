@@ -12,7 +12,7 @@ import { Breadcrumbs, PropertiesItem } from "aurelius-atlas-ui";
 
 import modelFixture from "../../../../tests/fixtures/lineage-graph.extract.json";
 
-import { AlertsService } from "../../alerts/alerts.store";
+import { AlertsStore } from "../../alerts/alerts.store";
 import { VersionService } from "../../shell/version.service";
 import { EntityWritten } from "../shared/entity-written";
 
@@ -460,7 +460,7 @@ describe("Details data spine (DET-08..DET-13)", () => {
         const { fixture, compiled, httpMock } = setup();
         // The store strips its merge key from the feed rows, so the
         // feature's own call is what the spec pins.
-        const add = vi.spyOn(TestBed.inject(AlertsService), "add");
+        const add = vi.spyOn(TestBed.inject(AlertsStore), "add");
 
         httpMock.expectOne(`${VIEW_URL}7a1b`).flush({ error: "boom" }, { status: 500, statusText: "Server Error" });
         fixture.detectChanges();
@@ -482,7 +482,7 @@ describe("Details data spine (DET-08..DET-13)", () => {
 
         expect(normalize(compiled.querySelector("h1.aurelius-details-title")?.textContent)).toBe("Entity type");
         expect(compiled.querySelector(".aurelius-details-loading")).toBeNull();
-        expect(TestBed.inject(AlertsService).hasAlerts()).toBe(false);
+        expect(TestBed.inject(AlertsStore).hasAlerts()).toBe(false);
     });
 
     it("keeps the guid from the route as the screen's address (DET-01, DET-07)", () => {
@@ -1085,7 +1085,7 @@ describe("Details m4i sections (DET-15..DET-26)", () => {
 
     it("a failed chunk alerts once and keeps the section's count (DET-18)", () => {
         const { fixture, compiled, httpMock } = setup("m4i-1");
-        const add = vi.spyOn(TestBed.inject(AlertsService), "add");
+        const add = vi.spyOn(TestBed.inject(AlertsStore), "add");
         arrive(fixture, httpMock, m4iEntity());
         fixture.detectChanges();
 
@@ -1989,7 +1989,7 @@ describe("Details person page (DET-39..DET-43)", () => {
 
     it("a failed rule read leaves the box titled and empty, no alert (DET-42, DD-521)", () => {
         const { fixture, compiled, httpMock } = setup("pe-1");
-        const add = vi.spyOn(TestBed.inject(AlertsService), "add");
+        const add = vi.spyOn(TestBed.inject(AlertsStore), "add");
         arrive(fixture, httpMock, m4iPerson());
         for (const request of httpMock.match((r) => r.url === "/api/aurelius/v1/search")) {
             request.flush(personEndsAnswer());

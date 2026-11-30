@@ -3,7 +3,7 @@ import { TestBed } from "@angular/core/testing";
 import { provideRouter, Routes } from "@angular/router";
 import Keycloak from "keycloak-js";
 
-import { AlertsService } from "./alerts/alerts.store";
+import { AlertsStore } from "./alerts/alerts.store";
 import { AppConfig } from "./config";
 import { APP_CONFIG } from "./tokens";
 import { App } from "./app.component";
@@ -45,7 +45,7 @@ describe("App", () => {
     it("LR-003: the announcer names the newest alert, and says nothing without one", () => {
         const fixture = TestBed.createComponent(App);
         const app = fixture.componentInstance;
-        const alerts = TestBed.inject(AlertsService);
+        const alerts = TestBed.inject(AlertsStore);
 
         // The empty store: the persistent region rests silent.
         expect(app["alertAnnouncement"]()).toBe("");

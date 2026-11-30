@@ -1,10 +1,14 @@
 # Front End State Plan
 
-!!! DRAFT "Plan for approval, not yet the as-built"
+!!! NOTE "Increments 22.1 to 22.7 shipped; the rest of the page is the plan as written"
 
-    This page turns a 2026-11-29 read of the front end into a sequence of pull requests. Nothing here is
-    implemented. On approval, each increment lands on its own branch with its own spec, plan, and review. No
-    section below describes behaviour that ships today.
+    This page turned a 2026-11-29 read of the front end into a sequence of pull requests.
+    Increments 22.1 to 22.7 landed (the roadmap in [Conversion](../conversion/index.md)
+    carries each row), and the as-built state layout is the webapp's `AGENTS.md` (ADR 003) —
+    the "Where state lives" table names every owner. The file names in the findings below are
+    the ones that page read on 2026-11-29, kept as written (DD-933): a store's file is now
+    `*.store.ts` and its class carries that name (DD-930, DD-934). The sections that carry no
+    increment — the details fan-out and the authorization grant — are still open.
 
 The front end keeps its state in Angular signals. It has no global store, no NgRx, and no Redux. State sits in
 four partitions, and each partition has one owner: server state sits in a feature store that the screen
@@ -50,9 +54,11 @@ The review this plan follows praised the current design and did not ask for a re
 | 22.4      | A lineage read the page owns                      | 3        | `webapp` |
 | 22.5      | One writer for stored preferences                 | 6        | both     |
 | 22.6      | One name for a store, and a gate that can see one | 7        | `webapp` |
+| 22.7      | The store's class carries the file's name         | 7        | `webapp` |
 
 Finding 5 (the details fan-out) and finding 9 (the small notes) are recorded below and carry no increment.
-Finding 9's two direct-HTTP calls do get a row, inside 22.3.
+Finding 9's two direct-HTTP calls do get a row, inside 22.3. Finding 7 asked for one name for a state holder.
+22.6 gave every store a file name and left the class alone; 22.7 landed the other half of the same finding.
 
 ## Sequencing
 
@@ -65,6 +71,7 @@ flowchart LR
   C --> F["22.6 Naming and gate"]
   D --> F
   E --> F
+  F --> G["22.7 Class names"]
 ```
 
 Read the arrows as build order. Only two pairs truly block each other. 22.1 and 22.2 both edit
@@ -253,6 +260,28 @@ the answer is right. The gate cannot tell that for itself.
 
 **Rule ids:** `NMG-01` up to `NMG-03`. **DD:** 930 to 933.
 
+### 22.7 The store's class carries the file's name
+
+**Delivers:** one name per state holder, and a guard for it. Each of the twelve stores now exports a class
+named after its file, so `details.store.ts` holds `DetailsStore`, and no class takes the retired `*State` name.
+
+**The case this closes.** 22.6 stopped at the file name, and a store kept two names. Grep `State` and you find
+the classes plus three types that hold no state (`AuditState`, `GovFilterState`, `AuditStateParse`). Grep
+`Store` and you find twelve files and no class. Grep `Service` and you find the HTTP doors plus the alerts
+feed, which 22.6 moved out of that group. `AuditTrail` and `AlertsService` matched none of the three.
+
+**Design notes.**
+
+- The name is the file stem in PascalCase plus `Store`. The rule is mechanical, so write it as a walk, not a
+  convention in a comment: `store-naming.spec.ts` fails on a pair that drifts (SYM-01) and on a class that
+  takes the `*State` name back (SYM-02).
+- 22.6's reason for leaving the classes alone was that a move and a symbol edit cannot be reviewed together
+  (DD-931). That reason is about ordering, not design, and it no longer applies after the move landed. DD-934
+  supersedes that half of DD-931; the twelve-file set and the NMG-03 boundary stand.
+- Accepted spec pages keep the class names as written, the same rule DD-933 states for file names.
+
+**Rule ids:** `SYM-01` up to `SYM-02`. **DD:** 934.
+
 ## Recorded, no increment
 
 - **The details fan-out.** The screen wires nine effects and two failure relays (`details.component.ts:168-300`),
@@ -269,16 +298,16 @@ the answer is right. The gate cannot tell that for itself.
 Numbers are claimed at merge time, and parallel branches collide. Reserve a block, then re-check against
 `origin/main` immediately before each push.
 
-| Ledger | Current max | This plan reserves                                        |
-| ------ | ----------- | --------------------------------------------------------- |
-| DD     | 903         | 904 to 933                                                |
-| DV     | none        | none                                                      |
-| ADR    | 072         | 073, proposed, only if the four-partition rule is written |
-| Rule   | none        | `TYP`, `FCH`, `CCH`, `LGY`, `THM`, `NMG` (all free)       |
+| Ledger | Current max at writing | This plan reserves                                         |
+| ------ | ---------------------- | ---------------------------------------------------------- |
+| DD     | 903                    | 904 to 933 (22.1 to 22.6), 934 (22.7)                      |
+| DV     | none                   | none                                                       |
+| ADR    | 072                    | 073, proposed, only if the four-partition rule is written  |
+| Rule   | none                   | `TYP`, `FCH`, `CCH`, `LGY`, `THM`, `NMG`, `SYM` (all free) |
 
 Specs go under `apps/aurelius-atlas-webapp/specs/22-N-<slug>/spec.md`, except 22.3, whose data-access half
 lives under `libs/angular/aurelius-atlas-data-access/specs/`. Roadmap rows go in
-`docs/architecture/conversion/index.md` as series 22, status `planned`. No increment here changes an answer a
+`docs/architecture/conversion/index.md` as series 22. No increment here changes an answer a
 parity scenario can see, so expect zero `java-map.md` rows and zero `deviations.md` rows for the whole series.
 
 The four-partition rule is the one part of this work that may need an ADR. It records what the codebase

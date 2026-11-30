@@ -1,7 +1,7 @@
 import { ErrorHandler, inject } from "@angular/core";
 import { AureliusTraceErrorHandler } from "aurelius-atlas-observability";
 
-import { AlertsService } from "./alerts.store";
+import { AlertsStore } from "./alerts.store";
 
 /**
  * The app's `ErrorHandler` (ALR-04, DD-172): an uncaught runtime error
@@ -18,7 +18,7 @@ import { AlertsService } from "./alerts.store";
  */
 export class AlertsErrorHandler implements ErrorHandler {
     constructor(
-        private readonly alerts: AlertsService,
+        private readonly alerts: AlertsStore,
         private readonly delegate: ErrorHandler,
     ) {}
 
@@ -54,5 +54,5 @@ function describe(error: unknown): string {
  * @returns the composed root handler
  */
 export function alertsErrorHandlerFactory(): ErrorHandler {
-    return new AlertsErrorHandler(inject(AlertsService), new AureliusTraceErrorHandler());
+    return new AlertsErrorHandler(inject(AlertsStore), new AureliusTraceErrorHandler());
 }

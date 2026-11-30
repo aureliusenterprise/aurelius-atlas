@@ -14,7 +14,7 @@ import { type EntityAuditEventV2 } from "aurelius-atlas-data-access";
 
 import { typeIcon } from "../../meta/type-icons";
 import { LOAD_NEXT_PAGE } from "../../shared/labels";
-import { EditorState } from "../editor.store";
+import { EditorStore } from "../editor.store";
 import { attributeLabels } from "../attribute-labels";
 import { fieldLabel, type EditorLabels } from "../form-fields";
 import {
@@ -25,11 +25,11 @@ import {
 } from "./audit-details";
 import { auditActionDisplay } from "./audit-display";
 import { type ProsePart, diffProse } from "./description-diff";
-import { AuditTrail } from "./audit.store";
+import { AuditStore } from "./audit.store";
 
 /**
  * The History tab's pane (HST-02..HST-16, DD-816, DD-872): the trail the
- * {@link AuditTrail} store holds, rendered in the legacy's Bulma media
+ * {@link AuditStore} holds, rendered in the legacy's Bulma media
  * anatomy — the change's label, the user, the time (HST-04) — inside the
  * results list's infinite-scroll container (UIC-21, HST-08), with each state
  * row's change list openable from the stored bodies the trail already holds
@@ -53,7 +53,7 @@ import { AuditTrail } from "./audit.store";
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HistoryTab {
-    readonly trail = input.required<AuditTrail>();
+    readonly trail = input.required<AuditStore>();
 
     /** The entity the change lists' crumbs are read against (HST-12): the
      * edited entity's guid, so the crumb of that entity prints as plain text
@@ -76,7 +76,7 @@ export class HistoryTab {
     /** The store the shell restores through (HST-11): the pane reads its
      * one-write-at-a-time rule for the buttons only — every write goes
      * through the shell. */
-    private readonly state = inject(EditorState);
+    private readonly state = inject(EditorStore);
 
     /** Every field label the catalogue names (EDT-33): the change lists name
      * an attribute with the same localized word the form's field shows (EDT-33

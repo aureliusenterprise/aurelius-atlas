@@ -5,7 +5,7 @@ import { Router } from "@angular/router";
 import Keycloak from "keycloak-js";
 import { vi } from "vitest";
 
-import { SearchState } from "../../search.store";
+import { SearchStore } from "../../search.store";
 import { GovernanceResponsibilities } from "./governance-responsibilities.component";
 
 /**
@@ -28,7 +28,7 @@ function setup(email = "ada@example.org") {
         providers: [
             provideHttpClient(),
             provideHttpClientTesting(),
-            SearchState,
+            SearchStore,
             { provide: Router, useValue: { navigate } },
             { provide: Keycloak, useValue: { tokenParsed: { email } } },
         ],

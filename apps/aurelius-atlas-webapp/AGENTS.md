@@ -89,6 +89,10 @@ and the increment specs in `docs/architecture/conversion/increments/`.
   `SearchModeService` does. That is why the rule is scoped to the suffix, and why
   a new state holder must take the suffix instead of staying a `.service.ts`.
   `src/app/store-naming.spec.ts` pins the set of twelve (NMG-03).
+- The class inside a store carries the file's name: `details.store.ts` exports
+  `DetailsStore` (SYM-01, DD-934 — it supersedes DD-931's no-class-renames half).
+  No class takes the retired `*State` name (SYM-02); a type that describes a
+  state shape keeps it. Both are walks in `store-naming.spec.ts`.
 - Search layering: `browse`, `details`, `editor`, `results` are peers and import
   nothing across each other; `shared/` and `meta/` sit under them and import no
   feature. Code two features need moves to `shared/` (DD-869, DD-870) — the gate fails it.
@@ -101,6 +105,56 @@ and the increment specs in `docs/architecture/conversion/increments/`.
   of `aureliusenterprise/aurelius` (clone it with
   `git clone --filter=blob:none <github-url> .scratch/aurelius`); the 7-0
   spec's porting rules cite it.
+
+## Where state lives
+
+The webapp keeps its state in Angular signals (no NgRx, no Redux, no global
+store). Every mutable value sits in exactly one of five places, and the place
+tells you who owns it and when it dies. Read this table before you look for a
+value.
+
+| Place                                                | Holds                                                                     | Lifetime                      |
+| ---------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------- |
+| `*.store.ts` (the twelve, below)                     | one feature's server state: the entity, the layout, the boxes             | the DI scope that provides it |
+| the URL                                              | the entity address, the search query, the open drawer, the anchor         | survives a reload             |
+| `settings/user-preference.ts`                        | the theme, timezone, page size, search mode, telemetry, remembered tenant | survives a sign-out           |
+| `shell/sign-out.ts`'s list                           | the root-scoped answers that belong to one person                         | ends at logout                |
+| `alerts/alerts.store.ts`, `shell/version.service.ts` | the feed, the version stamp                                               | the page session              |
+
+A store's class carries its file's name (`details.store.ts` holds `DetailsStore`,
+SYM-01, DD-934), so grepping either half finds the other.
+
+The twelve stores, and who provides them:
+
+| Store                                               | Provides it    | Holds                                                       |
+| --------------------------------------------------- | -------------- | ----------------------------------------------------------- |
+| `search/search.store.ts`                            | `SearchLayout` | the query, the facets, the pages, the cards                 |
+| `search/details/details.store.ts`                   | `Details`      | the entity view for `:guid`, its loading line, its failure  |
+| `search/details/details-breadcrumb.store.ts`        | `Details`      | the trail the screen renders (fed by the view, no read)     |
+| `search/details/sections/layout.store.ts`           | `Details`      | the typedef walk and the layout it found                    |
+| `search/details/sections/related-sections.store.ts` | `Details`      | the card sections: the seeds, the resolved cards, the pages |
+| `search/details/sections/gov-quality.store.ts`      | `Details`      | the Governance Quality Rules box                            |
+| `search/details/sections/rule-verdicts.store.ts`    | `Details`      | the opened rule's verdict rows and score                    |
+| `lineage/lineage-read.store.ts`                     | `Details`      | the lineage call, its loading flag, its release             |
+| `lineage/lineage.store.ts`                          | **root**       | the model, metadata, selection the routed quickview reads   |
+| `search/editor/editor.store.ts`                     | `EntityEditor` | the form, its validation, its save state                    |
+| `search/editor/history/audit.store.ts`              | `EntityEditor` | the audit trail and the open rows                           |
+| `alerts/alerts.store.ts`                            | **root**       | the alert groups the drawer shows                           |
+
+Three answers live outside `src/app`, and each is the reason a details question
+has no single file:
+
+- the entity itself is cached in `aurelius-atlas-data-access`'s `EntityViewCache`
+  (CCH, DD-915) — the door answers a cached guid without a request
+- the lineage **read** belongs to the page and the lineage **answer** to the root,
+  because the routed quickview sits in the root `drawer` outlet and cannot see a
+  page provider (DD-922)
+- the layout dispatch caches typedef answers inside `layout.store.ts` and drops a
+  read that failed any way other than "no typedef for this name" (TYP-02/03)
+
+To follow one screen's state, read its component's `providers:` array and its
+constructor's effects. That is the whole data flow: the URL drives the reads, the
+stores hold the answers, and the components read signals.
 
 ## Commands
 

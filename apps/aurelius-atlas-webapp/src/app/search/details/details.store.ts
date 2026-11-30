@@ -17,7 +17,7 @@ import { ReadIntoSignals } from "../shared/read-into-signals";
  * counter guard drops an answer for a superseded guid — DET-08's
  * `latestEntityId` posture, now counting asks (DD-908), which is what lets
  * {@link reload} re-read the guid the screen already shows. A failed read
- * clears the entity and holds an error failure (the `SearchState` idiom,
+ * clears the entity and holds an error failure (the `SearchStore` idiom,
  * DD-214's visible failure path) for the screen's relay to alert (DD-871); a
  * 404 answers no entity, which the screen renders as the DET-02 empty state
  * (VDR-08). The view cache ADR 064 schedules lives in
@@ -26,7 +26,7 @@ import { ReadIntoSignals } from "../shared/read-into-signals";
  * evicts one guid before re-reading, the editor's save tick (DD-327, VDR-07).
  */
 @Injectable()
-export class DetailsState {
+export class DetailsStore {
     private readonly views = inject(ViewEntityService);
 
     /** The read seam (22.2): owns loading, the supersede guard, the teardown.

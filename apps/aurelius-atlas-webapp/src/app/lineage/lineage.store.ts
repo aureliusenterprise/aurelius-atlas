@@ -12,7 +12,7 @@ import type { Ar3Model, Ar3View } from "./parse-ar3";
  * view the reader chose, the colour view's categories, the picked colours,
  * and — for the same reason — the model and its metadata (DD-922).
  *
- * The store owns no read (22.4). `LineageReadState`, provided by the details
+ * The store owns no read (22.4). `LineageReadStore`, provided by the details
  * screen, starts the LDG-01 call and is the only writer of the model and the
  * metadata outside a test; it calls {@link release} when a new read replaces
  * the document and when the page that owns the read is destroyed (LGY-03,
@@ -20,7 +20,7 @@ import type { Ar3Model, Ar3View } from "./parse-ar3";
  * box started a fetch the page then read, and the answer outlived the page.
  */
 @Injectable({ providedIn: "root" })
-export class LineageModelState {
+export class LineageStore {
     /**
      * The parsed model, or null for the empty/failed states (LDG-10). Written
      * by the page's read store (DD-922); read here by the viewer, the box's

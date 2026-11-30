@@ -4,7 +4,7 @@
  * tab pair (HST-01, HST-02), the trail read and its pages (HST-03, HST-08),
  * the change lists (HST-10, HST-12, HST-14), the description diff (HST-15,
  * HST-16), and the single-attribute restore (HST-11, DD-822). The pane moved
- * out of the drawer at 7.46 (DD-872): it renders the `AuditTrail` store the
+ * out of the drawer at 7.46 (DD-872): it renders the `AuditStore` the
  * drawer provides, and the drawer keeps the restore's write (WFE-02) and the
  * crumb's navigation. The shared fixtures ride `../editor-testing`; the read
  * itself (AUD-08) is specced at the data-access layer.
@@ -16,7 +16,7 @@ import { Router } from "@angular/router";
 
 import { type EntityAuditEventV2 } from "aurelius-atlas-data-access";
 
-import { AlertsService } from "../../../alerts/alerts.store";
+import { AlertsStore } from "../../../alerts/alerts.store";
 
 import { EntityEditor } from "../entity-editor.component";
 import { ATLAS_ENTITY_URL, VIEW_URL } from "../../../../testing/api";
@@ -269,7 +269,7 @@ describe("EntityEditor history tab (HST-01..HST-09)", () => {
         httpMock.expectOne(auditPageRequest("1700000099901:0")).flush({}, { status: 500, statusText: "Server Error" });
         fixture.detectChanges();
 
-        const alerts = TestBed.inject(AlertsService);
+        const alerts = TestBed.inject(AlertsStore);
         expect(alerts.hasAlerts()).toBe(true);
         // The rows stay and the sentinel stays, so the ask can be made again
         // (HST-06 as amended by 7.36).
@@ -350,7 +350,7 @@ describe("EntityEditor history tab (HST-01..HST-09)", () => {
         fixture.detectChanges();
 
         expect(compiled.querySelectorAll(".aurelius-editor-audit").length).toBe(0);
-        expect(TestBed.inject(AlertsService).hasAlerts()).toBe(true);
+        expect(TestBed.inject(AlertsStore).hasAlerts()).toBe(true);
     });
 
     it("a failed first read leaves the sentinel, whose ask retries the newest page (HST-06, HST-08)", () => {
@@ -411,7 +411,7 @@ describe("EntityEditor history tab (HST-01..HST-09)", () => {
         httpMock.expectOne(AUDIT_URL).flush({}, { status: 500, statusText: "Server Error" });
         fixture.detectChanges();
 
-        const alerts = TestBed.inject(AlertsService);
+        const alerts = TestBed.inject(AlertsStore);
         expect(alerts.hasAlerts()).toBe(true);
         expect(alerts.alerts()[0]?.message).toBe("Retrieving the audit log");
         expect(alerts.alerts()[0]?.severity).toBe("error");
@@ -1283,7 +1283,7 @@ describe("EntityEditor history attribute restore (HST-11)", () => {
         const { fixture, compiled, httpMock } = setup();
         arrive(fixture, httpMock);
         const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
-        const add = vi.spyOn(TestBed.inject(AlertsService), "add");
+        const add = vi.spyOn(TestBed.inject(AlertsStore), "add");
         const buttons = openRestoreButtons(compiled, fixture, httpMock);
 
         // An edit in another control stays the person's (DD-822: only the one
@@ -1328,7 +1328,7 @@ describe("EntityEditor history attribute restore (HST-11)", () => {
     it("a refusal alerts once and keeps the drawer, the list and the edit (HST-11)", () => {
         const { fixture, compiled, httpMock } = setup();
         arrive(fixture, httpMock);
-        const add = vi.spyOn(TestBed.inject(AlertsService), "add");
+        const add = vi.spyOn(TestBed.inject(AlertsStore), "add");
         const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
         const buttons = openRestoreButtons(compiled, fixture, httpMock);
 

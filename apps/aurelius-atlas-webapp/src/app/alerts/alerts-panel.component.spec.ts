@@ -10,20 +10,20 @@
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 
-import { AlertsService } from "./alerts.store";
+import { AlertsStore } from "./alerts.store";
 import { AlertsPanel } from "./alerts-panel.component";
 
 function setup() {
     TestBed.configureTestingModule({
         imports: [AlertsPanel],
-        providers: [AlertsService, provideRouter([])],
+        providers: [AlertsStore, provideRouter([])],
     });
 
-    return TestBed.inject(AlertsService);
+    return TestBed.inject(AlertsStore);
 }
 
 /** The rendered, open panel: the routed component opens at construction (SPL-14's shape). */
-async function renderOpen(alerts: AlertsService) {
+async function renderOpen(alerts: AlertsStore) {
     alerts.add({ severity: "error", message: "GET /api/x 500", source: "http" });
     alerts.add({ severity: "info", message: "Saved", source: "app" });
 

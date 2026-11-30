@@ -52,7 +52,7 @@ export type ConflictEvent = { from: EntityView | null; to: EntityView };
  * of DD-325 retires.
  */
 @Injectable()
-export class EditorState {
+export class EditorStore {
     private readonly entities = inject(AtlasEntitiesService);
 
     private readonly views = inject(ViewEntityService);

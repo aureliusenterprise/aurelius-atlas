@@ -62,7 +62,7 @@ function isNoTypedefAnswer(error: unknown): boolean {
  * session.
  */
 @Injectable()
-export class DetailsLayoutState {
+export class LayoutStore {
     private readonly typeDefs = inject(TypeDefsService);
 
     /** The typedef answers by name — DET-15's cache, one read per name. */

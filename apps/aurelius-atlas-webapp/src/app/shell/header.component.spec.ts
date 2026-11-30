@@ -5,7 +5,7 @@ import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import Keycloak from "keycloak-js";
 import { EntityViewCache } from "aurelius-atlas-data-access";
 
-import { AlertsService } from "../alerts/alerts.store";
+import { AlertsStore } from "../alerts/alerts.store";
 import { type AppConfig } from "../config";
 import { APP_CONFIG } from "../tokens";
 import { ShellHeader } from "./header.component";
@@ -211,7 +211,7 @@ describe("ShellHeader", () => {
         const fixture = TestBed.createComponent(ShellHeader);
         fixture.detectChanges();
         const compiled = fixture.nativeElement as HTMLElement;
-        const alerts = TestBed.inject(AlertsService);
+        const alerts = TestBed.inject(AlertsStore);
 
         // Presence, not a count: no dot on an empty store.
         expect(compiled.querySelector(".aurelius-badge-dot")).toBeNull();
@@ -241,7 +241,7 @@ describe("ShellHeader", () => {
         setup();
         const fixture = TestBed.createComponent(ShellHeader);
         fixture.detectChanges();
-        const alerts = TestBed.inject(AlertsService);
+        const alerts = TestBed.inject(AlertsStore);
         const icon = (fixture.nativeElement as HTMLElement).querySelector(".aurelius-bell-icon") as HTMLElement;
         const animate = vi.fn();
         icon.animate = animate;
@@ -265,7 +265,7 @@ describe("ShellHeader", () => {
         const animate = vi.fn();
         icon.animate = animate;
 
-        TestBed.inject(AlertsService).add({ severity: "error", message: "boom", source: "app" });
+        TestBed.inject(AlertsStore).add({ severity: "error", message: "boom", source: "app" });
         TestBed.flushEffects();
 
         expect(animate).not.toHaveBeenCalled();

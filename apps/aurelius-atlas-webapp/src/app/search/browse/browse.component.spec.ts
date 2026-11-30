@@ -1,7 +1,7 @@
 import { HttpTestingController } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 
-import { SearchState } from "../search.store";
+import { SearchStore } from "../search.store";
 import { Browse } from "./browse.component";
 
 import { normalize } from "../../../testing/dom";
@@ -17,7 +17,7 @@ describe("Browse", () => {
                 // The governance card's explore reads the session e-mail, so
                 // the landing spec rides the harness double (tokenParsed).
                 ...provideScreenTest(),
-                SearchState,
+                SearchStore,
             ],
         }).compileComponents();
 

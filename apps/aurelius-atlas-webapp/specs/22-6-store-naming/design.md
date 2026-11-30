@@ -37,7 +37,8 @@ enforce.
 
 ## DD-931. Twelve files join the store set, and no class renames
 
-- **Status:** Proposed
+- **Status:** Superseded by DD-934 (22.7) for its no-class-renames decision; the
+  twelve-file set and the NMG-03 boundary stand
 - **Increment:** 22.6
 - **Date:** 2026-11-29
 - **Supersedes:** –

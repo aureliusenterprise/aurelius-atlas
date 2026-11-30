@@ -4,7 +4,7 @@ import { TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
 import { vi } from "vitest";
 
-import { SearchState } from "../../search.store";
+import { SearchStore } from "../../search.store";
 import { TechnicalContext } from "./technical-context.component";
 
 /**
@@ -23,7 +23,7 @@ function setup() {
         providers: [
             provideHttpClient(),
             provideHttpClientTesting(),
-            SearchState,
+            SearchStore,
             { provide: Router, useValue: { navigate } },
         ],
     });

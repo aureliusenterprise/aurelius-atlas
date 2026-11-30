@@ -30,7 +30,7 @@ import { INCLUDE_BEARER_TOKEN_INTERCEPTOR_CONFIG } from "keycloak-angular";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { AlertsService } from "./alerts/alerts.store";
+import { AlertsStore } from "./alerts/alerts.store";
 import {
     bearerTokenConfig,
     initialize,
@@ -335,7 +335,7 @@ describe("app providers (7.3)", () => {
         await bootstrap(makeKeycloakStub());
         const http = TestBed.inject(HttpClient);
         const controller = TestBed.inject(HttpTestingController);
-        const alerts = TestBed.inject(AlertsService);
+        const alerts = TestBed.inject(AlertsStore);
         let answer: unknown;
 
         vi.useFakeTimers();
@@ -359,7 +359,7 @@ describe("app providers (7.3)", () => {
         await bootstrap(makeKeycloakStub());
         const http = TestBed.inject(HttpClient);
         const controller = TestBed.inject(HttpTestingController);
-        const alerts = TestBed.inject(AlertsService);
+        const alerts = TestBed.inject(AlertsStore);
 
         vi.useFakeTimers();
         try {

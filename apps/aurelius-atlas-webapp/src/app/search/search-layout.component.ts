@@ -8,7 +8,7 @@ import { Hero, SearchField } from "aurelius-atlas-ui";
 
 import { alertOnFailure } from "./shared/alert-on-failure";
 import { canWriteEntities } from "./shared/can-write-entities";
-import { SearchState } from "./search.store";
+import { SearchStore } from "./search.store";
 
 /**
  * The search subtree's chrome (SRH-01, DD-218): the legacy
@@ -32,10 +32,10 @@ import { SearchState } from "./search.store";
     templateUrl: "./search-layout.component.html",
     styleUrl: "./search-layout.component.scss",
     changeDetection: ChangeDetectionStrategy.OnPush,
-    providers: [SearchState],
+    providers: [SearchStore],
 })
 export class SearchLayout {
-    protected readonly search = inject(SearchState);
+    protected readonly search = inject(SearchStore);
 
     private readonly router = inject(Router);
 
@@ -57,7 +57,7 @@ export class SearchLayout {
     protected readonly createLabel = $localize`:@@search.createEntity.newEntity:Create new entity`;
 
     constructor() {
-        // SearchState's held failures reach the drawer through the shared
+        // SearchStore's held failures reach the drawer through the shared
         // relay (DD-871) — the one place this screen's store alerts.
         alertOnFailure(this.search);
     }

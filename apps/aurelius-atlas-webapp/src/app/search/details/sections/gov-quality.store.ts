@@ -123,7 +123,7 @@ interface GovQualityRecord {
  * without loading, exactly as the split lived in the hand-rolled code.
  */
 @Injectable()
-export class DetailsGovQualityState {
+export class GovQualityStore {
     private readonly search = inject(SearchService);
 
     private readonly validateEntity = inject(ValidateEntityService);

@@ -18,7 +18,7 @@ import type { Breadcrumb } from "aurelius-atlas-ui";
  * screen's binding and this store stayed as 7.20 shipped them.
  */
 @Injectable()
-export class DetailsBreadcrumbState {
+export class DetailsBreadcrumbStore {
     /** The trail the screen renders, oldest first — empty with no entity (DET-12). */
     readonly trail = signal<Breadcrumb[]>([]);
 

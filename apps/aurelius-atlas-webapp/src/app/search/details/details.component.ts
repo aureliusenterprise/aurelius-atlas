@@ -25,10 +25,10 @@ import { EntityWritten } from "../shared/entity-written";
 import { nameDisplay } from "../meta/type-display";
 import { typeIcon } from "../meta/type-icons";
 import { APP_CONFIG } from "../../tokens";
-import { DetailsBreadcrumbState } from "./details-breadcrumb.store";
-import { DetailsState } from "./details.store";
+import { DetailsBreadcrumbStore } from "./details-breadcrumb.store";
+import { DetailsStore } from "./details.store";
 import { viewProperties } from "./property-filter";
-import { LineageModel, LineageReadState } from "../../lineage";
+import { LineageModel, LineageReadStore } from "../../lineage";
 import { CatalogueCard } from "../shared/catalogue-card.component";
 import { ComplianceChartBox, type ComplianceChart } from "./compliance-chart.component";
 import { DetailsFirstRow } from "./first-row.component";
@@ -37,11 +37,11 @@ import { DetailsProperties } from "./properties.component";
 import { DetailsSideNav } from "./side-nav.component";
 import { type PropagatedChipEntry } from "../shared/propagated-chips.component";
 import { ClassificationChips } from "./classification-chips.component";
-import { DetailsGovQualityState, type GovSectionView } from "./sections/gov-quality.store";
-import { DetailsRuleVerdictsState } from "./sections/rule-verdicts.store";
+import { GovQualityStore, type GovSectionView } from "./sections/gov-quality.store";
+import { RuleVerdictsStore } from "./sections/rule-verdicts.store";
 import { GovQualityCards } from "./sections/gov-quality-cards.component";
-import { DetailsLayoutState } from "./sections/layout.store";
-import { loadingLabel, RelatedSectionsState, type SectionView } from "./sections/related-sections.store";
+import { LayoutStore } from "./sections/layout.store";
+import { loadingLabel, RelatedSectionsStore, type SectionView } from "./sections/related-sections.store";
 import { DATA_QUALITY_NOT_AVAILABLE, hasGovQualityBox, hasLineageBox } from "./sections/layouts";
 import { hasScoreSource, qualityRows, scorePercent } from "../shared/quality-mapping";
 import type { StatDef } from "./sections/section.model";
@@ -89,19 +89,19 @@ import { cardTypeAlias } from "../shared/type-alias";
         TypeName,
     ],
     selector: "aurelius-atlas-webapp-details",
-    // LineageModelState is NOT listed here (DD-415): the routed quickview
+    // LineageStore is NOT listed here (DD-415): the routed quickview
     // drawer lives in the root `drawer` aux outlet and a page-scoped provider
     // would hide the model from it, so the shared surface stays the root
     // singleton. The read owner is listed (22.4, DD-921): this page starts the
     // LDG-01 call and is its only writer outside a test.
     providers: [
-        DetailsState,
-        DetailsBreadcrumbState,
-        DetailsLayoutState,
-        LineageReadState,
-        RelatedSectionsState,
-        DetailsGovQualityState,
-        DetailsRuleVerdictsState,
+        DetailsStore,
+        DetailsBreadcrumbStore,
+        LayoutStore,
+        LineageReadStore,
+        RelatedSectionsStore,
+        GovQualityStore,
+        RuleVerdictsStore,
     ],
     templateUrl: "./details.component.html",
     styleUrl: "./details.component.scss",
@@ -116,26 +116,26 @@ export class Details {
     private readonly viewportScroller = inject(ViewportScroller);
 
     /** The read store (DET-08): the entity, and whether a load is in flight. */
-    protected readonly state = inject(DetailsState);
+    protected readonly state = inject(DetailsStore);
 
     /** The trail the screen renders (DET-12, VDR-06): the view's stored breadcrumb. */
-    protected readonly crumbs = inject(DetailsBreadcrumbState);
+    protected readonly crumbs = inject(DetailsBreadcrumbStore);
 
     /** The layout dispatch (DET-15, DD-366): the m4i layout, or the default. */
-    protected readonly layoutState = inject(DetailsLayoutState);
+    protected readonly layoutState = inject(LayoutStore);
 
     /** The card sections of the entity's layout (DET-17..DET-22). */
-    protected readonly sections = inject(RelatedSectionsState);
+    protected readonly sections = inject(RelatedSectionsStore);
 
     /** The page's lineage read (22.4, DD-921): this screen starts it and the
      * LDG-32 stat reads it. */
-    protected readonly lineage = inject(LineageReadState);
+    protected readonly lineage = inject(LineageReadStore);
 
     /** The Governance Quality Rules box of the layout (DET-42 as amended by 7.25a, DD-520/DD-841). */
-    protected readonly govQuality = inject(DetailsGovQualityState);
+    protected readonly govQuality = inject(GovQualityStore);
 
     /** The opened rule's verdict rows (DET-51, DD-850): the chart's score. */
-    protected readonly ruleVerdicts = inject(DetailsRuleVerdictsState);
+    protected readonly ruleVerdicts = inject(RuleVerdictsStore);
 
     /** Whether the pencil shows (EDT-09, DD-324): the atlas-write grant. */
     protected readonly canWrite = canWriteEntities();
@@ -162,7 +162,7 @@ export class Details {
 
     constructor() {
         // The stores' held failures reach the drawer through the shared
-        // relay (DD-871): DetailsState's failed read and RelatedSectionsState's
+        // relay (DD-871): DetailsStore's failed read and RelatedSectionsStore's
         // failed chunk each alert once, from the screen that shows them.
         alertOnFailure(this.state);
         alertOnFailure(this.sections);
@@ -182,7 +182,7 @@ export class Details {
         // dependency because only a layout that carries the Lineage Model box
         // may send the call (LDG-09, DD-921) — the same condition the template
         // draws the box under, and the governance box's gate above. A guid
-        // without the box still reaches {@link LineageReadState.load} with the
+        // without the box still reaches {@link LineageReadStore.load} with the
         // empty address, so the previous document releases rather than
         // outliving its page (LGY-04). `readKey` keeps it to one ask per
         // address: the layout resolves after the entity, so the effect re-runs

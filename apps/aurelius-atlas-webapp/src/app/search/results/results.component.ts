@@ -7,7 +7,7 @@ import { map } from "rxjs";
 
 import { CatalogueCard } from "../shared/catalogue-card.component";
 import { FACET_SHOW_LESS, FACET_SHOW_MORE, FILTER_NOT_AVAILABLE, LOAD_NEXT_PAGE } from "../shared/labels";
-import { SearchState } from "../search.store";
+import { SearchStore } from "../search.store";
 
 /**
  * The results screen (SRH-02..07, SDX-03..05): the legacy
@@ -35,7 +35,7 @@ import { SearchState } from "../search.store";
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Results {
-    protected readonly search = inject(SearchState);
+    protected readonly search = inject(SearchStore);
 
     private readonly router = inject(Router);
 

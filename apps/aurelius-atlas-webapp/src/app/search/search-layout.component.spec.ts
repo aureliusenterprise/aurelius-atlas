@@ -4,8 +4,8 @@ import { NavigationEnd, Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { vi } from "vitest";
 
-import { AlertsService } from "../alerts/alerts.store";
-import { SearchState } from "./search.store";
+import { AlertsStore } from "../alerts/alerts.store";
+import { SearchStore } from "./search.store";
 import { SearchLayout } from "./search-layout.component";
 
 import { SEARCH_URL } from "../../testing/api";
@@ -28,7 +28,7 @@ function setup({ atlasWrite = true, url = "/search/browse" }: { atlasWrite?: boo
         imports: [SearchLayout],
         providers: [
             ...provideScreenTest({ keycloak: { atlasWrite } }),
-            SearchState,
+            SearchStore,
             { provide: Router, useValue: fake },
         ],
     });
@@ -82,13 +82,13 @@ describe("SearchLayout (SRH-01, SRH-11)", () => {
         expect(navigate).toHaveBeenCalledWith(["/search/results"], { queryParams: { query: "genomic" } });
         // The store is the layout's component provider (SRH-02) — the element
         // injector sees it, the public instance does not expose it.
-        expect(fixture.debugElement.injector.get(SearchState).queryText()).toBe("genomic");
+        expect(fixture.debugElement.injector.get(SearchStore).queryText()).toBe("genomic");
     });
 
     it("clearing the field submits the empty query (SRH-01)", () => {
         const { navigate, httpMock } = setup();
         const fixture = TestBed.createComponent(SearchLayout);
-        fixture.debugElement.injector.get(SearchState).queryText.set("gene");
+        fixture.debugElement.injector.get(SearchStore).queryText.set("gene");
         fixture.detectChanges();
         const compiled = fixture.nativeElement as HTMLElement;
 
@@ -103,7 +103,7 @@ describe("SearchLayout (SRH-01, SRH-11)", () => {
         expect(request.request.body).not.toHaveProperty("filters");
         request.flush({ cards: [], facets: {}, total: 0 });
         expect(navigate).toHaveBeenCalledWith(["/search/results"], { queryParams: { query: null } });
-        expect(fixture.debugElement.injector.get(SearchState).queryText()).toBe("");
+        expect(fixture.debugElement.injector.get(SearchStore).queryText()).toBe("");
     });
 
     it("the hero shows the create `+` with the atlas-write grant (EDT-09, DD-324)", () => {
@@ -158,7 +158,7 @@ describe("SearchLayout (SRH-01, SRH-11)", () => {
         fixture.detectChanges();
         const compiled = fixture.nativeElement as HTMLElement;
         const region: HTMLElement = compiled.querySelector("output")!;
-        const store = fixture.debugElement.injector.get(SearchState);
+        const store = fixture.debugElement.injector.get(SearchStore);
         const text = () => region.textContent?.trim();
 
         // Nothing has run (words mode, empty query): the store reads as an
@@ -231,7 +231,7 @@ describe("SearchLayout (SRH-01, SRH-11)", () => {
     });
 
     it("a failing search reaches the drawer through the store's relay (SDX-01, DD-214, DD-871)", () => {
-        // SearchState holds its failure (DD-871) and the layout — the store's
+        // SearchStore holds its failure (DD-871) and the layout — the store's
         // owner — relays it to the alerts store, once. This is the one place
         // the chrome's alert is proven: the store spec pins the held failure,
         // not the alert it becomes.
@@ -239,10 +239,10 @@ describe("SearchLayout (SRH-01, SRH-11)", () => {
         const fixture = TestBed.createComponent(SearchLayout);
         fixture.detectChanges();
 
-        fixture.debugElement.injector.get(SearchState).run("boom");
+        fixture.debugElement.injector.get(SearchStore).run("boom");
         httpMock.expectOne(SEARCH_URL).flush({ errorCode: "AURELIUS-503-00-001" }, { status: 503, statusText: "Down" });
         fixture.detectChanges();
 
-        expect(TestBed.inject(AlertsService).hasAlerts()).toBe(true);
+        expect(TestBed.inject(AlertsStore).hasAlerts()).toBe(true);
     });
 });

@@ -7,7 +7,7 @@ import { Routes } from "@angular/router";
  *
  * Since 7.4a (DD-218) the subtree is the search layout's shell: the layout
  * carries the hero — the design's search bar (DD-145 superseded) — and the
- * `SearchState` store, scoped to the subtree so leaving search discards the
+ * `SearchStore`, scoped to the subtree so leaving search discards the
  * result set: the legacy store-reset on browse, by construction (SRH-02).
  * The screens are its children — the browse landing, the results screen
  * (7.4a), and the 7.6 details skeleton (DET-01) — and the layout's hero

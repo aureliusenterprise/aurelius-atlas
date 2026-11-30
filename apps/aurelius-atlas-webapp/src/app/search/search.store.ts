@@ -85,7 +85,7 @@ type TypeRow = {
  * strip's successor).
  */
 @Injectable()
-export class SearchState {
+export class SearchStore {
     private readonly door = inject(ViewSearchService);
 
     private readonly searchMode = inject(SearchModeService);
@@ -345,7 +345,7 @@ export class SearchState {
                 ? { filters: { any: [{ typeName: selection }, { superTypeNames: selection }] } }
                 : {}),
             facets: { typeName: { size: TYPE_FACET_SIZE }, status: {}, owner: {}, serviceType: {} },
-            limit: SearchState.PAGE_SIZE,
+            limit: SearchStore.PAGE_SIZE,
             offset: this.offset,
         };
     }
@@ -378,8 +378,8 @@ export class SearchState {
             next: (answer) => {
                 this.total.set(answer.total);
                 this.entries.update((entries) => [...entries, ...answer.cards]);
-                this.lastPageFull.set(answer.cards.length >= SearchState.PAGE_SIZE);
-                this.offset += SearchState.PAGE_SIZE;
+                this.lastPageFull.set(answer.cards.length >= SearchStore.PAGE_SIZE);
+                this.offset += SearchStore.PAGE_SIZE;
                 this.applyFacets(answer.facets);
                 this.loading.set(false);
             },

@@ -24,7 +24,7 @@ let nextGroupId = 0;
 /**
  * The alerts store (ALR-02, ALR-03, ALR-06): the in-memory collection of
  * alert groups the drawer shows and the bell badges. Every alert in the
- * app walks through {@link AlertsService.add} — the error handler
+ * app walks through {@link AlertsStore.add} — the error handler
  * (ALR-04), the HTTP reporter (ALR-05), and any feature slice's own
  * notice — and grouping happens here, so no caller merges anything.
  *
@@ -37,7 +37,7 @@ let nextGroupId = 0;
  * browser-scoped stores are DD-161's lane, this is not one).
  */
 @Injectable({ providedIn: "root" })
-export class AlertsService {
+export class AlertsStore {
     private readonly clock = inject(ALERT_CLOCK);
 
     private readonly stored = signal<readonly StoredGroup[]>([]);

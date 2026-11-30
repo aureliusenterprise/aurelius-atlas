@@ -33,7 +33,7 @@ export const AUDIT_RETRIEVE_LINE = $localize`:@@search.services.entityAudit.retr
  * showed it (ALR-03).
  */
 @Injectable()
-export class AuditTrail {
+export class AuditStore {
     private readonly entities = inject(AtlasEntitiesService);
 
     /** The trail's events (HST-03), newest first as the server answered them

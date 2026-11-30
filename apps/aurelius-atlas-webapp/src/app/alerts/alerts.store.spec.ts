@@ -1,17 +1,17 @@
 import { TestBed } from "@angular/core/testing";
 
-import { AlertsService, ALERT_CLOCK, GROUP_WINDOW_MS, MAX_GROUPS } from "./alerts.store";
+import { AlertsStore, ALERT_CLOCK, GROUP_WINDOW_MS, MAX_GROUPS } from "./alerts.store";
 
 /** A controllable clock: `at(t)` moves wall time to `t` (ALR-03). */
 function setupService(start = 1_000) {
     let now = start;
 
     TestBed.configureTestingModule({
-        providers: [AlertsService, { provide: ALERT_CLOCK, useValue: () => now }],
+        providers: [AlertsStore, { provide: ALERT_CLOCK, useValue: () => now }],
     });
 
     return {
-        service: TestBed.inject(AlertsService),
+        service: TestBed.inject(AlertsStore),
         at: (t: number) => {
             now = t;
         },
@@ -20,7 +20,7 @@ function setupService(start = 1_000) {
 
 const error = { severity: "error", message: "GET /api/x 500", source: "http" } as const;
 
-describe("AlertsService (ALR-02, ALR-03, ALR-06)", () => {
+describe("AlertsStore (ALR-02, ALR-03, ALR-06)", () => {
     it("adds groups newest first (ALR-03)", () => {
         const { service } = setupService();
 

@@ -16,7 +16,7 @@ import { ModelViewer } from "aurelius-atlas-ui";
 import type { Ar3View } from "./parse-ar3";
 import { SaveViewAsImage } from "./save-view-as-image";
 
-import { LineageModelState } from "./lineage.store";
+import { LineageStore } from "./lineage.store";
 import { DRAWER_SCROLL } from "./lineage-shapes";
 
 /**
@@ -161,7 +161,7 @@ export class LineageViewer {
         fetched (22.4, DD-921), the selection both surfaces share, and the
         drawn view. The viewer is the diagram's writer; the routed quickview
         drawer (DD-415) is its reader, so neither mounts the other any more. */
-    protected readonly state = inject(LineageModelState);
+    protected readonly state = inject(LineageStore);
 
     private readonly router = inject(Router);
 

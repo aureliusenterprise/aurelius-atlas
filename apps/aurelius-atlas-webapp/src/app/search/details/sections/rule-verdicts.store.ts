@@ -40,7 +40,7 @@ interface RuleVerdictsRecord {
  * FCH-01, 22.2, DD-907).
  */
 @Injectable()
-export class DetailsRuleVerdictsState {
+export class RuleVerdictsStore {
     private readonly verdicts = inject(RuleVerdictsService);
 
     /** The verdict read's lifecycle (22.2, FCH): the seam owns the loading flag,

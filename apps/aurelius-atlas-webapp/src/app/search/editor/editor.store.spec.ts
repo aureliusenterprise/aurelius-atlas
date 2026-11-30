@@ -13,7 +13,7 @@ import { Router } from "@angular/router";
 
 import { ViewEntityService, type EntityView, type ViewSaveRequest } from "aurelius-atlas-data-access";
 
-import { EditorState } from "./editor.store";
+import { EditorStore } from "./editor.store";
 import { EntityWritten } from "../shared/entity-written";
 
 import { ATLAS_ENTITY_URL, VIEW_POST_URL, VIEW_URL } from "../../../testing/api";
@@ -53,13 +53,13 @@ function body(overrides: Partial<ViewSaveRequest> = {}): ViewSaveRequest {
 
 function setup() {
     TestBed.configureTestingModule({
-        providers: [EditorState, ...provideScreenTest()],
+        providers: [EditorStore, ...provideScreenTest()],
     });
-    const state = TestBed.inject(EditorState);
+    const state = TestBed.inject(EditorStore);
     return { state, httpMock: TestBed.inject(HttpTestingController) };
 }
 
-describe("EditorState on the view doors (VDE-01, VDE-05..VDE-11)", () => {
+describe("EditorStore on the view doors (VDE-01, VDE-05..VDE-11)", () => {
     it("reads its entity through the read door and seeds the tag box (VDE-01, VDE-03)", () => {
         const { state, httpMock } = setup();
 

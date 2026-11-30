@@ -174,7 +174,7 @@ describe("routes", () => {
 
     it("routes the results screen at search/results under the layout (SRH-02, DD-218)", async () => {
         // The layout wraps the screens so its hero — the design's search
-        // bar (DD-145 superseded) — and its SearchState store (SRH-02)
+        // bar (DD-145 superseded) — and its SearchStore (SRH-02)
         // span browse, results, and details.
         const layout = SEARCH_ROUTES[0];
         expect(layout.path).toBe("");

@@ -10,7 +10,7 @@ import type { LineageModelMetadata } from "aurelius-atlas-data-access";
 import fixture from "../../../tests/fixtures/lineage-graph.extract.json";
 
 import { buildEntitiesById } from "./lineage-entities";
-import { LineageModelState } from "./lineage.store";
+import { LineageStore } from "./lineage.store";
 import { LineageModelBrowser } from "./model-browser.component";
 import { parseAr3Model, type Ar3Model } from "./parse-ar3";
 
@@ -18,7 +18,7 @@ import { parseAr3Model, type Ar3Model } from "./parse-ar3";
  * LDG-19/LDG-25 (DD-415): the quickview drawer as the routed panel in the
  * `drawer` aux outlet. The specs ride the editor's routed-drawer idiom: a
  * fake `ActivatedRoute` (paramMap carries the tab and concept, DD-415), a spy
- * on the Router, and the shared {@link LineageModelState} the drawer reads —
+ * on the Router, and the shared {@link LineageStore} the drawer reads —
  * the panel fills itself from the state, so the specs set the model and
  * selection there rather than through inputs. The rules: the legacy tab
  * order and its conditions (LDG-19, DD-410), the route-driven tab, a concept
@@ -50,7 +50,7 @@ function setup({
     drawnViewId?: string | null;
 } = {}): {
     browser: LineageModelBrowser;
-    state: LineageModelState;
+    state: LineageStore;
     created: ComponentFixture<LineageModelBrowser>;
     compiled: HTMLElement;
     paramMap: Subject<ParamMap>;
@@ -69,7 +69,7 @@ function setup({
     });
     // The drawer reads the shared state the box and viewer write; the specs
     // fill it directly (the fetch itself is the state's own concern).
-    const state = TestBed.inject(LineageModelState);
+    const state = TestBed.inject(LineageStore);
     state.model.set(model);
     state.metadata.set(METADATA);
     state.selected.set(selected);

@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 
 import fixture from "../../../tests/fixtures/lineage-graph.extract.json";
 
-import { LineageModelState } from "./lineage.store";
-import { LineageReadState } from "./lineage-read.store";
+import { LineageStore } from "./lineage.store";
+import { LineageReadStore } from "./lineage-read.store";
 
 /**
  * The page-scoped lineage read (22.4, LGY-01..06): the store the plan's risk
@@ -24,14 +24,14 @@ const lineageCall = (guid: string) => (req: { url: string; params: { get(key: st
 const MODEL_ANSWER = { model: fixture.model, metadata: [{ id: "e-1", data: { owner: "team-a" } }] };
 
 /** The host that owns the store, so destroy has a lifecycle (FCH-04). */
-@Component({ template: "", providers: [LineageReadState] })
+@Component({ template: "", providers: [LineageReadStore] })
 class Host {
-    readonly read = inject(LineageReadState);
+    readonly read = inject(LineageReadStore);
 }
 
 function setup(): {
-    read: LineageReadState;
-    shared: LineageModelState;
+    read: LineageReadStore;
+    shared: LineageStore;
     httpMock: HttpTestingController;
     destroy: () => void;
 } {
@@ -44,7 +44,7 @@ function setup(): {
     const host = fixture.componentInstance;
     return {
         read: host.read,
-        shared: TestBed.inject(LineageModelState),
+        shared: TestBed.inject(LineageStore),
         httpMock: TestBed.inject(HttpTestingController),
         destroy: () => fixture.destroy(),
     };
