@@ -77,3 +77,56 @@ install, and a daily CronJob pod that fails (no CA Secret, no storage class) is 
 - **A restore Job in the same chart, as the server chart has one.** Deferred to increment 10.17: a restore
   Job without a rehearsed test that proves passwords came back would repeat the "export works, passwords
   did not" mistake the plan warns about. The restore lands with its rehearsal.
+
+### DD-938. Report backup freshness from the puller, not the CronJob
+
+- **Status:** Accepted
+- **Increment:** 10.16
+- **Date:** 2026-11-30
+
+**Context.** The plan's step B item 4 asks for an alert when the newest dump goes stale, next to "Snapshot
+overdue". That rule works because the Atlas server, a process that runs all day, carries the gauge
+`aurelius_atlas_snapshot_last_success_seconds` and the rule only ages it. A backup CronJob has no such process:
+it exists for minutes a day. Prometheus scrapes only the observability components, and the stack has no
+Pushgateway and no kube-state-metrics, so a finished Job's pod is not a target anyone reads.
+
+**Decision.**
+
+1.  **The CronJob writes one row; the slice's metrics puller reads it.** Each run puts `atlas_backup_run` up at
+    its start and inserts a row after a successful dump, with the `psql` already in the pinned Postgres image
+    and the same `PG*` trust settings as `pg_dump` itself (CHT-144). The chart's `keycloak-infra` metrics puller
+    — a Deployment that is up all day, already dials this database over verify-full with the same Secret —
+    exports `max(ts)` of that table as a gauge with the sqlquery receiver (CHT-145). The gauge carries the
+    puller's `service.name`, so it arrives on the `keycloak-infra` job, the same attribution the Keycloak
+    dashboard already pins.
+2.  **The gauge has the snapshot gauge's shape.** Dotted metric name plus unit `s`, so the collector's
+    Prometheus exporter renders `aurelius_atlas_keycloak_backup_last_success_seconds` holding the epoch seconds
+    of the last run. The rule is then the snapshot rule read at daily scale: `time() - max(gauge)` over 172800
+    (two missed daily runs), `for: 15m`, `noDataState: OK`.
+3.  **Dev shows no data, not a stale value.** Dev is Compose and installs no chart, so no dump runs and no
+    series exists; the rule reads that as OK, exactly as "Snapshot overdue" reads snapshots-off. The reader
+    rides the CronJob's gate (`backup.enabled`), so an operator who turns backups off removes the reader too,
+    and a leftover row can never age into a false alert.
+
+**Consequences.**
+
+- The alert measures "a run recorded itself after the dump landed", not "the file exists on the claim". The
+  dump is written and pruned before the row is inserted, so a run that cannot record itself fails as a Job,
+  and the silence behind it is the same signal either way.
+- A fresh install has no table until the CronJob first starts, and no row until the first dump succeeds. The
+  scrape logs an error for that gap (the receiver's one alpha component), and the rule is no-data through it.
+  The alternative, creating the table from the puller, gave a read-only component a DDL grant.
+- The alert cannot see the claim's free space, and no rule does: that gap is the same one [Alerting](../../../../docs/architecture/platform/observability/alerting.md)
+  records for Prometheus, Loki and Tempo.
+
+**Alternatives.**
+
+- **The CronJob pushes a metric on its one run.** Rejected: the series then goes silent for 23 hours, and the
+  general "Part silent" rule fires every night on a backup that succeeded. Any fix is an exemption list for one
+  job, when the puller already exists.
+- **Read the claim's newest file with the filestats receiver.** Rejected on the mount: the backups claim is
+  `ReadWriteOnce`, so the puller could only read it when scheduled on the same node as the claim, which brings
+  node affinity into a component that has none today.
+- **Watch the CronJob's own metrics through kube-state-metrics.** Rejected: the stack runs no kube-state-metrics
+  and no Pushgateway, and adding a cluster-wide component to watch one daily Job is a larger trust surface
+  than the row in the database that already has the answer.

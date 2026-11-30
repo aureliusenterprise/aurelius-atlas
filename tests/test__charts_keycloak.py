@@ -1358,7 +1358,7 @@ def test__every_realm_file_is_one_keycloak_imports(path: Any) -> None:  # noqa: 
 
 
 # --------------------------------------------------------------------------
-# 10.16 — the Keycloak database backup (CHT-137..143, FND-002).
+# 10.16 — the Keycloak database backup (CHT-137..145, FND-002).
 
 
 def _backup_pod(docs: list[dict[str, Any]]) -> dict[str, Any]:
@@ -1504,3 +1504,82 @@ def test__backup_off_renders_no_extra_postgres_peer() -> None:
     """backup.enabled=false drops the peer too — the policy admits no absent pod (CHT-143)."""
     docs = helm_render(KC_CHART, sets=("backup.enabled=false",))
     assert policy_peers_by_port(docs, "atlas-keycloak-postgres-ingress") == {5432: {"atlas-keycloak"}}
+
+
+@pytest.mark.covers(rules=["CHT-144"])
+def test__backup_records_each_run_in_the_database(kc_docs: list[dict[str, Any]]) -> None:
+    """The run puts its record table up, and writes a row only after a good dump (CHT-144).
+
+    psql runs over the same PG* env pg_dump uses (CHT-139/140), and the table
+    comes up before the dump so the puller's scrape finds the relation from the
+    first install (DD-938).
+    """
+    script = _backup_container(_backup_pod(kc_docs))["command"][2]
+    create = script.index("CREATE TABLE IF NOT EXISTS atlas_backup_run")
+    insert = script.index("INSERT INTO atlas_backup_run VALUES (now())")
+    dump = script.index("pg_dump > ")
+    assert create < dump < insert  # the row lands only after a successful dump
+    assert script.count("psql -q -c") == 2
+    envs = env_map(_backup_container(_backup_pod(kc_docs)))
+    assert env_value(envs, "PGSSLMODE") == "verify-full"  # the record shares the dump's trust (CHT-139)
+
+
+@pytest.mark.covers(rules=["CHT-145"])
+def test__the_puller_exports_the_backup_record_as_a_gauge() -> None:
+    """The always-on puller ages the record into the gauge the overdue rule reads (CHT-145, DD-938).
+
+    A CronJob that runs once a day cannot carry a continuously-read series, so
+    the keycloak-infra pipeline — already TLS-dialing this database — exports
+    max(ts) as the epoch seconds of the last run, the snapshot gauge's shape.
+    """
+    docs = helm_render(KC_CHART, sets=("global.domain=atlas.test", "telemetry.enabled=true"))
+    config = yaml.safe_load(find(docs, "ConfigMap", "atlas-keycloak-metrics-puller")["data"]["config.yaml"])
+
+    reader = config["receivers"]["sqlquery"]
+    assert reader["driver"] == "postgres"
+    assert reader["host"] == "atlas-keycloak-postgres"
+    assert reader["database"] == "keycloak"
+    # Credentials reuse the DB env the postgresql receiver reads; no new
+    # secret, no password in the ConfigMap (R5, the CHT-140 posture).
+    for key in ("username", "password"):
+        assert reader[key] == f"${{env:KEYCLOAK_DATABASE_{key.upper()}}}"
+    assert reader["additional_params"]["sslmode"] == "verify-full"
+    assert reader["additional_params"]["sslrootcert"] == "/etc/aurelius-atlas/tls/ca.crt"
+    assert config["service"]["pipelines"]["metrics"]["receivers"] == ["postgresql", "sqlquery"]
+
+    (query,) = reader["queries"]
+    # Empty table → no row → no series → the rule reads no data, not stale.
+    assert "having max(ts) is not null" in query["sql"]
+    (metric,) = query["metrics"]
+    # Dotted name + unit s render as the _seconds gauge (the exporter appends
+    # the unit), the exact pattern of aurelius_atlas_snapshot_last_success.
+    assert metric["metric_name"] == "aurelius_atlas.keycloak.backup.last.success"
+    assert metric["unit"] == "s"
+    assert metric["data_type"] == "gauge"
+
+
+@pytest.mark.covers(rules=["CHT-145"])
+def test__backup_off_renders_no_gauge_reader() -> None:
+    """Backups off removes the reader too, so a stale leftover row cannot fire (CHT-145)."""
+    docs = helm_render(KC_CHART, sets=("global.domain=atlas.test", "telemetry.enabled=true", "backup.enabled=false"))
+    config = yaml.safe_load(find(docs, "ConfigMap", "atlas-keycloak-metrics-puller")["data"]["config.yaml"])
+    assert "sqlquery" not in config["receivers"]
+    assert config["service"]["pipelines"]["metrics"]["receivers"] == ["postgresql"]
+
+
+@pytest.mark.covers(rules=["CHT-145"])
+def test__an_overdue_backup_raises_an_alert() -> None:
+    """The rule reads the puller's gauge: two missed daily runs fire; no data, backup off, is OK (CHT-145).
+
+    The snapshot rule's shape (the test__snapshots.py sibling), at daily scale:
+    172800 is two days, the schedule's two missed runs.
+    """
+    rules = yaml.safe_load((WORKSPACE / "infra/observability/config/grafana/alerting/rules.yaml").read_text())
+    [rule] = [rule for rule in rules["groups"][0]["rules"] if rule["uid"] == "aurelius-atlas-keycloak-backup-overdue"]
+    expression, threshold = rule["data"][0]["model"]["expr"], rule["data"][1]["model"]["conditions"][0]
+
+    assert 'aurelius_atlas_keycloak_backup_last_success_seconds{exported_job="keycloak-infra"}' in expression
+    assert expression.startswith("time() - max(")
+    assert threshold["evaluator"] == {"type": "gt", "params": [172800]}
+    assert (rule["noDataState"], rule["execErrState"], rule["for"]) == ("OK", "Alerting", "15m")
+    assert rule["labels"] == {"severity": "critical", "team": "maintainers"}

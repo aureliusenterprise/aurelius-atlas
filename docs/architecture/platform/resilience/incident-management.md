@@ -134,6 +134,27 @@ python -m aurelius_atlas_server.snapshots take`. A deleted policy comes back wit
 
 **Escalate.** When no snapshot succeeds for a day: the store is then unprotected.
 
+### Keycloak backup overdue { #aurelius-atlas-keycloak-backup-overdue }
+
+**Means.** The last successful dump of the Keycloak database is more than two days old: two daily runs failed
+or did not run, and people (accounts, passwords, two-factor seeds) are no longer protected (FND-002). The gauge
+rides the Keycloak metrics puller, so a silent puller hides this alert; "Part silent" covers that case.
+
+**Check first.**
+
+1. The Job's status: `kubectl -n atlas get jobs -l app.kubernetes.io/component=database-backup`, then the
+   failed Job's log. A `pg_dump` that cannot connect names the cause (a full claim, the database down).
+2. The database itself: the pod and log of `statefulset/atlas-keycloak-postgres`, and its claim's free space.
+3. No data at all: the puller is down (see "Part silent"), or backups are off (`backup.enabled=false`), which
+   is expected in dev.
+
+**Mitigate.** Fix the cause and run a dump now, by suspending the CronJob once and deleting the failed Job:
+`kubectl -n atlas delete job <failed-backup-job>` lets the next scheduled run go. A full claim needs a larger
+`backup.size` and a claim expansion.
+
+**Escalate.** When no dump succeeds for a week: the newest dump then predates a full retention window, and a
+recovery loses more than a week of accounts.
+
 ## The record
 
 Every incident leaves a record, and so does every rehearsal, in [Incidents](incidents/index.md). The decider

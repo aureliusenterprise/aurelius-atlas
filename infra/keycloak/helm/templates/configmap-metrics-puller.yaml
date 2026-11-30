@@ -17,6 +17,17 @@ only the QUARKUS_-prefixed pair reaches the collector) and (b) lands
 OTLP-native metric names that clash with every other service's JVM/HTTP
 series, while the scrape keeps Micrometer's own names — the contract the
 accepted dashboard now pins.
+
+CHT-145 (DD-938) adds a third reader to the keycloak-infra pipeline: the
+sqlquery receiver exports the backup record the CronJob writes (CHT-144) as
+aurelius_atlas_keycloak_backup_last_success_seconds, the epoch seconds of the
+last run — the same shape the server's snapshot gauge has, so the overdue rule
+ages it the same way. This puller, not the CronJob, carries it because a job
+that runs once a day is silent the rest of the day. An empty table yields no
+row and no series, so the rule reads "no dump yet" as no data, not stale; the
+relation itself appears with the CronJob's first start, so the scrape logs an
+error for at most one day on a fresh install (DD-938). The credentials reuse
+the DB env the postgresql receiver already reads.
 */}}
 {{- if and .Values.telemetry.enabled (eq .Values.database.flavor "bundled") .Values.postgres.enabled -}}
 apiVersion: v1
@@ -53,6 +64,45 @@ data:
                                         - {{ printf "%s:%d" (include "atlas-keycloak.fullname" .) (int .Values.service.managementPort) | quote }}
                             tls_config:
                                 ca_file: {{ include "atlas-keycloak.caPath" . | quote }}
+            # CHT-145 (DD-938): the backup record the CronJob writes
+            # (CHT-144), as a gauge. Individual connection params, so the
+            # collector URL-encodes the password; the credentials reuse the DB
+            # env the postgresql receiver already reads. An empty table gives
+            # no row, so the rule sees no data rather than a stale zero. The
+            # reader rides the CronJob's gate: with backup off there is nothing
+            # to age, and a stale leftover row must not fire.
+            {{- if .Values.backup.enabled }}
+            sqlquery:
+                driver: postgres
+                host: {{ include "atlas-keycloak.pgFullname" . | quote }}
+                port: {{ int .Values.postgres.service.port }}
+                database: {{ .Values.postgres.auth.database | quote }}
+                username: ${env:KEYCLOAK_DATABASE_USERNAME}
+                password: ${env:KEYCLOAK_DATABASE_PASSWORD}
+                additional_params:
+                    sslmode: verify-full
+                    sslrootcert: {{ include "atlas-keycloak.caPath" . | quote }}
+                collection_interval: 60s
+                queries:
+                    -   sql: |
+                            select extract(epoch from max(ts)) as last_success_seconds
+                            from atlas_backup_run
+                            having max(ts) is not null
+                        ignore_null_values: true
+                        metrics:
+                            # The dotted name + unit "s" render as
+                            # aurelius_atlas_keycloak_backup_last_success_seconds
+                            # (the collector's Prometheus exporter appends the
+                            # unit), the snapshot gauge's exact pattern.
+                            -   metric_name: aurelius_atlas.keycloak.backup.last.success
+                                value_column: last_success_seconds
+                                data_type: gauge
+                                value_type: double
+                                unit: s
+                                description: >-
+                                    Unix seconds of the last dump of the bundled Keycloak database.
+                                    The overdue rule ages it, the snapshot gauge's pattern.
+            {{- end }}
 
         processors:
             resource:
@@ -103,7 +153,7 @@ data:
             extensions: [oauth2client]
             pipelines:
                 metrics:
-                    receivers: [postgresql]
+                    receivers: [postgresql{{- if .Values.backup.enabled }}, sqlquery{{- end }}]
                     processors: [resource, batch]
                     exporters: [otlp]
                 metrics/server:

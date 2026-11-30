@@ -88,7 +88,7 @@ design.md`; the chart work is increment 10.16 (rules CHT-137 to CHT-143). The tw
 | Database snapshot   | Everything, including password hashes and TOTP seeds   | Needs a dump of the bundled Postgres on a schedule |
 | Keycloak export job | Realm, users, roles, groups, not TOTP seeds by default | Lives in the chart, but loses two-factor state     |
 
-The work, either way. Items 1, 2, 3 and 5 are in increment 10.16; item 4 is open:
+The work, either way. All five items are in increment 10.16:
 
 1. Add a backup Job or CronJob to `infra/keycloak/helm/templates/` and its `values.yaml`. No backup tooling
    exists anywhere in the repository today, so this is new, not a wiring change.
@@ -98,7 +98,9 @@ The work, either way. Items 1, 2, 3 and 5 are in increment 10.16; item 4 is open
    `AURELIUS_ATLAS_SERVER_SNAPSHOT_ENABLED` already does. (`backup.enabled` is the gate; the dev stack is
    Compose and never installs the chart, so the chart default is the production posture, DD-937.)
 4. Alert when the newest dump is older than its schedule, next to the "Snapshot overdue" rule in
-   [Alerting](observability/alerting.md).
+   [Alerting](observability/alerting.md). (Done: the CronJob records each run and the Keycloak metrics puller
+   ages that record into the gauge; "Keycloak backup overdue" fires at two missed daily runs, CHT-144/145,
+   DD-938.)
 5. Record the rotation and retention beside the catalogue's (hourly, 7 days) in the same table.
 
 ### Step C: Rehearse a restore that includes people

@@ -18,7 +18,9 @@ This increment delivers:
 
 - a CronJob that runs `pg_dump` against the bundled Keycloak database on a schedule,
 - a PersistentVolumeClaim for its output, apart from the data volume and kept on uninstall,
-- the network path for the CronJob's pod to reach the database.
+- the network path for the CronJob's pod to reach the database,
+- the record of each run, and the alert that fires when the newest record goes stale, wired into the
+  observability stack.
 
 This increment does not deliver:
 
@@ -33,15 +35,17 @@ This increment does not deliver:
 
 Each rule the behaviour must obey, in plain words, with an id that tests name in `@pytest.mark.covers(..., rules=["CHT-NN"])`.
 
-| Id      | Rule                                                                                                                                                                                                                                                                       |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CHT-137 | A bundled Keycloak (`database.flavor=bundled`, `postgres.enabled=true`, `backup.enabled=true`) renders one CronJob named `<fullname>-db-backup`. An external database or `backup.enabled=false` renders no CronJob and no backup claim.                                    |
-| CHT-138 | The CronJob runs the same digest-pinned image as the bundled Postgres, so its `pg_dump` always matches the server's major version. It runs as the Postgres user (uid 70), read-only root, all capabilities dropped, `seccompProfile: RuntimeDefault`.                      |
-| CHT-139 | The dump connects over TLS with `sslmode=verify-full` against the database's CA. The CA file is `ca.crt` from the workload TLS Secret, mounted at the chart's trust path. The host is the bundled database Service name, which is one of the database certificate's names. |
-| CHT-140 | The database user and password arrive only as a `secretKeyRef` to `<release>-keycloak-database` (keys `user` and `password`), never as a value, a literal, or a rendered string.                                                                                           |
-| CHT-141 | The CronJob writes each dump to a timestamped gzip file on a PersistentVolumeClaim named `<fullname>-db-backup`, which is a separate volume from the database's data volume and carries `helm.sh/resource-policy: keep`.                                                   |
-| CHT-142 | The CronJob deletes its own dumps older than `backup.retentionDays` (default 7, the catalogue snapshot's retention) on every run.                                                                                                                                          |
-| CHT-143 | With network policies on, the bundled database's ingress admits the backup pod (`app.kubernetes.io/component: database-backup`) on the database port, beside the peers it already admits.                                                                                  |
+| Id      | Rule                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| CHT-137 | A bundled Keycloak (`database.flavor=bundled`, `postgres.enabled=true`, `backup.enabled=true`) renders one CronJob named `<fullname>-db-backup`. An external database or `backup.enabled=false` renders no CronJob and no backup claim.                                                                                                                                                                |
+| CHT-138 | The CronJob runs the same digest-pinned image as the bundled Postgres, so its `pg_dump` always matches the server's major version. It runs as the Postgres user (uid 70), read-only root, all capabilities dropped, `seccompProfile: RuntimeDefault`.                                                                                                                                                  |
+| CHT-139 | The dump connects over TLS with `sslmode=verify-full` against the database's CA. The CA file is `ca.crt` from the workload TLS Secret, mounted at the chart's trust path. The host is the bundled database Service name, which is one of the database certificate's names.                                                                                                                             |
+| CHT-140 | The database user and password arrive only as a `secretKeyRef` to `<release>-keycloak-database` (keys `user` and `password`), never as a value, a literal, or a rendered string.                                                                                                                                                                                                                       |
+| CHT-141 | The CronJob writes each dump to a timestamped gzip file on a PersistentVolumeClaim named `<fullname>-db-backup`, which is a separate volume from the database's data volume and carries `helm.sh/resource-policy: keep`.                                                                                                                                                                               |
+| CHT-142 | The CronJob deletes its own dumps older than `backup.retentionDays` (default 7, the catalogue snapshot's retention) on every run.                                                                                                                                                                                                                                                                      |
+| CHT-143 | With network policies on, the bundled database's ingress admits the backup pod (`app.kubernetes.io/component: database-backup`) on the database port, beside the peers it already admits.                                                                                                                                                                                                              |
+| CHT-144 | A run records itself. The CronJob puts the table `atlas_backup_run` up at its start, and inserts one row after a successful dump, over the same verify-full connection.                                                                                                                                                                                                                                |
+| CHT-145 | With telemetry on and backups on, the Keycloak metrics puller exports `max(ts)` of that table as `aurelius_atlas_keycloak_backup_last_success_seconds` (epoch seconds, the snapshot gauge's shape), on the `keycloak-infra` job, and the observability stack's "Keycloak backup overdue" rule fires when it is more than two days old. Backups off renders no reader, so no series and no false alert. |
 
 ## Java origin
 
@@ -65,3 +69,8 @@ The chart-contract suite `tests/test__charts_keycloak.py` renders the chart and 
 Run with `uv run pytest tests/test__charts_keycloak.py` (renders `helm template` directly) or
 `npx nx helm-template aurelius-atlas-infra-keycloak` to refresh the rendered artifact. The live
 restore-and-sign-in rehearsal lands with increment 10.17.
+
+CHT-144 is in the CronJob test (the record step in the run's command), and CHT-145 in the puller test (the
+reader on the `keycloak-infra` pipeline, gated with the CronJob). The rule itself is asserted in
+`tests/test__snapshots.py`'s sibling, the Grafana rule test, and guarded by the observability suite's
+byte-copy and runbook rules (OBS-03, INC-01).
