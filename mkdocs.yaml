@@ -244,6 +244,7 @@ nav:
                 - Components & Interfaces: architecture/platform/components-and-interfaces.md
                 - Data Pipelines: architecture/platform/data-pipelines.md
                 - Vector Search and Chat: architecture/platform/vector-search-and-chat.md
+                - Remediation Plan (High Findings): architecture/platform/remediation-high-findings.md
                 - Connectivity:
                       - architecture/platform/connectivity/index.md
                       - Integration Methods: architecture/platform/connectivity/integration-methods.md

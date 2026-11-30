@@ -9,8 +9,8 @@ increment 6.4e (SNP-01 to SNP-07).
 | Store                            | Backed up                         | When lost                                                       |
 | -------------------------------- | --------------------------------- | --------------------------------------------------------------- |
 | Elasticsearch: the catalogue     | snapshots, every hour, for 7 days | restored from the newest snapshot                               |
-| Keycloak: realms and clients     | no                                | re-imported from the chart's realm file                         |
-| Keycloak: users and credentials  | no: a named gap                   | lost; back up Keycloak's database with its own tools            |
+| Keycloak: realms and clients     | yes: the daily database dump      | restored from the dump, or re-imported from the realm file      |
+| Keycloak: users and credentials  | yes: the daily database dump      | restored from the dump; without it, lost (FND-002)              |
 | Prometheus, Loki, Tempo, Grafana | no: disposable                    | lost; the signals refill, the dashboards and rules re-provision |
 
 The catalogue snapshot holds every index of the server, `aurelius-atlas-*`: the entities, relationships,
@@ -18,8 +18,12 @@ classifications, type definitions, glossaries, audits, stored metrics and the wr
 the cluster's global state (its users, templates and settings), which the chart sets.
 
 The signals are kept days, not years ([Data Archiving](../../data-lifecycle-management/data-archiving.md)),
-and nothing reads them for the catalogue's sake: losing them loses history, never data. Keycloak's users are the
-gap: a cluster whose users live in Keycloak, not in a federated directory, backs up Keycloak's database.
+and nothing reads them for the catalogue's sake: losing them loses history, never data. Keycloak's users were
+the gap (finding FND-002): a cluster whose users live in Keycloak, not in a federated directory, must back up
+Keycloak's database. The chart does that with a daily `pg_dump`
+([How Keycloak's database is backed up](#how-keycloaks-database-is-backed-up)); the probe that measured the
+gap, and what survived it, are in
+[What a Keycloak restore keeps](#what-a-keycloak-restore-keeps-and-what-it-loses).
 
 ## How the snapshots are taken
 
@@ -39,6 +43,27 @@ keeps its last good day. Snapshots are incremental: each copies only the files t
 The repository is the store's `path.repo`, `/usr/share/elasticsearch/snapshots`, on a volume of its own: in
 the store chart, the claim `atlas-elasticsearch-snapshots` for a release named `atlas` (`snapshots.size`, 30
 Gi by default). The claim stays when the release is uninstalled.
+
+## How Keycloak's database is backed up
+
+The Keycloak chart runs a CronJob, `atlas-keycloak-db-backup`, that dumps the bundled database once a day
+(`backup.schedule`, 03:00 UTC) with the same image the database itself runs, so the dump client's major version
+can never outrun the server's (rules CHT-137 to CHT-143, increment 10.16, DD-936). The dump connects over TLS
+with `sslmode=verify-full` through the database Service, and its password arrives only from the same Secret
+Keycloak connects with.
+
+| Setting                | Default     | Meaning                                   |
+| ---------------------- | ----------- | ----------------------------------------- |
+| `backup.enabled`       | `true`      | the CronJob and its claim; off for dev    |
+| `backup.schedule`      | `0 3 * * *` | when, as a Kubernetes cron in UTC         |
+| `backup.retentionDays` | `7`         | older dump files are deleted on every run |
+| `backup.size`          | `5Gi`       | the claim `atlas-keycloak-db-backup`      |
+
+Each run writes `/backups/keycloak-<timestamp>.sql.gz` on its own claim, apart from the database's data
+volume, and the claim stays when the release is uninstalled, the snapshots claim's policy. A `pg_dump` was
+chosen over a realm export because a two-factor seed and a console-set password live only in the database: an
+export loses them, the dump keeps them (DD-936). Only the bundled database is covered; a deployment with
+`database.flavor=external` backs its own database up with its own tools.
 
 ## How a failure is noticed
 
@@ -130,3 +155,44 @@ the operations log. That time is the recovery time of ADR 026's R7.
 Never register the same repository as writable on two running clusters: both would write its index files, and
 the repository would break. A restore into a new cluster is safe because the old one is gone. To restore a copy
 beside a running store, copy the repository's directory first.
+
+## What a Keycloak restore keeps, and what it loses
+
+!!! WARNING "A catalogue restore is not an identity restore"
+
+    The snapshot restores the catalogue, not Keycloak. Bring the people back by restoring the newest
+    `atlas-keycloak-db-backup` dump into the new Keycloak database, or the users the realm file does not name
+    cannot sign in.
+
+A recovery rebuilds Keycloak from the realm file on a new database. Keycloak writes what the file declares, then
+skips a realm that already exists. A new cluster has an empty database, imports the file, and keeps only what
+the file names. Anything a person made in the running console lives in Keycloak's database, which the restore
+brings back only from a database dump (the table below was measured before the chart had one). The gap is
+finding FND-002, and its plan of record is the [Atlas findings plan](../remediation-high-findings.md).
+
+The table below is the answer of a probe run on 2026-11-30 against the development Keycloak and its bundled
+Postgres. The probe made a realm user, set a password, and put the user in a realm group that no realm file
+names. It then deleted the Postgres volume and started Keycloak again, which is what a restore into a new
+cluster does.
+
+| State the system holds       | Survives | Why                                   |
+| ---------------------------- | -------- | ------------------------------------- |
+| The realm                    | yes      | the realm file names it               |
+| Clients and realm roles      | yes      | the realm file names them             |
+| Client secrets               | yes      | resolved at import from configuration |
+| Users and groups in the file | yes      | the realm file names them             |
+| A user made in the console   | no       | lives in Keycloak's database          |
+| A group made in the console  | no       | lives in Keycloak's database          |
+| A password a person set      | no       | lives in Keycloak's database          |
+| A two-factor seed            | no       | lives in Keycloak's database          |
+| Active sessions              | no       | disposable, and correct to lose       |
+
+The probe signed in as the console user before it deleted the volume, and the same sign-in failed after the
+rebuild with `invalid_grant`.
+
+!!! NOTE "The development realm and the cluster realm are not the same file"
+
+    The development stack imports `master.json`, which names two people. The chart's production asset
+    `helm/files/aurelius-atlas.json` names no people, and a deployment that federates them reads them from the
+    directory after a restore, so the gap shrinks to the local accounts it still holds. The probe measured the
+    development realm.

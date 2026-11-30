@@ -228,6 +228,35 @@ postgres:
         enabled: true
         minAvailable: 1
 
+# The Keycloak database backup (CHT-137..143, FND-002). A CronJob runs pg_dump
+# of the bundled Postgres onto its own claim, so a new cluster restores the
+# people and not only the realm file. A two-factor seed and a console-set
+# password live only in this database (the Step A probe), so the dump — not a
+# realm export — is what brings them back (DD-936). Bundled flavor only; an
+# external database a deployment backs up with its own tools.
+backup:
+    # Default on (DD-937): an installed release is protected without an
+    # operator remembering a value, the store-snapshot posture.
+    enabled: true
+    # Daily at 03:00 UTC (DD-937). A 5 Gi Keycloak database is a few hundred
+    # megabytes once a day, so a default schedule is safe; set this for a
+    # tighter bound against the recovery point.
+    schedule: "0 3 * * *"
+    # Gzip'd dump files older than this are deleted on every run, matching the
+    # catalogue snapshot's retention.
+    retentionDays: 7
+    # Kept on uninstall (the store-snapshot claim's policy): removing the
+    # release removes Keycloak, not its backups.
+    size: 5Gi
+    accessModes:
+        - ReadWriteOnce
+    resources:
+        requests:
+            cpu: 50m
+            memory: 128Mi
+        limits:
+            memory: 256Mi
+
 service:
     # 8443 is the browser-facing TLS port (the gateway routes keycloak host);
     # 9000 is the management port (health probes, never routed by the

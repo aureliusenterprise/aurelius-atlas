@@ -1,0 +1,27 @@
+{{/*
+The backup claim (CHT-141, FND-002): a volume apart from the database's data
+volume, so a lost or corrupted data volume still leaves the dumps. Kept on
+uninstall (resource-policy keep), the store-snapshot claim's policy: removing
+the release removes Keycloak, not its backups. Bundled flavour only, gated the
+same way the CronJob is — an external database is a deployment's own job.
+*/}}
+{{- if and (eq .Values.database.flavor "bundled") .Values.postgres.enabled .Values.backup.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+    name: {{ include "atlas-keycloak.backupName" . }}
+    namespace: {{ default .Release.Namespace .Values.global.namespace }}
+    labels:
+        {{- include "atlas-keycloak.backupLabels" . | nindent 8 }}
+    annotations:
+        helm.sh/resource-policy: keep
+spec:
+    accessModes:
+        {{- toYaml .Values.backup.accessModes | nindent 8 }}
+    {{- with .Values.global.storageClass }}
+    storageClassName: {{ . | quote }}
+    {{- end }}
+    resources:
+        requests:
+            storage: {{ .Values.backup.size | quote }}
+{{- end }}

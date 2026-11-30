@@ -1,0 +1,79 @@
+# Design decisions
+
+The `DD-NNN` entries of the increment specified in [`spec.md`](./spec.md). Their
+[rules](../../../../docs/architecture/conversion/design-log.md#rules) still
+apply: an accepted entry is never edited except its status line, and a changed
+decision is a new entry that supersedes the old one.
+
+## Entries
+
+### DD-936. Back up the Keycloak database with `pg_dump`, not a Keycloak export
+
+- **Status:** Accepted (decided from the probe; see FND-002 Step A)
+- **Increment:** 10.16
+- **Date:** 2026-11-30
+
+**Context.** Finding FND-002 asks that a recovery bring people back, not only the realm file. The Step A
+probe (2026-11-30) deleted the Keycloak database's volume, restarted with the realm re-imported, and showed
+that a console-made user, its password, a console-made group, and a two-factor seed are all gone; the realm,
+clients, roles, declared users, and client secrets all survive (they come from the realm file and
+configuration). Two shapes can carry the missing state: a `pg_dump` of the bundled Postgres, or Keycloak's
+own `export` with `--users --credentials`.
+
+**Decision.** `pg_dump`.
+
+1.  **Full fidelity.** The probe's lost items are password hashes and TOTP seeds, which live in Postgres
+    tables. `pg_dump` copies them without asking which columns matter. Keycloak's export covers users and
+    password hashes, but its credential export is a migration path designed for imports between Keycloaks,
+    and its handling of recovery codes and some credential types varies by version. A backup that must survive
+    a version change should not lean on a migration feature.
+2.  **The image already matches.** The backup CronJob runs the chart's own digest-pinned Postgres image, so
+    its `pg_dump` is the same major version as the server by construction. An export job runs the Keycloak
+    image, and the backup would then drift with Keycloak, not with the store it protects.
+3.  **One restore path to rehearse.** A restore is `pg_restore` into an empty database, then the normal realm
+    import runs on top and re-applies the declarative state. This is the same shape the Step A probe used
+    (empty database, then import), so the rehearsal proves the real path instead of a parallel one.
+
+**Consequences.**
+
+- A restore of the dump brings back whatever the running console held, including users a deployment
+  created outside the chart. That is the point, and it means the dump is sensitive: it holds password
+  hashes, so it sits on a claim as protected as the database's own volume.
+- The dump is a consistent snapshot of one database, taken at a moment. Writes between two runs are lost,
+  the same bound the catalogue's hourly snapshots carry. A deployment that wants a tighter bound shortens
+  the schedule; nothing here prevents it.
+
+### DD-937. A feature-gated CronJob with a default-on schedule, the same posture as the store's snapshots
+
+- **Status:** Proposed
+- **Increment:** 10.16
+- **Date:** 2026-11-30
+
+**Context.** The catalogue's hourly snapshot defaults on in the chart (its policy is put at server start;
+dev turns it off with `AURELIUS_ATLAS_SERVER_SNAPSHOT_ENABLED`). FND-002's closure wants the same "default
+protected" posture for Keycloak. The counter-weight: this chart's bare render is the test fixture and the dev
+install, and a daily CronJob pod that fails (no CA Secret, no storage class) is noise there.
+
+**Decision.**
+
+1.  **`backup.enabled` defaults `true`**, so an installed production release is covered without an operator
+    remembering a value. The CronJob renders only for a bundled database; `database.flavor=external` renders
+    none, because the chart cannot reach an external server.
+2.  **The bare render must not produce a failing job.** With no values the chart renders the CronJob with the
+    same CA Secret and the same database Service the Keycloak pod already uses, so the bare render is exactly
+    as wired as the Keycloak pod itself; where the pod would not run, neither does the job. The contract tests
+    render the full CA/issuer set the umbrella supplies, and the off case is rendered explicitly
+    (`backup.enabled=false`).
+3.  **`schedule` has a chart default** (`0 3 * * *`, daily), unlike the scanner CronJobs, which require a
+    schedule because their cost is unbounded and per release. A `pg_dump` of a 5 Gi Keycloak database is a
+    few hundred megabytes once a day, so a default schedule is safe; an operator who wants hourly sets
+    `backup.schedule`. The retention default (7 days) matches the catalogue's, so the two backups a
+    deployment keeps age the same way in a capacity review.
+
+**Alternatives.**
+
+- **Default off, production turns it on.** Rejected: the whole finding is that protection was forgotten, and
+  an opt-in repeats the mistake for the next deployment.
+- **A restore Job in the same chart, as the server chart has one.** Deferred to increment 10.17: a restore
+  Job without a rehearsed test that proves passwords came back would repeat the "export works, passwords
+  did not" mistake the plan warns about. The restore lands with its rehearsal.

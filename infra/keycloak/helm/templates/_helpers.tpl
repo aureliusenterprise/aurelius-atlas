@@ -369,3 +369,30 @@ mount is the trust path (CHT-16). */}}
 {{- end -}}
 {{- $opts -}}
 {{- end -}}
+
+{{/* The database backup (CHT-137..143, FND-002): the CronJob and its claim
+share one name, <fullname>-db-backup. The pod carries its own component label
+(the labelsPG / puller pattern) so a selector never overlaps the Keycloak or
+Postgres pods, and the Postgres NetworkPolicy admits it by that pair
+(CHT-143). */}}
+{{- define "atlas-keycloak.backupName" -}}
+{{- printf "%s-db-backup" (include "atlas-keycloak.fullname" .) | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{- define "atlas-keycloak.backupSelectorLabels" -}}
+app.kubernetes.io/name: {{ include "atlas-keycloak.backupName" . }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end -}}
+
+{{- define "atlas-keycloak.backupLabels" -}}
+helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" }}
+app.kubernetes.io/name: {{ include "atlas-keycloak.backupName" . }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/version: {{ include "atlas-keycloak.versionLabel" . | quote }}
+app.kubernetes.io/component: database-backup
+app.kubernetes.io/part-of: aurelius-atlas
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- with .Values.global.labels }}
+{{ toYaml . }}
+{{- end }}
+{{- end -}}

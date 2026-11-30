@@ -688,16 +688,18 @@ def test__telemetry_adds_the_keycloak_puller_to_both_policies() -> None:
     }
     assert dialers[7800] == {"atlas-keycloak"}
     assert policy_peers_by_port(docs, "atlas-keycloak-postgres-ingress") == {
-        5432: {"atlas-keycloak", "atlas-keycloak-metrics-puller"}
+        5432: {"atlas-keycloak", "atlas-keycloak-metrics-puller", "atlas-keycloak-db-backup"}
     }
 
 
-@pytest.mark.covers(rules=["CHT-63"])
+@pytest.mark.covers(rules=["CHT-63", "CHT-143"])
 def test__bundled_postgres_admits_only_keycloak(kc_docs: list[dict[str, Any]]) -> None:
-    """5432 accepts the Keycloak pods only (CHT-63, bare render)."""
+    """5432 accepts the Keycloak pods and the backup pod (CHT-63/143, bare render)."""
     policy = find(kc_docs, "NetworkPolicy", "atlas-keycloak-postgres-ingress")
     assert policy["spec"]["podSelector"]["matchLabels"] == peer_labels("atlas-keycloak-postgres")
-    assert policy_peers_by_port(kc_docs, "atlas-keycloak-postgres-ingress") == {5432: {"atlas-keycloak"}}
+    assert policy_peers_by_port(kc_docs, "atlas-keycloak-postgres-ingress") == {
+        5432: {"atlas-keycloak", "atlas-keycloak-db-backup"}
+    }
     ports = {p["port"] for r in policy["spec"]["ingress"] for p in r["ports"]}
     assert ports == {5432}
 
@@ -1353,3 +1355,152 @@ def test__every_realm_file_is_one_keycloak_imports(path: Any) -> None:  # noqa: 
     if "passwordPolicy" in realm:
         names = {term.split("(")[0] for term in realm["passwordPolicy"].split(" and ")}
         assert names <= KEYCLOAK_PASSWORD_POLICIES
+
+
+# --------------------------------------------------------------------------
+# 10.16 — the Keycloak database backup (CHT-137..143, FND-002).
+
+
+def _backup_pod(docs: list[dict[str, Any]]) -> dict[str, Any]:
+    """The CronJob's pod template spec (the jobTemplate's template, CHT-137)."""
+    return find(docs, "CronJob", "atlas-keycloak-db-backup")["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+
+
+def _backup_container(spec: dict[str, Any]) -> dict[str, Any]:
+    """The CronJob pod's one container (there is exactly one, CHT-137)."""
+    (c,) = spec["containers"]
+    assert c["name"] == "pg-dump"
+    return c
+
+
+@pytest.mark.covers(rules=["CHT-137"])
+def test__bundled_default_renders_the_backup_cronjob(kc_docs: list[dict[str, Any]]) -> None:
+    """A bundled Keycloak gets one CronJob and its claim, on and off switchable (CHT-137).
+
+    Default on (DD-937): the posture of the store snapshots — an installed
+    release is protected without an operator remembering a value.
+    """
+    assert names(kc_docs, "CronJob") == {"atlas-keycloak-db-backup"}
+    cronjob = find(kc_docs, "CronJob", "atlas-keycloak-db-backup")
+    assert cronjob["spec"]["schedule"] == "0 3 * * *"
+    assert cronjob["spec"]["concurrencyPolicy"] == "Forbid"
+    assert find(kc_docs, "PersistentVolumeClaim", "atlas-keycloak-db-backup")
+
+    off = helm_render(KC_CHART, sets=("backup.enabled=false",))
+    assert not names(off, "CronJob")
+    assert "atlas-keycloak-db-backup" not in names(off, "PersistentVolumeClaim")
+
+
+@pytest.mark.covers(rules=["CHT-137"])
+def test__external_flavor_renders_no_backup() -> None:
+    """An external Keycloak database is a deployment's own backup job (CHT-137)."""
+    docs = helm_render(
+        KC_CHART,
+        sets=(
+            "database.flavor=external",
+            "database.url=jdbc:postgresql://db.example:5432/keycloak?sslmode=verify-full&sslrootcert=/etc/aurelius-atlas/tls/ca.crt",
+        ),
+    )
+    assert not names(docs, "CronJob")
+    assert "atlas-keycloak-db-backup" not in names(docs, "PersistentVolumeClaim")
+
+
+@pytest.mark.covers(rules=["CHT-138"])
+def test__backup_runs_the_postgres_image_as_uid_70(kc_docs: list[dict[str, Any]]) -> None:
+    """Same digest-pinned image as the bundled Postgres, uid 70, locked down (CHT-138).
+
+    The dump client can never outrun the server's major version, and the
+    image already carries sh, pg_dump, and busybox gzip/find.
+    """
+    c = _backup_container(_backup_pod(kc_docs))
+    assert c["image"] == pinned_ref("dhi.io/postgres")
+    psc = _backup_pod(kc_docs)["securityContext"]
+    assert psc["runAsNonRoot"] is True
+    assert psc["runAsUser"] == 70
+    assert psc["runAsGroup"] == 70
+    assert psc["fsGroup"] == 70  # the claim belongs to the database user
+    assert psc["seccompProfile"] == {"type": "RuntimeDefault"}
+    csc = c["securityContext"]
+    assert csc["readOnlyRootFilesystem"] is True
+    assert csc["allowPrivilegeEscalation"] is False
+    assert csc["capabilities"]["drop"] == ["ALL"]
+
+
+@pytest.mark.covers(rules=["CHT-139", "CHT-140"])
+def test__backup_dials_the_database_over_tls_with_secret_creds(kc_docs: list[dict[str, Any]]) -> None:
+    """verify-full against the issuer CA, the Service name as host, creds by secretKeyRef (CHT-139/140).
+
+    The host is one of the database Certificate's SANs (the pair the JDBC URL
+    uses); the password never passes through a value or a rendered string.
+    """
+    envs = env_map(_backup_container(_backup_pod(kc_docs)))
+    assert env_value(envs, "PGHOST") == "atlas-keycloak-postgres"
+    assert env_value(envs, "PGPORT") == "5432"
+    assert env_value(envs, "PGDATABASE") == "keycloak"
+    assert env_value(envs, "PGSSLMODE") == "verify-full"
+    assert env_value(envs, "PGSSLROOTCERT") == "/etc/aurelius-atlas/tls/ca.crt"
+    for key in ("user", "password"):
+        assert envs[f"PG{key.upper()}"]["valueFrom"]["secretKeyRef"] == {
+            "name": "atlas-keycloak-database",
+            "key": key,
+        }
+    cert = find(kc_docs, "Certificate", "atlas-keycloak-postgres")
+    assert "atlas-keycloak-postgres" in cert["spec"]["dnsNames"]
+    volumes = {v["name"]: v for v in _backup_pod(kc_docs)["volumes"]}
+    assert volumes["tls"]["secret"]["secretName"] == "atlas-keycloak-tls"
+
+
+@pytest.mark.covers(rules=["CHT-141", "CHT-142"])
+def test__backup_writes_timestamped_gzips_and_prunes_its_own(kc_docs: list[dict[str, Any]]) -> None:
+    """pg_dump into a timestamped .sql.gz on the claim; find -mtime prunes (CHT-141/142)."""
+    spec = _backup_pod(kc_docs)
+    script = _backup_container(spec)["command"][2]
+    assert "pg_dump" in script
+    assert "date -u +%Y%m%dT%H%M%SZ" in script
+    assert "gzip" in script
+    assert "find /backups -name '*.sql.gz'" in script
+    assert '-mtime +"7"' in script  # backup.retentionDays, the default (CHT-142)
+    volumes = {v["name"]: v for v in spec["volumes"]}
+    assert volumes["backups"]["persistentVolumeClaim"]["claimName"] == "atlas-keycloak-db-backup"
+    claim = find(kc_docs, "PersistentVolumeClaim", "atlas-keycloak-db-backup")
+    # Kept on uninstall, the store-snapshot claim's policy (CHT-141).
+    assert claim["metadata"]["annotations"]["helm.sh/resource-policy"] == "keep"
+    # Apart from the data volume: the database writes its own claim template.
+    pg_sts = find(kc_docs, "StatefulSet", "atlas-keycloak-postgres")
+    data_claims = {t["metadata"]["name"] for t in pg_sts["spec"].get("volumeClaimTemplates", [])}
+    assert data_claims
+    assert "atlas-keycloak-db-backup" not in data_claims
+
+
+@pytest.mark.covers(rules=["CHT-142"])
+def test__backup_retention_is_configurable() -> None:
+    """backup.retentionDays reaches the prune command (CHT-142)."""
+    docs = helm_render(KC_CHART, sets=("backup.retentionDays=14", "backup.schedule=30 4 * * *"))
+    assert '-mtime +"14"' in _backup_container(_backup_pod(docs))["command"][2]
+    assert find(docs, "CronJob", "atlas-keycloak-db-backup")["spec"]["schedule"] == "30 4 * * *"
+
+
+@pytest.mark.covers(rules=["CHT-143"])
+def test__postgres_admits_the_backup_pod(kc_docs: list[dict[str, Any]]) -> None:
+    """5432 adds the backup pod beside Keycloak (CHT-143)."""
+    peers = [
+        e["podSelector"]["matchLabels"]
+        for r in find(kc_docs, "NetworkPolicy", "atlas-keycloak-postgres-ingress")["spec"]["ingress"]
+        for e in r["from"]
+    ]
+    assert peer_labels("atlas-keycloak-db-backup", component="database-backup") in peers
+    # The backup pod's own labels match it (and no workload's selector grabs it).
+    cronjob = find(kc_docs, "CronJob", "atlas-keycloak-db-backup")
+    pod_labels = cronjob["spec"]["jobTemplate"]["spec"]["template"]["metadata"]["labels"]
+    expected = peer_labels("atlas-keycloak-db-backup", component="database-backup")
+    assert all(pod_labels.get(k) == v for k, v in expected.items())
+    for sts in [d for d in kc_docs if d["kind"] == "StatefulSet"]:
+        sel = sts["spec"]["selector"]["matchLabels"]
+        assert not all(pod_labels.get(k) == v for k, v in sel.items()), sts["metadata"]["name"]
+
+
+@pytest.mark.covers(rules=["CHT-143"])
+def test__backup_off_renders_no_extra_postgres_peer() -> None:
+    """backup.enabled=false drops the peer too — the policy admits no absent pod (CHT-143)."""
+    docs = helm_render(KC_CHART, sets=("backup.enabled=false",))
+    assert policy_peers_by_port(docs, "atlas-keycloak-postgres-ingress") == {5432: {"atlas-keycloak"}}

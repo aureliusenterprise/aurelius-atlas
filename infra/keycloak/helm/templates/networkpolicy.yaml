@@ -113,6 +113,16 @@ spec:
                             app.kubernetes.io/name: {{ include "atlas-keycloak.pullerName" . | quote }}
                             app.kubernetes.io/instance: {{ $release | quote }}
                 {{- end }}
+                {{- if .Values.backup.enabled }}
+                {{/* CHT-143 (FND-002): the backup CronJob's pod — the peer
+                list stays the full dialer set (CHT-62), and this gate is the
+                CronJob's own, so no pod is admitted that does not exist. */}}
+                -   podSelector:
+                        matchLabels:
+                            app.kubernetes.io/name: {{ include "atlas-keycloak.backupName" . | quote }}
+                            app.kubernetes.io/instance: {{ $release | quote }}
+                            app.kubernetes.io/component: database-backup
+                {{- end }}
             ports:
                 -   port: {{ int .Values.postgres.service.port }}
                     protocol: TCP
