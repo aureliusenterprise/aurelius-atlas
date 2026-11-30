@@ -123,6 +123,15 @@ spec:
                             app.kubernetes.io/instance: {{ $release | quote }}
                             app.kubernetes.io/component: database-backup
                 {{- end }}
+                {{- if and .Values.backup.enabled .Values.restore.enabled }}
+                {{/* CHT-148 (FND-002): the restore Job's pod, gated the same
+                way — its own gate, so no peer exists without its pod. */}}
+                -   podSelector:
+                        matchLabels:
+                            app.kubernetes.io/name: {{ include "atlas-keycloak.restoreName" . | quote }}
+                            app.kubernetes.io/instance: {{ $release | quote }}
+                            app.kubernetes.io/component: database-restore
+                {{- end }}
             ports:
                 -   port: {{ int .Values.postgres.service.port }}
                     protocol: TCP
