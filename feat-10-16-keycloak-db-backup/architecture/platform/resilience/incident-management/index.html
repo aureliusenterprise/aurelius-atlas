@@ -6940,6 +6940,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#aurelius-atlas-keycloak-backup-overdue" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Keycloak backup overdue
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7516,6 +7527,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#aurelius-atlas-keycloak-backup-overdue" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Keycloak backup overdue
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7812,6 +7834,23 @@ full snapshots claim, the store red, or the policy deleted. List the snapshots:
 <p><strong>Mitigate.</strong> Take a snapshot now, once the cause is gone: <code>kubectl -n atlas exec deploy/atlas-server --
 python -m aurelius_atlas_server.snapshots take</code>. A deleted policy comes back with a server restart.</p>
 <p><strong>Escalate.</strong> When no snapshot succeeds for a day: the store is then unprotected.</p>
+<h3 id="aurelius-atlas-keycloak-backup-overdue">Keycloak backup overdue<a class="headerlink" href="#aurelius-atlas-keycloak-backup-overdue" title="Permanent link">&para;</a></h3>
+<p><strong>Means.</strong> The last successful dump of the Keycloak database is more than two days old: two daily runs failed
+or did not run, and people (accounts, passwords, two-factor seeds) are no longer protected (FND-002). The gauge
+rides the Keycloak metrics puller, so a silent puller hides this alert; "Part silent" covers that case.</p>
+<p><strong>Check first.</strong></p>
+<ol>
+<li>The Job's status: <code>kubectl -n atlas get jobs -l app.kubernetes.io/component=database-backup</code>, then the
+   failed Job's log. A <code>pg_dump</code> that cannot connect names the cause (a full claim, the database down).</li>
+<li>The database itself: the pod and log of <code>statefulset/atlas-keycloak-postgres</code>, and its claim's free space.</li>
+<li>No data at all: the puller is down (see "Part silent"), or backups are off (<code>backup.enabled=false</code>), which
+   is expected in dev.</li>
+</ol>
+<p><strong>Mitigate.</strong> Fix the cause and run a dump now, by suspending the CronJob once and deleting the failed Job:
+<code>kubectl -n atlas delete job &lt;failed-backup-job&gt;</code> lets the next scheduled run go. A full claim needs a larger
+<code>backup.size</code> and a claim expansion.</p>
+<p><strong>Escalate.</strong> When no dump succeeds for a week: the newest dump then predates a full retention window, and a
+recovery loses more than a week of accounts.</p>
 <h2 id="the-record">The record<a class="headerlink" href="#the-record" title="Permanent link">&para;</a></h2>
 <p>Every incident leaves a record, and so does every rehearsal, in <a href="../incidents/">Incidents</a>. The decider
 writes it at the all-clear, as one page named <code>&lt;date&gt;-&lt;slug&gt;.md</code>, with these sections:</p>

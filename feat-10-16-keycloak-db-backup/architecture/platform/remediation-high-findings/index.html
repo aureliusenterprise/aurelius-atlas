@@ -7866,7 +7866,7 @@ design.md</code>; the chart work is increment 10.16 (rules CHT-137 to CHT-143). 
 </tr>
 </tbody>
 </table>
-<p>The work, either way. Items 1, 2, 3 and 5 are in increment 10.16; item 4 is open:</p>
+<p>The work, either way. All five items are in increment 10.16:</p>
 <ol>
 <li>Add a backup Job or CronJob to <code>infra/keycloak/helm/templates/</code> and its <code>values.yaml</code>. No backup tooling
    exists anywhere in the repository today, so this is new, not a wiring change.</li>
@@ -7876,7 +7876,9 @@ design.md</code>; the chart work is increment 10.16 (rules CHT-137 to CHT-143). 
    <code>AURELIUS_ATLAS_SERVER_SNAPSHOT_ENABLED</code> already does. (<code>backup.enabled</code> is the gate; the dev stack is
    Compose and never installs the chart, so the chart default is the production posture, DD-937.)</li>
 <li>Alert when the newest dump is older than its schedule, next to the "Snapshot overdue" rule in
-   <a href="../observability/alerting/">Alerting</a>.</li>
+   <a href="../observability/alerting/">Alerting</a>. (Done: the CronJob records each run and the Keycloak metrics puller
+   ages that record into the gauge; "Keycloak backup overdue" fires at two missed daily runs, CHT-144/145,
+   DD-938.)</li>
 <li>Record the rotation and retention beside the catalogue's (hourly, 7 days) in the same table.</li>
 </ol>
 <h3 id="step-c-rehearse-a-restore-that-includes-people">Step C: Rehearse a restore that includes people<a class="headerlink" href="#step-c-rehearse-a-restore-that-includes-people" title="Permanent link">&para;</a></h3>

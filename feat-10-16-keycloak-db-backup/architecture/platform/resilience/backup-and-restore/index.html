@@ -7830,6 +7830,11 @@ export loses them, the dump keeps them (DD-936). Only the bundled database is co
 "Snapshot overdue" fires when the last success is more than two hours old (<a href="../../observability/alerting/">Alerting</a>).
 The usual causes are a full snapshots claim, the store red, or the policy deleted by hand; the error names it.
 A server restart puts a deleted policy back.</p>
+<p>The Keycloak dump reports itself the same way, at its own scale (CHT-144/145, DD-938). Each successful run
+writes one row into the dumped database, and the Keycloak metrics puller exports it as a gauge, the same shape
+as the snapshot gauge. The rule "Keycloak backup overdue" fires when the newest dump is more than two days old,
+two missed daily runs. The backup CronJob cannot report this itself: a job that runs once a day is silent the
+rest of the day, and the general "Part silent" rule would fire every night.</p>
 <h2 id="restoring">Restoring<a class="headerlink" href="#restoring" title="Permanent link">&para;</a></h2>
 <p>A restore brings the store back to the moment of a snapshot. Everything written after it is lost, so first take
 a snapshot of the store as it is, if the store still answers:</p>

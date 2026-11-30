@@ -47,6 +47,8 @@ Each run writes `/backups/keycloak-<timestamp>.sql.gz` on its own claim, apart f
 
 The server reads the policy's outcome every 15 minutes and logs a failed run as an error. The alert rule "Snapshot overdue" fires when the last success is more than two hours old ([Alerting](<https://aureliusenterprise.github.io/feat-10-16-keycloak-db-backup/architecture/platform/observability/alerting/index.md>)). The usual causes are a full snapshots claim, the store red, or the policy deleted by hand; the error names it. A server restart puts a deleted policy back.
 
+The Keycloak dump reports itself the same way, at its own scale (CHT-144/145, DD-938). Each successful run writes one row into the dumped database, and the Keycloak metrics puller exports it as a gauge, the same shape as the snapshot gauge. The rule "Keycloak backup overdue" fires when the newest dump is more than two days old, two missed daily runs. The backup CronJob cannot report this itself: a job that runs once a day is silent the rest of the day, and the general "Part silent" rule would fire every night.
+
 ## Restoring
 
 A restore brings the store back to the moment of a snapshot. Everything written after it is lost, so first take a snapshot of the store as it is, if the store still answers:
