@@ -84,7 +84,6 @@ export class LineageModel {
 
     /** The page's entity guid (LDG-09): the box draws its lineage, highlighted. */
     readonly guid = input.required<string>();
-
     /** Whether the model call is in flight (LDG-10's pending state). */
     protected readonly loading = this.read.loading;
 

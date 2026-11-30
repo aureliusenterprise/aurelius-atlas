@@ -68,17 +68,6 @@ export class LineageStore {
     readonly categoryColors = signal<CategoryMap | null>(null);
 
     /**
-     * One category's picked colour (UIC-31): the legacy's
-     * `updateLegendColor` — write the pick, every element in the category
-     * repaints through the canvas's legend join.
-     * @param category the legend row's category
-     * @param color the picked hex
-     */
-    setCategoryColor(category: string, color: string): void {
-        this.categoryColors.update((current) => ({ ...current, [category]: color }));
-    }
-
-    /**
      * The view actually drawn (LDG-12's default resolved once, DD-415):
      * the chosen one, else the document's first, else none. The viewer
      * draws it; the drawer marks it selected and reads its concept (the
@@ -95,6 +84,17 @@ export class LineageStore {
         }
         return model.views.find((view) => view.id === id) ?? null;
     });
+
+    /**
+     * One category's picked colour (UIC-31): the legacy's
+     * `updateLegendColor` — write the pick, every element in the category
+     * repaints through the canvas's legend join.
+     * @param category the legend row's category
+     * @param color the picked hex
+     */
+    setCategoryColor(category: string, color: string): void {
+        this.categoryColors.update((current) => ({ ...current, [category]: color }));
+    }
 
     /**
      * Drop the current document and everything keyed into it (LGY-03, LGY-04,

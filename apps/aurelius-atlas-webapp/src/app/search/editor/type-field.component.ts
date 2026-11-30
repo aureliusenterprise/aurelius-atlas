@@ -93,7 +93,6 @@ export class TypeField {
      * segment to it. The placeholder (a null pick) rides out too — the drawer
      * ignores it, as it did before the field moved out. */
     readonly picked = output<PickerType | null>();
-
     /** The rows for the ui-lib Select (EDT-04). The Select's `options` input
      * is a mutable array, so the map yields a fresh one (not readonly); the
      * Select matches the selected row by identity, and {@link selected}

@@ -34,6 +34,17 @@ import { nameDisplay } from "../meta/type-display";
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClassificationCombobox {
+    /** Whether the box holds focus (EDT-05, DD-335). */
+    private readonly boxFocused = signal(false);
+
+    /** Whether the panel is open for the current typing run (EDT-05,
+     * DD-335): Escape closes it, the next typed character opens it again. */
+    private readonly suggestionsOpen = signal(true);
+
+    /** The keyboard-active option (DD-336): the panel's first row until
+     * Down/Up move it; re-clamped as the filter narrows. */
+    private readonly activeSuggestion = signal(0);
+
     /** The applicable type names the box offers (the chosen ones excluded). */
     readonly suggestions = input<readonly string[]>([]);
 
@@ -56,13 +67,6 @@ export class ClassificationCombobox {
      * box is not a form field — the tags ride the store, not the model —
      * so it is a plain signal, not a control (DD-354). */
     protected readonly classificationText = signal("");
-
-    /** Whether the box holds focus (EDT-05, DD-335). */
-    private readonly boxFocused = signal(false);
-
-    /** Whether the panel is open for the current typing run (EDT-05,
-     * DD-335): Escape closes it, the next typed character opens it again. */
-    private readonly suggestionsOpen = signal(true);
 
     /** The chosen names the row renders (a stray empty name shows no chip). */
     protected readonly chosenTags = computed(() => this.chosen().filter((name) => name !== ""));
@@ -88,10 +92,6 @@ export class ClassificationCombobox {
     protected readonly dropdownShown = computed(
         () => this.boxFocused() && this.suggestionsOpen() && this.filteredSuggestions().length > 0,
     );
-
-    /** The keyboard-active option (DD-336): the panel's first row until
-     * Down/Up move it; re-clamped as the filter narrows. */
-    private readonly activeSuggestion = signal(0);
 
     /** The active option's id, for the combobox's aria-activedescendant. */
     protected readonly activeSuggestionId = computed(() =>

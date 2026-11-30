@@ -112,17 +112,14 @@ type EditorTab = "entity" | "history";
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EntityEditor {
-    protected readonly state = inject(EditorStore);
+    /** The tabs in display order — the pair the arrow keys walk. */
+    private static readonly TAB_ORDER: readonly EditorTab[] = ["entity", "history"];
 
     private readonly router = inject(Router);
 
     private readonly validateEntity = inject(ValidateEntityService);
 
     private readonly qualityRule = inject(QualityRuleService);
-
-    /** The History trail's read store (HST-03..HST-10, DD-872): the drawer
-     * opens it on a History visit and hands it to the tab. */
-    protected readonly trail = inject(AuditStore);
 
     /** The write-tick bus (DD-327, DD-803): the code that performs a save
      * or a delete fires its outcome here, heard to fill the outcome line
@@ -134,12 +131,6 @@ export class EntityEditor {
      * validity and draft body and hands it the engine's verdict line. */
     private readonly qualityForm = viewChild(QualityFields);
 
-    /** The drawer's open state — true for the panel's whole life (EDT-01). */
-    readonly active = signal(true);
-
-    /** Whether a Save was attempted — shows the notification (EDT-07). */
-    protected readonly saveAttempted = signal(false);
-
     /** The verdicts of the last validation (EDT-23 as amended by 12.7). */
     private readonly validation = signal<EntityValidationResponse | null>(null);
 
@@ -150,18 +141,50 @@ export class EntityEditor {
      * undebounced, the legacy's entityDetails-vs-valueChanges split. */
     private validatedOpen = false;
 
-    /** Whether the notification's X hid it — until the next Save (DD-331). */
-    protected readonly notificationDismissed = signal(false);
-
-    /** The drawer's pane (HST-01, DD-816): the form or the audit list. */
-    protected readonly tab = signal<EditorTab>("entity");
-
     private readonly route = inject(ActivatedRoute);
 
     /** The route's `:guid` (edit mode) — the editor reads its own entity. */
     private readonly guid = toSignal(this.route.paramMap.pipe(map((params) => params.get("guid") ?? "")), {
         initialValue: "",
     });
+
+    /** Every field label the catalogue names (EDT-33): one localized string
+     * per attribute the shipped metamodel can render (7-33, DD-722). */
+    private readonly labels: EditorLabels = attributeLabels();
+
+    private readonly injector = inject(Injector);
+
+    /** The write-bus sequence last consumed — a tick from an earlier drawer
+     * is not this editor's outcome (LR-005). */
+    private initialWriteSeq = this.entityWritten.latest()?.seq ?? 0;
+
+    /** The field-set signature the last build used (the rebuild guard). */
+    private builtSignature = "";
+
+    /** The Entity tab button, so an arrow-key switch carries focus (the
+     * markdown field's roving-tabindex pattern, UIC-26). */
+    private readonly entityTabRef = viewChild<ElementRef<HTMLButtonElement>>("entityTab");
+
+    /** The History tab button. */
+    private readonly historyTabRef = viewChild<ElementRef<HTMLButtonElement>>("historyTab");
+
+    /** The drawer's open state — true for the panel's whole life (EDT-01). */
+    readonly active = signal(true);
+
+    protected readonly state = inject(EditorStore);
+
+    /** The History trail's read store (HST-03..HST-10, DD-872): the drawer
+     * opens it on a History visit and hands it to the tab. */
+    protected readonly trail = inject(AuditStore);
+
+    /** Whether a Save was attempted — shows the notification (EDT-07). */
+    protected readonly saveAttempted = signal(false);
+
+    /** Whether the notification's X hid it — until the next Save (DD-331). */
+    protected readonly notificationDismissed = signal(false);
+
+    /** The drawer's pane (HST-01, DD-816): the form or the audit list. */
+    protected readonly tab = signal<EditorTab>("entity");
 
     /** The route's `:type` (create mode, DD-330) — "" before the first pick. */
     protected readonly routeType = toSignal(this.route.paramMap.pipe(map((params) => params.get("type") ?? "")), {
@@ -175,10 +198,6 @@ export class EntityEditor {
      * first type pick. One matcher route now serves both URLs, so the mode
      * cannot come from the path anymore. */
     protected readonly isCreate = this.route.snapshot.data["editorMode"] === "create";
-
-    /** Every field label the catalogue names (EDT-33): one localized string
-     * per attribute the shipped metamodel can render (7-33, DD-722). */
-    private readonly labels: EditorLabels = attributeLabels();
 
     /** The fields the form renders (EDT-03), from the store's typedefs. */
     protected readonly fields = computed(() => {
@@ -195,8 +214,6 @@ export class EntityEditor {
     /** The form's values, one slot per field — the model {@link form} reads
      * (EDT-02's seed, EDT-06's source, DD-354). */
     protected readonly values = signal<Record<string, EditorValue>>({});
-
-    private readonly injector = inject(Injector);
 
     /** The signal form over {@link values}. A field-set rebuild replaces it
      * (EDT-03) so a type switch also clears the touched/dirty state, the way
@@ -252,15 +269,6 @@ export class EntityEditor {
     protected readonly blockedRelationships = computed<ReadonlySet<string>>(() =>
         blockedRelationshipNames(this.relationshipFields(), this.relationshipValues()),
     );
-
-    /** Whether one picker is blocked by a filled sibling of its parent group
-     * (PME-10). The template's disabled input — the rule itself lives in
-     * `form-fields.ts` with its direct tests.
-     * @param field the picker's field
-     */
-    protected relationshipBlocked(field: RelationshipField): boolean {
-        return this.blockedRelationships().has(field.name);
-    }
 
     /** The classification box's applicable type names (EDT-05): the defs the
      * chain answers, minus the chosen ones (VDE-02) — the combobox filters
@@ -411,12 +419,10 @@ export class EntityEditor {
 
     protected readonly deletedLine = $localize`:@@ENTITY_DELETE:Entity deleted`;
 
-    /** The write-bus sequence last consumed — a tick from an earlier drawer
-     * is not this editor's outcome (LR-005). */
-    private initialWriteSeq = this.entityWritten.latest()?.seq ?? 0;
-
-    /** The field-set signature the last build used (the rebuild guard). */
-    private builtSignature = "";
+    /** The status line a finished restore fills (HST-11, LR-005): the outcome
+     * the effect writes when the store's re-read lands, filled after the
+     * write tick's save line (WFE-02). */
+    protected readonly auditRestoredLine = $localize`:@@search.components.editor.history.restored:Entity restored`;
 
     constructor() {
         this.state.mode.set(this.isCreate ? "create" : "edit");
@@ -614,22 +620,13 @@ export class EntityEditor {
         });
     }
 
-    /** One validation round (EDT-23): the draft rides the aux API (EDT-21);
-     * its answer replaces the verdicts, a failure clears them (DD-446 — the
-     * quiet swallow, no alert). The in-flight subscription rides a field so
-     * the effect's cleanup can drop it — the last draft wins. */
-    private validateDraft(draft: () => Parameters<ValidateEntityService["validateEntity"]>[0]): void {
-        this.validationPending?.unsubscribe();
-        this.validationPending = this.validateEntity.validateEntity(draft()).subscribe({
-            next: (answer) => {
-                this.validationPending = null;
-                this.validation.set(answer);
-            },
-            error: () => {
-                this.validationPending = null;
-                this.validation.set(null);
-            },
-        });
+    /** Whether one picker is blocked by a filled sibling of its parent group
+     * (PME-10). The template's disabled input — the rule itself lives in
+     * `form-fields.ts` with its direct tests.
+     * @param field the picker's field
+     */
+    protected relationshipBlocked(field: RelationshipField): boolean {
+        return this.blockedRelationships().has(field.name);
     }
 
     /** The verdicts that measure a rendered control (EDT-24 as amended by
@@ -651,52 +648,6 @@ export class EntityEditor {
 
         return answer.verdicts.filter((verdict) => [verdict.attribute, ...(verdict.anyOf ?? [])].includes(name));
     };
-
-    /** A fresh signal form over {@link values}, with the current field set's
-     * rules (EDT-03, DD-354). The injector rides because a rebuild calls
-     * this outside an injection context. */
-    private newForm(): FieldTree<Record<string, EditorValue>> {
-        return form(this.values, (path) => this.applyRules(path), { injector: this.injector });
-    }
-
-    /** The form's rules, one pass over the rendered fields (DD-354): the
-     * required marker of EDT-03 becomes `required`, the unique-attribute
-     * lock becomes `disabled`. A boolean skips the rule on purpose: the old
-     * control-level required let `false` through (an unchecked box is a
-     * value, not a gap), and the library's required calls `false` empty. */
-    private applyRules(path: SchemaPathTree<Record<string, EditorValue>>): void {
-        for (const field of this.fields()) {
-            const fieldPath = path[field.name];
-            if (field.required && field.kind !== "boolean") {
-                required(fieldPath);
-            }
-            if (field.disabled) {
-                disabled(fieldPath, { when: () => true });
-            }
-        }
-    }
-
-    /** The model for the current field set, seeded from the entity (EDT-02).
-     * The number slots seed `null` when empty — the number input's own
-     * empty value (DD-354); the multi lists seed with the blank trailing
-     * row EDT-03 renders (EDT-02). */
-    private seedValues(): Record<string, EditorValue> {
-        // The helper writes a string, a boolean, or a string list per kind;
-        // the cast states that invariant at the model boundary (DD-354).
-        const seeded: Record<string, EditorValue> = {
-            ...(toFormValues(this.state.entity() ?? {}, this.fields()) as Record<string, EditorValue>),
-        };
-        for (const field of this.fields()) {
-            if (field.kind === "number" && seeded[field.name] === "") {
-                seeded[field.name] = null;
-            }
-            if (field.kind === "multi") {
-                seeded[field.name] = [...((seeded[field.name] as string[]) ?? []), ""];
-            }
-        }
-
-        return seeded;
-    }
 
     /** Whether a control shows its error (touched, or a Save was tried, EDT-07).
      * An arrow property since 7.49: the field renderer binds it as its
@@ -766,11 +717,6 @@ export class EntityEditor {
         return this.relationshipInvalid(field) && this.saveAttempted();
     }
 
-    /** Whether any required picker is empty — the picker half of the form's validity. */
-    private relationshipsMissing(): boolean {
-        return this.relationshipFields().some((field) => this.relationshipInvalid(field));
-    }
-
     /** Whether the required-fields notification shows (EDT-07/EDT-17). The
      * quality form carries its own notification (EDT-28: the engine's line
      * leads there), so the drawer's stands down in quality mode. */
@@ -781,29 +727,6 @@ export class EntityEditor {
             (this.formInvalid() || this.relationshipsMissing()) &&
             !this.notificationDismissed()
         );
-    }
-
-    /**
-     * The door body for the current draft (VDE-03/04/05, DD-609/612): the base
-     * view (edit) or null (create), the merged attribute map, the tag box's
-     * names, and one `sections` entry per picker this call renders. The quality
-     * branch passes its minimal rule body (EDT-27) and only the `fields` end.
-     * @param overrides the quality branch's full attribute map and rendered pickers
-     */
-    private doorBody(overrides: Partial<Parameters<typeof bodyFromEdits>[0]> = {}): ReturnType<typeof bodyFromEdits> {
-        const entity = this.state.entity();
-
-        return bodyFromEdits({
-            base: this.state.view(),
-            entity: entity ?? {},
-            typeName: entity?.typeName ?? "",
-            fields: this.fields(),
-            values: this.values() as Record<string, unknown>,
-            relationshipFields: this.relationshipFields(),
-            relationshipValues: this.relationshipValues(),
-            classifications: this.state.chosen(),
-            ...overrides,
-        });
     }
 
     /**
@@ -838,45 +761,6 @@ export class EntityEditor {
     }
 
     /**
-     * The quality-mode Save (EDT-28, DD-476/DD-477, VDE-11): the draft's
-     * stored-rule attributes ride 12.5's validate call first — a rule never
-     * saves unchecked. `{valid: true}` continues with the door save over the
-     * minimal body (EDT-27) plus the pickers rendered by quality mode (the
-     * `fields` end); `{valid: false}` answers the engine's reason in the
-     * child's notification line and does not POST (a later edit clears it,
-     * EDT-28); a transport or non-2xx failure answers the generic "could not
-     * check" line instead. The form's own completeness (name, kind, the
-     * kind's required parameters — EDT-07's rule in quality mode) bails
-     * before the call: an incomplete draft has nothing to check.
-     */
-    private saveQualityRule(qualityForm: QualityFields): void {
-        qualityForm.clearEngineError();
-        if (!qualityForm.valid()) {
-            return;
-        }
-        const entity = this.state.entity();
-        if (!entity?.typeName) {
-            return;
-        }
-        const attributes = qualityForm.draftAttributes();
-        this.qualityRule.validateRule(attributes).subscribe({
-            next: (answer) => {
-                if (answer.valid) {
-                    this.state.save(
-                        this.doorBody({
-                            attributes,
-                            relationshipFields: this.renderedRelationshipFields(),
-                        }),
-                    );
-                } else {
-                    qualityForm.showEngineReason(answer.reason ?? "");
-                }
-            },
-            error: () => qualityForm.showTransportFailure(),
-        });
-    }
-
-    /**
      * Open one pane (HST-02): the tab click and the arrow keys both land
      * here. Switching to History fires the audit read (HST-03); the panes
      * stay mounted and the inactive hides, so the form keeps its DOM state.
@@ -888,16 +772,6 @@ export class EntityEditor {
             this.trail.open(this.auditEndActiveGuid());
         }
     }
-
-    /** The tabs in display order — the pair the arrow keys walk. */
-    private static readonly TAB_ORDER: readonly EditorTab[] = ["entity", "history"];
-
-    /** The Entity tab button, so an arrow-key switch carries focus (the
-     * markdown field's roving-tabindex pattern, UIC-26). */
-    private readonly entityTabRef = viewChild<ElementRef<HTMLButtonElement>>("entityTab");
-
-    /** The History tab button. */
-    private readonly historyTabRef = viewChild<ElementRef<HTMLButtonElement>>("historyTab");
 
     /**
      * The tablist's keys (HST-02, UIC-26): Left/Right move the active tab
@@ -931,11 +805,6 @@ export class EntityEditor {
         const active = order[next] === "entity" ? this.entityTabRef() : this.historyTabRef();
         active?.nativeElement.focus();
     }
-
-    /** The status line a finished restore fills (HST-11, LR-005): the outcome
-     * the effect writes when the store's re-read lands, filled after the
-     * write tick's save line (WFE-02). */
-    protected readonly auditRestoredLine = $localize`:@@search.components.editor.history.restored:Entity restored`;
 
     /** The entity the change lists' crumbs are read against (HST-12): the
      * edited entity's guid, so the crumb of that entity prints as plain text
@@ -998,5 +867,135 @@ export class EntityEditor {
     protected close(): void {
         this.active.set(false);
         void this.router.navigate([{ outlets: { drawer: null } }]);
+    }
+    /** One validation round (EDT-23): the draft rides the aux API (EDT-21);
+     * its answer replaces the verdicts, a failure clears them (DD-446 — the
+     * quiet swallow, no alert). The in-flight subscription rides a field so
+     * the effect's cleanup can drop it — the last draft wins. */
+    private validateDraft(draft: () => Parameters<ValidateEntityService["validateEntity"]>[0]): void {
+        this.validationPending?.unsubscribe();
+        this.validationPending = this.validateEntity.validateEntity(draft()).subscribe({
+            next: (answer) => {
+                this.validationPending = null;
+                this.validation.set(answer);
+            },
+            error: () => {
+                this.validationPending = null;
+                this.validation.set(null);
+            },
+        });
+    }
+
+    /** A fresh signal form over {@link values}, with the current field set's
+     * rules (EDT-03, DD-354). The injector rides because a rebuild calls
+     * this outside an injection context. */
+    private newForm(): FieldTree<Record<string, EditorValue>> {
+        return form(this.values, (path) => this.applyRules(path), { injector: this.injector });
+    }
+
+    /** The form's rules, one pass over the rendered fields (DD-354): the
+     * required marker of EDT-03 becomes `required`, the unique-attribute
+     * lock becomes `disabled`. A boolean skips the rule on purpose: the old
+     * control-level required let `false` through (an unchecked box is a
+     * value, not a gap), and the library's required calls `false` empty. */
+    private applyRules(path: SchemaPathTree<Record<string, EditorValue>>): void {
+        for (const field of this.fields()) {
+            const fieldPath = path[field.name];
+            if (field.required && field.kind !== "boolean") {
+                required(fieldPath);
+            }
+            if (field.disabled) {
+                disabled(fieldPath, { when: () => true });
+            }
+        }
+    }
+
+    /** The model for the current field set, seeded from the entity (EDT-02).
+     * The number slots seed `null` when empty — the number input's own
+     * empty value (DD-354); the multi lists seed with the blank trailing
+     * row EDT-03 renders (EDT-02). */
+    private seedValues(): Record<string, EditorValue> {
+        // The helper writes a string, a boolean, or a string list per kind;
+        // the cast states that invariant at the model boundary (DD-354).
+        const seeded: Record<string, EditorValue> = {
+            ...(toFormValues(this.state.entity() ?? {}, this.fields()) as Record<string, EditorValue>),
+        };
+        for (const field of this.fields()) {
+            if (field.kind === "number" && seeded[field.name] === "") {
+                seeded[field.name] = null;
+            }
+            if (field.kind === "multi") {
+                seeded[field.name] = [...((seeded[field.name] as string[]) ?? []), ""];
+            }
+        }
+
+        return seeded;
+    }
+
+    /** Whether any required picker is empty — the picker half of the form's validity. */
+    private relationshipsMissing(): boolean {
+        return this.relationshipFields().some((field) => this.relationshipInvalid(field));
+    }
+
+    /**
+     * The door body for the current draft (VDE-03/04/05, DD-609/612): the base
+     * view (edit) or null (create), the merged attribute map, the tag box's
+     * names, and one `sections` entry per picker this call renders. The quality
+     * branch passes its minimal rule body (EDT-27) and only the `fields` end.
+     * @param overrides the quality branch's full attribute map and rendered pickers
+     */
+    private doorBody(overrides: Partial<Parameters<typeof bodyFromEdits>[0]> = {}): ReturnType<typeof bodyFromEdits> {
+        const entity = this.state.entity();
+
+        return bodyFromEdits({
+            base: this.state.view(),
+            entity: entity ?? {},
+            typeName: entity?.typeName ?? "",
+            fields: this.fields(),
+            values: this.values() as Record<string, unknown>,
+            relationshipFields: this.relationshipFields(),
+            relationshipValues: this.relationshipValues(),
+            classifications: this.state.chosen(),
+            ...overrides,
+        });
+    }
+
+    /**
+     * The quality-mode Save (EDT-28, DD-476/DD-477, VDE-11): the draft's
+     * stored-rule attributes ride 12.5's validate call first — a rule never
+     * saves unchecked. `{valid: true}` continues with the door save over the
+     * minimal body (EDT-27) plus the pickers rendered by quality mode (the
+     * `fields` end); `{valid: false}` answers the engine's reason in the
+     * child's notification line and does not POST (a later edit clears it,
+     * EDT-28); a transport or non-2xx failure answers the generic "could not
+     * check" line instead. The form's own completeness (name, kind, the
+     * kind's required parameters — EDT-07's rule in quality mode) bails
+     * before the call: an incomplete draft has nothing to check.
+     */
+    private saveQualityRule(qualityForm: QualityFields): void {
+        qualityForm.clearEngineError();
+        if (!qualityForm.valid()) {
+            return;
+        }
+        const entity = this.state.entity();
+        if (!entity?.typeName) {
+            return;
+        }
+        const attributes = qualityForm.draftAttributes();
+        this.qualityRule.validateRule(attributes).subscribe({
+            next: (answer) => {
+                if (answer.valid) {
+                    this.state.save(
+                        this.doorBody({
+                            attributes,
+                            relationshipFields: this.renderedRelationshipFields(),
+                        }),
+                    );
+                } else {
+                    qualityForm.showEngineReason(answer.reason ?? "");
+                }
+            },
+            error: () => qualityForm.showTransportFailure(),
+        });
     }
 }

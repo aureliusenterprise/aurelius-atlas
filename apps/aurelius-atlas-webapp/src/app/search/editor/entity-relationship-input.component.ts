@@ -54,6 +54,27 @@ import { type RelationshipField, type RelationshipPick, relationshipEntry } from
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EntityRelationshipInput {
+    private readonly search = inject(ViewSearchService);
+
+    /** The found cards awaiting the exclusions (the raw search answer). */
+    private readonly found = signal<readonly EntityCard[]>([]);
+
+    /** The in-flight search (a new keystroke drops it — last typed text wins). */
+    private pending: Subscription | null = null;
+
+    /** The debounce timer (250 ms, the stock select2's delay — DD-339). */
+    private timer: ReturnType<typeof setTimeout> | null = null;
+
+    /** The chosen guids plus the edited entity — the panel drops all of them (EDT-14). */
+    private readonly excluded = computed(() => {
+        const ids = new Set<string>(this.selected().map((pick) => pick.guid));
+        const edited = this.editedGuid();
+        if (edited !== "") {
+            ids.add(edited);
+        }
+        return ids;
+    });
+
     /** The field this picker edits (EDT-13's descriptor). */
     readonly field = input.required<RelationshipField>();
 
@@ -81,19 +102,8 @@ export class EntityRelationshipInput {
     /** The full new value on every pick or removal (EDT-14). */
     readonly changed = output<readonly RelationshipPick[]>();
 
-    private readonly search = inject(ViewSearchService);
-
     /** The typed text — the box shows it, this component holds it (UIC-44). */
     protected readonly text = signal("");
-
-    /** The found cards awaiting the exclusions (the raw search answer). */
-    private readonly found = signal<readonly EntityCard[]>([]);
-
-    /** The in-flight search (a new keystroke drops it — last typed text wins). */
-    private pending: Subscription | null = null;
-
-    /** The debounce timer (250 ms, the stock select2's delay — DD-339). */
-    private timer: ReturnType<typeof setTimeout> | null = null;
 
     /** The chips' display labels — the value keeps the raw fields (EDT-15).
      * The lead word is the dictionary display name of the pick's type
@@ -105,16 +115,6 @@ export class EntityRelationshipInput {
             leadLabel: nameDisplay(pick.typeName ?? ""),
         })),
     );
-
-    /** The chosen guids plus the edited entity — the panel drops all of them (EDT-14). */
-    private readonly excluded = computed(() => {
-        const ids = new Set<string>(this.selected().map((pick) => pick.guid));
-        const edited = this.editedGuid();
-        if (edited !== "") {
-            ids.add(edited);
-        }
-        return ids;
-    });
 
     /** The panel rows (EDT-14, EDT-33): the found cards minus the excluded.
      * The door matches whole analysed tokens, so typed text also gets the
@@ -184,6 +184,28 @@ export class EntityRelationshipInput {
         }
     }
 
+    /** The box picked a row (EDT-14): append its entry and clear the input.
+     * The row's key is the card's guid, so the value keeps the card's own
+     * fields and never the row's trail (EDT-15). */
+    protected onPicked(row: TokenRow): void {
+        const card = this.found().find((candidate) => candidate.guid === row.key);
+        if (card === undefined) {
+            return;
+        }
+        const entry = relationshipEntry(card);
+        if (entry === null) {
+            return;
+        }
+        const current = this.selected();
+        this.changed.emit(current.some((pick) => pick.guid === entry.guid) ? current : [...current, entry]);
+        this.text.set("");
+        this.found.set([]);
+    }
+
+    /** A chip's delete (EDT-14/UIC-24): the picker answers the full new list. */
+    protected onRemoved(chip: TokenChip): void {
+        this.changed.emit(this.selected().filter((pick) => pick.guid !== chip.key));
+    }
     /** One debounced round trip (EDT-14 as amended, DD-711): 250 ms, the stock
      * select2's delay; an empty text browses the target type (limit 5), typed
      * text searches it (limit 10, the stock contract). The door matches whole
@@ -230,28 +252,5 @@ export class EntityRelationshipInput {
                     },
                 });
         }, 250);
-    }
-
-    /** The box picked a row (EDT-14): append its entry and clear the input.
-     * The row's key is the card's guid, so the value keeps the card's own
-     * fields and never the row's trail (EDT-15). */
-    protected onPicked(row: TokenRow): void {
-        const card = this.found().find((candidate) => candidate.guid === row.key);
-        if (card === undefined) {
-            return;
-        }
-        const entry = relationshipEntry(card);
-        if (entry === null) {
-            return;
-        }
-        const current = this.selected();
-        this.changed.emit(current.some((pick) => pick.guid === entry.guid) ? current : [...current, entry]);
-        this.text.set("");
-        this.found.set([]);
-    }
-
-    /** A chip's delete (EDT-14/UIC-24): the picker answers the full new list. */
-    protected onRemoved(chip: TokenChip): void {
-        this.changed.emit(this.selected().filter((pick) => pick.guid !== chip.key));
     }
 }

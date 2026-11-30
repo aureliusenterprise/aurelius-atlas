@@ -93,6 +93,13 @@ and the increment specs in `docs/architecture/conversion/increments/`.
   `DetailsStore` (SYM-01, DD-934 — it supersedes DD-931's no-class-renames half).
   No class takes the retired `*State` name (SYM-02); a type that describes a
   state shape keeps it. Both are walks in `store-naming.spec.ts`.
+- A class declares its members in one order (ORD-01, DD-935): static fields,
+  static methods, then the instance fields — the `inject()` doors first, then
+  public, then protected — then the constructor, then accessors and methods
+  public, protected, private. The webapp's ESLint config holds it as `error`;
+  `src/app/class-order.spec.ts` runs the same rule over the tree. The injected
+  doors lead the field band because a field initializer runs top to bottom and
+  may only read the fields above it (ORD-04); never alphabetise a field block.
 - Search layering: `browse`, `details`, `editor`, `results` are peers and import
   nothing across each other; `shared/` and `meta/` sit under them and import no
   feature. Code two features need moves to `shared/` (DD-869, DD-870) — the gate fails it.

@@ -18,6 +18,15 @@ import { rememberTenant, TENANCY, tenantOf } from "../tenancy";
  */
 @Injectable({ providedIn: "root" })
 export class Session {
+    private static readIdentity(keycloak: Keycloak): string {
+        const token = keycloak.tokenParsed;
+
+        return token?.["preferred_username"] ?? token?.["email"] ?? "";
+    }
+
+    private static readEmail(keycloak: Keycloak): string {
+        return keycloak.tokenParsed?.["email"] ?? "";
+    }
     private readonly keycloak = inject(Keycloak);
 
     private readonly identityState = signal(Session.readIdentity(this.keycloak));
@@ -30,15 +39,6 @@ export class Session {
      */
     readonly tenant = signal(inject(TENANCY).enabled ? tenantOf(this.keycloak.tokenParsed) : undefined).asReadonly();
 
-    constructor() {
-        const tenant = this.tenant();
-        if (tenant !== undefined) {
-            rememberTenant(tenant);
-        }
-        // Keycloak's account console and sign-in speak the webapp's language (SHC-10, DD-665).
-        void inject(AccountLanguage).save();
-    }
-
     /** The identity to greet the user by, `""` when no session is readable. */
     readonly identity = this.identityState.asReadonly();
 
@@ -49,13 +49,12 @@ export class Session {
      */
     readonly email = this.emailState.asReadonly();
 
-    private static readIdentity(keycloak: Keycloak): string {
-        const token = keycloak.tokenParsed;
-
-        return token?.["preferred_username"] ?? token?.["email"] ?? "";
-    }
-
-    private static readEmail(keycloak: Keycloak): string {
-        return keycloak.tokenParsed?.["email"] ?? "";
+    constructor() {
+        const tenant = this.tenant();
+        if (tenant !== undefined) {
+            rememberTenant(tenant);
+        }
+        // Keycloak's account console and sign-in speak the webapp's language (SHC-10, DD-665).
+        void inject(AccountLanguage).save();
     }
 }

@@ -37,7 +37,6 @@ export class TechnicalContextInfoModal {
      * (BRW-05).
      */
     readonly active = model(false);
-
     protected readonly rows: InfoRow[] = [
         {
             icon: faServer,

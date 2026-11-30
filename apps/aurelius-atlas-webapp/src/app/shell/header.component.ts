@@ -84,6 +84,14 @@ const BELL_SWING: Keyframe[] = [
 export class ShellHeader {
     private readonly config = inject(APP_CONFIG);
 
+    /** The bell's icon element, the ring animation's target (ALR-02a). */
+    private readonly bellIcon = viewChild<ElementRef<HTMLElement>>("bellIcon");
+
+    private readonly keycloak = inject(Keycloak);
+
+    /** The in-memory stores the sign-out empties (CCH-04, DD-918). */
+    private readonly signOut = inject(SignOut);
+
     protected readonly appName = this.config.appName;
 
     /** The Aurelius Atlas brand mark (SHM-02): the legacy navbar logo, served from public/. */
@@ -106,8 +114,8 @@ export class ShellHeader {
     /** The docs site for this deployment's version folder (SHC-03, DD-886). */
     protected readonly documentationUrl = documentationUrl(this.config);
 
-    /** The bell's icon element, the ring animation's target (ALR-02a). */
-    private readonly bellIcon = viewChild<ElementRef<HTMLElement>>("bellIcon");
+    /** Whether the server serves tenants: the menu then shows the tenant and switching (TNW-06). */
+    protected readonly tenancy = inject(TENANCY);
 
     constructor() {
         // A new alert group rings the bell once (ALR-02a). The effect
@@ -132,11 +140,6 @@ export class ShellHeader {
         });
     }
 
-    private readonly keycloak = inject(Keycloak);
-
-    /** The in-memory stores the sign-out empties (CCH-04, DD-918). */
-    private readonly signOut = inject(SignOut);
-
     /**
      * Keycloak's account console for the configured realm — the legacy
      * `accountManagement()` (keycloak-js dropped its `accountManager`, so the
@@ -146,9 +149,6 @@ export class ShellHeader {
     protected get accountUrl(): string {
         return realmUrl(this.config.keycloak, "account");
     }
-
-    /** Whether the server serves tenants: the menu then shows the tenant and switching (TNW-06). */
-    protected readonly tenancy = inject(TENANCY);
 
     /**
      * Sign in again for the organization scope, without signing out, back to the

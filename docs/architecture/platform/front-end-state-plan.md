@@ -1,9 +1,9 @@
 # Front End State Plan
 
-!!! NOTE "Increments 22.1 to 22.7 shipped; the rest of the page is the plan as written"
+!!! NOTE "Increments 22.1 to 22.8 shipped; the rest of the page is the plan as written"
 
     This page turned a 2026-11-29 read of the front end into a sequence of pull requests.
-    Increments 22.1 to 22.7 landed (the roadmap in [Conversion](../conversion/index.md)
+    Increments 22.1 to 22.8 landed (the roadmap in [Conversion](../conversion/index.md)
     carries each row), and the as-built state layout is the webapp's `AGENTS.md` (ADR 003) —
     the "Where state lives" table names every owner. The file names in the findings below are
     the ones that page read on 2026-11-29, kept as written (DD-933): a store's file is now
@@ -55,10 +55,13 @@ The review this plan follows praised the current design and did not ask for a re
 | 22.5      | One writer for stored preferences                 | 6        | both     |
 | 22.6      | One name for a store, and a gate that can see one | 7        | `webapp` |
 | 22.7      | The store's class carries the file's name         | 7        | `webapp` |
+| 22.8      | A class declares its members in one order         | —        | `webapp` |
 
 Finding 5 (the details fan-out) and finding 9 (the small notes) are recorded below and carry no increment.
 Finding 9's two direct-HTTP calls do get a row, inside 22.3. Finding 7 asked for one name for a state holder.
 22.6 gave every store a file name and left the class alone; 22.7 landed the other half of the same finding.
+22.8 answers the same reader's next question — a class is open, where is the state and what can I call — and
+is a hygiene follow-on the naming work surfaced, not one of the plan's eight findings.
 
 ## Sequencing
 
@@ -72,6 +75,7 @@ flowchart LR
   D --> F
   E --> F
   F --> G["22.7 Class names"]
+  G --> H["22.8 Member order"]
 ```
 
 Read the arrows as build order. Only two pairs truly block each other. 22.1 and 22.2 both edit
@@ -282,6 +286,33 @@ feed, which 22.6 moved out of that group. `AuditTrail` and `AlertsService` match
 
 **Rule ids:** `SYM-01` up to `SYM-02`. **DD:** 934.
 
+### 22.8 A class declares its members in one order
+
+**Delivers:** one member order for every class in the webapp, held by a lint rule. A reader meets the class
+from the outside in: the static constants, the state (the injected doors first, then the public signals), the
+constructor, then the public methods above the private helpers.
+
+**The case this closes.** 22.6 and 22.7 made a store findable by name; a reader who opens one still met 26
+classes interleaving access groups, 11 with a method between later fields, and 8 with a field after the
+constructor. The state is not where a reader looks first, and the helpers are not where the API belongs.
+
+**Design notes.**
+
+- Every band runs public, protected, private, with one exception (DD-935): the `inject()` doors lead the field
+  band. Field order executes — an initializer reads the fields above it — and 23 of the tree's same-run `this.X`
+  reads put a public signal above the door it reads, so the doors stay first (ORD-04). The plugin's own default
+  order is public fields first and was measured at those 23 breaks; it is not what the tree needs. Nothing between
+  methods executes at construction, so the methods keep the plain public-to-private direction.
+- Nothing sorts alphabetically. Alphabetical order sorts names, not meaning, and applied to fields it is the
+  initializer hazard wearing a tidy hat.
+- The rule is `@typescript-eslint/member-ordering` in the webapp's ESLint config, and `default: "never"`
+  scopes it to classes — without that it silently inherits its stock order for interfaces and type literals.
+- The 42-file sweep was a one-off script in the git-ignored `tmp/`, sorting member text by the exact rank the
+  rule computes so sweep and rule cannot disagree. The kept artefacts are the rule and the tests; nothing here
+  rewrites source from CI.
+
+**Rule ids:** `ORD-01` up to `ORD-04`. **DD:** 935.
+
 ## Recorded, no increment
 
 - **The details fan-out.** The screen wires nine effects and two failure relays (`details.component.ts:168-300`),
@@ -298,12 +329,12 @@ feed, which 22.6 moved out of that group. `AuditTrail` and `AlertsService` match
 Numbers are claimed at merge time, and parallel branches collide. Reserve a block, then re-check against
 `origin/main` immediately before each push.
 
-| Ledger | Current max at writing | This plan reserves                                         |
-| ------ | ---------------------- | ---------------------------------------------------------- |
-| DD     | 903                    | 904 to 933 (22.1 to 22.6), 934 (22.7)                      |
-| DV     | none                   | none                                                       |
-| ADR    | 072                    | 073, proposed, only if the four-partition rule is written  |
-| Rule   | none                   | `TYP`, `FCH`, `CCH`, `LGY`, `THM`, `NMG`, `SYM` (all free) |
+| Ledger | Current max at writing | This plan reserves                                                |
+| ------ | ---------------------- | ----------------------------------------------------------------- |
+| DD     | 903                    | 904 to 933 (22.1 to 22.6), 934 (22.7), 935 (22.8)                 |
+| DV     | none                   | none                                                              |
+| ADR    | 072                    | 073, proposed, only if the four-partition rule is written         |
+| Rule   | none                   | `TYP`, `FCH`, `CCH`, `LGY`, `THM`, `NMG`, `SYM`, `ORD` (all free) |
 
 Specs go under `apps/aurelius-atlas-webapp/specs/22-N-<slug>/spec.md`, except 22.3, whose data-access half
 lives under `libs/angular/aurelius-atlas-data-access/specs/`. Roadmap rows go in
@@ -321,13 +352,13 @@ The acceptance gate is unchanged: CI runs commit checks, unit tests, and e2e on 
 cheapest level that covers the increment, and say which you ran. For this app, `nx test aurelius-atlas-webapp
 -c ci` is offline-safe, so level 0 covers the unit suites for every increment here.
 
-| Level | Covers                                | Command                                     |
-| ----- | ------------------------------------- | ------------------------------------------- |
-| 0     | 22.1, 22.2, 22.5, 22.6 unit suites    | `nx test aurelius-atlas-webapp -c ci`       |
-| 0     | 22.3, 22.5 lib suites                 | `nx test aurelius-atlas-data-access -c ci`  |
-| 0     | The purity gate, every increment      | `nx run aurelius-atlas-webapp:check-purity` |
-| 2     | 22.3 save and restore round trip      | `nx e2e aurelius-atlas-webapp`              |
-| 2     | 22.4 lineage box and quickview drawer | `nx e2e aurelius-atlas-webapp`              |
+| Level | Covers                                   | Command                                     |
+| ----- | ---------------------------------------- | ------------------------------------------- |
+| 0     | 22.1, 22.2, 22.5, 22.6, 22.8 unit suites | `nx test aurelius-atlas-webapp -c ci`       |
+| 0     | 22.3, 22.5 lib suites                    | `nx test aurelius-atlas-data-access -c ci`  |
+| 0     | The purity gate, every increment         | `nx run aurelius-atlas-webapp:check-purity` |
+| 2     | 22.3 save and restore round trip         | `nx e2e aurelius-atlas-webapp`              |
+| 2     | 22.4 lineage box and quickview drawer    | `nx e2e aurelius-atlas-webapp`              |
 
 Three standing checks apply to every increment in this plan.
 

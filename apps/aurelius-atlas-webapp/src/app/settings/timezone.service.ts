@@ -11,6 +11,14 @@ import { persisted, Persisted, readPreference, TIMEZONE_KEY } from "./user-prefe
  */
 @Injectable({ providedIn: "root" })
 export class TimezoneService {
+    /**
+     * The zone to apply at bootstrap — the same synchronous read the
+     * provider factory uses, so the app and the panel agree.
+     * @returns the stored zone id, or `null`
+     */
+    static storedTimezone(): string | null {
+        return readPreference<string | null>(TIMEZONE_KEY, null, (v) => v === null || typeof v === "string");
+    }
     private readonly pref: Persisted<string | null> = persisted<string | null>(
         TIMEZONE_KEY,
         null,
@@ -29,14 +37,5 @@ export class TimezoneService {
      */
     set(timezone: string | null): void {
         this.pref.set(timezone);
-    }
-
-    /**
-     * The zone to apply at bootstrap — the same synchronous read the
-     * provider factory uses, so the app and the panel agree.
-     * @returns the stored zone id, or `null`
-     */
-    static storedTimezone(): string | null {
-        return readPreference<string | null>(TIMEZONE_KEY, null, (v) => v === null || typeof v === "string");
     }
 }

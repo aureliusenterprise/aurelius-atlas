@@ -208,11 +208,6 @@ const DEFAULT_TAB: ModelBrowserTab = "browse";
     `,
 })
 export class LineageModelBrowser {
-    /** The shared diagram state (DD-415): model, metadata, selection, and
-        drawn view — one root instance, read by the viewer and the page's read
-        store too (22.4, DD-922). */
-    protected readonly state = inject(LineageStore);
-
     private readonly router = inject(Router);
 
     /** The route's `:tab` and `:concept` (DD-415) — the matcher's posParams,
@@ -220,35 +215,25 @@ export class LineageModelBrowser {
         views without rebuilding this component (DD-355's one-config rule). */
     private readonly routeParams = toSignal(inject(ActivatedRoute).paramMap, { initialValue: undefined });
 
+    /** The tab labels — the four legacy tab names (LDG-19). */
+    private readonly labels: Record<ModelBrowserTab, string> = {
+        browse: $localize`:@@modelview2.modelBrowser.modelBrowserBrowse:Browse`,
+        model: $localize`:@@modelview2.modelBrowser.modelBrowserModel:Model`,
+        selection: $localize`:@@modelview2.modelBrowser.modelBrowserSelection:Selection`,
+        view: $localize`:@@modelview2.modelBrowser.modelBrowserView:View`,
+    };
+
+    /** The shared diagram state (DD-415): model, metadata, selection, and
+        drawn view — one root instance, read by the viewer and the page's read
+        store too (22.4, DD-922). */
+    protected readonly state = inject(LineageStore);
+
     /** Whether the drawer is open: true for the panel's whole life — it
         exists only while its route is active (SPL-14) — and every closing
         path flips it before navigating away (the settings panel's SPL-14
         posture: the exit animation is not awaited; the route owns the
         state). */
     protected readonly active = signal(true);
-
-    constructor() {
-        // The URL's concept owns the selection on arrival (DD-415): a reload
-        // of `(drawer:lineage:selection:<concept>)` — or a pasted link —
-        // reopens the Selection tab on that concept, the way the settings
-        // panel's reload keeps it open (SPL-14). A route without a concept
-        // (any other tab) leaves the selection as it is: the legacy kept the
-        // selected concept while the reader browsed the other tabs, so
-        // switching to Browse must not deselect. In-app row clicks set the
-        // signal before navigating, so this only fills it when it is not set.
-        // The index read makes the page's fetch a dependency: a reload
-        // mounts this panel and the page's read together, and the page store
-        // releases the selection with the old document before its ask
-        // (22.4, DD-924) — so the concept is re-asserted when its model
-        // arrives, and a concept the loaded document does not know (a drawer
-        // that outlived its page) never paints.
-        effect(() => {
-            const concept = this.routeParams()?.get("concept") ?? null;
-            if (concept !== null && concept !== "" && this.entities().has(concept)) {
-                untracked(() => this.state.selected.set(concept));
-            }
-        });
-    }
 
     /** The entity index (LDG-19's `entitiesById`), derived from the model. */
     protected readonly entities = computed<ReadonlyMap<string, LineageEntity>>(() => {
@@ -279,14 +264,6 @@ export class LineageModelBrowser {
         "Details", whichever concept opened it. */
     protected readonly heading = $localize`:@@search.details.components.navigation.details:Details`;
 
-    /** The tab labels — the four legacy tab names (LDG-19). */
-    private readonly labels: Record<ModelBrowserTab, string> = {
-        browse: $localize`:@@modelview2.modelBrowser.modelBrowserBrowse:Browse`,
-        model: $localize`:@@modelview2.modelBrowser.modelBrowserModel:Model`,
-        selection: $localize`:@@modelview2.modelBrowser.modelBrowserSelection:Selection`,
-        view: $localize`:@@modelview2.modelBrowser.modelBrowserView:View`,
-    };
-
     /** The tab the route names (DD-415): the `:tab` segment when it names
         one of the four, else Browse (the matcher only lets the four
         through; a bare `lineage` rests here). */
@@ -303,15 +280,6 @@ export class LineageModelBrowser {
             .filter((id) => this.tabVisible(id))
             .map((id) => ({ id, label: this.labels[id] })),
     );
-
-    /** A tab shows when its condition holds (LDG-19): Selection needs a
-        selected concept, View a drawn view, the other two always show. */
-    private tabVisible(id: ModelBrowserTab): boolean {
-        if (id === "selection") {
-            return this.state.selected() !== null && this.state.selected() !== "";
-        }
-        return id === "view" ? this.state.activeView() !== null : true;
-    }
 
     protected readonly selectedEntity = computed(() => {
         const selected = this.state.selected();
@@ -330,6 +298,29 @@ export class LineageModelBrowser {
         const view = this.state.activeView();
         return view === null ? null : (this.entities().get(view.id) ?? null);
     });
+
+    constructor() {
+        // The URL's concept owns the selection on arrival (DD-415): a reload
+        // of `(drawer:lineage:selection:<concept>)` — or a pasted link —
+        // reopens the Selection tab on that concept, the way the settings
+        // panel's reload keeps it open (SPL-14). A route without a concept
+        // (any other tab) leaves the selection as it is: the legacy kept the
+        // selected concept while the reader browsed the other tabs, so
+        // switching to Browse must not deselect. In-app row clicks set the
+        // signal before navigating, so this only fills it when it is not set.
+        // The index read makes the page's fetch a dependency: a reload
+        // mounts this panel and the page's read together, and the page store
+        // releases the selection with the old document before its ask
+        // (22.4, DD-924) — so the concept is re-asserted when its model
+        // arrives, and a concept the loaded document does not know (a drawer
+        // that outlived its page) never paints.
+        effect(() => {
+            const concept = this.routeParams()?.get("concept") ?? null;
+            if (concept !== null && concept !== "" && this.entities().has(concept)) {
+                untracked(() => this.state.selected.set(concept));
+            }
+        });
+    }
 
     /**
      * Switch the tab (DD-415): navigate the drawer outlet to the tab. The
@@ -439,6 +430,15 @@ export class LineageModelBrowser {
         this.state.selected.set(null);
         this.active.set(false);
         void this.router.navigate([{ outlets: { drawer: null } }], DRAWER_SCROLL);
+    }
+
+    /** A tab shows when its condition holds (LDG-19): Selection needs a
+        selected concept, View a drawn view, the other two always show. */
+    private tabVisible(id: ModelBrowserTab): boolean {
+        if (id === "selection") {
+            return this.state.selected() !== null && this.state.selected() !== "";
+        }
+        return id === "view" ? this.state.activeView() !== null : true;
     }
 
     private entityList(kind: LineageEntity["kind"]): LineageEntity[] {

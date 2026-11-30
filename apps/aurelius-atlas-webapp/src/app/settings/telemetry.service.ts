@@ -17,18 +17,27 @@ import { persisted, Persisted, readPreference, TELEMETRY_KEY } from "./user-pref
  */
 @Injectable({ providedIn: "root" })
 export class TelemetryService {
+    /**
+     * The stored switch for the bootstrap gate — read synchronously,
+     * before any service exists, so `app.config.ts` can skip the SDK
+     * entirely when it is off (SPL-11).
+     * @returns false only when the stored value is explicitly off
+     */
+    static storedEnabled(): boolean {
+        return readPreference(TELEMETRY_KEY, true, (v) => typeof v === "boolean");
+    }
     private readonly pref: Persisted<boolean> = persisted<boolean>(
         TELEMETRY_KEY,
         true,
         (value): value is boolean => typeof value === "boolean",
     );
 
-    /** Whether telemetry is on. */
-    readonly enabled: Signal<boolean> = this.pref.value;
-
     private readonly tracerProvider = inject(AURELIUS_WEB_TRACER_PROVIDER, { optional: true });
 
     private readonly meterProvider = inject(AURELIUS_METER_PROVIDER, { optional: true });
+
+    /** Whether telemetry is on. */
+    readonly enabled: Signal<boolean> = this.pref.value;
 
     /**
      * Store the choice. Off stops the exporters now (DD-158); on is
@@ -41,15 +50,5 @@ export class TelemetryService {
             void this.tracerProvider?.shutdown().catch(() => undefined);
             void this.meterProvider?.shutdown().catch(() => undefined);
         }
-    }
-
-    /**
-     * The stored switch for the bootstrap gate — read synchronously,
-     * before any service exists, so `app.config.ts` can skip the SDK
-     * entirely when it is off (SPL-11).
-     * @returns false only when the stored value is explicitly off
-     */
-    static storedEnabled(): boolean {
-        return readPreference(TELEMETRY_KEY, true, (v) => typeof v === "boolean");
     }
 }

@@ -23,10 +23,10 @@ export type EntityWriteOutcome = "saved" | "deleted";
  */
 @Injectable({ providedIn: "root" })
 export class EntityWritten {
+    private seq = 0;
+
     /** The newest write: the guid, its outcome, and a sequence so a repeat re-fires. */
     readonly latest = signal<{ guid: string; seq: number; outcome: EntityWriteOutcome } | null>(null);
-
-    private seq = 0;
 
     /**
      * Announce a finished write (the editor's save and delete paths, after

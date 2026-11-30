@@ -35,9 +35,19 @@ import { SearchStore } from "./search.store";
     providers: [SearchStore],
 })
 export class SearchLayout {
-    protected readonly search = inject(SearchStore);
-
     private readonly router = inject(Router);
+
+    /** The route's URL, current after every navigation (the signals below read it). */
+    private readonly url = toSignal(
+        this.router.events.pipe(
+            filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+            map(() => this.router.url),
+            startWith(this.router.url),
+        ),
+        { initialValue: this.router.url },
+    );
+
+    protected readonly search = inject(SearchStore);
 
     /** The hero's title: the legacy `search.component.html` carries the
      * literal `title="Atlas"`, not the app name (the demo shows it). */
@@ -55,22 +65,6 @@ export class SearchLayout {
 
     /** The `+`'s accessible name — the catalogue's create label (EDT-11). */
     protected readonly createLabel = $localize`:@@search.createEntity.newEntity:Create new entity`;
-
-    constructor() {
-        // SearchStore's held failures reach the drawer through the shared
-        // relay (DD-871) — the one place this screen's store alerts.
-        alertOnFailure(this.search);
-    }
-
-    /** The route's URL, current after every navigation (the signals below read it). */
-    private readonly url = toSignal(
-        this.router.events.pipe(
-            filter((event): event is NavigationEnd => event instanceof NavigationEnd),
-            map(() => this.router.url),
-            startWith(this.router.url),
-        ),
-        { initialValue: this.router.url },
-    );
 
     /**
      * The hero title's heading level (HEADING-001): the details screen
@@ -98,6 +92,12 @@ export class SearchLayout {
         }
         return "";
     });
+
+    constructor() {
+        // SearchStore's held failures reach the drawer through the shared
+        // relay (DD-871) — the one place this screen's store alerts.
+        alertOnFailure(this.search);
+    }
 
     /**
      * The hero field's submit (SRH-01, SRH-08): run the search, carry the

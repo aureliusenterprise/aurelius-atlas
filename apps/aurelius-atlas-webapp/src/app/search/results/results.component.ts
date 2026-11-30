@@ -35,9 +35,9 @@ import { SearchStore } from "../search.store";
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Results {
-    protected readonly search = inject(SearchStore);
-
     private readonly router = inject(Router);
+
+    protected readonly search = inject(SearchStore);
 
     /** The facet-list component's show-more labels (UIC-34, DD-136's caller-supplied rule). */
     protected readonly showMoreLabel = FACET_SHOW_MORE;

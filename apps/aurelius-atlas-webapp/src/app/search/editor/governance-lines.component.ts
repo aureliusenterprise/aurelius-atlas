@@ -47,7 +47,6 @@ import { type GovernanceVerdict } from "aurelius-atlas-data-access";
 export class GovernanceLines {
     /** The verdicts that measure the control these lines sit under (EDT-24). */
     readonly verdicts = input<readonly GovernanceVerdict[]>([]);
-
     /** The banner line's verdict icons (EDT-24, the legacy's pair). */
     protected readonly faCheckCircle = faCheckCircle;
 
