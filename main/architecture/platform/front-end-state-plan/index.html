@@ -7286,6 +7286,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#227-the-stores-class-carries-the-files-name" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        22.7 The store's class carries the file's name
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#228-a-class-declares-its-members-in-one-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        22.8 A class declares its members in one order
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7386,11 +7408,15 @@
 
 
 <h1 id="front-end-state-plan">Front End State Plan<a class="headerlink" href="#front-end-state-plan" title="Permanent link">&para;</a></h1>
-<div class="admonition draft">
-<p class="admonition-title">Plan for approval, not yet the as-built</p>
-<p>This page turns a 2026-11-29 read of the front end into a sequence of pull requests. Nothing here is
-implemented. On approval, each increment lands on its own branch with its own spec, plan, and review. No
-section below describes behaviour that ships today.</p>
+<div class="admonition note">
+<p class="admonition-title">Increments 22.1 to 22.8 shipped; the rest of the page is the plan as written</p>
+<p>This page turned a 2026-11-29 read of the front end into a sequence of pull requests.
+Increments 22.1 to 22.8 landed (the roadmap in <a href="../../conversion/">Conversion</a>
+carries each row), and the as-built state layout is the webapp's <code>AGENTS.md</code> (ADR 003) —
+the "Where state lives" table names every owner. The file names in the findings below are
+the ones that page read on 2026-11-29, kept as written (DD-933): a store's file is now
+<code>*.store.ts</code> and its class carries that name (DD-930, DD-934). The sections that carry no
+increment — the details fan-out and the authorization grant — are still open.</p>
 </div>
 <p>The front end keeps its state in Angular signals. It has no global store, no NgRx, and no Redux. State sits in
 four partitions, and each partition has one owner: server state sits in a feature store that the screen
@@ -7492,10 +7518,25 @@ It touches no Python, no Helm chart, and no nginx config.</p>
 <td>7</td>
 <td><code>webapp</code></td>
 </tr>
+<tr>
+<td>22.7</td>
+<td>The store's class carries the file's name</td>
+<td>7</td>
+<td><code>webapp</code></td>
+</tr>
+<tr>
+<td>22.8</td>
+<td>A class declares its members in one order</td>
+<td>—</td>
+<td><code>webapp</code></td>
+</tr>
 </tbody>
 </table>
 <p>Finding 5 (the details fan-out) and finding 9 (the small notes) are recorded below and carry no increment.
-Finding 9's two direct-HTTP calls do get a row, inside 22.3.</p>
+Finding 9's two direct-HTTP calls do get a row, inside 22.3. Finding 7 asked for one name for a state holder.
+22.6 gave every store a file name and left the class alone; 22.7 landed the other half of the same finding.
+22.8 answers the same reader's next question — a class is open, where is the state and what can I call — and
+is a hygiene follow-on the naming work surfaced, not one of the plan's eight findings.</p>
 <h2 id="sequencing">Sequencing<a class="headerlink" href="#sequencing" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>flowchart LR
   A["22.1 Typedef retry"] --&gt; B["22.2 One read seam"]
@@ -7504,7 +7545,9 @@ Finding 9's two direct-HTTP calls do get a row, inside 22.3.</p>
   B --&gt; E["22.5 Preference writer"]
   C --&gt; F["22.6 Naming and gate"]
   D --&gt; F
-  E --&gt; F</code></pre>
+  E --&gt; F
+  F --&gt; G["22.7 Class names"]
+  G --&gt; H["22.8 Member order"]</code></pre>
 <p>Read the arrows as build order. Only two pairs truly block each other. 22.1 and 22.2 both edit
 <code>search/details/sections/layout.state.ts</code>, so 22.1 must merge first or the two diffs collide. 22.6 renames
 files across the whole app, so it must not run beside any other increment in this plan. 22.3, 22.4, and 22.5
@@ -7664,6 +7707,47 @@ the answer is right. The gate cannot tell that for itself.</p>
   convention rather than the old name.</li>
 </ul>
 <p><strong>Rule ids:</strong> <code>NMG-01</code> up to <code>NMG-03</code>. <strong>DD:</strong> 930 to 933.</p>
+<h3 id="227-the-stores-class-carries-the-files-name">22.7 The store's class carries the file's name<a class="headerlink" href="#227-the-stores-class-carries-the-files-name" title="Permanent link">&para;</a></h3>
+<p><strong>Delivers:</strong> one name per state holder, and a guard for it. Each of the twelve stores now exports a class
+named after its file, so <code>details.store.ts</code> holds <code>DetailsStore</code>, and no class takes the retired <code>*State</code> name.</p>
+<p><strong>The case this closes.</strong> 22.6 stopped at the file name, and a store kept two names. Grep <code>State</code> and you find
+the classes plus three types that hold no state (<code>AuditState</code>, <code>GovFilterState</code>, <code>AuditStateParse</code>). Grep
+<code>Store</code> and you find twelve files and no class. Grep <code>Service</code> and you find the HTTP doors plus the alerts
+feed, which 22.6 moved out of that group. <code>AuditTrail</code> and <code>AlertsService</code> matched none of the three.</p>
+<p><strong>Design notes.</strong></p>
+<ul>
+<li>The name is the file stem in PascalCase plus <code>Store</code>. The rule is mechanical, so write it as a walk, not a
+  convention in a comment: <code>store-naming.spec.ts</code> fails on a pair that drifts (SYM-01) and on a class that
+  takes the <code>*State</code> name back (SYM-02).</li>
+<li>22.6's reason for leaving the classes alone was that a move and a symbol edit cannot be reviewed together
+  (DD-931). That reason is about ordering, not design, and it no longer applies after the move landed. DD-934
+  supersedes that half of DD-931; the twelve-file set and the NMG-03 boundary stand.</li>
+<li>Accepted spec pages keep the class names as written, the same rule DD-933 states for file names.</li>
+</ul>
+<p><strong>Rule ids:</strong> <code>SYM-01</code> up to <code>SYM-02</code>. <strong>DD:</strong> 934.</p>
+<h3 id="228-a-class-declares-its-members-in-one-order">22.8 A class declares its members in one order<a class="headerlink" href="#228-a-class-declares-its-members-in-one-order" title="Permanent link">&para;</a></h3>
+<p><strong>Delivers:</strong> one member order for every class in the webapp, held by a lint rule. A reader meets the class
+from the outside in: the static constants, the state (the injected doors first, then the public signals), the
+constructor, then the public methods above the private helpers.</p>
+<p><strong>The case this closes.</strong> 22.6 and 22.7 made a store findable by name; a reader who opens one still met 26
+classes interleaving access groups, 11 with a method between later fields, and 8 with a field after the
+constructor. The state is not where a reader looks first, and the helpers are not where the API belongs.</p>
+<p><strong>Design notes.</strong></p>
+<ul>
+<li>Every band runs public, protected, private, with one exception (DD-935): the <code>inject()</code> doors lead the field
+  band. Field order executes — an initializer reads the fields above it — and 23 of the tree's same-run <code>this.X</code>
+  reads put a public signal above the door it reads, so the doors stay first (ORD-04). The plugin's own default
+  order is public fields first and was measured at those 23 breaks; it is not what the tree needs. Nothing between
+  methods executes at construction, so the methods keep the plain public-to-private direction.</li>
+<li>Nothing sorts alphabetically. Alphabetical order sorts names, not meaning, and applied to fields it is the
+  initializer hazard wearing a tidy hat.</li>
+<li>The rule is <code>@typescript-eslint/member-ordering</code> in the webapp's ESLint config, and <code>default: "never"</code>
+  scopes it to classes — without that it silently inherits its stock order for interfaces and type literals.</li>
+<li>The 42-file sweep was a one-off script in the git-ignored <code>tmp/</code>, sorting member text by the exact rank the
+  rule computes so sweep and rule cannot disagree. The kept artefacts are the rule and the tests; nothing here
+  rewrites source from CI.</li>
+</ul>
+<p><strong>Rule ids:</strong> <code>ORD-01</code> up to <code>ORD-04</code>. <strong>DD:</strong> 935.</p>
 <h2 id="recorded-no-increment">Recorded, no increment<a class="headerlink" href="#recorded-no-increment" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>The details fan-out.</strong> The screen wires nine effects and two failure relays (<code>details.component.ts:168-300</code>),
@@ -7682,7 +7766,7 @@ the answer is right. The gate cannot tell that for itself.</p>
 <thead>
 <tr>
 <th>Ledger</th>
-<th>Current max</th>
+<th>Current max at writing</th>
 <th>This plan reserves</th>
 </tr>
 </thead>
@@ -7690,7 +7774,7 @@ the answer is right. The gate cannot tell that for itself.</p>
 <tr>
 <td>DD</td>
 <td>903</td>
-<td>904 to 933</td>
+<td>904 to 933 (22.1 to 22.6), 934 (22.7), 935 (22.8)</td>
 </tr>
 <tr>
 <td>DV</td>
@@ -7705,13 +7789,13 @@ the answer is right. The gate cannot tell that for itself.</p>
 <tr>
 <td>Rule</td>
 <td>none</td>
-<td><code>TYP</code>, <code>FCH</code>, <code>CCH</code>, <code>LGY</code>, <code>THM</code>, <code>NMG</code> (all free)</td>
+<td><code>TYP</code>, <code>FCH</code>, <code>CCH</code>, <code>LGY</code>, <code>THM</code>, <code>NMG</code>, <code>SYM</code>, <code>ORD</code> (all free)</td>
 </tr>
 </tbody>
 </table>
 <p>Specs go under <code>apps/aurelius-atlas-webapp/specs/22-N-&lt;slug&gt;/spec.md</code>, except 22.3, whose data-access half
 lives under <code>libs/angular/aurelius-atlas-data-access/specs/</code>. Roadmap rows go in
-<code>docs/architecture/conversion/index.md</code> as series 22, status <code>planned</code>. No increment here changes an answer a
+<code>docs/architecture/conversion/index.md</code> as series 22. No increment here changes an answer a
 parity scenario can see, so expect zero <code>java-map.md</code> rows and zero <code>deviations.md</code> rows for the whole series.</p>
 <p>The four-partition rule is the one part of this work that may need an ADR. It records what the codebase
 already does well: which partition owns which state, and why a global store was not chosen. Writing it down
@@ -7732,7 +7816,7 @@ cheapest level that covers the increment, and say which you ran. For this app, <
 <tbody>
 <tr>
 <td>0</td>
-<td>22.1, 22.2, 22.5, 22.6 unit suites</td>
+<td>22.1, 22.2, 22.5, 22.6, 22.8 unit suites</td>
 <td><code>nx test aurelius-atlas-webapp -c ci</code></td>
 </tr>
 <tr>

@@ -2,9 +2,9 @@
 
 > [!NOTE]
 >
-> **Plan for approval, not yet the as-built**
+> **Increments 22.1 to 22.8 shipped; the rest of the page is the plan as written**
 >
-> This page turns a 2026-11-29 read of the front end into a sequence of pull requests. Nothing here is implemented. On approval, each increment lands on its own branch with its own spec, plan, and review. No section below describes behaviour that ships today.
+> This page turned a 2026-11-29 read of the front end into a sequence of pull requests. Increments 22.1 to 22.8 landed (the roadmap in [Conversion](<https://aureliusenterprise.github.io/main/architecture/conversion/index.md>) carries each row), and the as-built state layout is the webapp's `AGENTS.md` (ADR 003) — the "Where state lives" table names every owner. The file names in the findings below are the ones that page read on 2026-11-29, kept as written (DD-933): a store's file is now `*.store.ts` and its class carries that name (DD-930, DD-934). The sections that carry no increment — the details fan-out and the authorization grant — are still open.
 
 The front end keeps its state in Angular signals. It has no global store, no NgRx, and no Redux. State sits in four partitions, and each partition has one owner: server state sits in a feature store that the screen provides, panel and tab state sits in the URL, preferences sit in one owner service each, and session events sit in two root services. That partition is sound, and this plan does not change it.
 
@@ -39,8 +39,10 @@ The review this plan follows praised the current design and did not ask for a re
 | 22.4 | A lineage read the page owns | 3 | `webapp` |
 | 22.5 | One writer for stored preferences | 6 | both |
 | 22.6 | One name for a store, and a gate that can see one | 7 | `webapp` |
+| 22.7 | The store's class carries the file's name | 7 | `webapp` |
+| 22.8 | A class declares its members in one order | — | `webapp` |
 
-Finding 5 (the details fan-out) and finding 9 (the small notes) are recorded below and carry no increment. Finding 9's two direct-HTTP calls do get a row, inside 22.3.
+Finding 5 (the details fan-out) and finding 9 (the small notes) are recorded below and carry no increment. Finding 9's two direct-HTTP calls do get a row, inside 22.3. Finding 7 asked for one name for a state holder. 22.6 gave every store a file name and left the class alone; 22.7 landed the other half of the same finding. 22.8 answers the same reader's next question — a class is open, where is the state and what can I call — and is a hygiene follow-on the naming work surfaced, not one of the plan's eight findings.
 
 ## Sequencing
 
@@ -53,6 +55,8 @@ flowchart LR
   C --> F["22.6 Naming and gate"]
   D --> F
   E --> F
+  F --> G["22.7 Class names"]
+  G --> H["22.8 Member order"]
 ```
 
 Read the arrows as build order. Only two pairs truly block each other. 22.1 and 22.2 both edit `search/details/sections/layout.state.ts`, so 22.1 must merge first or the two diffs collide. 22.6 renames files across the whole app, so it must not run beside any other increment in this plan. 22.3, 22.4, and 22.5 touch no shared file once 22.2 has merged, and can run in parallel.
@@ -156,6 +160,35 @@ Settle these in the increment that needs them, and write the answer as a `DD-NNN
 
 **Rule ids:** `NMG-01` up to `NMG-03`. **DD:** 930 to 933.
 
+### 22.7 The store's class carries the file's name
+
+**Delivers:** one name per state holder, and a guard for it. Each of the twelve stores now exports a class named after its file, so `details.store.ts` holds `DetailsStore`, and no class takes the retired `*State` name.
+
+**The case this closes.** 22.6 stopped at the file name, and a store kept two names. Grep `State` and you find the classes plus three types that hold no state (`AuditState`, `GovFilterState`, `AuditStateParse`). Grep `Store` and you find twelve files and no class. Grep `Service` and you find the HTTP doors plus the alerts feed, which 22.6 moved out of that group. `AuditTrail` and `AlertsService` matched none of the three.
+
+**Design notes.**
+
+- The name is the file stem in PascalCase plus `Store`. The rule is mechanical, so write it as a walk, not a convention in a comment: `store-naming.spec.ts` fails on a pair that drifts (SYM-01) and on a class that takes the `*State` name back (SYM-02).
+- 22.6's reason for leaving the classes alone was that a move and a symbol edit cannot be reviewed together (DD-931). That reason is about ordering, not design, and it no longer applies after the move landed. DD-934 supersedes that half of DD-931; the twelve-file set and the NMG-03 boundary stand.
+- Accepted spec pages keep the class names as written, the same rule DD-933 states for file names.
+
+**Rule ids:** `SYM-01` up to `SYM-02`. **DD:** 934.
+
+### 22.8 A class declares its members in one order
+
+**Delivers:** one member order for every class in the webapp, held by a lint rule. A reader meets the class from the outside in: the static constants, the state (the injected doors first, then the public signals), the constructor, then the public methods above the private helpers.
+
+**The case this closes.** 22.6 and 22.7 made a store findable by name; a reader who opens one still met 26 classes interleaving access groups, 11 with a method between later fields, and 8 with a field after the constructor. The state is not where a reader looks first, and the helpers are not where the API belongs.
+
+**Design notes.**
+
+- Every band runs public, protected, private, with one exception (DD-935): the `inject()` doors lead the field band. Field order executes — an initializer reads the fields above it — and 23 of the tree's same-run `this.X` reads put a public signal above the door it reads, so the doors stay first (ORD-04). The plugin's own default order is public fields first and was measured at those 23 breaks; it is not what the tree needs. Nothing between methods executes at construction, so the methods keep the plain public-to-private direction.
+- Nothing sorts alphabetically. Alphabetical order sorts names, not meaning, and applied to fields it is the initializer hazard wearing a tidy hat.
+- The rule is `@typescript-eslint/member-ordering` in the webapp's ESLint config, and `default: "never"` scopes it to classes — without that it silently inherits its stock order for interfaces and type literals.
+- The 42-file sweep was a one-off script in the git-ignored `tmp/`, sorting member text by the exact rank the rule computes so sweep and rule cannot disagree. The kept artefacts are the rule and the tests; nothing here rewrites source from CI.
+
+**Rule ids:** `ORD-01` up to `ORD-04`. **DD:** 935.
+
 ## Recorded, no increment
 
 - **The details fan-out.** The screen wires nine effects and two failure relays (`details.component.ts:168-300`), and one editor save re-fires the whole chain: one entity read, one search per 25 seeded guids, two reads for the governance box, and one verdict read on the rule page. Three comments in the code state "every arrival re-reads" as policy, so it is deliberate. Do not change it here. If it needs to change, write a spec that states the per-save request budget and holds the parity tests against it.
@@ -165,14 +198,14 @@ Settle these in the increment that needs them, and write the answer as a `DD-NNN
 
 Numbers are claimed at merge time, and parallel branches collide. Reserve a block, then re-check against `origin/main` immediately before each push.
 
-| Ledger | Current max | This plan reserves |
+| Ledger | Current max at writing | This plan reserves |
 | --- | --- | --- |
-| DD | 903 | 904 to 933 |
+| DD | 903 | 904 to 933 (22.1 to 22.6), 934 (22.7), 935 (22.8) |
 | DV | none | none |
 | ADR | 072 | 073, proposed, only if the four-partition rule is written |
-| Rule | none | `TYP`, `FCH`, `CCH`, `LGY`, `THM`, `NMG` (all free) |
+| Rule | none | `TYP`, `FCH`, `CCH`, `LGY`, `THM`, `NMG`, `SYM`, `ORD` (all free) |
 
-Specs go under `apps/aurelius-atlas-webapp/specs/22-N-<slug>/spec.md`, except 22.3, whose data-access half lives under `libs/angular/aurelius-atlas-data-access/specs/`. Roadmap rows go in `docs/architecture/conversion/index.md` as series 22, status `planned`. No increment here changes an answer a parity scenario can see, so expect zero `java-map.md` rows and zero `deviations.md` rows for the whole series.
+Specs go under `apps/aurelius-atlas-webapp/specs/22-N-<slug>/spec.md`, except 22.3, whose data-access half lives under `libs/angular/aurelius-atlas-data-access/specs/`. Roadmap rows go in `docs/architecture/conversion/index.md` as series 22. No increment here changes an answer a parity scenario can see, so expect zero `java-map.md` rows and zero `deviations.md` rows for the whole series.
 
 The four-partition rule is the one part of this work that may need an ADR. It records what the codebase already does well: which partition owns which state, and why a global store was not chosen. Writing it down before the next contributor invents a fifth partition is the cheapest time to do it. It starts as `Proposed`, and only a person marks it `Accepted`.
 
@@ -182,7 +215,7 @@ The acceptance gate is unchanged: CI runs commit checks, unit tests, and e2e on 
 
 | Level | Covers | Command |
 | --- | --- | --- |
-| 0 | 22.1, 22.2, 22.5, 22.6 unit suites | `nx test aurelius-atlas-webapp -c ci` |
+| 0 | 22.1, 22.2, 22.5, 22.6, 22.8 unit suites | `nx test aurelius-atlas-webapp -c ci` |
 | 0 | 22.3, 22.5 lib suites | `nx test aurelius-atlas-data-access -c ci` |
 | 0 | The purity gate, every increment | `nx run aurelius-atlas-webapp:check-purity` |
 | 2 | 22.3 save and restore round trip | `nx e2e aurelius-atlas-webapp` |

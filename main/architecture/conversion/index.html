@@ -9314,6 +9314,20 @@ checks a PR must pass:</p>
 <td>none: the file names, the gate rule, and the twelve-file set are Aurelius code (the front end state plan, finding 7)</td>
 <td>in review</td>
 </tr>
+<tr>
+<td>22.7</td>
+<td>The store's class carries the file's name</td>
+<td>A store's class carries its file's name, so <code>details.store.ts</code> exports <code>DetailsStore</code> and grepping either half finds the other (SYM-01, DD-934, which supersedes DD-931's no-class-renames half); no class takes the retired <code>*State</code> name, and a walk of the source tree fails on a pair that drifts apart (SYM-02)</td>
+<td>none: a store's class name, its file name, and the guard are Aurelius code (the front end state plan, finding 7)</td>
+<td>in review</td>
+</tr>
+<tr>
+<td>22.8</td>
+<td>A class declares its members in one order</td>
+<td>A class under <code>src</code> declares its members in one order (ORD-01, DD-935): static fields, static methods, the instance fields with the <code>inject()</code> doors first and then public before protected, the constructor, then accessors and methods public to private. The doors lead the field band because a field initializer reads the fields above it (ORD-04) — the plugin's own default order puts public fields first and was measured at 23 such breaks. Nothing sorts alphabetically. The webapp's ESLint config holds it as <code>error</code> (<code>@typescript-eslint/member-ordering</code>, scoped to classes by <code>default: "never"</code>, ORD-03), and <code>src/app/class-order.spec.ts</code> runs the same rule over the tree (ORD-02).</td>
+<td>none: a class member order is Aurelius code (the front end state plan, the class-hygiene pass after 22.7)</td>
+<td>in review</td>
+</tr>
 </tbody>
 </table>
 <h2 id="after-phase-0">After phase 0<a class="headerlink" href="#after-phase-0" title="Permanent link">&para;</a></h2>
