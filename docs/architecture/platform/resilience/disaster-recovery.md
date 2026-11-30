@@ -30,7 +30,8 @@ measured at its size, plus the servers' start.
 
 The last row is the gap: the snapshots live inside the cluster (DD-356). A deployment that must survive the loss
 of its cluster copies the snapshots claim elsewhere on its own schedule, or registers an object store repository
-of its own. Keycloak's users are not backed up (see [Backup & Restore](backup-and-restore.md)).
+of its own. Keycloak's daily dump sits on a claim in the same cluster, and the same copy rule covers it
+([Backup & Restore](backup-and-restore.md#how-keycloaks-database-is-backed-up)).
 
 ## Rebuilding
 

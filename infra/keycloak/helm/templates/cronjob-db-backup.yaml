@@ -1,0 +1,137 @@
+{{/*
+The database backup CronJob (CHT-137..142, FND-002, DD-936/DD-937). One run
+dumps the bundled Keycloak database into a timestamped gzip file on its own
+claim, then prunes what is older than backup.retentionDays. The dump — not a
+realm export — is what brings the console-set passwords and the two-factor
+seeds back (the Step A probe; DD-936).
+
+Same image as the bundled Postgres (CHT-138): the client's major version can
+never outrun the server's, and the image carries sh, pg_dump, psql, and
+busybox gzip/find, so the hardened image needs no shell of its own. verify-full
+against the issuer CA (CHT-139, the puller's mount) and credentials as
+secretKeyRef only (CHT-140, CHT-123's rule). uid 70 + fsGroup 70 so the dump
+lands writable on the claim; the Postgres NetworkPolicy admits this pod by its
+component label (CHT-143).
+
+The run also records itself in the database (CHT-144, DD-938). It puts the
+atlas_backup_run table up at the start, so the metrics puller's scrape finds
+the relation from the first install, and after a successful dump it inserts one
+row over the same verify-full psql connection. That row is what the puller
+turns into the freshness gauge the "Keycloak backup overdue" rule watches. The
+CronJob cannot report it itself, because a job that runs once a day is silent
+the rest of the day and would trip "Part silent" every night.
+*/}}
+{{- if and (eq .Values.database.flavor "bundled") .Values.postgres.enabled .Values.backup.enabled }}
+{{- $backup := include "atlas-keycloak.backupName" . -}}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+    name: {{ $backup }}
+    namespace: {{ default .Release.Namespace .Values.global.namespace }}
+    labels:
+        {{- include "atlas-keycloak.backupLabels" . | nindent 8 }}
+spec:
+    schedule: {{ .Values.backup.schedule | quote }}
+    # One dump at a time; a late start is an error, not a silent pile-up.
+    concurrencyPolicy: Forbid
+    startingDeadlineSeconds: 600
+    successfulJobsHistoryLimit: 3
+    failedJobsHistoryLimit: 1
+    jobTemplate:
+        spec:
+            backoffLimit: 1
+            template:
+                metadata:
+                    labels:
+                        {{- include "atlas-keycloak.backupLabels" . | nindent 24 }}
+                spec:
+                    restartPolicy: Never
+                    serviceAccountName: {{ default (include "atlas-keycloak.fullname" .) .Values.serviceAccount.name }}
+                    automountServiceAccountToken: false
+                    {{- with .Values.global.image.pullSecrets }}
+                    imagePullSecrets:
+                        {{- toYaml . | nindent 24 }}
+                    {{- end }}
+                    securityContext:
+                        runAsNonRoot: true
+                        runAsUser: 70
+                        runAsGroup: 70
+                        # The claim belongs to the database user, the only
+                        # identity pg_dump writes as (CHT-138).
+                        fsGroup: 70
+                        seccompProfile:
+                            type: RuntimeDefault
+                    containers:
+                        - name: pg-dump
+                          image: {{ include "atlas-keycloak.pgImage" . | quote }}
+                          imagePullPolicy: IfNotPresent
+                          command:
+                              - /bin/sh
+                              - -ec
+                              - |
+                                # CHT-144: the record table comes up first, so
+                                # the puller's scrape finds it even before the
+                                # first dump. psql reads the same PG* env
+                                # pg_dump uses (CHT-139/140).
+                                psql -q -c 'CREATE TABLE IF NOT EXISTS atlas_backup_run (ts timestamptz NOT NULL)'
+                                stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+                                out="/backups/keycloak-${stamp}.sql"
+                                pg_dump > "${out}"
+                                gzip "${out}"
+                                find /backups -name '*.sql.gz' -type f -mtime +"{{ int .Values.backup.retentionDays }}" -delete
+                                # A run that cannot record itself fails, so the
+                                # failure is visible in the Job as well as in
+                                # the gauge's silence (CHT-144).
+                                psql -q -c 'INSERT INTO atlas_backup_run VALUES (now())'
+                          securityContext:
+                              allowPrivilegeEscalation: false
+                              # Writes only /backups (the claim); the dump
+                              # streams, nothing touches the root fs (CHT-138).
+                              readOnlyRootFilesystem: true
+                              capabilities:
+                                  drop:
+                                      - ALL
+                              seccompProfile:
+                                  type: RuntimeDefault
+                          env:
+                              # The Service name is one of the database
+                              # certificate's SANs (CHT-139, the SAN list in
+                              # postgres-certificate.yaml).
+                              - name: PGHOST
+                                value: {{ include "atlas-keycloak.pgFullname" . | quote }}
+                              - name: PGPORT
+                                value: {{ int .Values.postgres.service.port | quote }}
+                              - name: PGDATABASE
+                                value: {{ .Values.postgres.auth.database | quote }}
+                              - name: PGSSLMODE
+                                value: verify-full
+                              - name: PGSSLROOTCERT
+                                value: {{ include "atlas-keycloak.caPath" . | quote }}
+                              # The same Secret both DB ends read (CHT-140):
+                              # never a value, a literal, or a rendered string.
+                              - name: PGUSER
+                                valueFrom:
+                                    secretKeyRef:
+                                        name: {{ include "atlas-keycloak.dbSecretName" . }}
+                                        key: user
+                              - name: PGPASSWORD
+                                valueFrom:
+                                    secretKeyRef:
+                                        name: {{ include "atlas-keycloak.dbSecretName" . }}
+                                        key: password
+                          resources:
+                              {{- toYaml .Values.backup.resources | nindent 30 }}
+                          volumeMounts:
+                              - name: backups
+                                mountPath: /backups
+                              - name: tls
+                                mountPath: {{ .Values.tls.mountPath }}
+                                readOnly: true
+                    volumes:
+                        - name: backups
+                          persistentVolumeClaim:
+                              claimName: {{ $backup }}
+                        - name: tls
+                          secret:
+                              secretName: {{ include "atlas-keycloak.tlsSecretName" . }}
+{{- end }}

@@ -273,3 +273,36 @@ groups:
             labels:
                 severity: critical
                 team: maintainers
+          - uid: aurelius-atlas-keycloak-backup-overdue
+            title: Keycloak backup overdue
+            condition: B
+            data:
+                - refId: A
+                  relativeTimeRange:
+                      from: 600
+                      to: 0
+                  datasourceUid: prometheus
+                  model:
+                      expr: 'time() - max(aurelius_atlas_keycloak_backup_last_success_seconds{exported_job="keycloak-infra"})'
+                      instant: true
+                      refId: A
+                - refId: B
+                  datasourceUid: __expr__
+                  model:
+                      type: threshold
+                      expression: A
+                      conditions:
+                          - evaluator:
+                                type: gt
+                                params: [172800]
+                      refId: B
+            noDataState: OK
+            execErrState: Alerting
+            for: 15m
+            annotations:
+                runbook_url: "https://aureliusenterprise.github.io/aurelius-atlas/architecture/platform/resilience/incident-management/#aurelius-atlas-keycloak-backup-overdue"
+                summary: "The last successful Keycloak database dump is more than two days old."
+                description: "Dumps run daily (CHT-142, schedule 03:00 UTC), so two missed runs leave identities unprotected (FND-002). The backup CronJob's Job status names the failure; the Keycloak dashboard's database panels show the store. No data means backups are off, as in dev."
+            labels:
+                severity: critical
+                team: maintainers

@@ -1,0 +1,33 @@
+{{/*
+The backup claim (CHT-141, FND-002): a volume apart from the database's data
+volume, so a lost or corrupted data volume still leaves the dumps. Kept on
+uninstall (resource-policy keep), the store-snapshot claim's policy: removing
+the release removes Keycloak, not its backups. Bundled flavour only, gated the
+same way the CronJob is — an external database is a deployment's own job.
+
+The claim takes backup.storageClass, falling back to global.storageClass. A
+deployment whose database volume is on SSD can pin the dumps to cheaper cold
+storage: on GKE the SSD quota (SSD_TOTAL_GB) counts the balanced tiers too, so
+a cluster near its cap has no room for a volume no one reads (CHT-141).
+*/}}
+{{- if and (eq .Values.database.flavor "bundled") .Values.postgres.enabled .Values.backup.enabled }}
+{{- $storageClass := default .Values.global.storageClass .Values.backup.storageClass -}}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+    name: {{ include "atlas-keycloak.backupName" . }}
+    namespace: {{ default .Release.Namespace .Values.global.namespace }}
+    labels:
+        {{- include "atlas-keycloak.backupLabels" . | nindent 8 }}
+    annotations:
+        helm.sh/resource-policy: keep
+spec:
+    accessModes:
+        {{- toYaml .Values.backup.accessModes | nindent 8 }}
+    {{- with $storageClass }}
+    storageClassName: {{ . | quote }}
+    {{- end }}
+    resources:
+        requests:
+            storage: {{ .Values.backup.size | quote }}
+{{- end }}

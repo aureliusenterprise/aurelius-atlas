@@ -83,9 +83,11 @@ ignore {
 # The image-declared users: the ES pod + coredump-agent + config-seed run as
 # the hardened image's uid/gid 1000, bundled Postgres as uid/gid 70 - both
 # non-root, both fixed by the upstream images (DD-257: the chart runs the
-# image's declared user, never a forked one). Scoped to those container names;
-# every 65532 workload (apps, keycloak, observability) satisfies KSV-0021's
-# 1000 floor and stays live for regressions.
+# image's declared user, never a forked one). The backup CronJob's pg-dump
+# container runs the same Postgres image as the same user (CHT-138), so it
+# carries the same exemption. Scoped to those container names; every 65532
+# workload (apps, keycloak, observability) satisfies KSV-0021's 1000 floor and
+# stays live for regressions.
 ignore {
 	input.ID == "KSV-0020"
 	flagged_uid(input.Message)
@@ -97,7 +99,7 @@ ignore {
 }
 
 # The image-user containers: ES pod + coredump-agent + config-seed (uid/gid
-# 1000), bundled Postgres (uid/gid 70).
+# 1000), bundled Postgres and its backup's pg-dump (uid/gid 70).
 flagged_uid(msg) {
 	startswith(msg, "Container 'coredump-agent'")
 }
@@ -112,4 +114,8 @@ flagged_uid(msg) {
 
 flagged_uid(msg) {
 	startswith(msg, "Container 'postgres'")
+}
+
+flagged_uid(msg) {
+	startswith(msg, "Container 'pg-dump'")
 }
