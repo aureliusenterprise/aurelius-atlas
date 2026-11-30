@@ -40,6 +40,7 @@ The Keycloak chart runs a CronJob, `atlas-keycloak-db-backup`, that dumps the bu
 | `backup.schedule` | `0 3 * * *` | when, as a Kubernetes cron in UTC |
 | `backup.retentionDays` | `7` | older dump files are deleted on every run |
 | `backup.size` | `5Gi` | the claim `atlas-keycloak-db-backup` |
+| `backup.storageClass` | \`\` | the dump volume's class; empty follows `global.storageClass` |
 
 Each run writes `/backups/keycloak-<timestamp>.sql.gz` on its own claim, apart from the database's data volume, and the claim stays when the release is uninstalled, the snapshots claim's policy. A `pg_dump` was chosen over a realm export because a two-factor seed and a console-set password live only in the database: an export loses them, the dump keeps them (DD-936). Only the bundled database is covered; a deployment with `database.flavor=external` backs its own database up with its own tools.
 

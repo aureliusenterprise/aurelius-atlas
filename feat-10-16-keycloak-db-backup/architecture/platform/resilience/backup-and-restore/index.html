@@ -7818,6 +7818,11 @@ Keycloak connects with.</p>
 <td><code>5Gi</code></td>
 <td>the claim <code>atlas-keycloak-db-backup</code></td>
 </tr>
+<tr>
+<td><code>backup.storageClass</code></td>
+<td>``</td>
+<td>the dump volume's class; empty follows <code>global.storageClass</code></td>
+</tr>
 </tbody>
 </table>
 <p>Each run writes <code>/backups/keycloak-&lt;timestamp&gt;.sql.gz</code> on its own claim, apart from the database's data
