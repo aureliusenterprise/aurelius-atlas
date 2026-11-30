@@ -40,7 +40,6 @@ export class GovernanceResponsibilitiesInfoModal {
      * (BRW-05).
      */
     readonly active = model(false);
-
     protected readonly rows: InfoRow[] = [
         {
             icon: faUser,

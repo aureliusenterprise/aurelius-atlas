@@ -36,6 +36,15 @@ export const AUDIT_RETRIEVE_LINE = $localize`:@@search.services.entityAudit.retr
 export class AuditStore {
     private readonly entities = inject(AtlasEntitiesService);
 
+    /** The in-flight audit read (HST-03): a switch while one runs does not
+     * repeat it, and the drawer's teardown drops the answer it no longer
+     * needs — the constructor's onDestroy unsubscribes. */
+    private auditsPending: Subscription | null = null;
+
+    /** The entity the trail was opened for — what {@link loadMore} pages
+     * with. Opened afresh on every History visit (HST-03). */
+    private guid = "";
+
     /** The trail's events (HST-03), newest first as the server answered them
      * (AUD-08) — the client never re-sorts. */
     readonly audits = signal<readonly EntityAuditEventV2[]>([]);
@@ -55,29 +64,20 @@ export class AuditStore {
     /** The failed read awaiting the shell's relay (DD-871), oldest first. */
     readonly failures = signal<readonly AlertNotice[]>([]);
 
-    /** Mark the held failures shown ({@link alertOnFailure}, DD-871). */
-    handled(): void {
-        this.failures.set([]);
-    }
-
     /** The change list of every state row (HST-10, DD-821): derived from the
      * trail already loaded, keyed by the row's `eventKey`, so the template
      * reads a row's answer by the key it already tracks on. No request — the
      * stored bodies of the rows on screen are the only input (AUD-06). */
     readonly auditChanges = computed<ReadonlyMap<string, AuditChanges>>(() => auditTrailChanges(this.audits()));
 
-    /** The in-flight audit read (HST-03): a switch while one runs does not
-     * repeat it, and the drawer's teardown drops the answer it no longer
-     * needs — the constructor's onDestroy unsubscribes. */
-    private auditsPending: Subscription | null = null;
-
-    /** The entity the trail was opened for — what {@link loadMore} pages
-     * with. Opened afresh on every History visit (HST-03). */
-    private guid = "";
-
     constructor() {
         // The audit read does not outlive the drawer (HST-03).
         inject(DestroyRef).onDestroy(() => this.auditsPending?.unsubscribe());
+    }
+
+    /** Mark the held failures shown ({@link alertOnFailure}, DD-871). */
+    handled(): void {
+        this.failures.set([]);
     }
 
     /**
@@ -128,33 +128,6 @@ export class AuditStore {
         this.read(oldestKey);
     }
 
-    /** One page of the trail, fresh (no cursor) or older (`startKey` the
-     * oldest listed event). The shared body of {@link open} and
-     * {@link loadMore} — the guard of the caller that reached here ran. */
-    private read(startKey: string | undefined): void {
-        const query = startKey === undefined ? { count: AUDIT_PAGE } : { count: AUDIT_PAGE, startKey };
-        this.auditsLoading.set(true);
-        this.auditsPending = this.entities.getAuditEvents(this.guid, query).subscribe({
-            next: (events) => {
-                this.auditsPending = null;
-                this.auditsLoading.set(false);
-                const listed = new Set(this.audits().map((event) => event.eventKey));
-                const fresh = events.filter((event) => !listed.has(event.eventKey));
-                this.audits.update((current) => [...current, ...fresh]);
-                // The short page is the entity's oldest one (HST-08): the
-                // sentinel goes, and nothing older is asked for. A full page
-                // keeps the sentinel even when the trail ends there — a dead
-                // ask costs one read and no data (DD-820).
-                this.auditsAllLoaded.set(events.length < AUDIT_PAGE);
-            },
-            error: () => {
-                this.auditsPending = null;
-                this.auditsLoading.set(false);
-                this.failures.update((held) => [...held, { severity: "error", message: AUDIT_RETRIEVE_LINE }]);
-            },
-        });
-    }
-
     /** What an open row says (HST-10): the trail's answer for it, or the
      * not-recorded line for a state row whose stored body cannot be read —
      * a row that offers a toggle never opens onto nothing. */
@@ -198,5 +171,31 @@ export class AuditStore {
      * the pair — an event's `eventKey` would be, but it can be absent. */
     paneId(index: number): string {
         return `aurelius-editor-audit-changes-${index}`;
+    }
+    /** One page of the trail, fresh (no cursor) or older (`startKey` the
+     * oldest listed event). The shared body of {@link open} and
+     * {@link loadMore} — the guard of the caller that reached here ran. */
+    private read(startKey: string | undefined): void {
+        const query = startKey === undefined ? { count: AUDIT_PAGE } : { count: AUDIT_PAGE, startKey };
+        this.auditsLoading.set(true);
+        this.auditsPending = this.entities.getAuditEvents(this.guid, query).subscribe({
+            next: (events) => {
+                this.auditsPending = null;
+                this.auditsLoading.set(false);
+                const listed = new Set(this.audits().map((event) => event.eventKey));
+                const fresh = events.filter((event) => !listed.has(event.eventKey));
+                this.audits.update((current) => [...current, ...fresh]);
+                // The short page is the entity's oldest one (HST-08): the
+                // sentinel goes, and nothing older is asked for. A full page
+                // keeps the sentinel even when the trail ends there — a dead
+                // ask costs one read and no data (DD-820).
+                this.auditsAllLoaded.set(events.length < AUDIT_PAGE);
+            },
+            error: () => {
+                this.auditsPending = null;
+                this.auditsLoading.set(false);
+                this.failures.update((held) => [...held, { severity: "error", message: AUDIT_RETRIEVE_LINE }]);
+            },
+        });
     }
 }

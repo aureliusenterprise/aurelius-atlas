@@ -115,6 +115,12 @@ export class Details {
     /** The router's own scroll seam (DD-381): the anchor jump with the navbar offset. */
     private readonly viewportScroller = inject(ViewportScroller);
 
+    /** The address this screen has landed its anchor on once (DD-381). */
+    private landedKey = "";
+
+    /** The anchor whose box this screen is still waiting for (DD-381). */
+    private waitedKey = "";
+
     /** The read store (DET-08): the entity, and whether a load is in flight. */
     protected readonly state = inject(DetailsStore);
 
@@ -153,168 +159,6 @@ export class Details {
 
     /** The address's anchor (DET-25, DD-381): the section the URL names. */
     protected readonly fragment = toSignal(this.route.fragment, { initialValue: null });
-
-    /** The address this screen has landed its anchor on once (DD-381). */
-    private landedKey = "";
-
-    /** The anchor whose box this screen is still waiting for (DD-381). */
-    private waitedKey = "";
-
-    constructor() {
-        // The stores' held failures reach the drawer through the shared
-        // relay (DD-871): DetailsStore's failed read and RelatedSectionsStore's
-        // failed chunk each alert once, from the screen that shows them.
-        alertOnFailure(this.state);
-        alertOnFailure(this.sections);
-
-        // The fetch follows the URL (DET-08): on arrival and on every guid
-        // change (the results screen's URL-effect idiom).
-        effect(() => {
-            const guid = this.guid();
-            if (guid !== "") {
-                this.state.load(guid);
-            }
-        });
-
-        // The lineage read follows the same address, from the same component
-        // (LGY-01, DD-921): the box used to start it (DD-400), which left this
-        // screen reading a fetch it never started. The layout is the second
-        // dependency because only a layout that carries the Lineage Model box
-        // may send the call (LDG-09, DD-921) — the same condition the template
-        // draws the box under, and the governance box's gate above. A guid
-        // without the box still reaches {@link LineageReadStore.load} with the
-        // empty address, so the previous document releases rather than
-        // outliving its page (LGY-04). `readKey` keeps it to one ask per
-        // address: the layout resolves after the entity, so the effect re-runs
-        // when it lands, and an address this screen read must not ask twice.
-        let readKey = "";
-        effect(() => {
-            const key = hasLineageBox(this.layout()) ? this.guid() : "";
-            if (key !== readKey) {
-                readKey = key;
-                this.lineage.load(key);
-            }
-        });
-
-        // The document title names the entity once it answers (TITLE-001,
-        // WCAG 2.4.2): the title strategy set the route's fallback on
-        // arrival, and the data moment replaces it — the strategy owns
-        // navigation, this owns the entity (title-strategy.ts).
-        const titleService = inject(Title);
-        const appName = inject(APP_CONFIG).appName;
-        effect(() => {
-            if (this.entity()) {
-                titleService.setTitle(`${this.title()} - ${appName}`);
-            }
-        });
-
-        // The editor's write tick (DD-327, DD-803): the drawer overlay left
-        // this screen's URL untouched, so the router reuses this component —
-        // a saved tick for this guid re-reads the entity the editor just
-        // wrote. A deleted tick asks nothing: the delete's own navigation
-        // leaves the Atlas browse landing, not this screen. The seq guard
-        // keeps a screen that mounts *after* the save (the create flow) from
-        // loading twice: the URL effect above already reads it.
-        const written = inject(EntityWritten);
-        let consumedSeq = written.latest()?.seq ?? 0;
-
-        effect(() => {
-            const event = written.latest();
-            if (event !== null && event.outcome === "saved" && event.guid === this.guid() && event.seq > consumedSeq) {
-                consumedSeq = event.seq;
-                this.state.reload(event.guid); // VDR-07: the saved view leaves the cache first (DD-605)
-            }
-        });
-
-        // The trail follows the view (DET-12, DD-606): the door's stored
-        // breadcrumb, top down, with the opened entity's own crumb last —
-        // the seam of 7.20 (DD-317), filled since 16.5b. A crumb shows its
-        // name, or its type, or its guid (VDR-06: the stored name can be
-        // gone, ASU-02), and rides the app's type map for its icon, as the
-        // header badge's does (DET-26, DD-378).
-        effect(() => {
-            const view = this.entity();
-            if (view === null) {
-                this.crumbs.clear();
-                return;
-            }
-            this.crumbs.setTrail(trailOf(view, (typeName) => typeIcon(typeName)));
-        });
-
-        // The layout dispatch follows the entity (DET-15): a direct name
-        // answers at once, a supertype walk on the next microtask. The
-        // seed follows the layout and the entity (DET-17): every arrival —
-        // the save re-read among them — re-seeds every section.
-        effect(() => {
-            this.layoutState.resolve(this.entity()?.typeName ?? null);
-        });
-        // The rule page's verdict boxes seed from the verdict rows (DD-848):
-        // the read effect below hands the screen its rows, and every arrival
-        // re-seeds — the sections store's rule for a new view. The two
-        // computeds keep the effect awake across the read (DET-51). The field
-        // page's rules box gets the view's own rule score rows the same way
-        // (DET-65, DET-66, DD-865): no request, the view already carries them.
-        effect(() => {
-            this.sections.seed(
-                this.entity(),
-                this.layoutState.layout(),
-                {
-                    "related-non-compliants": this.ruleVerdicts.nonCompliantGuids(),
-                    "related-compliants": this.ruleVerdicts.compliantGuids(),
-                },
-                this.entity()?.ruleScores ?? [],
-            );
-        });
-        // The rule box follows the entity (DET-42): every arrival re-reads,
-        // the save re-read among them — the sections store's rule. Every
-        // m4i layout except the rule page carries the box (DET-48).
-        effect(() => {
-            this.govQuality.load(hasGovQualityBox(this.layout()) ? this.entity() : null);
-        });
-        // The verdict read follows the rule (DET-51): the layout carrying a
-        // Compliance Chart is the rule page and only the rule page, so its
-        // arrival asks the door once per entity, and every other entity
-        // asks nothing. The save re-read re-asks — the sections store's rule.
-        effect(() => {
-            const view = this.entity();
-            this.ruleVerdicts.load(this.layout()?.complianceChart === undefined ? null : view);
-        });
-
-        // A deep link's anchor lands when its box arrives (DET-25, DD-381).
-        // The router's own anchor jump runs at NavigationEnd, and on a cold
-        // arrival at a card section the entity has not answered yet, so the
-        // box is not on the page and the router's jump finds nothing. This
-        // effect watches for that case: a fragment whose box was missing on
-        // arrival lands once the render brings it. A fragment that arrives
-        // while its box already stands (a click, a back or forward step)
-        // belongs to the router — its anchor scroll or its position
-        // restore — and the effect only records it. The content reads keep
-        // the effect awake across the renders that fill the boxes.
-        afterRenderEffect(() => {
-            const anchor = this.fragment();
-            this.entity();
-            this.sectionViews();
-            if (anchor === null || anchor === "") {
-                return;
-            }
-            const key = `${this.guid()}#${anchor}`;
-            if (key === this.landedKey) {
-                return;
-            }
-            if (document.getElementById(anchor) === null) {
-                // The box has not arrived: the jump waits for it.
-                this.waitedKey = key;
-                return;
-            }
-            this.landedKey = key;
-            if (this.waitedKey !== key) {
-                return;
-            }
-            // The router's own jump path: the offset below the fixed
-            // navbar is the one its scroller reads (DD-381).
-            this.viewportScroller.scrollToAnchor(anchor);
-        });
-    }
 
     /** The resolved view, or null in every no-entity state (DET-09, VDR-01). */
     protected readonly entity = computed<EntityView | null>(() => this.state.entity());
@@ -529,55 +373,6 @@ export class Details {
         })),
     );
 
-    /**
-     * The count behind one stat (DET-24): the properties' own count, the
-     * lineage's word, or the section's rendered-entry count — picked by
-     * the stat's source kind.
-     * @param stat the layout's stat definition
-     */
-    private statCount(stat: StatDef): string | number {
-        if (stat.source.kind === "properties") {
-            return this.propertyCount();
-        }
-        if (stat.source.kind === "lineage") {
-            return this.lineageWord(stat);
-        }
-        if (stat.source.kind === "score") {
-            return this.scoreWord(stat);
-        }
-        if (stat.source.kind === "end") {
-            return this.sections.endCount(stat.source.key);
-        }
-        return this.sections.countFor(stat.source.anchor);
-    }
-
-    /**
-     * The score stat's value (DET-58, DD-853): the opened view's `overall`
-     * score as the legacy's percent when its count is above zero, else the
-     * layout's own `unavailable` word — the legacy's two-state
-     * `noDataQuality` branch, never a zero (DET-63).
-     */
-    private scoreWord(stat: StatDef): string {
-        const overall = this.entity()?.quality?.find((row) => row.dimension === "overall");
-        if (overall !== undefined && overall.count > 0 && typeof overall.score === "number" && overall.score >= 0) {
-            return scorePercent(overall.score);
-        }
-        return stat.unavailable ?? "";
-    }
-
-    /**
-     * The lineage stat's word (LDG-32): "Available" once a model drew,
-     * "Unavailable" at rest, blank while the call is pending (the legacy's
-     * shape — never a count). The pair is the layout's own keys; a layout
-     * without the lineage entry never asks.
-     */
-    private lineageWord(stat: StatDef): string {
-        if (this.lineage.loading()) {
-            return "";
-        }
-        return this.lineage.model() !== null ? (stat.available ?? "") : (stat.unavailable ?? "");
-    }
-
     /** The card section's placeholder — `search.details.components.detailsCardsList.placeholder`. */
     protected readonly searchPlaceholder = $localize`:@@search.details.components.detailsCardsList.placeholder:Search for keywords`;
 
@@ -607,6 +402,162 @@ export class Details {
 
     /** The title's fallback while no entity answers (DET-02) — the chrome's type label. */
     protected readonly titleFallback = $localize`:@@search.details.typeSelect.label:Entity type`;
+
+    constructor() {
+        // The stores' held failures reach the drawer through the shared
+        // relay (DD-871): DetailsStore's failed read and RelatedSectionsStore's
+        // failed chunk each alert once, from the screen that shows them.
+        alertOnFailure(this.state);
+        alertOnFailure(this.sections);
+
+        // The fetch follows the URL (DET-08): on arrival and on every guid
+        // change (the results screen's URL-effect idiom).
+        effect(() => {
+            const guid = this.guid();
+            if (guid !== "") {
+                this.state.load(guid);
+            }
+        });
+
+        // The lineage read follows the same address, from the same component
+        // (LGY-01, DD-921): the box used to start it (DD-400), which left this
+        // screen reading a fetch it never started. The layout is the second
+        // dependency because only a layout that carries the Lineage Model box
+        // may send the call (LDG-09, DD-921) — the same condition the template
+        // draws the box under, and the governance box's gate above. A guid
+        // without the box still reaches {@link LineageReadStore.load} with the
+        // empty address, so the previous document releases rather than
+        // outliving its page (LGY-04). `readKey` keeps it to one ask per
+        // address: the layout resolves after the entity, so the effect re-runs
+        // when it lands, and an address this screen read must not ask twice.
+        let readKey = "";
+        effect(() => {
+            const key = hasLineageBox(this.layout()) ? this.guid() : "";
+            if (key !== readKey) {
+                readKey = key;
+                this.lineage.load(key);
+            }
+        });
+
+        // The document title names the entity once it answers (TITLE-001,
+        // WCAG 2.4.2): the title strategy set the route's fallback on
+        // arrival, and the data moment replaces it — the strategy owns
+        // navigation, this owns the entity (title-strategy.ts).
+        const titleService = inject(Title);
+        const appName = inject(APP_CONFIG).appName;
+        effect(() => {
+            if (this.entity()) {
+                titleService.setTitle(`${this.title()} - ${appName}`);
+            }
+        });
+
+        // The editor's write tick (DD-327, DD-803): the drawer overlay left
+        // this screen's URL untouched, so the router reuses this component —
+        // a saved tick for this guid re-reads the entity the editor just
+        // wrote. A deleted tick asks nothing: the delete's own navigation
+        // leaves the Atlas browse landing, not this screen. The seq guard
+        // keeps a screen that mounts *after* the save (the create flow) from
+        // loading twice: the URL effect above already reads it.
+        const written = inject(EntityWritten);
+        let consumedSeq = written.latest()?.seq ?? 0;
+
+        effect(() => {
+            const event = written.latest();
+            if (event !== null && event.outcome === "saved" && event.guid === this.guid() && event.seq > consumedSeq) {
+                consumedSeq = event.seq;
+                this.state.reload(event.guid); // VDR-07: the saved view leaves the cache first (DD-605)
+            }
+        });
+
+        // The trail follows the view (DET-12, DD-606): the door's stored
+        // breadcrumb, top down, with the opened entity's own crumb last —
+        // the seam of 7.20 (DD-317), filled since 16.5b. A crumb shows its
+        // name, or its type, or its guid (VDR-06: the stored name can be
+        // gone, ASU-02), and rides the app's type map for its icon, as the
+        // header badge's does (DET-26, DD-378).
+        effect(() => {
+            const view = this.entity();
+            if (view === null) {
+                this.crumbs.clear();
+                return;
+            }
+            this.crumbs.setTrail(trailOf(view, (typeName) => typeIcon(typeName)));
+        });
+
+        // The layout dispatch follows the entity (DET-15): a direct name
+        // answers at once, a supertype walk on the next microtask. The
+        // seed follows the layout and the entity (DET-17): every arrival —
+        // the save re-read among them — re-seeds every section.
+        effect(() => {
+            this.layoutState.resolve(this.entity()?.typeName ?? null);
+        });
+        // The rule page's verdict boxes seed from the verdict rows (DD-848):
+        // the read effect below hands the screen its rows, and every arrival
+        // re-seeds — the sections store's rule for a new view. The two
+        // computeds keep the effect awake across the read (DET-51). The field
+        // page's rules box gets the view's own rule score rows the same way
+        // (DET-65, DET-66, DD-865): no request, the view already carries them.
+        effect(() => {
+            this.sections.seed(
+                this.entity(),
+                this.layoutState.layout(),
+                {
+                    "related-non-compliants": this.ruleVerdicts.nonCompliantGuids(),
+                    "related-compliants": this.ruleVerdicts.compliantGuids(),
+                },
+                this.entity()?.ruleScores ?? [],
+            );
+        });
+        // The rule box follows the entity (DET-42): every arrival re-reads,
+        // the save re-read among them — the sections store's rule. Every
+        // m4i layout except the rule page carries the box (DET-48).
+        effect(() => {
+            this.govQuality.load(hasGovQualityBox(this.layout()) ? this.entity() : null);
+        });
+        // The verdict read follows the rule (DET-51): the layout carrying a
+        // Compliance Chart is the rule page and only the rule page, so its
+        // arrival asks the door once per entity, and every other entity
+        // asks nothing. The save re-read re-asks — the sections store's rule.
+        effect(() => {
+            const view = this.entity();
+            this.ruleVerdicts.load(this.layout()?.complianceChart === undefined ? null : view);
+        });
+
+        // A deep link's anchor lands when its box arrives (DET-25, DD-381).
+        // The router's own anchor jump runs at NavigationEnd, and on a cold
+        // arrival at a card section the entity has not answered yet, so the
+        // box is not on the page and the router's jump finds nothing. This
+        // effect watches for that case: a fragment whose box was missing on
+        // arrival lands once the render brings it. A fragment that arrives
+        // while its box already stands (a click, a back or forward step)
+        // belongs to the router — its anchor scroll or its position
+        // restore — and the effect only records it. The content reads keep
+        // the effect awake across the renders that fill the boxes.
+        afterRenderEffect(() => {
+            const anchor = this.fragment();
+            this.entity();
+            this.sectionViews();
+            if (anchor === null || anchor === "") {
+                return;
+            }
+            const key = `${this.guid()}#${anchor}`;
+            if (key === this.landedKey) {
+                return;
+            }
+            if (document.getElementById(anchor) === null) {
+                // The box has not arrived: the jump waits for it.
+                this.waitedKey = key;
+                return;
+            }
+            this.landedKey = key;
+            if (this.waitedKey !== key) {
+                return;
+            }
+            // The router's own jump path: the offset below the fixed
+            // navbar is the one its scroller reads (DD-381).
+            this.viewportScroller.scrollToAnchor(anchor);
+        });
+    }
 
     /**
      * A crumb was clicked (DET-06): navigate the details route to that
@@ -767,6 +718,54 @@ export class Details {
             return;
         }
         this.sections.nextPage(view.anchor);
+    }
+    /**
+     * The count behind one stat (DET-24): the properties' own count, the
+     * lineage's word, or the section's rendered-entry count — picked by
+     * the stat's source kind.
+     * @param stat the layout's stat definition
+     */
+    private statCount(stat: StatDef): string | number {
+        if (stat.source.kind === "properties") {
+            return this.propertyCount();
+        }
+        if (stat.source.kind === "lineage") {
+            return this.lineageWord(stat);
+        }
+        if (stat.source.kind === "score") {
+            return this.scoreWord(stat);
+        }
+        if (stat.source.kind === "end") {
+            return this.sections.endCount(stat.source.key);
+        }
+        return this.sections.countFor(stat.source.anchor);
+    }
+
+    /**
+     * The score stat's value (DET-58, DD-853): the opened view's `overall`
+     * score as the legacy's percent when its count is above zero, else the
+     * layout's own `unavailable` word — the legacy's two-state
+     * `noDataQuality` branch, never a zero (DET-63).
+     */
+    private scoreWord(stat: StatDef): string {
+        const overall = this.entity()?.quality?.find((row) => row.dimension === "overall");
+        if (overall !== undefined && overall.count > 0 && typeof overall.score === "number" && overall.score >= 0) {
+            return scorePercent(overall.score);
+        }
+        return stat.unavailable ?? "";
+    }
+
+    /**
+     * The lineage stat's word (LDG-32): "Available" once a model drew,
+     * "Unavailable" at rest, blank while the call is pending (the legacy's
+     * shape — never a count). The pair is the layout's own keys; a layout
+     * without the lineage entry never asks.
+     */
+    private lineageWord(stat: StatDef): string {
+        if (this.lineage.loading()) {
+            return "";
+        }
+        return this.lineage.model() !== null ? (stat.available ?? "") : (stat.unavailable ?? "");
     }
 }
 

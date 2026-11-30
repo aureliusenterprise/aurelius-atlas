@@ -68,21 +68,21 @@ export class EditorStore {
     /** The saved-tick bus (DD-327): the details screen underneath re-reads. */
     private readonly entityWritten = inject(EntityWritten);
 
+    /** The create-mode draft (VDE-05, DD-592): the type and the client's qualified name. */
+    private readonly draft = signal<AtlasEntity | null>(null);
+
+    /** The view's draft, kept as a computed so the view read and the draft stay apart. */
+    private readonly viewedEntity = computed(() => {
+        const view = this.view();
+
+        return view === null ? null : entityFromView(view);
+    });
+
     /** The editor's mode, set once by the route component from its route. */
     readonly mode = signal<EditorMode>("edit");
 
     /** The failures awaiting the screen's relay (DD-871), oldest first. */
     readonly failures = signal<readonly AlertNotice[]>([]);
-
-    /** Mark the held failures shown ({@link alertOnFailure}, DD-871). */
-    handled(): void {
-        this.failures.set([]);
-    }
-
-    /** Hold one failure for the screen's relay (DD-871). */
-    private pushFailure(notice: AlertNotice): void {
-        this.failures.update((held) => [...held, notice]);
-    }
 
     /**
      * The view the save merges onto (DD-608): the read door's answer, or — after
@@ -91,18 +91,8 @@ export class EditorStore {
      */
     readonly view = signal<EntityView | null>(null);
 
-    /** The create-mode draft (VDE-05, DD-592): the type and the client's qualified name. */
-    private readonly draft = signal<AtlasEntity | null>(null);
-
     /** The entity the editor renders (VDE-01, DD-608): the view's draft, or the create seed. */
     readonly entity = computed(() => this.viewedEntity() ?? this.draft());
-
-    /** The view's draft, kept as a computed so the view read and the draft stay apart. */
-    private readonly viewedEntity = computed(() => {
-        const view = this.view();
-
-        return view === null ? null : entityFromView(view);
-    });
 
     /** The create-mode type the picker chose (EDT-04), null before the pick. */
     readonly selectedTypeName = signal<string | null>(null);
@@ -236,6 +226,11 @@ export class EditorStore {
         });
     });
 
+    /** Mark the held failures shown ({@link alertOnFailure}, DD-871). */
+    handled(): void {
+        this.failures.set([]);
+    }
+
     /**
      * The chain for the type being edited (VDE-02): the for-type door's client
      * caches it by name (DD-611), so a re-pick of the same type asks nothing.
@@ -274,14 +269,6 @@ export class EditorStore {
         this.typedefs.getTypedefHeaders({ type: "ENTITY" }).subscribe({
             next: (headers) => this.entityHeaders.set(headers),
             error: () => this.typesFailed(),
-        });
-    }
-
-    /** The type-material failure line (EDT-04 kept): one alert, the drawer stays open. */
-    private typesFailed(): void {
-        this.pushFailure({
-            severity: "error",
-            message: $localize`:@@search.components.classification.retrieve:Retrieving the classification type definition`,
         });
     }
 
@@ -368,26 +355,6 @@ export class EditorStore {
         });
     }
 
-    /** The name-taken answer of a create (AVW-06): the Atlas error body carrying that code. */
-    private isNameTaken(error: HttpErrorResponse): boolean {
-        return error.status === 409 && isAtlasErrorBody(error.error) && error.error.errorCode === "ENTITY_NAME_TAKEN";
-    }
-
-    /**
-     * The conflict's re-edit (VDE-07, DD-610): the base becomes the stored
-     * view, the tag box re-answers it for what the person never touched, and
-     * the component re-seeds the controls and pickers from the event. No
-     * alert, no navigation (DD-591's reload-and-reedit path); a second Save
-     * rides the stored `updateTime`, because it merges onto the new base.
-     * @param stored the stored view the conflict answer carried
-     */
-    private applyConflict(stored: EntityView): void {
-        const before = this.view();
-        this.view.set(stored);
-        this.chosen.set(tagsAfterConflict(before, stored, this.chosen()));
-        this.conflict.set({ from: before, to: stored });
-    }
-
     /** The component has re-seeded from the conflict (VDE-07): the event is spent. */
     conflictHandled(): void {
         this.conflict.set(null);
@@ -396,22 +363,6 @@ export class EditorStore {
     /** The component has merged the restore's re-read (HST-11): the event is spent. */
     restoreHandled(): void {
         this.reloaded.set(null);
-    }
-
-    /** The name-taken line (VDE-08): one alert, drawer open, edits kept. */
-    private nameTaken(): void {
-        this.pushFailure({
-            severity: "error",
-            message: $localize`:@@search.components.editor.nameTaken:That name is already held by another entity.`,
-        });
-    }
-
-    /** The refused-save path (EDT-08, VDE-09): one alert, drawer open, edits kept. */
-    private saveFailed(): void {
-        this.pushFailure({
-            severity: "error",
-            message: $localize`:@@search.services.entityUpdate.save:Saving the entity`,
-        });
     }
 
     /**
@@ -537,5 +488,53 @@ export class EditorStore {
         this.selectedTypeName.set(typeName);
         this.draft.set({ typeName, attributes: { qualifiedName: crypto.randomUUID() } });
         this.chosen.set([]);
+    }
+    /** Hold one failure for the screen's relay (DD-871). */
+    private pushFailure(notice: AlertNotice): void {
+        this.failures.update((held) => [...held, notice]);
+    }
+
+    /** The type-material failure line (EDT-04 kept): one alert, the drawer stays open. */
+    private typesFailed(): void {
+        this.pushFailure({
+            severity: "error",
+            message: $localize`:@@search.components.classification.retrieve:Retrieving the classification type definition`,
+        });
+    }
+
+    /** The name-taken answer of a create (AVW-06): the Atlas error body carrying that code. */
+    private isNameTaken(error: HttpErrorResponse): boolean {
+        return error.status === 409 && isAtlasErrorBody(error.error) && error.error.errorCode === "ENTITY_NAME_TAKEN";
+    }
+
+    /**
+     * The conflict's re-edit (VDE-07, DD-610): the base becomes the stored
+     * view, the tag box re-answers it for what the person never touched, and
+     * the component re-seeds the controls and pickers from the event. No
+     * alert, no navigation (DD-591's reload-and-reedit path); a second Save
+     * rides the stored `updateTime`, because it merges onto the new base.
+     * @param stored the stored view the conflict answer carried
+     */
+    private applyConflict(stored: EntityView): void {
+        const before = this.view();
+        this.view.set(stored);
+        this.chosen.set(tagsAfterConflict(before, stored, this.chosen()));
+        this.conflict.set({ from: before, to: stored });
+    }
+
+    /** The name-taken line (VDE-08): one alert, drawer open, edits kept. */
+    private nameTaken(): void {
+        this.pushFailure({
+            severity: "error",
+            message: $localize`:@@search.components.editor.nameTaken:That name is already held by another entity.`,
+        });
+    }
+
+    /** The refused-save path (EDT-08, VDE-09): one alert, drawer open, edits kept. */
+    private saveFailed(): void {
+        this.pushFailure({
+            severity: "error",
+            message: $localize`:@@search.services.entityUpdate.save:Saving the entity`,
+        });
     }
 }

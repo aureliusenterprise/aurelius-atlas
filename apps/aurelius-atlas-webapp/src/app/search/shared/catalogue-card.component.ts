@@ -160,6 +160,23 @@ const PERSON_ATTRIBUTE = "m4i_person";
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CatalogueCard {
+    /** The flat row's label — the dictionary's own derived-people name, "People" / "Personen". */
+    private static readonly peopleLabel = $localize`:@@derivedperson:People`;
+
+    /** The flat people of the card's derived person relations (DD-617), deduped by guid. */
+    private readonly persons = computed(() => {
+        const seen = new Map<string, { guid: string; displayText: string }>();
+        for (const relation of this.card().relations ?? []) {
+            if (relation.attribute !== PERSON_ATTRIBUTE) continue;
+            for (const entity of relation.entities ?? []) {
+                if (typeof entity.guid !== "string" || entity.guid === "" || seen.has(entity.guid)) continue;
+                const name = typeof entity.name === "string" && entity.name !== "" ? entity.name : entity.guid;
+                seen.set(entity.guid, { guid: entity.guid, displayText: name });
+            }
+        }
+        return [...seen.values()];
+    });
+
     /** The view-family card to render — either door's answer. */
     readonly card = input.required<ViewCard>();
 
@@ -184,10 +201,6 @@ export class CatalogueCard {
 
     /** Emits the clicked card's, crumb's, or person's guid — the screen routes (DD-154). */
     readonly cardClicked = output<string>();
-
-    /** The flat row's label — the dictionary's own derived-people name, "People" / "Personen". */
-    private static readonly peopleLabel = $localize`:@@derivedperson:People`;
-
     /** The badge's type name (DET-26, DD-379): the dictionary display name, raw outside the dictionary. */
     protected readonly badgeName = computed(() => nameDisplay(this.card().typeName));
 
@@ -295,20 +308,6 @@ export class CatalogueCard {
     protected readonly description = computed(() => {
         const definition = this.card().definition;
         return typeof definition === "string" ? definition : "";
-    });
-
-    /** The flat people of the card's derived person relations (DD-617), deduped by guid. */
-    private readonly persons = computed(() => {
-        const seen = new Map<string, { guid: string; displayText: string }>();
-        for (const relation of this.card().relations ?? []) {
-            if (relation.attribute !== PERSON_ATTRIBUTE) continue;
-            for (const entity of relation.entities ?? []) {
-                if (typeof entity.guid !== "string" || entity.guid === "" || seen.has(entity.guid)) continue;
-                const name = typeof entity.name === "string" && entity.name !== "" ? entity.name : entity.guid;
-                seen.set(entity.guid, { guid: entity.guid, displayText: name });
-            }
-        }
-        return [...seen.values()];
     });
 
     /**

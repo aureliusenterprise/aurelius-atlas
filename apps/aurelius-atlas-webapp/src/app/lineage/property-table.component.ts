@@ -39,7 +39,6 @@ import { SortableTable, TableColumn, TableRow } from "aurelius-atlas-ui";
 export class LineagePropertyTable {
     /** The merged rows (LDG-21's output, key-sorted). */
     readonly rows = input<{ name: string; value: string }[]>([]);
-
     /** The legacy config's raw header strings. */
     protected readonly nameTitle = "Name";
     protected readonly valueTitle = "Value";

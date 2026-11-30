@@ -154,6 +154,18 @@ import { DRAWER_SCROLL } from "./lineage-shapes";
     `,
 })
 export class LineageViewer {
+    private readonly router = inject(Router);
+
+    /** The save flow (LDG-30/31). */
+    private readonly saveViewAsImage = inject(SaveViewAsImage);
+
+    /** The shared canvas (DD-419): the save reads its svg, the reset button
+        forwards to it. */
+    private readonly diagram = viewChild.required(ModelViewer);
+
+    /** The measured container of the save flow (LDG-30's width/height). */
+    private readonly screen = viewChild.required<ElementRef<HTMLDivElement>>("screen");
+
     /** The page's entity guid (LDG-18): its node gains the highlight stroke. */
     readonly highlightedGuid = input<string | null>(null);
 
@@ -162,8 +174,6 @@ export class LineageViewer {
         drawn view. The viewer is the diagram's writer; the routed quickview
         drawer (DD-415) is its reader, so neither mounts the other any more. */
     protected readonly state = inject(LineageStore);
-
-    private readonly router = inject(Router);
 
     /** The icons of the control column (LDG-27 — the legacy's five). */
     protected readonly faSearch = faSearch;
@@ -184,16 +194,6 @@ export class LineageViewer {
 
     /** Whether a PNG conversion is in flight (LDG-27's `is-loading`). */
     protected readonly converting = signal(false);
-
-    /** The save flow (LDG-30/31). */
-    private readonly saveViewAsImage = inject(SaveViewAsImage);
-
-    /** The shared canvas (DD-419): the save reads its svg, the reset button
-        forwards to it. */
-    private readonly diagram = viewChild.required(ModelViewer);
-
-    /** The measured container of the save flow (LDG-30's width/height). */
-    private readonly screen = viewChild.required<ElementRef<HTMLDivElement>>("screen");
 
     /**
      * The view being drawn: the chosen one, else the first (LDG-12/LDG-23,

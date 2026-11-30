@@ -53,6 +53,16 @@ import { AuditStore } from "./audit.store";
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HistoryTab {
+    /** The store the shell restores through (HST-11): the pane reads its
+     * one-write-at-a-time rule for the buttons only — every write goes
+     * through the shell. */
+    private readonly state = inject(EditorStore);
+
+    /** Every field label the catalogue names (EDT-33): the change lists name
+     * an attribute with the same localized word the form's field shows (EDT-33
+     * again — HST-12), and the labels are locale data, not state. */
+    private readonly labels: EditorLabels = attributeLabels();
+
     readonly trail = input.required<AuditStore>();
 
     /** The entity the change lists' crumbs are read against (HST-12): the
@@ -72,22 +82,6 @@ export class HistoryTab {
     /** A relationship line's crumb was pressed (HST-12): the shell opens that
      * entity's details screen and closes the drawer. */
     readonly endOpened = output<string>();
-
-    /** The store the shell restores through (HST-11): the pane reads its
-     * one-write-at-a-time rule for the buttons only — every write goes
-     * through the shell. */
-    private readonly state = inject(EditorStore);
-
-    /** Every field label the catalogue names (EDT-33): the change lists name
-     * an attribute with the same localized word the form's field shows (EDT-33
-     * again — HST-12), and the labels are locale data, not state. */
-    private readonly labels: EditorLabels = attributeLabels();
-
-    /** The audit row's change label (HST-04): the display map over the
-     * event's raw action name, the legacy's `| translate` lookup. */
-    protected auditActionLabel(event: EntityAuditEventV2): string {
-        return auditActionDisplay(event.action) ?? "";
-    }
 
     /** The container's sentinel label (HST-08): the results list's key, so
      * the trail pages with the same words every other paged list uses (DD-883). */
@@ -136,6 +130,19 @@ export class HistoryTab {
     /** The open chevron of an audit row's toggle (HST-10). */
     protected readonly faChevronUp = faChevronUp;
 
+    /** The restore button's text (HST-11). */
+    protected readonly auditRestoreLine = $localize`:@@search.components.editor.history.restore:Restore`;
+
+    /** What one change-list line restores (HST-11): a changed row with a
+     * single value the single-attribute door can take, and nothing else. */
+    protected readonly restoreOf = restoreOf;
+
+    /** The audit row's change label (HST-04): the display map over the
+     * event's raw action name, the legacy's `| translate` lookup. */
+    protected auditActionLabel(event: EntityAuditEventV2): string {
+        return auditActionDisplay(event.action) ?? "";
+    }
+
     /** The fold marker's words (HST-16): how many kept words a long run left
      * out. The helper stays locale-free, so the count's words live here. */
     protected wordsLeftOut(count: number): string {
@@ -149,9 +156,6 @@ export class HistoryTab {
         return diffProse(change.from, change.to);
     }
 
-    /** The restore button's text (HST-11). */
-    protected readonly auditRestoreLine = $localize`:@@search.components.editor.history.restore:Restore`;
-
     /** The change lists' name for an attribute or relationship attribute
      * (HST-12): the same localized field label the form shows for it (EDT-33),
      * so a table line and the field it describes carry one word. The stored
@@ -161,10 +165,6 @@ export class HistoryTab {
     protected auditName(name: string): string {
         return fieldLabel(name, this.labels);
     }
-
-    /** What one change-list line restores (HST-11): a changed row with a
-     * single value the single-attribute door can take, and nothing else. */
-    protected readonly restoreOf = restoreOf;
 
     /** Whether a restore line asks nothing right now (HST-11): one write at a
      * time, the rule the Save and Delete buttons already hold. The store

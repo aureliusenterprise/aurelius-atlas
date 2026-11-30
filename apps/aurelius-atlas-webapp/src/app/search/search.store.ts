@@ -86,20 +86,35 @@ type TypeRow = {
  */
 @Injectable()
 export class SearchStore {
+    /** The legacy `pageSize` (the results store's 10). */
+    static readonly PAGE_SIZE = 10;
+
     private readonly door = inject(ViewSearchService);
 
     private readonly searchMode = inject(SearchModeService);
 
-    /** The legacy `pageSize` (the results store's 10). */
-    static readonly PAGE_SIZE = 10;
+    /** The last page came back full: by meaning, the sign there is more (SBW-04, DD-479). */
+    private readonly lastPageFull = signal(true);
+
+    /**
+     * The type facet's visible rows (SDX-07): every value the sidebar has
+     * shown for the current query, the answer's counts where the narrowed
+     * answer still carries the value, the last count where it does not
+     * (DD-426). Reset when the query changes.
+     */
+    private readonly typeRows = signal<readonly TypeRow[]>([]);
+
+    /** The door's non-type facets of the last answer, in answer order, empty ones dropped (SDX-03/05). */
+    private readonly otherFacets = signal<readonly { key: string; entries: readonly FacetEntry[] }[]>([]);
+
+    /** The next page's offset. */
+    private offset = 0;
+
+    /** A search has run this session (the URL effect's re-run guard). */
+    private searched = false;
 
     /** The failures awaiting the screen's relay (DD-871), oldest first. */
     readonly failures = signal<readonly AlertNotice[]>([]);
-
-    /** Mark the held failures shown ({@link alertOnFailure}, DD-871). */
-    handled(): void {
-        this.failures.set([]);
-    }
 
     /** The cards accumulated across pages, in answer order (SRH-04, VSR-07). */
     readonly entries = signal<ViewCard[]>([]);
@@ -122,9 +137,6 @@ export class SearchStore {
     /** The header's count (SBW-04, DD-479, VSR-05): the entities shown by meaning, the door's count by words. */
     readonly shownCount = computed(() => (this.byMeaning() ? this.entries().length : this.total()));
 
-    /** The last page came back full: by meaning, the sign there is more (SBW-04, DD-479). */
-    private readonly lastPageFull = signal(true);
-
     /** A page is in flight — the container's spinner (SRH-04). */
     readonly loading = signal(false);
 
@@ -135,17 +147,6 @@ export class SearchStore {
      * the URL (DD-219 stands, DD-425).
      */
     readonly typeSelection = signal<readonly string[]>([]);
-
-    /**
-     * The type facet's visible rows (SDX-07): every value the sidebar has
-     * shown for the current query, the answer's counts where the narrowed
-     * answer still carries the value, the last count where it does not
-     * (DD-426). Reset when the query changes.
-     */
-    private readonly typeRows = signal<readonly TypeRow[]>([]);
-
-    /** The door's non-type facets of the last answer, in answer order, empty ones dropped (SDX-03/05). */
-    private readonly otherFacets = signal<readonly { key: string; entries: readonly FacetEntry[] }[]>([]);
 
     /**
      * The sidebar's facets (SDX-03, VSR-06): the type facet first (the store
@@ -211,11 +212,16 @@ export class SearchStore {
     /** The search's text, `""` for the explore landings (the hero's field reads it). */
     readonly queryText = signal("");
 
-    /** The next page's offset. */
-    private offset = 0;
+    constructor() {
+        // A mode chosen in the settings panel searches the shown query again
+        // (SBX-02); the store ends with the search subtree, and so does this.
+        this.searchMode.changed.pipe(takeUntilDestroyed()).subscribe((mode) => this.modeChanged(mode));
+    }
 
-    /** A search has run this session (the URL effect's re-run guard). */
-    private searched = false;
+    /** Mark the held failures shown ({@link alertOnFailure}, DD-871). */
+    handled(): void {
+        this.failures.set([]);
+    }
 
     /**
      * The hero's submit (SRH-01, SRH-02, SDX-06): the query is the search,
@@ -279,10 +285,15 @@ export class SearchStore {
         this.restart(false);
     }
 
-    constructor() {
-        // A mode chosen in the settings panel searches the shown query again
-        // (SBX-02); the store ends with the search subtree, and so does this.
-        this.searchMode.changed.pipe(takeUntilDestroyed()).subscribe((mode) => this.modeChanged(mode));
+    /**
+     * Ask for the next page (SRH-04): the container's sentinel or button,
+     * guarded against a flight and against the end of the list.
+     */
+    nextPage(): void {
+        if (this.loading() || this.allLoaded()) {
+            return;
+        }
+        this.load();
     }
 
     /**
@@ -295,17 +306,6 @@ export class SearchStore {
         if (mode === this.mode() && this.queryText().trim() !== "") {
             this.restart(true);
         }
-    }
-
-    /**
-     * Ask for the next page (SRH-04): the container's sentinel or button,
-     * guarded against a flight and against the end of the list.
-     */
-    nextPage(): void {
-        if (this.loading() || this.allLoaded()) {
-            return;
-        }
-        this.load();
     }
 
     /**

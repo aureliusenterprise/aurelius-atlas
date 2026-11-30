@@ -223,22 +223,22 @@ export class RelatedSectionsStore {
     /** The sections of the current entity's layout. */
     private readonly records = signal<SectionRecord[]>([]);
 
-    /** The failed chunks awaiting the screen's relay (DD-871), oldest first. */
-    readonly failures = signal<readonly AlertNotice[]>([]);
-
-    /** Mark the held failures shown ({@link alertOnFailure}, DD-871). */
-    handled(): void {
-        this.failures.set([]);
-    }
-
     /** The resolve generation: a re-seed drops every in-flight answer. */
     private generation = 0;
 
     /** The view the last seed read ({@link endCount}'s source, DET-40). */
     private lastSeed: { view: EntityView | null } = { view: null };
 
+    /** The failed chunks awaiting the screen's relay (DD-871), oldest first. */
+    readonly failures = signal<readonly AlertNotice[]>([]);
+
     /** The sections as the renderer draws them, in layout order (one entry per seeded section). */
     readonly views = computed<readonly SectionView[]>(() => this.records().map((record) => this.viewOf(record)));
+
+    /** Mark the held failures shown ({@link alertOnFailure}, DD-871). */
+    handled(): void {
+        this.failures.set([]);
+    }
 
     /**
      * (Re-)seed every section from the view (DET-17, VDR-03): the count

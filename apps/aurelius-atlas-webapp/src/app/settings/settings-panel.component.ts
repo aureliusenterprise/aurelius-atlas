@@ -33,16 +33,23 @@ type ThemeRow = { mode: Mode; label: string };
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SettingsPanel {
+    private readonly admin = inject(AdminService);
+
+    private readonly router = inject(Router);
+
+    /**
+     * The drawer's open state, two-way bound to the ui-lib drawer. True
+     * for the component's whole life: the routed panel exists only while
+     * open (SPL-14), and dismissal flips it before navigating away.
+     */
+    readonly active = signal(true);
+
     protected readonly settings = inject(SettingsService);
 
     protected readonly config = inject(APP_CONFIG);
 
     /** The About section's version: the server's answer, empty until it lands (SPL-12, VER-01/03). */
     protected readonly version = inject(VersionService).version;
-
-    private readonly admin = inject(AdminService);
-
-    private readonly router = inject(Router);
 
     protected readonly pageSizes = PAGE_SIZES;
 
@@ -55,13 +62,6 @@ export class SettingsPanel {
         { mode: "semantic", label: $localize`:@@search.mode.meaning:Meaning` },
         { mode: "hybrid", label: $localize`:@@search.mode.both:Both` },
     ];
-
-    /**
-     * The drawer's open state, two-way bound to the ui-lib drawer. True
-     * for the component's whole life: the routed panel exists only while
-     * open (SPL-14), and dismissal flips it before navigating away.
-     */
-    readonly active = signal(true);
 
     /** The zone ids the server publishes (ADM-05); empty until it answers. */
     protected readonly timezones = signal<readonly string[]>([]);
@@ -104,6 +104,19 @@ export class SettingsPanel {
     }
 
     /**
+     * The zone the picker shows: the stored choice, or `null` when
+     * nothing is stored — which selects the "Browser default" option
+     * (SPL-07, DD-167). Resolving the browser's own zone here instead
+     * would leave the select blank whenever that zone is not among the
+     * server's ids; the effective zone of a "Browser default" selection
+     * is the browser's, applied at the date pipe (ADM-05).
+     * @returns the zone id for the select, or null
+     */
+    protected get timezoneValue(): string | null {
+        return this.settings.timezone();
+    }
+
+    /**
      * Store the select's choice (SPL-03, DD-164) — the valueChange path.
      * @param row the chosen row; null (the placeholder) changes nothing
      */
@@ -123,19 +136,6 @@ export class SettingsPanel {
         this.active.set(false);
         // The URL's query stays, and with it the search behind the drawer (SBX-04).
         void this.router.navigate([{ outlets: { drawer: null } }], { queryParamsHandling: "preserve" });
-    }
-
-    /**
-     * The zone the picker shows: the stored choice, or `null` when
-     * nothing is stored — which selects the "Browser default" option
-     * (SPL-07, DD-167). Resolving the browser's own zone here instead
-     * would leave the select blank whenever that zone is not among the
-     * server's ids; the effective zone of a "Browser default" selection
-     * is the browser's, applied at the date pipe (ADM-05).
-     * @returns the zone id for the select, or null
-     */
-    protected get timezoneValue(): string | null {
-        return this.settings.timezone();
     }
 
     /**

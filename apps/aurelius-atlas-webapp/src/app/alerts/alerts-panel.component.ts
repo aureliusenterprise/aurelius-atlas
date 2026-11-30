@@ -33,8 +33,6 @@ import { AlertsStore } from "./alerts.store";
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AlertsPanel {
-    protected readonly alerts = inject(AlertsStore);
-
     private readonly router = inject(Router);
 
     /**
@@ -44,6 +42,8 @@ export class AlertsPanel {
      * panel's pattern, SPL-14).
      */
     readonly active = signal(true);
+
+    protected readonly alerts = inject(AlertsStore);
 
     /**
      * The severities the feed hides (ALR-11): chip state, empty while
@@ -56,25 +56,6 @@ export class AlertsPanel {
     protected readonly visible = computed(() =>
         this.alerts.alerts().filter((g) => !this.hidden().includes(g.severity)),
     );
-
-    constructor() {
-        // Opening the drawer is reading it (ALR-12): every group is
-        // marked read while the panel lives, so the bell's dot (ALR-02)
-        // and the chips' dots answer what the user has not seen yet.
-        // New arrivals while the drawer is open are read on landing —
-        // they are on the screen. `markAllRead` is a no-op once every
-        // row is read, so the effect settles.
-        effect(() => {
-            if (this.alerts.alerts().length > 0) this.alerts.markAllRead();
-        });
-    }
-
-    /** Toggle a severity chip (ALR-11): show it when hidden, hide it when shown. */
-    protected toggleSeverity(severity: AlertSeverity): void {
-        this.hidden.update((hidden) =>
-            hidden.includes(severity) ? hidden.filter((s) => s !== severity) : [...hidden, severity],
-        );
-    }
 
     /** The drawer's accessible title (SPL-02's pattern). Strings bound into inputs use `$localize` (BRW-02). */
     protected readonly title = $localize`:@@shell.alerts.title:Alerts`;
@@ -109,6 +90,25 @@ export class AlertsPanel {
         warning: $localize`:@@shell.alerts.severity.warning:Warnings`,
         info: $localize`:@@shell.alerts.severity.info:Info`,
     };
+
+    constructor() {
+        // Opening the drawer is reading it (ALR-12): every group is
+        // marked read while the panel lives, so the bell's dot (ALR-02)
+        // and the chips' dots answer what the user has not seen yet.
+        // New arrivals while the drawer is open are read on landing —
+        // they are on the screen. `markAllRead` is a no-op once every
+        // row is read, so the effect settles.
+        effect(() => {
+            if (this.alerts.alerts().length > 0) this.alerts.markAllRead();
+        });
+    }
+
+    /** Toggle a severity chip (ALR-11): show it when hidden, hide it when shown. */
+    protected toggleSeverity(severity: AlertSeverity): void {
+        this.hidden.update((hidden) =>
+            hidden.includes(severity) ? hidden.filter((s) => s !== severity) : [...hidden, severity],
+        );
+    }
 
     /**
      * The drawer's dismissal (ALR-01, DD-166's pattern): navigate the

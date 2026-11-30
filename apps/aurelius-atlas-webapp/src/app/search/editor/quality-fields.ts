@@ -139,6 +139,24 @@ export function storedCheckKind(entity: AtlasEntity | null): string {
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QualityFields {
+    private readonly qualityRule = inject(QualityRuleService);
+
+    /** The vocabulary answer once loaded (the kind rows, the castable types). */
+    private readonly vocabulary = signal<QualityKinds | null>(null);
+
+    /** The kinds call (the drawer's dismissal cannot cancel it; the service
+     * caches the answer for every later open, EDT-30). */
+    private kindsSubscription: Subscription | null = null;
+
+    /** The percentage field's raw typed text (EDT-32), kept beside the
+     * ratio so a half-typed value ("0", "9.") survives the next redraw.
+     * The slider and the seed clear it: then the field shows the current
+     * threshold read as a percentage. */
+    private readonly thresholdBox = signal("");
+
+    /** The entity guid the values were seeded from (the seed runs once). */
+    private seededFrom: string | null = null;
+
     /** The entity being edited (edit mode) — the seed source (EDT-29);
      * create passes the seeded entity for its `qualifiedName` and `id`. */
     readonly entity = input.required<AtlasEntity | null>();
@@ -158,19 +176,15 @@ export class QualityFields {
     /** The notification's X (the drawer's dismissal, DD-331). */
     readonly dismissed = output<void>();
 
-    private readonly qualityRule = inject(QualityRuleService);
+    /** The engine's or the transport's line (EDT-28): set by the drawer after
+     * the validate call, cleared by any edit (EDT-28's "a later edit") and
+     * by the next Save. */
+    readonly engineError = signal<string | null>(null);
 
     /** The vocabulary's load state (EDT-25): while it loads the form is the
      * loading line; a failure says so and offers nothing (the save stays
      * closed — there is no kind to draft without it). */
     protected readonly kindsState = signal<"loading" | "failed" | "ready">("loading");
-
-    /** The vocabulary answer once loaded (the kind rows, the castable types). */
-    private readonly vocabulary = signal<QualityKinds | null>(null);
-
-    /** The kinds call (the drawer's dismissal cannot cancel it; the service
-     * caches the answer for every later open, EDT-30). */
-    private kindsSubscription: Subscription | null = null;
 
     /** The form's values (EDT-26/27). */
     protected readonly values = signal<QualityValues>({
@@ -182,76 +196,9 @@ export class QualityFields {
         params: {},
     });
 
-    /** The engine's or the transport's line (EDT-28): set by the drawer after
-     * the validate call, cleared by any edit (EDT-28's "a later edit") and
-     * by the next Save. */
-    readonly engineError = signal<string | null>(null);
-
     /** The chips box's typed text (one box is ever on screen: a kind carries
      * `values` or `columns`, never both). */
     protected readonly chipText = signal("");
-
-    /** The percentage field's raw typed text (EDT-32), kept beside the
-     * ratio so a half-typed value ("0", "9.") survives the next redraw.
-     * The slider and the seed clear it: then the field shows the current
-     * threshold read as a percentage. */
-    private readonly thresholdBox = signal("");
-
-    /** The entity guid the values were seeded from (the seed runs once). */
-    private seededFrom: string | null = null;
-
-    constructor() {
-        // The vocabulary loads on open (EDT-25); the service caches after its
-        // first success, so a second drawer open answers without a call.
-        this.kindsSubscription = this.qualityRule.kinds().subscribe({
-            next: (answer) => {
-                this.kindsSubscription = null;
-                this.vocabulary.set(answer);
-                this.kindsState.set("ready");
-            },
-            error: () => {
-                this.kindsSubscription = null;
-                this.kindsState.set("failed");
-            },
-        });
-
-        // The seed (EDT-29): an existing rule opens with its kind, the kind's
-        // parameters, its `active` and `threshold` — under the EDT-26 names,
-        // foreign stored `dq` attributes ignored (only the kind's own render,
-        // and DD-461 keeps them out of the engine's draft).
-        effect(() => {
-            const entity = this.entity();
-            const guid = entity?.guid ?? null;
-            if (entity === null || guid === null || guid === this.seededFrom || this.kindsState() === "loading") {
-                return;
-            }
-            this.seededFrom = guid;
-            const kind = storedCheckKind(entity);
-            const attributes = entity.attributes ?? {};
-            const params: Record<string, string | string[]> = {};
-            for (const name of this.paramNamesOf(kind)) {
-                const raw = attributes[PARAMS[name]?.stored ?? ""];
-                if (typeof raw === "string") {
-                    params[name] = raw;
-                } else if (Array.isArray(raw)) {
-                    params[name] = raw.map((value) => String(value ?? ""));
-                } else if (typeof raw === "number") {
-                    params[name] = String(raw);
-                }
-            }
-            const threshold = attributes["threshold"];
-            this.thresholdBox.set("");
-            this.values.set({
-                name: typeof attributes["name"] === "string" ? (attributes["name"] as string) : "",
-                ruleDescription:
-                    typeof attributes["ruleDescription"] === "string" ? (attributes["ruleDescription"] as string) : "",
-                kind,
-                active: this.mode() === "create" ? true : attributes["active"] === true,
-                threshold: typeof threshold === "number" ? String(threshold) : "",
-                params,
-            });
-        });
-    }
 
     /** The kind rows (EDT-25, EDT-31): each labelled by its human name —
      * the raw engine name is never shown — and ordered by that label, so
@@ -353,6 +300,103 @@ export class QualityFields {
     /** Whether the kind is chosen (a required half of EDT-07's rule here). */
     protected readonly kindMissing = computed(() => this.values().kind === "");
 
+    /** The required-fields line (EDT-07's, the drawer's key: the quality
+     * form's gaps are the same kind of gap). */
+    protected readonly requiredLine = $localize`:@@search.components.editor.attribute.notification:This entity can't be saved because one or more required fields are missing.`;
+
+    /** The shared-field labels (DV-148: the legacy's quality keys carry
+     * over). The trailing star the catalogue bakes into `govQuality.name`
+     * drops — the template paints its own red one (DD-356). */
+    protected readonly nameLabel = $localize`:@@search.components.editor.govQuality.name:Name`;
+
+    protected readonly ruleDescriptionLabel = $localize`:@@search.components.editor.govQuality.ruleDescription:Rule description`;
+
+    protected readonly dimensionLabel = $localize`:@@search.components.editor.govQuality.dimension:Dimension`;
+
+    /** The vocabulary's own labels (EDT-25/27). */
+    protected readonly kindLabel = $localize`:@@search.components.editor.dataQualityRule.checkKind:Check kind`;
+
+    protected readonly activeLabel = $localize`:@@search.components.editor.dataQualityRule.active:Active`;
+
+    protected readonly thresholdLabel = $localize`:@@search.components.editor.dataQualityRule.threshold:Threshold`;
+
+    /** The chips box's placeholder (EDT-26, the classification box's shape). */
+    protected readonly addValueLabel = $localize`:@@search.components.editor.dataQualityRule.addValue:Add a value...`;
+
+    /** The kinds load failed (EDT-25): the form says so and offers nothing. */
+    protected readonly kindsFailedLine = $localize`:@@search.components.editor.dataQualityRule.kindsFailed:The rule kinds could not be loaded.`;
+
+    /** The notification's X label (the drawer's, DD-331). */
+    protected readonly closeLabel = $localize`:@@components.modal.close:Close`;
+
+    /** The chips' delete label (the drawer's, UIC-24). */
+    protected readonly deleteLabel = $localize`:@@search.components.editor.delete:Delete`;
+
+    /** The name label without the catalogue's baked-in star (DD-356): the
+     * backward scan of `form-fields.ts`, no regex (S5852). */
+    protected readonly nameLabelStripped = computed(() => {
+        const trimmed = this.nameLabel.trimEnd();
+        let end = trimmed.length;
+        while (end > 0 && (trimmed.charAt(end - 1) === "*" || trimmed.charAt(end - 1) === " ")) {
+            end -= 1;
+        }
+
+        return trimmed.slice(0, end);
+    });
+
+    constructor() {
+        // The vocabulary loads on open (EDT-25); the service caches after its
+        // first success, so a second drawer open answers without a call.
+        this.kindsSubscription = this.qualityRule.kinds().subscribe({
+            next: (answer) => {
+                this.kindsSubscription = null;
+                this.vocabulary.set(answer);
+                this.kindsState.set("ready");
+            },
+            error: () => {
+                this.kindsSubscription = null;
+                this.kindsState.set("failed");
+            },
+        });
+
+        // The seed (EDT-29): an existing rule opens with its kind, the kind's
+        // parameters, its `active` and `threshold` — under the EDT-26 names,
+        // foreign stored `dq` attributes ignored (only the kind's own render,
+        // and DD-461 keeps them out of the engine's draft).
+        effect(() => {
+            const entity = this.entity();
+            const guid = entity?.guid ?? null;
+            if (entity === null || guid === null || guid === this.seededFrom || this.kindsState() === "loading") {
+                return;
+            }
+            this.seededFrom = guid;
+            const kind = storedCheckKind(entity);
+            const attributes = entity.attributes ?? {};
+            const params: Record<string, string | string[]> = {};
+            for (const name of this.paramNamesOf(kind)) {
+                const raw = attributes[PARAMS[name]?.stored ?? ""];
+                if (typeof raw === "string") {
+                    params[name] = raw;
+                } else if (Array.isArray(raw)) {
+                    params[name] = raw.map((value) => String(value ?? ""));
+                } else if (typeof raw === "number") {
+                    params[name] = String(raw);
+                }
+            }
+            const threshold = attributes["threshold"];
+            this.thresholdBox.set("");
+            this.values.set({
+                name: typeof attributes["name"] === "string" ? (attributes["name"] as string) : "",
+                ruleDescription:
+                    typeof attributes["ruleDescription"] === "string" ? (attributes["ruleDescription"] as string) : "",
+                kind,
+                active: this.mode() === "create" ? true : attributes["active"] === true,
+                threshold: typeof threshold === "number" ? String(threshold) : "",
+                params,
+            });
+        });
+    }
+
     /** Whether the form can draft a rule the engine could read (EDT-07's
      * quality-mode shape): a name, a kind, and every required parameter. */
     valid(): boolean {
@@ -399,27 +443,6 @@ export class QualityFields {
         }
 
         return Object.assign(attributes, this.paramAttributes());
-    }
-
-    /** The chosen kind's `dq` parameters as stored attributes: only the kind
-     * names (EDT-27), empty controls absent. A number parses; an unparsed
-     * number text never reaches the body (the engine reads numbers). */
-    private paramAttributes(): Record<string, unknown> {
-        const attributes: Record<string, unknown> = {};
-        for (const field of this.paramFields()) {
-            const raw = this.values().params[field.name];
-            if (typeof raw === "string") {
-                const text = raw.trim();
-                const numeric = field.kind === "number" || field.kind === "integer";
-                if (text !== "" && !(numeric && Number.isNaN(Number(text)))) {
-                    attributes[field.stored] = numeric ? Number(text) : text;
-                }
-            } else if (Array.isArray(raw) && raw.length > 0) {
-                attributes[field.stored] = raw;
-            }
-        }
-
-        return attributes;
     }
 
     /** The engine's verdict line (EDT-28): the drawer hands it the reason. */
@@ -489,12 +512,6 @@ export class QualityFields {
      * draft at the engine's default. */
     protected thresholdBoxBlurred(): void {
         this.thresholdBox.set("");
-    }
-
-    /** Pull a ratio into the served `thresholdMin`/`thresholdMax` (EDT-32,
-     * QRE-01): the one clamp both halves of the pair share. */
-    private clampRatio(value: number): number {
-        return Math.min(Math.max(value, this.thresholdMin()), this.thresholdMax());
     }
 
     /** A text/number parameter field's text (EDT-26). */
@@ -571,49 +588,32 @@ export class QualityFields {
         return this.engineError() ?? this.requiredLine;
     }
 
-    /** The required-fields line (EDT-07's, the drawer's key: the quality
-     * form's gaps are the same kind of gap). */
-    protected readonly requiredLine = $localize`:@@search.components.editor.attribute.notification:This entity can't be saved because one or more required fields are missing.`;
-
-    /** The shared-field labels (DV-148: the legacy's quality keys carry
-     * over). The trailing star the catalogue bakes into `govQuality.name`
-     * drops — the template paints its own red one (DD-356). */
-    protected readonly nameLabel = $localize`:@@search.components.editor.govQuality.name:Name`;
-
-    protected readonly ruleDescriptionLabel = $localize`:@@search.components.editor.govQuality.ruleDescription:Rule description`;
-
-    protected readonly dimensionLabel = $localize`:@@search.components.editor.govQuality.dimension:Dimension`;
-
-    /** The vocabulary's own labels (EDT-25/27). */
-    protected readonly kindLabel = $localize`:@@search.components.editor.dataQualityRule.checkKind:Check kind`;
-
-    protected readonly activeLabel = $localize`:@@search.components.editor.dataQualityRule.active:Active`;
-
-    protected readonly thresholdLabel = $localize`:@@search.components.editor.dataQualityRule.threshold:Threshold`;
-
-    /** The chips box's placeholder (EDT-26, the classification box's shape). */
-    protected readonly addValueLabel = $localize`:@@search.components.editor.dataQualityRule.addValue:Add a value...`;
-
-    /** The kinds load failed (EDT-25): the form says so and offers nothing. */
-    protected readonly kindsFailedLine = $localize`:@@search.components.editor.dataQualityRule.kindsFailed:The rule kinds could not be loaded.`;
-
-    /** The notification's X label (the drawer's, DD-331). */
-    protected readonly closeLabel = $localize`:@@components.modal.close:Close`;
-
-    /** The chips' delete label (the drawer's, UIC-24). */
-    protected readonly deleteLabel = $localize`:@@search.components.editor.delete:Delete`;
-
-    /** The name label without the catalogue's baked-in star (DD-356): the
-     * backward scan of `form-fields.ts`, no regex (S5852). */
-    protected readonly nameLabelStripped = computed(() => {
-        const trimmed = this.nameLabel.trimEnd();
-        let end = trimmed.length;
-        while (end > 0 && (trimmed.charAt(end - 1) === "*" || trimmed.charAt(end - 1) === " ")) {
-            end -= 1;
+    /** The chosen kind's `dq` parameters as stored attributes: only the kind
+     * names (EDT-27), empty controls absent. A number parses; an unparsed
+     * number text never reaches the body (the engine reads numbers). */
+    private paramAttributes(): Record<string, unknown> {
+        const attributes: Record<string, unknown> = {};
+        for (const field of this.paramFields()) {
+            const raw = this.values().params[field.name];
+            if (typeof raw === "string") {
+                const text = raw.trim();
+                const numeric = field.kind === "number" || field.kind === "integer";
+                if (text !== "" && !(numeric && Number.isNaN(Number(text)))) {
+                    attributes[field.stored] = numeric ? Number(text) : text;
+                }
+            } else if (Array.isArray(raw) && raw.length > 0) {
+                attributes[field.stored] = raw;
+            }
         }
 
-        return trimmed.slice(0, end);
-    });
+        return attributes;
+    }
+
+    /** Pull a ratio into the served `thresholdMin`/`thresholdMax` (EDT-32,
+     * QRE-01): the one clamp both halves of the pair share. */
+    private clampRatio(value: number): number {
+        return Math.min(Math.max(value, this.thresholdMin()), this.thresholdMax());
+    }
 
     /** One edit: write the values and drop the verdict line (EDT-28's
      * "a later edit clears the line"). */

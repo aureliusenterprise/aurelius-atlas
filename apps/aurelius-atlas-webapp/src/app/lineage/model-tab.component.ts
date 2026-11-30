@@ -59,14 +59,14 @@ export class LineageModelTab {
     /** The selected concept's record (LDG-25's one signal, projected); null for none. */
     readonly selectedEntity = input<LineageEntity | null>(null);
 
-    /** The legacy fuzzy box's placeholder, carried by the vendored catalogue. */
-    protected readonly searchPlaceholder = $localize`:@@components.fuzzySearchInput.searchPlaceholder:Search...`;
-
     /** A row click (LDG-25). */
     readonly conceptChosen = output<string>();
 
     /** The selected row clicked again — clear the selection. */
     readonly cleared = output<void>();
+
+    /** The legacy fuzzy box's placeholder, carried by the vendored catalogue. */
+    protected readonly searchPlaceholder = $localize`:@@components.fuzzySearchInput.searchPlaceholder:Search...`;
 
     /** The live keyword (DD-375's posture: the filter follows the typing). */
     protected readonly query = signal<string | null>(null);

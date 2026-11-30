@@ -55,10 +55,6 @@ export interface ReadOptions {
  * @typeParam T the answer the store reads
  */
 export class ReadIntoSignals<T> {
-    /** The seam's loading flag (FCH-03): owned here, read by the store's own
-     * signal or exposed as it is. */
-    readonly loading = signal(false);
-
     /** The ask count: the guard's key (FCH-01, FCH-02). */
     private generation = 0;
 
@@ -67,6 +63,10 @@ export class ReadIntoSignals<T> {
      * aborting it (DD-909) — so it needs no handle here, and the newest
      * subscription replaces it on the next ask. */
     private current: Subscription | null = null;
+
+    /** The seam's loading flag (FCH-03): owned here, read by the store's own
+     * signal or exposed as it is. */
+    readonly loading = signal(false);
 
     constructor() {
         // Every seam tears down with its provider (DD-910), which is today's
