@@ -130,3 +130,35 @@ Pushgateway and no kube-state-metrics, so a finished Job's pod is not a target a
 - **Watch the CronJob's own metrics through kube-state-metrics.** Rejected: the stack runs no kube-state-metrics
   and no Pushgateway, and adding a cluster-wide component to watch one daily Job is a larger trust surface
   than the row in the database that already has the answer.
+
+### DD-939. Put the dump volume on a storage class of its own
+
+- **Status:** Accepted
+- **Increment:** 10.16
+- **Date:** 2026-11-30
+
+**Context.** The live test on `atlas-dev` failed the first dump: the dump claim would not bind. The claim took
+`global.storageClass`, the class the database volume uses, which on GKE is a balanced Persistent Disk. GKE
+counts balanced disks against the project's `SSD_TOTAL_GB` quota, and that cluster sat at 498 of 500 GB. A
+Persistent Disk is at least 10 GB, so a 5 Gi claim had nowhere to land. Cold backup data had inherited the hot
+data tier's class, and a full SSD quota blocked a volume no one reads.
+
+**Decision.**
+
+1.  **`backup.storageClass` names the dump volume's class.** Empty falls back to `global.storageClass`, so a
+    cluster that names neither keeps today's behaviour of no class and the platform default. A deployment that
+    puts its database on SSD names a cold class for the dumps.
+
+**Consequences.**
+
+- The default changes nothing for a cluster that leaves both values empty. `atlas-dev` sets `backup.storageClass`
+  to its HDD class, so its dumps land on a standard disk, where the quota has room.
+- A recovery reads a dump once and in order, so a slower class costs nothing the operator notices. A dump
+  volume no longer sits on the database's hot tier.
+
+**Alternatives.**
+
+- **Name a cold class in the chart.** Rejected: the chart cannot know each platform's cold class name, and a
+  wrong one fails the same way an empty one does on a cluster that has no such class.
+- **Raise the project's SSD quota.** Rejected: that quota is a finite resource the live data already fills, and
+  cold backup data has no claim on the hot tier.

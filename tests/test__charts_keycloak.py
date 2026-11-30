@@ -1472,6 +1472,25 @@ def test__backup_writes_timestamped_gzips_and_prunes_its_own(kc_docs: list[dict[
     assert "atlas-keycloak-db-backup" not in data_claims
 
 
+@pytest.mark.covers(rules=["CHT-141"])
+def test__the_backup_claim_takes_its_storage_class() -> None:
+    """backup.storageClass wins; empty follows global.storageClass; bare names none (CHT-141, DD-939).
+
+    The live test on atlas-dev showed a cold dump volume inheriting the
+    database's hot SSD class could not provision once that quota filled.
+    """
+    override = helm_render(KC_CHART, sets=("global.storageClass=standard-rwo", "backup.storageClass=cold-hdd"))
+    spec = find(override, "PersistentVolumeClaim", "atlas-keycloak-db-backup")["spec"]
+    assert spec["storageClassName"] == "cold-hdd"
+
+    fallback = helm_render(KC_CHART, sets=("global.storageClass=standard-rwo",))
+    spec = find(fallback, "PersistentVolumeClaim", "atlas-keycloak-db-backup")["spec"]
+    assert spec["storageClassName"] == "standard-rwo"
+
+    bare = find(helm_render(KC_CHART), "PersistentVolumeClaim", "atlas-keycloak-db-backup")["spec"]
+    assert "storageClassName" not in bare  # both empty: the platform default
+
+
 @pytest.mark.covers(rules=["CHT-142"])
 def test__backup_retention_is_configurable() -> None:
     """backup.retentionDays reaches the prune command (CHT-142)."""

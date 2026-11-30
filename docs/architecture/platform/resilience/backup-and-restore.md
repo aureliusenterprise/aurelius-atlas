@@ -52,12 +52,13 @@ can never outrun the server's (rules CHT-137 to CHT-143, increment 10.16, DD-936
 with `sslmode=verify-full` through the database Service, and its password arrives only from the same Secret
 Keycloak connects with.
 
-| Setting                | Default     | Meaning                                   |
-| ---------------------- | ----------- | ----------------------------------------- |
-| `backup.enabled`       | `true`      | the CronJob and its claim; off for dev    |
-| `backup.schedule`      | `0 3 * * *` | when, as a Kubernetes cron in UTC         |
-| `backup.retentionDays` | `7`         | older dump files are deleted on every run |
-| `backup.size`          | `5Gi`       | the claim `atlas-keycloak-db-backup`      |
+| Setting                | Default     | Meaning                                                      |
+| ---------------------- | ----------- | ------------------------------------------------------------ |
+| `backup.enabled`       | `true`      | the CronJob and its claim; off for dev                       |
+| `backup.schedule`      | `0 3 * * *` | when, as a Kubernetes cron in UTC                            |
+| `backup.retentionDays` | `7`         | older dump files are deleted on every run                    |
+| `backup.size`          | `5Gi`       | the claim `atlas-keycloak-db-backup`                         |
+| `backup.storageClass`  | ``          | the dump volume's class; empty follows `global.storageClass` |
 
 Each run writes `/backups/keycloak-<timestamp>.sql.gz` on its own claim, apart from the database's data
 volume, and the claim stays when the release is uninstalled, the snapshots claim's policy. A `pg_dump` was

@@ -250,6 +250,10 @@ backup:
     size: 5Gi
     accessModes:
         - ReadWriteOnce
+    # Storage class for the dump volume; empty follows global.storageClass.
+    # Backups are read only in a recovery, so a deployment whose database is on
+    # SSD can move them to a cheaper class there (CHT-141).
+    storageClass: ""
     resources:
         requests:
             cpu: 50m
