@@ -180,6 +180,7 @@
 - [Observability](<https://aureliusenterprise.github.io/main/architecture/platform/observability/index.md>)
 - [Logging](<https://aureliusenterprise.github.io/main/architecture/platform/observability/logging/index.md>)
 - [Monitoring](<https://aureliusenterprise.github.io/main/architecture/platform/observability/monitoring/index.md>)
+- [Remediation Plan (High Findings)](<https://aureliusenterprise.github.io/main/architecture/platform/remediation-high-findings/index.md>)
 - [Backup &amp; Restore](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/backup-and-restore/index.md>)
 - [Disaster Recovery](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/disaster-recovery/index.md>)
 - [High Availability](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/high-availability/index.md>)
