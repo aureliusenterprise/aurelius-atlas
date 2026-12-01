@@ -8,8 +8,9 @@ key-free check automatic.
 
 This suite is the offline gate CIP-07 asks for. It reads the workflow YAML and
 proves the boundary without running a build: no job that holds the key runs
-against code a reviewer has not approved. It never touches a secret, a runner,
-or the network. The rules it names are in
+against code a reviewer has not approved. CIP-08 (DD-947) widens the same
+boundary from the age key to every job that reads a stored ``secrets.*`` value.
+It never touches a secret, a runner, or the network. The rules it names are in
 ``specs/23-1-ci-least-privilege/spec.md``.
 """
 
