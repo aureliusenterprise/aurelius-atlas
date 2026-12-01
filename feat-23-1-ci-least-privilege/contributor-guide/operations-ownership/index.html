@@ -7546,7 +7546,7 @@ per project, encrypted with SOPS to the recipient set in <code>.sops.yaml</code>
 </ul>
 <h2 id="rotating-the-build-path-secret-set-fnd-014">Rotating the build-path secret set (FND-014)<a class="headerlink" href="#rotating-the-build-path-secret-set-fnd-014" title="Permanent link">&para;</a></h2>
 <p>The self-hosted build pool held the age key that decrypts every <code>.env.enc</code> until increment 23.1 gated it
-(<a href="../../architecture/adr/073-unreviewed-code-never-reaches-a-secret/">ADR 073</a>, DD-943). The pool went live
+(<a href="../../architecture/adr/073-unreviewed-code-never-reaches-a-secret/">ADR 073</a>, DD-946). The pool went live
 2026-10-25, so treat that date to the gate as the exposure window. Rotate everything below in this order.
 Rotation is an operator act: it needs two maintainers, GitHub organisation access, and the <code>atlas-dev</code>
 cluster. The code change never rotates anything.</p>
