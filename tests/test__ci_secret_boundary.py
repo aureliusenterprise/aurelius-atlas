@@ -1,0 +1,151 @@
+"""The CI secret boundary (FND-014, increment 23.1).
+
+The self-hosted build pool used to hand every pull request the age key that
+decrypts all the repository's ``.env.enc`` files, before a human read the diff.
+That is the trust boundary finding FND-014 names. The fix puts the key behind a
+GitHub environment whose required reviewer is a person, and keeps every
+key-free check automatic.
+
+This suite is the offline gate CIP-07 asks for. It reads the workflow YAML and
+proves the boundary without running a build: no job that holds the key runs
+against code a reviewer has not approved. It never touches a secret, a runner,
+or the network. The rules it names are in
+``specs/23-1-ci-least-privilege/spec.md``.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any, Final
+
+import pytest
+import yaml
+from conftest import WORKSPACE
+
+CI: Final = WORKSPACE / ".github/workflows/ci.yaml"
+SCAN: Final = WORKSPACE / ".github/workflows/scan.yaml"
+ROTATE: Final = WORKSPACE / ".github/workflows/rotate-keys.yaml"
+
+GATE_JOB: Final = "approve-secrets"
+ENVIRONMENT: Final = "ci-secrets"
+AGE_KEY: Final = "SOPS_AGE_KEY"
+SAME_REPO: Final = "github.event.pull_request.head.repo.full_name == github.repository"
+
+
+def _load(path: Path) -> dict[str, Any]:
+    return yaml.safe_load(path.read_text())
+
+
+def _jobs(path: Path) -> dict[str, dict[str, Any]]:
+    return _load(path)["jobs"]
+
+
+def _on_block(workflow: dict[str, Any]) -> dict[str, Any]:
+    """The trigger block. YAML 1.1 parses the key ``on`` as the boolean ``True``."""
+    for name in (True, "on"):
+        for key, value in workflow.items():
+            if key == name:
+                return value
+    msg = "workflow has no 'on' trigger block"
+    raise KeyError(msg)
+
+
+def _holds_age_key(job: dict[str, Any]) -> bool:
+    """True when one of the job's steps passes the age key in its ``env``."""
+    return any(AGE_KEY in str(step.get("env", {})) for step in job.get("steps", []) if isinstance(step, dict))
+
+
+def _waits_on_gate(job: dict[str, Any]) -> bool:
+    """True when the job needs the gate and its condition reads the gate's result."""
+    needs = job.get("needs")
+    needed = [needs] if isinstance(needs, str) else (needs or [])
+    condition = str(job.get("if", ""))
+    return GATE_JOB in needed and f"needs.{GATE_JOB}.result" in condition
+
+
+def _jobs_holding_age_key(path: Path) -> set[str]:
+    return {job_id for job_id, job in _jobs(path).items() if _holds_age_key(job)}
+
+
+def _is_gated(jobs: dict[str, dict[str, Any]], job_id: str) -> bool:
+    """A key job is gated when it waits on the environment-declaring gate job."""
+    return _waits_on_gate(jobs[job_id]) and jobs.get(GATE_JOB, {}).get("environment") == ENVIRONMENT
+
+
+# The three key-holding steps the increment gates (spec, Scope). A fourth one
+# appearing is a boundary regression, so the exact set is pinned, not "at least".
+KEY_HOLDING_JOBS: Final = frozenset({"unit-tests", "e2e", "scan-sonar"})
+
+
+@pytest.mark.covers(rules=["CIP-01", "CIP-02", "CIP-04"])
+def test__every_key_holding_job_waits_on_the_reviewer_gate() -> None:
+    """The key reaches a job only past a human approval, and one approval covers the run."""
+    jobs = _jobs(CI)
+    key_jobs = _jobs_holding_age_key(CI)
+    assert key_jobs == KEY_HOLDING_JOBS, f"unexpected key-holding jobs: {sorted(key_jobs)}"
+
+    gate = jobs[GATE_JOB]
+    assert gate.get("environment") == ENVIRONMENT, "the gate job must declare the required-reviewer environment"
+    assert not _holds_age_key(gate), "the gate job releases the key, it never holds it itself"
+
+    for job_id in key_jobs:
+        job = jobs[job_id]
+        assert _waits_on_gate(job), f"{job_id} holds the key without waiting on the {GATE_JOB} result"
+        assert not job.get("environment"), (
+            f"{job_id} must not carry its own environment: that would ask a reviewer to approve every job "
+            "separately (CIP-04, one approval per run)"
+        )
+
+    gated = [job_id for job_id, job in jobs.items() if job.get("environment")]
+    assert gated == [GATE_JOB], f"only the gate declares an environment, found {gated}"
+
+
+@pytest.mark.covers(rules=["CIP-03"])
+def test__key_free_checks_stay_automatic() -> None:
+    """The cheap tree checks never wait for a reviewer and never touch the key."""
+    jobs = _jobs(CI)
+    for job_id in ("validate", "chromatic"):
+        job = jobs[job_id]
+        assert not _holds_age_key(job), f"{job_id} is a key-free job and must not hold the age key"
+        assert not job.get("environment"), f"{job_id} is key-free and must run with no approval"
+        assert not _waits_on_gate(job), f"{job_id} is key-free and must not wait on the gate"
+
+
+@pytest.mark.covers(rules=["CIP-05"])
+def test__fork_pull_requests_stay_locked_out() -> None:
+    """A fork skips every pool job, so it never reaches the gate, the pool, or a secret (CHT-102)."""
+    jobs = _jobs(CI)
+    for job_id in ("validate", GATE_JOB, *sorted(KEY_HOLDING_JOBS), "chromatic"):
+        condition = str(jobs[job_id].get("if", ""))
+        assert SAME_REPO in condition, f"{job_id} lost the same-repo fork guard"
+
+
+@pytest.mark.covers(rules=["CIP-06"])
+def test__rotate_keys_keeps_the_key_and_stays_main_only() -> None:
+    """The one job that must hold the key re-encrypts only code already merged to main (CIP-06)."""
+    jobs = _jobs(ROTATE)
+    key_jobs = {job_id for job_id, job in jobs.items() if _holds_age_key(job)}
+    assert key_jobs, "rotate-keys.yaml must keep the age key, it is the job that rotates it"
+
+    trigger = _on_block(_load(ROTATE))
+    assert trigger["push"]["branches"] == ["main"], "rotate-keys must fire only on a push to main"
+    for job_id in key_jobs:
+        assert not jobs[job_id].get("environment"), "rotate-keys builds main and needs no reviewer gate"
+
+
+@pytest.mark.covers(rules=["CIP-02"])
+def test__weekly_scan_keeps_the_key_ungated() -> None:
+    """The weekly scan builds only main from a schedule, so it holds the key with no approval."""
+    jobs = _jobs(SCAN)
+    key_jobs = {job_id for job_id, job in jobs.items() if _holds_age_key(job)}
+    assert key_jobs, "scan.yaml is expected to hold the age key for the main branch suites"
+    for job_id in key_jobs:
+        assert not jobs[job_id].get("environment"), "the weekly main scan runs unattended, it is not gated"
+
+
+@pytest.mark.covers(rules=["CIP-07"])
+def test__no_age_key_job_is_ungated_in_ci() -> None:
+    """The finding's literal gate: no job in ci.yaml holds the key without the reviewer gate behind it."""
+    jobs = _jobs(CI)
+    ungated = [job_id for job_id in _jobs_holding_age_key(CI) if not _is_gated(jobs, job_id)]
+    assert not ungated, f"key-holding jobs with no reviewer gate: {ungated}"

@@ -41,6 +41,32 @@ per project, encrypted with SOPS to the recipient set in `.sops.yaml`; per-perso
   for a stated reason, to a named recipient. The grant is logged in the project's issue log with
   the value name, reason, and expiry; the team reviews grants at the dependency-review cadence.
 
+## Rotating the build-path secret set (FND-014)
+
+The self-hosted build pool held the age key that decrypts every `.env.enc` until increment 23.1 gated it
+([ADR 073](../architecture/adr/073-unreviewed-code-never-reaches-a-secret.md), DD-943). The pool went live
+2026-10-25, so treat that date to the gate as the exposure window. Rotate everything below in this order.
+Rotation is an operator act: it needs two maintainers, GitHub organisation access, and the `atlas-dev`
+cluster. The code change never rotates anything.
+
+!!! IMPORTANT "Two people, in this order (ADR 028 R1/R6)"
+
+    One maintainer rotates each value. A second makes sure that no `.env.enc` still decrypts with an old
+    recipient, because a key that lost every recipient makes its data unrecoverable on purpose. Land the
+    reviewer gate (23.1) first, then burn the old key. Do not rotate before the gate lands: an unreviewed run
+    would receive the new key the same way.
+
+| #   | Value                                   | Home                                                           | How to rotate                                                                                                                                                                                                                                                                                                                                |
+| --- | --------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | The age key behind `AGE_SECRET_KEY`     | GitHub repository secret, plus its public half in `.sops.yaml` | Make a new key pair (`age-keygen`). Add the new public key to `.sops.yaml` and remove the old one. Merge to `main`. The `rotate-keys` workflow re-encrypts every `.env.enc` with the old private key to the new recipient set. After that run is green, set `AGE_SECRET_KEY` to the new private key. The old private key then opens nothing. |
+| 2   | The four recipient keys in `.sops.yaml` | `.sops.yaml`                                                   | In the same merge as step 1, drop any public key that no longer maps to a person on the team. A reviewer must attribute every remaining key to a person before the merge.                                                                                                                                                                    |
+| 3   | `DOCKERHUB_USER` / `DOCKERHUB_PASSWORD` | GitHub secrets (org or repository)                             | Reset the access token at the origin (Docker Hub). Update the secret. These rode the same three build jobs, so the window is the same.                                                                                                                                                                                                       |
+| 4   | The classic PAT in `atlas-arc-auth`     | `arc-runners` namespace, `atlas-dev` cluster                   | Make a new classic PAT with the `repo` scope. Update the secret and redeploy the scale set: `kubectl -n arc-runners create secret generic atlas-arc-auth --from-literal=github_token="$NEW_PAT" --dry-run=client -o yaml \| kubectl apply -f -` then `./install.sh scale-set-shapea`. Delete the old PAT in GitHub.                          |
+
+Record the rotation the way ADR 028 asks: name each value, the operator, and the old value's exposure window
+in the commit message or the linked pull request. Add one line to `infra/arc/README.md` naming what the pool
+can no longer reach, which is the finding's closing evidence.
+
 ## Incident response
 
 The path from first signal to all-clear (ADR 041 R2); the owner is the maintainers team.
