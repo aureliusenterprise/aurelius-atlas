@@ -79,6 +79,7 @@ New here? This is the whole set in one table. Read the records that govern the a
 | [070](<https://aureliusenterprise.github.io/main/architecture/adr/070-the-catalogue-ships-one-prose-attribute/index.md>) | Apache Atlas's `description` is the only prose attribute of the Aurelius data model — the m4i dictionary keeps no `definition`, every record's text moves to `description`, and a catalogue at the old shape is rebuilt. | Proposed |
 | [071](<https://aureliusenterprise.github.io/main/architecture/adr/071-a-rule-s-verdicts-come-through-the-view-family/index.md>) | A rule's verdict page reads its stored verdicts from a fourth door of the view family (`POST /api/aurelius/v1/rule/verdicts`) over the verdicts index, never the retired App Search wire and never a re-judge. | Proposed |
 | [072](<https://aureliusenterprise.github.io/main/architecture/adr/072-the-catalogue-answers-agents-through-mcp/index.md>) | The catalogue answers AI agents through a dedicated MCP service that holds no catalogue logic and forwards the caller's own credential. | Proposed |
+| [073](<https://aureliusenterprise.github.io/main/architecture/adr/073-unreviewed-code-never-reaches-a-secret/index.md>) | A build receives a secret only after a person approved the code it runs, so unreviewed code never reaches one. The self-hosted jobs that hold a secret run behind a required reviewer. | Proposed |
 
 ## Why record decisions
 
