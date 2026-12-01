@@ -6,7 +6,7 @@ edited except its status line, and a changed decision is a new entry that supers
 
 ## Entries
 
-### DD-940. Gate the age key behind a reviewer, before removing it from the build path
+### DD-943. Gate the age key behind a reviewer, before removing it from the build path
 
 - **Status:** Proposed
 - **Increment:** 23.1
@@ -32,7 +32,7 @@ the key. The property holds without touching the secret storage ADR 008 decided.
   that wire `decrypt` (`tools/plugins/python.ts`, `sonarqube.ts`, `docker-compose.ts`, `sops-*.ts`).
   And a plaintext dev `.env` in a public repository must be proven to hold no credential the organisation
   uses anywhere but dev. The one concrete unknown is whether a deployment's `SONAR_TOKEN` or a dev
-  Keycloak password is also a real credential (DD-940 follow-up). That proof is its own increment. The
+  Keycloak password is also a real credential (DD-943 follow-up). That proof is its own increment. The
   gate can land now. The removal can land after it.
 - **Keep only the existing `if:` guard (do nothing more).** A fork PR is skipped and gets no secrets
   today. But a same-repo branch needs no review to run on the privileged pool with the key, and the `if:`
@@ -47,14 +47,14 @@ the key. The property holds without touching the secret storage ADR 008 decided.
 - The finding's evidence line ("No `SOPS_AGE_KEY` in any job that builds unreviewed code") is read
   functionally, not literally: the key stays in the file, the gate is what satisfies "unreviewed". The
   sign-off record says so (spec, callout).
-- A pull request stops being fully automatic for the key-holding jobs. A human must click. DD-941 bounds
-  where, and DD-942 names who.
+- A pull request stops being fully automatic for the key-holding jobs. A human must click. DD-944 bounds
+  where, and DD-945 names who.
 - The removal path stays open and gets smaller. The gate is one PR, and the plaintext-dev-defaults work is a
   later increment that can be split per project.
 - **Revisit** when a deployment's dev credentials are proven dev-only or moved: at that point delete the
   `decrypt` dependency and the key from `ci.yaml`, and supersede this entry.
 
-### DD-941. Keep the key-free checks automatic, gate only the key-holding jobs
+### DD-944. Keep the key-free checks automatic, gate only the key-holding jobs
 
 - **Status:** Proposed
 - **Increment:** 23.1
@@ -63,7 +63,9 @@ the key. The property holds without touching the secret storage ADR 008 decided.
 **Decision.** Split `validate`. The key-free tree checks (checkout, install, pre-commit, strict docs build,
 chart lint and render, e2e classification) stay in a `validate` job with no key and no gate. The unit-test
 step leaves `validate` for a gated job, because a GitHub environment applies to a whole job, not one step.
-`e2e` and `scan-sonar` keep their shape and gain the gate.
+`e2e` keeps its shape and gains the gate. `scan-sonar` gains the gate _and_ a `needs: unit-tests` edge, so
+it waits for the coverage the SonarQube job uploads (the coverage handoff that lived inside `validate`
+before the split).
 
 **Reason.** CIP-03 requires the cheap checks to keep running on every pull request without a reviewer, so
 the gate does not slow the ordinary loop. An `environment:` declaration is a job-level input: it cannot
@@ -83,12 +85,13 @@ two jobs.
 **Consequences.**
 
 - `validate` becomes the key-free job the fan-out depends on. A new job (named for its product, the unit
-  coverage the SonarQube job uploads) carries the gated unit tests and their coverage artifact. The DAG
-  keeps one green light before `e2e`, `scan-sonar`, and `chromatic` fan out.
+  coverage the SonarQube job uploads) carries the gated unit tests and their coverage artifact. `e2e` and
+  `chromatic` fan out on `validate` alone, but `scan-sonar` also needs `unit-tests` for that artifact: it
+  must not start until the coverage is uploaded (run 46596911248 raced the upload with no such edge).
 - The pool's warm-pod budget (DD-232, three runners) is unchanged in shape, but a gated job occupies a
   runner only after approval, so an unapproved run costs no runner time.
 
-### DD-942. One shared environment, the maintainers team as its reviewers
+### DD-945. One shared environment, the maintainers team as its reviewers
 
 - **Status:** Proposed
 - **Increment:** 23.1
@@ -121,17 +124,17 @@ so a reviewer pause adds nothing. CIP-02 and CIP-06 keep those two facts separat
   maintainers team. Widening who can release the key widens exactly the boundary FND-014 is about.
 - **A wait timeout.** A gated run waits indefinitely by default. A short timeout that auto-runs would
   defeat the gate, and a short timeout that auto-cancels would fail pull requests while a reviewer sleeps.
-  Leave the wait bounded by people, not a clock, and record the cadence in the runbook (DD-943).
+  Leave the wait bounded by people, not a clock, and record the cadence in the runbook (DD-946).
 
 **Consequences.**
 
 - A pull request's key-holding jobs sit `Waiting` until a maintainer approves. The repository needs a
   written cadence for who approves and how quickly, or the gate becomes a wall people route around.
-  DD-943's runbook carries it.
+  DD-946's runbook carries it.
 - Environment approval history is the audit trail for every release of the key to the pool. It joins the
   break-glass log ADR 028 R4 already keeps.
 
-### DD-943. The gate ships with a rotation runbook, because the key was already exposed
+### DD-946. The gate ships with a rotation runbook, because the key was already exposed
 
 - **Status:** Proposed
 - **Increment:** 23.1

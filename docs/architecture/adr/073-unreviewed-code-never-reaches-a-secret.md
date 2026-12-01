@@ -57,7 +57,7 @@ Any acceptable arrangement must deliver:
   to steal. It lost this round on size and one open question, not on merit: it edits every project's
   encrypted configuration and needs proof that no development default is also a real credential. It is the
   intended next increment. This record does not rule it out, it sequences it after the gate. See the
-  increment's record (the file: `specs/23-1-ci-least-privilege/design.md`, DD-940).
+  increment's record (the file: `specs/23-1-ci-least-privilege/design.md`, DD-943).
 - **Move the whole pipeline to hosted runners.** This removes the privileged self-hosted pool, so it
   shrinks the boundary. R2 survives, but it pays for it: the toolchain and container caches that make the
   build fast live on the pool, and the finding is the trust boundary, not the host. A legitimate cost to

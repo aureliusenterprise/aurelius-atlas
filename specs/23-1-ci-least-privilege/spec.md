@@ -2,7 +2,7 @@
 
 - **Status:** planned
 - **Pull request:** —
-- **Records:** ADR 073, DD-940 to DD-943. Closes finding
+- **Records:** ADR 073, DD-943 to DD-946. Closes finding
   [FND-014](../../docs/architecture/platform/remediation-high-findings.md#fnd-014-separate-the-build-from-the-decryption-key)
   step D.
 
@@ -32,7 +32,7 @@ This increment does not deliver:
 
 | Not delivered                                       | It lands in                                                                                           |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Removing the age key from the build path altogether | The durable fix that commits dev defaults (DD-940, "Not chosen").                                     |
+| Removing the age key from the build path altogether | The durable fix that commits dev defaults (DD-943, "Not chosen").                                     |
 | Rotating the exposed secrets (finding step E)       | The operator runbook in [Operations Ownership](../../docs/contributor-guide/operations-ownership.md). |
 | The GitHub App for the pool's auth (finding step F) | Enterprise Cloud, when the organisation moves.                                                        |
 
@@ -46,7 +46,7 @@ each has a test in `tests/test__ci_secret_boundary.py` that names it.
 | CIP-01 | A job that builds or tests pull-request code reaches `SOPS_AGE_KEY` only after a named reviewer approves that run. The approval is the GitHub environment's required reviewer, not the `if:` guard alone.                                                                                           |
 | CIP-02 | Every key-holding job (unit tests, e2e, SonarQube) waits on one gate job, and that job alone declares `environment: ci-secrets` with a required reviewer. On `main` the gate skips and the jobs run unattended. The weekly `scan.yaml` keeps the key without a gate, because it builds only `main`. |
 | CIP-03 | A job that needs no key stays automatic. The tree checks (pre-commit, the strict docs build, chart lint and render, the e2e classification) run on every pull request with no approval and no key.                                                                                                  |
-| CIP-04 | One approval releases one run: the key-free checks never wait for a reviewer, and a reviewer approves the gated jobs once, through the single gate job. Where a job mixes key-free checks and a key-holding step, the key-holding step moves to a gated job (DD-941).                               |
+| CIP-04 | One approval releases one run: the key-free checks never wait for a reviewer, and a reviewer approves the gated jobs once, through the single gate job. Where a job mixes key-free checks and a key-holding step, the key-holding step moves to a gated job (DD-944).                               |
 | CIP-05 | A fork pull request stays skipped exactly as today (CHT-102). A fork never reaches the environment, the pool, or a secret. This increment changes nothing there.                                                                                                                                    |
 | CIP-06 | `rotate-keys.yaml` keeps `SOPS_AGE_KEY` and stays main-only. It is the one job that must hold the key, and a pull request never runs it. This increment changes nothing there.                                                                                                                      |
 | CIP-07 | An offline test reads `.github/workflows/ci.yaml` and fails if any key-holding job does not wait on the gate. It is the gate the finding asks for: "no `SOPS_AGE_KEY` in any job that builds unreviewed code".                                                                                      |
@@ -56,7 +56,7 @@ each has a test in `tests/test__ci_secret_boundary.py` that names it.
 The cheap and complete fix is to stop decrypting on the build path: commit the dev-default `.env` values in
 plaintext, move `SONAR_TOKEN` to a secret, and delete the `decrypt` dependency for `test`, `e2e`, and
 `sonar`. That removes the key, so nothing on the pool can reach it. It is recorded as the alternative not
-chosen, and why, in DD-940.
+chosen, and why, in DD-943.
 
 The chosen control keeps `.env.enc` and `decrypt`. It puts the three key-holding steps behind a required
 reviewer, so unreviewed code cannot reach the key. The property the finding protects holds: a pull request's
@@ -69,7 +69,7 @@ approval gate, not key removal. A maintainer who approves a run releases the key
     code". The word _builds_ carries the decision. This gate reads that line functionally: the key is still
     written in `ci.yaml`, but no job runs it against code a human has not approved. A reader who reads the line
     literally expects the key to disappear from the file, and this increment does not do that. The maintainer
-    who signs off FND-014 must say which reading they accepted, and DD-940 records the choice.
+    who signs off FND-014 must say which reading they accepted, and DD-943 records the choice.
 
 ```mermaid
 flowchart LR
@@ -107,6 +107,6 @@ None from Apache Atlas. This increment does not change an answer the server give
 
 ## Design decisions
 
-The reasoning lives in [design.md](./design.md) as DD-940 to DD-943. DD-940 weighs the gate against removing
-the key. DD-941 decides which jobs wait for a reviewer. DD-942 fixes the environment shape (who approves,
-how long the wait is bounded). DD-943 records what the operator still must do (the rotation, step E).
+The reasoning lives in [design.md](./design.md) as DD-943 to DD-946. DD-943 weighs the gate against removing
+the key. DD-944 decides which jobs wait for a reviewer. DD-945 fixes the environment shape (who approves,
+how long the wait is bounded). DD-946 records what the operator still must do (the rotation, step E).

@@ -52,7 +52,7 @@ jobs:
     # install, no secrets read. It runs only on a pull request - on main the
     # push IS the release gate and must never wait on a reviewer, so the
     # dependent jobs skip it and run (they still hold the key, which is safe
-    # because a main commit is already reviewed) (FND-014, DD-942).
+    # because a main commit is already reviewed) (FND-014, DD-945).
     approve-secrets:
         if: github.event_name == 'pull_request' && (github.event.pull_request.head.repo.full_name == github.repository)
         runs-on: ubuntu-latest
@@ -64,7 +64,7 @@ jobs:
 
     # ─── validate: key-free tree checks ────────────────────────────────────
     # The part of the gate that needs NO secret, so it runs automatically on
-    # every pull request with no reviewer (FND-014, DD-941): format/type checks
+    # every pull request with no reviewer (FND-014, DD-944): format/type checks
     # (pre-commit --all-files — deliberate: the type checker catches breakage in
     # files the PR never touched), the strict docs build, the chart render, the
     # e2e tier ledger, and dependency install. Its product is the green light
@@ -518,8 +518,12 @@ jobs:
     # on a warm node — spike probe-b: 48s for the two heaviest dev-stack
     # images cold, 0.0s once the node has seen the layers).
     scan-sonar:
-        if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && needs.validate.result == 'success' && (needs.approve-secrets.result == 'success' || needs.approve-secrets.result == 'skipped')
-        needs: [validate, approve-secrets]
+        # Sonar publishes the unit-test coverage, so it waits on the job that
+        # produces the coverage-reports artifact (DD-944). Without the unit-tests
+        # edge it started beside that job and raced its upload (run 46596911248:
+        # "Artifact not found for name: coverage-reports").
+        if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && needs.validate.result == 'success' && needs.unit-tests.result == 'success' && (needs.approve-secrets.result == 'success' || needs.approve-secrets.result == 'skipped')
+        needs: [validate, approve-secrets, unit-tests]
         runs-on: atlas-ci-shapea
         timeout-minutes: 45
 
