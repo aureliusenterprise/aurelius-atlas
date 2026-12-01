@@ -63,9 +63,9 @@ the key. The property holds without touching the secret storage ADR 008 decided.
 **Decision.** Split `validate`. The key-free tree checks (checkout, install, pre-commit, strict docs build,
 chart lint and render, e2e classification) stay in a `validate` job with no key and no gate. The unit-test
 step leaves `validate` for a gated job, because a GitHub environment applies to a whole job, not one step.
-`e2e` keeps its shape and gains the gate. `scan-sonar` gains the gate _and_ a `needs: unit-tests` edge, so
-it waits for the coverage the SonarQube job uploads (the coverage handoff that lived inside `validate`
-before the split).
+`e2e` keeps its shape and gains the gate. `scan-sonar` gains a single `needs: unit-tests` edge, so it waits
+for the coverage that job uploads (the coverage handoff that lived inside `validate` before the split) and
+inherits both the gate and a green `validate` transitively through it.
 
 **Reason.** CIP-03 requires the cheap checks to keep running on every pull request without a reviewer, so
 the gate does not slow the ordinary loop. An `environment:` declaration is a job-level input: it cannot
@@ -86,9 +86,12 @@ two jobs.
 
 - `validate` becomes the key-free job the fan-out depends on. A new job (named for its product, the unit
   coverage the SonarQube job uploads) carries the gated unit tests and their coverage artifact. `scan-sonar`
-  also needs `unit-tests` for that artifact: it must not start until the coverage is uploaded (run
-  46596911248 raced the upload with no such edge). `chromatic` waits on `validate` plus the gate, and reads
-  no key (it is gated for its own secret; see DD-947).
+  depends on `unit-tests` and on nothing else: the gate and a green `validate` reach it through that edge, so
+  it must not start until the coverage is uploaded (run 46596911248 raced the upload with no such edge), and
+  keeping a single incoming edge stops the Actions graph drawing a line through the `chromatic`/`e2e` column
+  into `scan-sonar`. The boundary test walks the `needs` chain, so a job gated only transitively still counts
+  (CIP-02, DD-947). `chromatic` waits on `validate` plus the gate, and reads no key (it is gated for its own
+  secret; see DD-947).
 - The pool's warm-pod budget (DD-232, three runners) is unchanged in shape, but a gated job occupies a
   runner only after approval, so an unapproved run costs no runner time.
 

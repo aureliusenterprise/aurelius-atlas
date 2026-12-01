@@ -16,6 +16,7 @@ It never touches a secret, a runner, or the network. The rules it names are in
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any, Final
 
@@ -74,21 +75,58 @@ def _reads_stored_secret(job: dict[str, Any]) -> bool:
     return False
 
 
-def _waits_on_gate(job: dict[str, Any]) -> bool:
-    """True when the job needs the gate and its condition reads the gate's result."""
+def _needs_of(job: dict[str, Any]) -> list[str]:
     needs = job.get("needs")
-    needed = [needs] if isinstance(needs, str) else (needs or [])
-    condition = str(job.get("if", ""))
-    return GATE_JOB in needed and f"needs.{GATE_JOB}.result" in condition
+    return [needs] if isinstance(needs, str) else list(needs or [])
+
+
+def _has_direct_gate(jobs: dict[str, dict[str, Any]], job_id: str, seen: set[str]) -> bool:
+    """True when ``job_id`` needs the gate, or needs a job that is itself gate-guarded.
+
+    A job that waits on the gate holds until a reviewer approves. A job that
+    needs such a job is therefore held through it, so the boundary may be
+    satisfied by a transitive ``needs`` chain, not only by naming the gate
+    itself. ``seen`` stops the walk if a dependency cycle ever appears.
+    """
+    if job_id in seen:
+        return False
+    seen.add(job_id)
+    if GATE_JOB in _needs_of(jobs[job_id]):
+        return True
+    return any(_has_direct_gate(jobs, needed, seen) for needed in _needs_of(jobs[job_id]))
+
+
+def _waits_on_gate(job: dict[str, Any]) -> bool:
+    """Direct dependency only: the job lists the gate and reads its result in ``if``."""
+    return GATE_JOB in _needs_of(job) and f"needs.{GATE_JOB}.result" in str(job.get("if", ""))
 
 
 def _jobs_holding_age_key(path: Path) -> set[str]:
     return {job_id for job_id, job in _jobs(path).items() if _holds_age_key(job)}
 
 
+def _gate_condition_ok(job: dict[str, Any]) -> bool:
+    """A job gated transitively skips when its direct gate-holder is skipped.
+
+    A direct gate-holder reads ``needs.approve-secrets.result`` in its own ``if``.
+    A job behind it inherits that behaviour only if it guards on the holder
+    succeeding or skipping, which is what the ``if`` regex checks.
+    """
+    condition = str(job.get("if", ""))
+    if GATE_JOB in _needs_of(job):
+        return f"needs.{GATE_JOB}.result" in condition
+    pattern = r"needs\.{job}\.result\s*==\s*'(?:success|skipped)'"
+    return any(re.search(pattern.format(job=needed), condition) for needed in _needs_of(job))
+
+
+def gate_guarded(jobs: dict[str, dict[str, Any]], job_id: str) -> bool:
+    """True when the gate blocks this job, directly or through a job that waits on it."""
+    return _has_direct_gate(jobs, job_id, set()) and _gate_condition_ok(jobs[job_id])
+
+
 def _is_gated(jobs: dict[str, dict[str, Any]], job_id: str) -> bool:
-    """A key job is gated when it waits on the environment-declaring gate job."""
-    return _waits_on_gate(jobs[job_id]) and jobs.get(GATE_JOB, {}).get("environment") == ENVIRONMENT
+    """A secret job is gated when the gate reaches it and the gate job declares the environment."""
+    return gate_guarded(jobs, job_id) and jobs.get(GATE_JOB, {}).get("environment") == ENVIRONMENT
 
 
 # The three key-holding steps the increment gates (spec, Scope). A fourth one
@@ -114,7 +152,7 @@ def test__every_key_holding_job_waits_on_the_reviewer_gate() -> None:
 
     for job_id in key_jobs:
         job = jobs[job_id]
-        assert _waits_on_gate(job), f"{job_id} holds the key without waiting on the {GATE_JOB} result"
+        assert gate_guarded(jobs, job_id), f"{job_id} holds the key without the {GATE_JOB} gate behind it"
         assert not job.get("environment"), (
             f"{job_id} must not carry its own environment: that would ask a reviewer to approve every job "
             "separately (CIP-04, one approval per run)"
@@ -138,9 +176,9 @@ def test__key_free_checks_stay_automatic() -> None:
     for job_id in ("validate",):
         job = jobs[job_id]
         assert not _holds_age_key(job), f"{job_id} is a key-free job and must not hold the age key"
-        assert not _reads_stored_secret(job), f"{job_id} is key-free and must read no repository secret"
+        assert not _reads_stored_secret(job), f"{job_id} is key-free and reads no repository secret"
         assert not job.get("environment"), f"{job_id} is key-free and must run with no approval"
-        assert not _waits_on_gate(job), f"{job_id} is key-free and must not wait on the gate"
+        assert not gate_guarded(jobs, job_id), f"{job_id} is key-free and must stay automatic"
 
 
 @pytest.mark.covers(rules=["CIP-08"])

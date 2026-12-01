@@ -513,17 +513,22 @@ jobs:
     # `**/helm-misconfigs.sarif` from the work volume, and the fan-out jobs
     # never share files. Sonar is ~85% server
     # queue-wait, so this pod's CPUs idle while SonarCloud digests — exactly
-    # the half that now overlaps the e2e job. Coverage arrives as validate's
-    # artifact; images rebuild here from the GHCR buildcache (near-instant
-    # on a warm node — spike probe-b: 48s for the two heaviest dev-stack
-    # images cold, 0.0s once the node has seen the layers).
+    # the half that now overlaps the e2e job. Coverage arrives from the
+    # unit-tests job as an artifact; images rebuild here from the GHCR
+    # buildcache (near-instant on a warm node — spike probe-b: 48s for the two
+    # heaviest dev-stack images cold, 0.0s once the node has seen the layers).
     scan-sonar:
         # Sonar publishes the unit-test coverage, so it waits on the job that
-        # produces the coverage-reports artifact (DD-944). Without the unit-tests
-        # edge it started beside that job and raced its upload (run 46596911248:
+        # produces the coverage-reports artifact (DD-944). That is its only
+        # direct need: unit-tests already waits on the key gate and on a green
+        # validate, so both reach scan-sonar transitively (DD-944) — keeping
+        # scan-sonar's single incoming edge off the shared validate/gate nodes
+        # is also what stops the Actions graph drawing a line from the
+        # chromatic/e2e column into scan-sonar. Without the unit-tests edge it
+        # started beside that job and raced its upload (run 46596911248:
         # "Artifact not found for name: coverage-reports").
-        if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && needs.validate.result == 'success' && needs.unit-tests.result == 'success' && (needs.approve-secrets.result == 'success' || needs.approve-secrets.result == 'skipped')
-        needs: [validate, approve-secrets, unit-tests]
+        if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && needs.unit-tests.result == 'success'
+        needs: [unit-tests]
         runs-on: atlas-ci-shapea
         timeout-minutes: 45
 
@@ -591,12 +596,12 @@ jobs:
                   path: /var/cache/ci/sonar
                   key: ${{ runner.os }}-sonar-home
 
-            # Coverage from validate, restored to the workspace root so
+            # Coverage from unit-tests, restored to the workspace root so
             # sonar's in-tree reportPaths resolve:
             # <project>/coverage.xml (Python), coverage/<project>/lcov.info
-            # (JS). A no-test-run (validate failed) has no artifact —
-            # sonar tolerates missing reports, and this job never starts
-            # when validate fails anyway (needs:).
+            # (JS). A no-test-run (unit-tests failed) has no artifact — sonar
+            # tolerates missing reports, and this job never starts when
+            # unit-tests fails anyway (needs:).
             - name: Download coverage reports
               uses: actions/download-artifact@v8
               with:
