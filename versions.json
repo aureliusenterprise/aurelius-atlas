@@ -40,6 +40,11 @@
     "aliases": []
   },
   {
+    "version": "feat-23-1-ci-least-privilege",
+    "title": "feat-23-1-ci-least-privilege",
+    "aliases": []
+  },
+  {
     "version": "feat-19-1-query-semantics",
     "title": "feat-19-1-query-semantics",
     "aliases": []
