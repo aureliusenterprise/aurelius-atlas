@@ -237,6 +237,24 @@ endpoint/headers (DD-664). The puller's second pipeline scrapes the server
 npx nx run aurelius-atlas-infra-keycloak:helm-template
 ```
 
+### Backup and restore (10.16, 10.17)
+
+`backup.enabled` (default on) renders a CronJob that `pg_dump`s the bundled
+database into the backups claim as `keycloak-<stamp>.sql.gz` (CHT-139..145).
+`restore.enabled` (default off: a restore is deliberate) renders a Job named
+`<fullname>-db-restore` that replays the newest dump, or the one `restore.dump`
+names, with `zcat | psql` into an empty database (CHT-146..148). It renders only
+with `bundled` + `backup.enabled`, and fails the render unless `replicas=0`: a
+Keycloak pod booted before the restore fills the empty database with its own
+schema and the replay fails. The Job never starts Keycloak, and its import then
+skips the realm that came back in the dump (`Import skipped`). The two-command
+operator procedure is in
+[Backup & Restore](../../docs/architecture/platform/resilience/backup-and-restore.md).
+That a password really survives the cycle is proven by the server's e2e suite
+(`apps/aurelius-atlas-server/e2e/test__identity_restore_e2e.py`, RSR-01..04),
+which signs a console-made user in on a rebuilt cluster and keeps a negative
+control (DD-940).
+
 ## Removal
 
 Part of the spine. Removing it means replacing auth in the Atlas server and the

@@ -396,3 +396,29 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{ toYaml . }}
 {{- end }}
 {{- end -}}
+
+{{/* The database restore (CHT-146..148, FND-002, DD-941): the one-shot Job
+that replays a backup dump onto a fresh empty database. Same name pattern and
+same own-component-label rule as the backup (the labels / puller pattern), so
+the Postgres NetworkPolicy admits it by its own pair (CHT-148). */}}
+{{- define "atlas-keycloak.restoreName" -}}
+{{- printf "%s-db-restore" (include "atlas-keycloak.fullname" .) | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{- define "atlas-keycloak.restoreSelectorLabels" -}}
+app.kubernetes.io/name: {{ include "atlas-keycloak.restoreName" . }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end -}}
+
+{{- define "atlas-keycloak.restoreLabels" -}}
+helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" }}
+app.kubernetes.io/name: {{ include "atlas-keycloak.restoreName" . }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/version: {{ include "atlas-keycloak.versionLabel" . | quote }}
+app.kubernetes.io/component: database-restore
+app.kubernetes.io/part-of: aurelius-atlas
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- with .Values.global.labels }}
+{{ toYaml . }}
+{{- end }}
+{{- end -}}

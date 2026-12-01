@@ -1602,3 +1602,118 @@ def test__an_overdue_backup_raises_an_alert() -> None:
     assert threshold["evaluator"] == {"type": "gt", "params": [172800]}
     assert (rule["noDataState"], rule["execErrState"], rule["for"]) == ("OK", "Alerting", "15m")
     assert rule["labels"] == {"severity": "critical", "team": "maintainers"}
+
+
+# 10.17 — the Keycloak database restore (CHT-146..148, FND-002).
+
+
+def _restore_pod(docs: list[dict[str, Any]]) -> dict[str, Any]:
+    """The restore Job's pod template spec (CHT-146)."""
+    return find(docs, "Job", "atlas-keycloak-db-restore")["spec"]["template"]["spec"]
+
+
+def _restore_container(spec: dict[str, Any]) -> dict[str, Any]:
+    """The restore pod's one container (there is exactly one, CHT-147)."""
+    (c,) = spec["containers"]
+    assert c["name"] == "pg-restore"
+    return c
+
+
+def _restore_render(sets: tuple[str, ...] = ()) -> list[dict[str, Any]]:
+    """A render that asks for a restore, scaled as the gate requires (CHT-146)."""
+    return helm_render(KC_CHART, sets=("replicas=0", "restore.enabled=true", *sets))
+
+
+@pytest.mark.covers(rules=["CHT-146"])
+def test__restore_on_renders_one_job_and_off_or_external_renders_none(kc_docs: list[dict[str, Any]]) -> None:
+    """The Job appears only for a bundled database asked to restore, off by default (CHT-146)."""
+    assert "atlas-keycloak-db-restore" not in names(kc_docs, "Job")  # default off (DD-941)
+    docs = _restore_render()
+    assert names(docs, "Job") == {"atlas-keycloak-db-restore"}
+    off = helm_render(KC_CHART, sets=("replicas=0",))
+    assert not names(off, "Job")
+    external = helm_render(
+        KC_CHART,
+        sets=(
+            "replicas=0",
+            "restore.enabled=true",
+            "database.flavor=external",
+            "database.url=jdbc:postgresql://db.example:5432/keycloak?sslmode=verify-full&sslrootcert=/etc/aurelius-atlas/tls/ca.crt",
+        ),
+    )
+    assert not names(external, "Job")
+
+
+@pytest.mark.covers(rules=["CHT-146"])
+def test__restore_with_running_keycloak_fails_the_render() -> None:
+    """A boot against the empty database writes its own schema first, so the gate is a fail (CHT-146, DD-941).
+
+    The server chart's snapshot-restore rule (SNP-07), applied here: a release
+    with both on would answer with a failed Job and no explanation.
+    """
+    stderr = helm_render_fails(KC_CHART, sets=("restore.enabled=true",))  # replicas defaults to 1
+    assert "replicas=0" in stderr
+
+
+@pytest.mark.covers(rules=["CHT-147"])
+def test__restore_replays_the_newest_dump_over_tls() -> None:
+    """Same image as the database, a port wait, newest-dump pick, verify-full + secret creds (CHT-147)."""
+    docs = _restore_render()
+    spec = _restore_pod(docs)
+    c = _restore_container(spec)
+    assert c["image"] == pinned_ref("dhi.io/postgres")  # CHT-138's rule, one client
+    script = c["command"][2]
+    assert "pg_isready" in script.split("zcat")[0]  # the database first, always
+    assert "ls -1 /backups/keycloak-*.sql.gz" in script  # the newest dump (CHT-147)
+    assert "tail -n 1" in script
+    assert "zcat" in script
+    assert "psql" in script
+    assert "ON_ERROR_STOP=1" in script  # a half-replayed database is a failed Job, not a booted one
+    assert "kc.sh" not in json.dumps(spec)  # starts no Keycloak (CHT-147)
+    envs = env_map(c)
+    assert env_value(envs, "PGHOST") == "atlas-keycloak-postgres"
+    assert env_value(envs, "PGSSLMODE") == "verify-full"
+    assert env_value(envs, "PGSSLROOTCERT") == "/etc/aurelius-atlas/tls/ca.crt"
+    for key in ("user", "password"):
+        assert envs[f"PG{key.upper()}"]["valueFrom"]["secretKeyRef"] == {
+            "name": "atlas-keycloak-database",
+            "key": key,
+        }
+    volumes = {v["name"]: v for v in spec["volumes"]}
+    assert volumes["backups"]["persistentVolumeClaim"]["claimName"] == "atlas-keycloak-db-backup"
+    assert volumes["tls"]["secret"]["secretName"] == "atlas-keycloak-tls"
+    (mount,) = [m for m in c["volumeMounts"] if m["name"] == "backups"]
+    assert mount["readOnly"] is True  # the replay reads the dumps, writes only the database
+
+
+@pytest.mark.covers(rules=["CHT-147"])
+def test__restore_can_name_its_dump() -> None:
+    """restore.dump picks that file instead of the newest (CHT-147)."""
+    script = _restore_container(_restore_pod(_restore_render(("restore.dump=keycloak-20261128T030000Z.sql.gz",))))[
+        "command"
+    ][2]
+    assert 'dump="/backups/keycloak-20261128T030000Z.sql.gz"' in script
+    assert "tail -n 1" not in script
+
+
+@pytest.mark.covers(rules=["CHT-148"])
+def test__postgres_admits_the_restore_pod() -> None:
+    """5432 adds the restore pod beside Keycloak and the backup (CHT-148)."""
+    docs = _restore_render()
+    peers = [
+        e["podSelector"]["matchLabels"]
+        for r in find(docs, "NetworkPolicy", "atlas-keycloak-postgres-ingress")["spec"]["ingress"]
+        for e in r["from"]
+    ]
+    assert peer_labels("atlas-keycloak-db-restore", component="database-restore") in peers
+    pod_labels = find(docs, "Job", "atlas-keycloak-db-restore")["spec"]["template"]["metadata"]["labels"]
+    expected = peer_labels("atlas-keycloak-db-restore", component="database-restore")
+    assert all(pod_labels.get(k) == v for k, v in expected.items())
+
+
+@pytest.mark.covers(rules=["CHT-148"])
+def test__restore_off_renders_no_extra_postgres_peer(kc_docs: list[dict[str, Any]]) -> None:
+    """The default render admits no restore pod that does not exist (CHT-148)."""
+    assert policy_peers_by_port(kc_docs, "atlas-keycloak-postgres-ingress") == {
+        5432: {"atlas-keycloak", "atlas-keycloak-db-backup"}
+    }

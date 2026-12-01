@@ -1,0 +1,135 @@
+{{/*
+The database restore Job (CHT-146..148, FND-002, DD-941). A new cluster whose
+database volume is gone has the realm file but not the people: the console-set
+passwords and the two-factor seeds live only in the database (DD-936). This Job
+replays the newest dump from the backups claim onto the empty database, after
+which an ordinary boot brings Keycloak up over the restored data and its realm
+import skips the realm that is already there (DD-941).
+
+The gate is the server chart's own rule for its snapshot restore (SNP-07), and
+it is a `fail`: a Keycloak pod that boots against the empty database writes a
+fresh schema first, and the replay then fails on rows that already exist. So a
+release asking for a restore is refused unless Keycloak is scaled to zero. The
+Job starts no Keycloak and touches no realm file.
+
+Same digest-pinned image, Secret, and verify-full trust as the backup CronJob
+(CHT-138/139/140): one client, one credential, one CA. It waits for the
+database port first, because a Job pod can be scheduled before the StatefulSet's
+pod is. The Postgres NetworkPolicy admits this pod by its own component label
+(CHT-148).
+*/}}
+{{- if and (eq .Values.database.flavor "bundled") .Values.postgres.enabled .Values.backup.enabled .Values.restore.enabled }}
+{{- if ne (int .Values.replicas) 0 }}
+{{- fail "restore.enabled needs replicas=0: a Keycloak pod booted against the empty database writes its own schema first and the replay then fails (DD-941)" }}
+{{- end }}
+{{- $restore := include "atlas-keycloak.restoreName" . -}}
+apiVersion: batch/v1
+kind: Job
+metadata:
+    name: {{ $restore }}
+    namespace: {{ default .Release.Namespace .Values.global.namespace }}
+    labels:
+        {{- include "atlas-keycloak.restoreLabels" . | nindent 8 }}
+spec:
+    # A replay either works or an operator looks at it; a retry over a partially
+    # restored database is a worse failure than a stopped one.
+    backoffLimit: 0
+    template:
+        metadata:
+            labels:
+                {{- include "atlas-keycloak.restoreLabels" . | nindent 16 }}
+        spec:
+            restartPolicy: Never
+            serviceAccountName: {{ default (include "atlas-keycloak.fullname" .) .Values.serviceAccount.name }}
+            automountServiceAccountToken: false
+            {{- with .Values.global.image.pullSecrets }}
+            imagePullSecrets:
+                {{- toYaml . | nindent 16 }}
+            {{- end }}
+            securityContext:
+                runAsNonRoot: true
+                runAsUser: 70
+                runAsGroup: 70
+                # The claim belongs to the database user, the only identity the
+                # replay reads it as (the backup CronJob's rule, CHT-138).
+                fsGroup: 70
+                seccompProfile:
+                    type: RuntimeDefault
+            containers:
+                - name: pg-restore
+                  image: {{ include "atlas-keycloak.pgImage" . | quote }}
+                  imagePullPolicy: IfNotPresent
+                  command:
+                      - /bin/sh
+                      - -ec
+                      - |
+                        # The StatefulSet's pod may not be scheduled yet, and a
+                        # replay into a database that is not listening is a
+                        # failed Job with nothing to read.
+                        until pg_isready -q; do
+                            echo "waiting for ${PGHOST}:${PGPORT}" >&2
+                            sleep 2
+                        done
+                        {{- with .Values.restore.dump }}
+                        dump="/backups/{{ . }}"
+                        {{- else }}
+                        dump="$(ls -1 /backups/keycloak-*.sql.gz 2>/dev/null | tail -n 1)"
+                        {{- end }}
+                        if [ -z "${dump}" ] || [ ! -f "${dump}" ]; then
+                            echo "no dump to restore on /backups (CHT-147)" >&2
+                            exit 1
+                        fi
+                        echo "restoring ${dump}"
+                        zcat "${dump}" | psql -q -v ON_ERROR_STOP=1
+                  securityContext:
+                      allowPrivilegeEscalation: false
+                      # Reads /backups and dials the database; nothing touches
+                      # the root fs (CHT-138's rule, applied to the reader).
+                      readOnlyRootFilesystem: true
+                      capabilities:
+                          drop:
+                              - ALL
+                      seccompProfile:
+                          type: RuntimeDefault
+                  env:
+                      # The Service name is one of the database certificate's
+                      # SANs (CHT-139, the SAN list in postgres-certificate.yaml).
+                      - name: PGHOST
+                        value: {{ include "atlas-keycloak.pgFullname" . | quote }}
+                      - name: PGPORT
+                        value: {{ int .Values.postgres.service.port | quote }}
+                      - name: PGDATABASE
+                        value: {{ .Values.postgres.auth.database | quote }}
+                      - name: PGSSLMODE
+                        value: verify-full
+                      - name: PGSSLROOTCERT
+                        value: {{ include "atlas-keycloak.caPath" . | quote }}
+                      # The same Secret both DB ends read (CHT-140): never a
+                      # value, a literal, or a rendered string.
+                      - name: PGUSER
+                        valueFrom:
+                            secretKeyRef:
+                                name: {{ include "atlas-keycloak.dbSecretName" . }}
+                                key: user
+                      - name: PGPASSWORD
+                        valueFrom:
+                            secretKeyRef:
+                                name: {{ include "atlas-keycloak.dbSecretName" . }}
+                                key: password
+                  resources:
+                      {{- toYaml .Values.restore.resources | nindent 26 }}
+                  volumeMounts:
+                      - name: backups
+                        mountPath: /backups
+                        readOnly: true
+                      - name: tls
+                        mountPath: {{ .Values.tls.mountPath }}
+                        readOnly: true
+            volumes:
+                - name: backups
+                  persistentVolumeClaim:
+                      claimName: {{ include "atlas-keycloak.backupName" . }}
+                - name: tls
+                  secret:
+                      secretName: {{ include "atlas-keycloak.tlsSecretName" . }}
+{{- end }}
