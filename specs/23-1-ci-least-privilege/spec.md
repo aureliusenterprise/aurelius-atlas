@@ -2,7 +2,7 @@
 
 - **Status:** planned
 - **Pull request:** —
-- **Records:** ADR 073, DD-943 to DD-946. Closes finding
+- **Records:** ADR 073, DD-943 to DD-947. Closes finding
   [FND-014](../../docs/architecture/platform/remediation-high-findings.md#fnd-014-separate-the-build-from-the-decryption-key)
   step D.
 
@@ -45,11 +45,12 @@ each has a test in `tests/test__ci_secret_boundary.py` that names it.
 | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | CIP-01 | A job that builds or tests pull-request code reaches `SOPS_AGE_KEY` only after a named reviewer approves that run. The approval is the GitHub environment's required reviewer, not the `if:` guard alone.                                                                                           |
 | CIP-02 | Every key-holding job (unit tests, e2e, SonarQube) waits on one gate job, and that job alone declares `environment: ci-secrets` with a required reviewer. On `main` the gate skips and the jobs run unattended. The weekly `scan.yaml` keeps the key without a gate, because it builds only `main`. |
-| CIP-03 | A job that needs no key stays automatic. The tree checks (pre-commit, the strict docs build, chart lint and render, the e2e classification) run on every pull request with no approval and no key.                                                                                                  |
+| CIP-03 | The key-free tree checks stay automatic. The tree checks (pre-commit, the strict docs build, chart lint and render, the e2e classification) run on every pull request with no approval and no key.                                                                                                  |
 | CIP-04 | One approval releases one run: the key-free checks never wait for a reviewer, and a reviewer approves the gated jobs once, through the single gate job. Where a job mixes key-free checks and a key-holding step, the key-holding step moves to a gated job (DD-944).                               |
 | CIP-05 | A fork pull request stays skipped exactly as today (CHT-102). A fork never reaches the environment, the pool, or a secret. This increment changes nothing there.                                                                                                                                    |
 | CIP-06 | `rotate-keys.yaml` keeps `SOPS_AGE_KEY` and stays main-only. It is the one job that must hold the key, and a pull request never runs it. This increment changes nothing there.                                                                                                                      |
 | CIP-07 | An offline test reads `.github/workflows/ci.yaml` and fails if any key-holding job does not wait on the gate. It is the gate the finding asks for: "no `SOPS_AGE_KEY` in any job that builds unreviewed code".                                                                                      |
+| CIP-08 | A job that reads any repository secret (`secrets.*`: the age key, the registry password, the Sonar token, the Chromatic token) waits on the same gate as the key jobs. The run's ephemeral `github.token` is not a secret and is exempt (DD-947).                                                   |
 
 ## Why a gate and not removal
 
@@ -107,6 +108,7 @@ None from Apache Atlas. This increment does not change an answer the server give
 
 ## Design decisions
 
-The reasoning lives in [design.md](./design.md) as DD-943 to DD-946. DD-943 weighs the gate against removing
+The reasoning lives in [design.md](./design.md) as DD-943 to DD-947. DD-943 weighs the gate against removing
 the key. DD-944 decides which jobs wait for a reviewer. DD-945 fixes the environment shape (who approves,
 how long the wait is bounded). DD-946 records what the operator still must do (the rotation, step E).
+DD-947 widens the gate from the age key to every repository secret, so Chromatic's token waits too.

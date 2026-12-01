@@ -665,13 +665,16 @@ jobs:
     # ─── chromatic: Storybook build + publish ──────────────────────────────
     # Its own job now that sonar no longer serializes ahead of it — the
     # DD-229 setsid background dance existed to hide the storybook build
-    # behind sonar's queue-wait in a single job; in the fan-out, chromatic
-    # runs concurrently from the start and the build is a plain foreground
-    # step. The --graph=stdout probe keeps the job a no-op (not a green
-    # lie) when the UI is out of the affected set.
+    # behind sonar's queue-wait in a single job; in the fan-out the build is a
+    # plain foreground step. The --graph=stdout probe keeps the job a no-op (not
+    # a green lie) when the UI is out of the affected set.
+    # It is gated like the key jobs (DD-947, CIP-08): it reads a stored secret,
+    # CHROMATIC_PROJECT_TOKEN, so it waits behind the same reviewer. That token
+    # cannot decrypt .env.enc, but the gate now guards every repository secret
+    # from unreviewed pull-request code, not only the age key.
     chromatic:
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-        needs: validate
+        if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && needs.validate.result == 'success' && (needs.approve-secrets.result == 'success' || needs.approve-secrets.result == 'skipped')
+        needs: [validate, approve-secrets]
         runs-on: atlas-ci-shapea
         timeout-minutes: 30
 

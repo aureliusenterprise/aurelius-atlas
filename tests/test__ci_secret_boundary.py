@@ -55,6 +55,24 @@ def _holds_age_key(job: dict[str, Any]) -> bool:
     return any(AGE_KEY in str(step.get("env", {})) for step in job.get("steps", []) if isinstance(step, dict))
 
 
+def _reads_stored_secret(job: dict[str, Any]) -> bool:
+    """True when a step reads a repository secret through ``secrets.<NAME>``.
+
+    ``secrets.*`` is the whole set of values a maintainer stored for the repo or
+    environment: the age key, the Docker and Sonar credentials, and the Chromatic
+    token. ``github.token`` and ``github.actor`` are deliberately NOT matched -
+    they are the run's ephemeral token, which GitHub injects on every job and no
+    gate can withhold, so they are not part of the boundary.
+    """
+    for step in job.get("steps", []):
+        if not isinstance(step, dict):
+            continue
+        for field in ("env", "with"):
+            if "secrets." in str(step.get(field, {})):
+                return True
+    return False
+
+
 def _waits_on_gate(job: dict[str, Any]) -> bool:
     """True when the job needs the gate and its condition reads the gate's result."""
     needs = job.get("needs")
@@ -75,6 +93,11 @@ def _is_gated(jobs: dict[str, dict[str, Any]], job_id: str) -> bool:
 # The three key-holding steps the increment gates (spec, Scope). A fourth one
 # appearing is a boundary regression, so the exact set is pinned, not "at least".
 KEY_HOLDING_JOBS: Final = frozenset({"unit-tests", "e2e", "scan-sonar"})
+
+# Every job that reads a repository secret, age key or not (spec CIP-08,
+# DD-947). Chromatic holds no key but publishes with a stored token, so it
+# belongs here: the gate guards every secret from unreviewed code.
+SECRET_READING_JOBS: Final = frozenset({"unit-tests", "e2e", "scan-sonar", "chromatic"})
 
 
 @pytest.mark.covers(rules=["CIP-01", "CIP-02", "CIP-04"])
@@ -102,13 +125,39 @@ def test__every_key_holding_job_waits_on_the_reviewer_gate() -> None:
 
 @pytest.mark.covers(rules=["CIP-03"])
 def test__key_free_checks_stay_automatic() -> None:
-    """The cheap tree checks never wait for a reviewer and never touch the key."""
+    """The cheap tree checks never wait for a reviewer and touch no secret.
+
+    ``validate`` is the only fully key-free job left: pre-commit, the strict docs
+    build, the chart render, and the tier ledger run on every pull request with
+    no approval, reading at most the run's ephemeral ``github.token``. Chromatic
+    is no longer in this set (CIP-08, DD-947): it reads a stored token, so it
+    waits on the gate with the other secret-reading jobs.
+    """
     jobs = _jobs(CI)
-    for job_id in ("validate", "chromatic"):
+    for job_id in ("validate",):
         job = jobs[job_id]
         assert not _holds_age_key(job), f"{job_id} is a key-free job and must not hold the age key"
+        assert not _reads_stored_secret(job), f"{job_id} is key-free and must read no repository secret"
         assert not job.get("environment"), f"{job_id} is key-free and must run with no approval"
         assert not _waits_on_gate(job), f"{job_id} is key-free and must not wait on the gate"
+
+
+@pytest.mark.covers(rules=["CIP-08"])
+def test__every_secret_reading_job_waits_on_the_gate() -> None:
+    """Every job that reads a repository secret - not only the age key - clears the gate first.
+
+    The finding is about the age key, but the same trust boundary covers the
+    Docker credential and the Chromatic token: unreviewed pull-request code must
+    not read any stored secret. The set is pinned, so a new secret-reading job
+    that skips the gate fails here (DD-947).
+    """
+    jobs = _jobs(CI)
+    readers = {job_id for job_id, job in jobs.items() if _reads_stored_secret(job)}
+    assert readers == set(SECRET_READING_JOBS), f"secret-reading jobs changed: {sorted(readers)}"
+
+    for job_id in readers:
+        assert _is_gated(jobs, job_id), f"{job_id} reads a stored secret without waiting on the reviewer gate"
+        assert not jobs[job_id].get("environment"), f"{job_id} must ride the gate job's environment, not its own"
 
 
 @pytest.mark.covers(rules=["CIP-05"])

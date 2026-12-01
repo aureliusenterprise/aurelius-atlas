@@ -35,11 +35,13 @@ The pool is privileged, so the boundary against pull-request code is enforced in
 
 - A **fork pull request** never schedules here at all (CHT-102): every job's `if:`
   checks `pull_request.head.repo.full_name`, and a fork fails that check.
-- A **same-repo pull request** runs the key-free checks (`validate`,
-  `chromatic`) at once. The jobs that pass `SOPS_AGE_KEY` (`unit-tests`,
-  `e2e`, `scan-sonar`) wait on the gate job `approve-secrets`, which is the
-  only job bound to the `ci-secrets` environment and its required reviewers.
-  A maintainer approves once per run; the key never reaches a job before that.
+- A **same-repo pull request** runs the key-free checks (`validate`) at once.
+  Every job that reads a repository secret waits on the gate job
+  `approve-secrets`: the three that pass `SOPS_AGE_KEY` (`unit-tests`, `e2e`,
+  `scan-sonar`) and `chromatic`, which publishes with a stored Chromatic token.
+  `approve-secrets` is the only job bound to the `ci-secrets` environment and
+  its required reviewers. A maintainer approves once per run; no secret reaches
+  a job before that.
 - A push to **`main`** needs no approval: the gate skips and the key-holding
   jobs run, because that code was reviewed on the way in.
 

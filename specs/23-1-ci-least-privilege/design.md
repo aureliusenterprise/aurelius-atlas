@@ -79,15 +79,16 @@ two jobs.
   checks wait for a reviewer on every pull-request push, so the first thing a contributor sees becomes a
   `Waiting` state.
 - **One gated job for everything.** Same cost as above, worse: it also blocks the fan-out's
-  `needs: validate`, so a reviewer delay stalls the whole pipeline including `chromatic`, which needs no
-  key at all.
+  `needs: validate`, so a reviewer delay stalls the whole pipeline including the key-free `validate` checks
+  that must stay automatic (CIP-03).
 
 **Consequences.**
 
 - `validate` becomes the key-free job the fan-out depends on. A new job (named for its product, the unit
-  coverage the SonarQube job uploads) carries the gated unit tests and their coverage artifact. `e2e` and
-  `chromatic` fan out on `validate` alone, but `scan-sonar` also needs `unit-tests` for that artifact: it
-  must not start until the coverage is uploaded (run 46596911248 raced the upload with no such edge).
+  coverage the SonarQube job uploads) carries the gated unit tests and their coverage artifact. `scan-sonar`
+  also needs `unit-tests` for that artifact: it must not start until the coverage is uploaded (run
+  46596911248 raced the upload with no such edge). `chromatic` waits on `validate` plus the gate, and reads
+  no key (it is gated for its own secret; see DD-947).
 - The pool's warm-pod budget (DD-232, three runners) is unchanged in shape, but a gated job occupies a
   runner only after approval, so an unapproved run costs no runner time.
 
@@ -102,7 +103,8 @@ reviewers are the maintainers team. A GitHub environment approves a whole job, s
 each key-holding job (which would mean one approval per job), a single tiny gate job `approve-secrets`
 declares the environment and does nothing else. The key-holding jobs (`unit-tests`, `e2e`, `scan-sonar`)
 `needs: approve-secrets` and run on its success; on `main` the gate job skips, so they run straight through.
-Leave `chromatic`, the key-free `validate`, and the weekly `scan.yaml` ungated.
+Leave the key-free `validate` and the weekly `scan.yaml` ungated. `chromatic` rides this gate too, though it
+holds no key: it reads a stored secret, and DD-947 widens the gate to cover that.
 
 **Reason.** ADR 028 R1 puts secret handling with the maintainers team. The same two signatures that carry a
 change (ADR 044) are the people qualified to say "this run may hold the age key", because they have just
@@ -170,3 +172,41 @@ real.
 - **Follow-up:** the rotation record goes in the commit message per ADR 028, and a note in
   `infra/arc/README.md` states what the pool can no longer reach. Both are the finding's closing evidence
   rows.
+
+### DD-947. The gate guards every repository secret, not only the age key
+
+- **Status:** Proposed
+- **Increment:** 23.1
+- **Date:** 2026-12-01
+
+**Decision.** Gate `chromatic` behind the same `approve-secrets` reviewer the key jobs wait on. Widen the
+offline boundary test from "jobs that hold `SOPS_AGE_KEY`" to "jobs that read any `secrets.*` value", pinning
+the gated set to `unit-tests`, `e2e`, `scan-sonar`, and `chromatic`. The run's ephemeral `github.token` stays
+out of the set.
+
+**Reason.** FND-014 is written around the age key, but the property it protects is broader, and ADR 073 states
+it that way: "a secret is released to a build only after a human approved the code that build runs" (R1).
+`chromatic` builds unreviewed pull-request code and reads `CHROMATIC_PROJECT_TOKEN`, a stored secret. It
+cannot decrypt `.env.enc`, so it is outside the finding's literal evidence line, but leaving it automatic
+would let a pull request consume a repository credential before review — the same trust boundary, a different
+secret. Gating it makes the code match the ADR it is meant to satisfy. The token lives as a repository secret
+that the `ci-secrets` environment does not withhold, so gating by the reviewer, not by scope, is what closes
+the path.
+
+**Alternatives.**
+
+- **Leave it as the finding's literal text says (age key only).** Rejected: it holds the weaker reading of
+  ADR 073, and a maintainer approving a run for the key still hands that run a second credential for free.
+- **Move `CHROMATIC_PROJECT_TOKEN` into the `ci-secrets` environment so scope, not the reviewer, gates it.**
+  Rejected for now: an environment secret is injected once the job starts, so it stops a fork but not a
+  same-repo run that never waited for approval. The reviewer is the control; the token's home can move later
+  without changing this entry.
+
+**Consequences.**
+
+- `chromatic` moves from the automatic loop to the gated set, so a Storybook-only change now also waits for
+  an approval. CIP-03 (the cheap tree checks stay automatic) is unaffected — `validate` is untouched.
+- The boundary test gains `test__every_secret_reading_job_waits_on_the_gate` (CIP-08). The `KEY_HOLDING_JOBS`
+  set stays as the age-key set (CIP-01/02); a new `SECRET_READING_JOBS` set drives the wider rule.
+- The `aurelius-atlas-ui:chromatic` Nx target still must not run in CI: it depends on `decrypt`, which would
+  drag the age key into the job. The workflow builds via `build-storybook` and the `chromaui/action` instead.
