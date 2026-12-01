@@ -43,19 +43,42 @@ permissions:
 # The runner image is pre-baked with the node toolchain + dev-stack base
 # images, so per-job cold cost is checkout+install (~2 min), not image pulls.
 jobs:
-    # ─── validate: tree checks + unit suites ───────────────────────────────
-    # Everything that gates the fan-out: format/type checks (pre-commit
-    # --all-files — deliberate: the type checker catches breakage in files
-    # the PR never touched), dependency install, and the unit `test` suites
-    # with coverage. Its product is the green light + the coverage artifacts
-    # the sonar job uploads.
+    # ─── approve-secrets: the single gate the key-holding jobs wait on ─────
+    # One approval releases the age key to this run, once. GitHub ties an
+    # environment approval to ONE job, not the run (community #174381), so a
+    # required reviewer on each key-holding job would ask three times per push.
+    # Instead every job that holds SOPS_AGE_KEY waits on this one job, so a
+    # reviewer approves once. It is cheap: a hosted runner, no checkout, no
+    # install, no secrets read. It runs only on a pull request - on main the
+    # push IS the release gate and must never wait on a reviewer, so the
+    # dependent jobs skip it and run (they still hold the key, which is safe
+    # because a main commit is already reviewed) (FND-014, DD-945).
+    approve-secrets:
+        if: github.event_name == 'pull_request' && (github.event.pull_request.head.repo.full_name == github.repository)
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        environment: ci-secrets
+        steps:
+            - name: Approve releasing the SOPS age key to this run
+              run: echo "A maintainer approved this run; the key-holding jobs may start."
+
+    # ─── validate: key-free tree checks ────────────────────────────────────
+    # The part of the gate that needs NO secret, so it runs automatically on
+    # every pull request with no reviewer (FND-014, DD-944): format/type checks
+    # (pre-commit --all-files — deliberate: the type checker catches breakage in
+    # files the PR never touched), the strict docs build, the chart render, the
+    # e2e tier ledger, and dependency install. Its product is the green light
+    # for the fan-out. The unit suites + coverage moved to the gated
+    # `unit-tests` job (CIP-02/03), because `nx affected -t test` decrypts each
+    # project's `.env.enc` (dependsOn decrypt) and so needs the age key.
     # Same-repo PR guard (CHT-102, pentest L6a): the members-only push policy
-    # is a GitHub *setting*; these runners are privileged (dind) and carry
-    # age keys in step env, so the boundary is enforced in code too. A fork
-    # PR's jobs skip (the check stays red — a fork gets no secrets and no
-    # privileged pool, by design; a maintainer pushes the branch to a
-    # same-repo branch to run CI). Push events carry no pull_request context,
-    # so the event-name test keeps main's runs.
+    # is a GitHub *setting*; these runners are privileged (dind), so the boundary
+    # is enforced in code too. A fork PR's jobs skip (the check stays red — a fork
+    # gets no secrets and no privileged pool, by design; a maintainer pushes the
+    # branch to a same-repo branch to run CI). Push events carry no pull_request
+    # context, so the event-name test keeps main's runs.
+    # This job holds no secret and pulls no image, so it needs neither
+    # SOPS_AGE_KEY nor a registry login (CIP-03): those ride the gated jobs.
     validate:
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         runs-on: atlas-ci-shapea
@@ -69,8 +92,6 @@ jobs:
 
         permissions:
             contents: read
-            # Registry logins: testcontainers pulls, buildcache reads.
-            packages: write
 
         steps:
             # EPHEMERAL TREE (the GitHub-hosted model): actions/checkout's
@@ -228,13 +249,72 @@ jobs:
             - name: Check e2e criticality levels
               run: uv run pytest tests/test__e2e_classification.py -q
 
+            # The secret-boundary gate itself (FND-014, CIP-07): reads the
+            # workflow files and fails if a key-holding step sits in a job with
+            # no environment gate. Offline, no key, no docker — the cheapest
+            # place to catch a future `SOPS_AGE_KEY` added to an ungated job.
+            - name: Check the CI secret boundary
+              run: uv run pytest tests/test__ci_secret_boundary.py -q
+
+    # ─── unit-tests: the gated unit suites ─────────────────────────────────
+    # The unit suites decrypt each project's `.env.enc` through the `decrypt`
+    # dependsOn and read it through each target's envFile, so this job holds
+    # SOPS_AGE_KEY (CIP-02). It waits behind the approve-secrets gate on a pull
+    # request, so a reviewer approves once before the key runs; on main the gate
+    # skips and it runs at once (the result condition keeps it running when the
+    # gate is skipped). It needs docker (testcontainers: store-es spins a real
+    # Elasticsearch), so the registry login that used to sit in validate rides here.
+    unit-tests:
+        if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && needs.validate.result == 'success' && (needs.approve-secrets.result == 'success' || needs.approve-secrets.result == 'skipped')
+        needs: [validate, approve-secrets]
+        runs-on: atlas-ci-shapea
+        timeout-minutes: 30
+
+        env:
+            NX_LEGACY_AFFECTED: "false"
+
+        permissions:
+            contents: read
+            # testcontainers dhi.io pulls; ghcr.io buildcache reads.
+            packages: write
+
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v6
+              with:
+                  fetch-depth: 0
+
+            - name: Restore node_modules
+              uses: actions/cache/restore@v6
+              with:
+                  path: node_modules
+                  key: ${{ runner.os }}-node-modules-${{ hashFiles('**/package-lock.json') }}
+                  restore-keys: ${{ runner.os }}-node-modules-
+
+            # uv wheels from the cache server - the per-pod emptyDir is
+            # cold on a fresh pod (validate saves; see its cache steps).
+            - name: Restore uv cache
+              uses: actions/cache/restore@v6
+              with:
+                  path: /var/cache/ci/uv
+                  key: ${{ runner.os }}-uv-cache-${{ hashFiles('uv.lock') }}
+                  restore-keys: ${{ runner.os }}-uv-cache-
+
+            - name: Set SHAs (nx affected baseline)
+              uses: nrwl/nx-set-shas@v5
+              env:
+                  GITHUB_TOKEN: ${{ github.token }}
+
+            - name: Install dependencies
+              run: |
+                  bash .devcontainer/npm.sh
+                  bash .devcontainer/uv.sh
+
             # Registry logins against the container's OWN dockerd (the
             # docker-in-docker feature starts it at pod boot). The unit
             # suites include testcontainers (store-es spins a real
             # Elasticsearch), so the dhi.io pull needs the login before
-            # the test step — a cold pod without it fails the suite as
-            # "unauthorized" (the login rode the test step in the single
-            # job). ghcr.io = buildcache pulls (packages:write scope).
+            # the test step. ghcr.io = buildcache reads (packages:write scope).
             - name: Registry logins
               env:
                   DOCKERHUB_USER: ${{ secrets.DOCKERHUB_USER }}
@@ -246,14 +326,6 @@ jobs:
                   printf '%s' "$DOCKERHUB_PASSWORD" | docker login dhi.io -u "$DOCKERHUB_USER" --password-stdin
                   printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
 
-            # Unit suites only (the e2e suites moved to the `e2e` job;
-            # docker-build moved with them - the scan job rebuilds what it
-            # scans via the GHCR buildcache, so no daemon is shared across
-            # jobs). Coverage (-c ci) is this job's product: the sonar
-            # job uploads it. Cache env + PATH come from the pod's
-            # container command; SOPS_AGE_KEY stays scoped here because
-            # every test task decrypts its own .env.enc in-graph (dependsOn)
-            # and reads it through its envFile at spawn.
             - name: Run unit tests
               env:
                   SOPS_AGE_KEY: ${{ secrets.AGE_SECRET_KEY }}
@@ -282,8 +354,8 @@ jobs:
     # serialize with the sonar queue-wait (DD-232). No sonar/scan/storybook
     # here — this job ends at teardown.
     e2e:
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-        needs: validate
+        if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && needs.validate.result == 'success' && (needs.approve-secrets.result == 'success' || needs.approve-secrets.result == 'skipped')
+        needs: [validate, approve-secrets]
         runs-on: atlas-ci-shapea
         timeout-minutes: 45
 
@@ -441,13 +513,22 @@ jobs:
     # `**/helm-misconfigs.sarif` from the work volume, and the fan-out jobs
     # never share files. Sonar is ~85% server
     # queue-wait, so this pod's CPUs idle while SonarCloud digests — exactly
-    # the half that now overlaps the e2e job. Coverage arrives as validate's
-    # artifact; images rebuild here from the GHCR buildcache (near-instant
-    # on a warm node — spike probe-b: 48s for the two heaviest dev-stack
-    # images cold, 0.0s once the node has seen the layers).
+    # the half that now overlaps the e2e job. Coverage arrives from the
+    # unit-tests job as an artifact; images rebuild here from the GHCR
+    # buildcache (near-instant on a warm node — spike probe-b: 48s for the two
+    # heaviest dev-stack images cold, 0.0s once the node has seen the layers).
     scan-sonar:
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-        needs: validate
+        # Sonar publishes the unit-test coverage, so it waits on the job that
+        # produces the coverage-reports artifact (DD-944). That is its only
+        # direct need: unit-tests already waits on the key gate and on a green
+        # validate, so both reach scan-sonar transitively (DD-944) — keeping
+        # scan-sonar's single incoming edge off the shared validate/gate nodes
+        # is also what stops the Actions graph drawing a line from the
+        # chromatic/e2e column into scan-sonar. Without the unit-tests edge it
+        # started beside that job and raced its upload (run 46596911248:
+        # "Artifact not found for name: coverage-reports").
+        if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && needs.unit-tests.result == 'success'
+        needs: [unit-tests]
         runs-on: atlas-ci-shapea
         timeout-minutes: 45
 
@@ -515,12 +596,12 @@ jobs:
                   path: /var/cache/ci/sonar
                   key: ${{ runner.os }}-sonar-home
 
-            # Coverage from validate, restored to the workspace root so
+            # Coverage from unit-tests, restored to the workspace root so
             # sonar's in-tree reportPaths resolve:
             # <project>/coverage.xml (Python), coverage/<project>/lcov.info
-            # (JS). A no-test-run (validate failed) has no artifact —
-            # sonar tolerates missing reports, and this job never starts
-            # when validate fails anyway (needs:).
+            # (JS). A no-test-run (unit-tests failed) has no artifact — sonar
+            # tolerates missing reports, and this job never starts when
+            # unit-tests fails anyway (needs:).
             - name: Download coverage reports
               uses: actions/download-artifact@v8
               with:
@@ -589,13 +670,16 @@ jobs:
     # ─── chromatic: Storybook build + publish ──────────────────────────────
     # Its own job now that sonar no longer serializes ahead of it — the
     # DD-229 setsid background dance existed to hide the storybook build
-    # behind sonar's queue-wait in a single job; in the fan-out, chromatic
-    # runs concurrently from the start and the build is a plain foreground
-    # step. The --graph=stdout probe keeps the job a no-op (not a green
-    # lie) when the UI is out of the affected set.
+    # behind sonar's queue-wait in a single job; in the fan-out the build is a
+    # plain foreground step. The --graph=stdout probe keeps the job a no-op (not
+    # a green lie) when the UI is out of the affected set.
+    # It is gated like the key jobs (DD-947, CIP-08): it reads a stored secret,
+    # CHROMATIC_PROJECT_TOKEN, so it waits behind the same reviewer. That token
+    # cannot decrypt .env.enc, but the gate now guards every repository secret
+    # from unreviewed pull-request code, not only the age key.
     chromatic:
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-        needs: validate
+        if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && needs.validate.result == 'success' && (needs.approve-secrets.result == 'success' || needs.approve-secrets.result == 'skipped')
+        needs: [validate, approve-secrets]
         runs-on: atlas-ci-shapea
         timeout-minutes: 30
 

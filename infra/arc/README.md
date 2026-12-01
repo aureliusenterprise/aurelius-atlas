@@ -28,6 +28,27 @@ The scale set retired 2026-10-25: the former **Shape B** bridge (stock
 `arc-values.yaml`, `toolchain-cache-pvc.yaml`, the `CI_*` flag-day variables,
 `.github/actions/run-in-devcontainer`) is fully removed - git history has it.
 
+## Who may run a job here, and with what
+
+The pool is privileged, so the boundary against pull-request code is enforced in
+`.github/workflows/ci.yaml`, not only by branch protection (FND-014, ADR 073):
+
+- A **fork pull request** never schedules here at all (CHT-102): every job's `if:`
+  checks `pull_request.head.repo.full_name`, and a fork fails that check.
+- A **same-repo pull request** runs the key-free checks (`validate`) at once.
+  Every job that reads a repository secret waits on the gate job
+  `approve-secrets`: the three that pass `SOPS_AGE_KEY` (`unit-tests`, `e2e`,
+  `scan-sonar`) and `chromatic`, which publishes with a stored Chromatic token.
+  `approve-secrets` is the only job bound to the `ci-secrets` environment and
+  its required reviewers. A maintainer approves once per run; no secret reaches
+  a job before that.
+- A push to **`main`** needs no approval: the gate skips and the key-holding
+  jobs run, because that code was reviewed on the way in.
+
+So an unreviewed pull request gets a runner, but not the key that decrypts the
+repository's `.env.enc` files, and not the registry credentials. The offline
+gate that keeps it that way is `tests/test__ci_secret_boundary.py`.
+
 ## One-time setup
 
 Prereqs: the **atlas-dev Standard cluster** (europe-west1 - verified: no
