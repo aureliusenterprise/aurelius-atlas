@@ -1,10 +1,11 @@
 # 7.60 The results sidebar keeps its filters and stops listing internal types
 
-- **Status:** planned
-- **Pull request:** –
-- **Records:** DD-953, DD-954 (here). New rule ids SDX-10 and SDX-11. Cites
-  SDX-03 (sidebar renders the facets in answer order, empty ones dropped) and
-  SDX-04 (the type facet is interactive).
+- **Status:** in progress
+- **Pull request:** [#516](https://github.com/aureliusenterprise/aurelius-atlas/pull/516)
+- **Records:** DD-953, DD-954 (here). New rule ids SDX-10 and SDX-11. SDX-03
+  amended in place (7-4b's spec: an empty facet the answer named keeps its
+  title) and DV-210 added to the deviations ledger. Cites SDX-04 (the type
+  facet is interactive) and EDT-04/MMS-07 (the icon-map metamodel boundary).
 
 ## Scope
 
@@ -45,10 +46,15 @@ renders, so `java-map.md` gains no row.
 
 ## Deviations
 
-One deviation is in scope if SDX-10 is done in the door rather than the store:
-the door's type-facet answer drops internal and base-model types, where Atlas
-counts every matched type. It is recorded in `deviations.md` when the seam is
-chosen (DD-953 states the choice).
+DV-210: a facet the answer left empty keeps its title over an empty body, where
+the legacy `FilterService` drops it. The collapsed "No filters available" twin
+survives for the case where no facet has a value at all.
+
+SDX-10 is no deviation: the type filter runs in the webapp store (DD-953), so
+the door's `facets.typeName` answer stays exactly what Atlas counts. Had the
+seam been the door, dropping internal and base-model types there would have
+been a deviation from the facet-count parity the 14.x corpus freezes — the
+column would have answered differently for every consumer, not just this one.
 
 ## Acceptance
 

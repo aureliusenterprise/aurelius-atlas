@@ -91,9 +91,10 @@ describe("SearchStore (SRH-02..06, SDX-01..07, VSR-03..09)", () => {
         expect(store.total()).toBe(116);
 
         const facets = store.facets();
-        expect(facets.map((facet) => facet.key)).toEqual(["typeName", "status"]);
-        // The empty owner facet is dropped (SDX-03, the legacy FilterService rule).
-        expect(facets.find((facet) => facet.key === "owner")).toBeUndefined();
+        expect(facets.map((facet) => facet.key)).toEqual(["typeName", "status", "owner"]);
+        // The empty owner facet keeps its title with no rows (SDX-11, DD-954):
+        // the legacy dropped it (SDX-03); Aurelius shows it exists and is empty.
+        expect(facets.find((facet) => facet.key === "owner")?.items).toEqual([]);
 
         const type = facets[0];
         expect(type.selectable).toBe(true);
@@ -247,6 +248,64 @@ describe("SearchStore (SRH-02..06, SDX-01..07, VSR-03..09)", () => {
         store.run("other");
         httpMock.expectOne(DOOR).flush(page(0, 0, 0));
         // The seen rows are gone with the query; the next answer's facets stand alone.
+        expect(store.facets()).toEqual([]);
+    });
+
+    it("the type facet drops internal and base-model types a person cannot pick (SDX-10, DD-953)", () => {
+        const { store, httpMock } = setup();
+
+        store.run("data");
+        httpMock.expectOne(DOOR).flush(
+            page(
+                0,
+                3,
+                3,
+                typeFacet([
+                    ["m4i_data_domain", 9],
+                    ["__AtlasEntity", 4],
+                    ["Asset", 12],
+                ]),
+            ),
+        );
+
+        // The icon-map metamodel set is the boundary (EDT-04, MMS-07): the
+        // `__`-prefixed internal and the base supertype leave the type facet.
+        const type = store.facets().find((facet) => facet.key === "typeName");
+        expect(type?.items.map((item) => item.value)).toEqual(["m4i_data_domain"]);
+    });
+
+    it("an answer with only unfilterable types keeps the type title empty (SDX-10, SDX-11)", () => {
+        const { store, httpMock } = setup();
+
+        store.run("data");
+        httpMock.expectOne(DOOR).flush(
+            page(0, 3, 3, {
+                typeName: [
+                    { value: "DataSet", count: 5 },
+                    { value: "Process", count: 2 },
+                ],
+                status: [{ value: "ACTIVE", count: 7 }],
+            }),
+        );
+
+        // Every type is a base supertype, so none is listed — but the facet the
+        // answer named keeps its title over an empty body (SDX-11), beside the
+        // status facet that does carry rows.
+        const facets = store.facets();
+        expect(facets.map((facet) => [facet.key, facet.items.length])).toEqual([
+            ["typeName", 0],
+            ["status", 1],
+        ]);
+    });
+
+    it("an answer naming no facet leaves the sidebar empty (SDX-11)", () => {
+        const { store, httpMock } = setup();
+
+        store.run("data");
+        httpMock.expectOne(DOOR).flush(page(0, 3, 3));
+
+        // No facet key in the answer: nothing to title, so the screen's own
+        // "No filters available" twin stands (the all-empty case).
         expect(store.facets()).toEqual([]);
     });
 

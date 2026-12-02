@@ -221,13 +221,19 @@ describe("Results screen (SRH-02, SRH-04..07)", () => {
         expect(column?.querySelector("input, button")).toBeFalsy();
     });
 
-    it("the facet sidebar renders one menu per non-empty facet (SDX-02, SDX-03, SDX-05)", () => {
+    it("the facet sidebar renders the empty facet as title over an empty body (SDX-02, SDX-05, SDX-11)", () => {
         const { compiled } = arrive("data", facetPage());
 
         const menus = compiled.querySelectorAll(".column.is-one-third aurelius-atlas-ui-facet-list");
-        expect(menus).toHaveLength(2); // Asset.owner (empty) dropped (SDX-03)
+        // The empty owner facet keeps its title (SDX-11, DD-954) — the legacy
+        // dropped it (SDX-03) and the column read as missing filters.
+        expect(menus).toHaveLength(3);
         const labels = [...menus].map((menu) => normalize(menu.querySelector(".menu-label")?.textContent));
-        expect(labels).toEqual(["Type", "State"]);
+        expect(labels).toEqual(["Type", "State", "Owner"]);
+        // An empty facet renders no rows and no controls — the body is empty.
+        const owner = menus[2];
+        expect(owner.querySelectorAll(".menu-list li")).toHaveLength(0);
+        expect(owner.querySelector("input, button")).toBeFalsy();
         // The count rides the row in parentheses (UIC-33); the label is the
         // type's dictionary display name (SDX-08).
         const typeRows = menus[0].querySelectorAll(".menu-list li .label-text");
