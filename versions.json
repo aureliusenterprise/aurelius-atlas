@@ -40,11 +40,6 @@
     "aliases": []
   },
   {
-    "version": "fix-atlas-edge-lb-healthcheck-ranges",
-    "title": "fix-atlas-edge-lb-healthcheck-ranges",
-    "aliases": []
-  },
-  {
     "version": "feat-19-1-query-semantics",
     "title": "feat-19-1-query-semantics",
     "aliases": []
