@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from "@angular/common/http";
+import { HttpClient, HttpHeaders, HttpParams } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
 import { map, Observable } from "rxjs";
 import { API_BASE_URL } from "../api-config";
@@ -284,14 +284,22 @@ export class AtlasEntitiesService {
      * AEW-03). The body is the bare JSON value — a string, a number, an
      * array — the server reads whatever it is as the attribute's new value.
      * The optional `name` names the attribute and travels only when given.
+     *
+     * The value always travels as JSON (HST-17, DD-950): Angular's HttpClient
+     * sends a plain string body as raw text with `Content-Type: text/plain`,
+     * and the door's JSON reader rejects an unquoted sentence, so a text
+     * attribute's new value is serialized here and the header says JSON. An
+     * object or array HttpClient serializes on its own; a string never is.
      * @param guid the entity GUID
      * @param value the attribute's new value, as JSON
      * @param name the attribute name, when the body alone does not name it
      */
     partialUpdateAttribute(guid: string, value: unknown, name?: string): Observable<EntityMutationResponse> {
         const params = name === undefined ? new HttpParams() : new HttpParams().set("name", name);
-        return this.http.put<EntityMutationResponse>(this.entityUrl(`/guid/${encodeURIComponent(guid)}`), value, {
+        const body = typeof value === "string" ? JSON.stringify(value) : value;
+        return this.http.put<EntityMutationResponse>(this.entityUrl(`/guid/${encodeURIComponent(guid)}`), body, {
             params,
+            headers: new HttpHeaders({ "Content-Type": "application/json" }),
         });
     }
 

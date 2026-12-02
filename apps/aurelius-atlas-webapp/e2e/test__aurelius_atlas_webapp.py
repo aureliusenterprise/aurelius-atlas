@@ -2045,6 +2045,73 @@ def test__the_editor_shows_its_edit_history(
         _delete_entity(authenticated, root_url, user_token, guid)
 
 
+# impact=major, likelihood=high (the reviewer's bug: every Restore press alerted;
+# the fix rides the client's request bytes, proven only against the live door)
+@pytest.mark.high
+def test__the_editor_restores_a_changed_attribute_from_history(
+    authenticated: Page, root_url: str, user_token: str
+) -> None:
+    """History's Restore on a changed line writes the old value back without an alert (HST-17).
+
+    The reviewer's screenshot: pressing Restore raised an error alert and
+    changed nothing, because Angular sent a bare string body as text and the
+    door's JSON reader refused it (DD-950). The scenario rides the live door:
+    a seeded entity is renamed, the History tab's change list offers Restore
+    on the name's row, and a press must alert nothing — the drawer's own
+    outcome line says the entity was restored, the drawer's field answers the
+    old name after the store's re-read (HST-11), and the store agrees. The
+    prose description is not the test subject on purpose: a prose line
+    offers no Restore by rule (HST-15), so the changed name is the row the
+    reviewer's press needs.
+    """
+    run = secrets.token_hex(4)
+    name = f"zz{run}restore"
+    renamed = f"zz{run}renamed"
+    guids = _seed_entities(authenticated, root_url, user_token, "DataSet", [name])
+    guid = guids["-0"]
+
+    updated = authenticated.request.put(
+        urljoin(root_url, f"/api/atlas/v2/entity/guid/{guid}"),
+        params={"name": "name"},
+        data=json.dumps(renamed),
+        headers={"content-type": "application/json", "authorization": f"Bearer {user_token}"},
+    )
+    assert updated.status == 200, updated.text()
+
+    try:
+        _open_editor_from_details(authenticated, root_url, guid)
+
+        authenticated.locator("#editor-history-tab").click()
+        rows = authenticated.locator(".aurelius-editor-audit")
+        expect(rows).to_have_count(2)
+
+        # The update row's change list names the name's line and offers the
+        # button (HST-11): the restore is the press under test.
+        rows.nth(0).locator("button.aurelius-editor-audit-toggle").click()
+        restore = rows.nth(0).locator("button.aurelius-editor-restore")
+        expect(restore).to_have_count(1)
+
+        restore.click()
+
+        # No alert: the bell stays unmarked and the drawer's outcome line (the
+        # sr-only output, HST-11) reads restored instead (HST-17).
+        expect(authenticated.locator(".aurelius-badge-dot")).to_have_count(0)
+        expect(authenticated.locator(".aurelius-editor-outcome")).to_have_text("Entity restored")
+
+        # The drawer keeps its place and its field answers the old name after
+        # the restore's re-read (HST-11, DD-822).
+        expect(authenticated.locator(".aurelius-drawer")).to_be_visible()
+        expect(authenticated.locator("#editor-name")).to_have_value(name)
+
+        # And the store agrees — the door took the bytes (DD-950's fix):
+        # the entity reads the restored name.
+        _wait_entity_read(
+            authenticated, root_url, user_token, guid, predicate=lambda entity: entity["attributes"]["name"] == name
+        )
+    finally:
+        _delete_entity(authenticated, root_url, user_token, guid)
+
+
 # impact=minor, likelihood=medium (the preview render inside the drawer; the save is proven by the editor suite)
 @pytest.mark.medium
 def test__the_editor_previews_markdown_it_saves(authenticated: Page, root_url: str, user_token: str) -> None:

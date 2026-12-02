@@ -223,9 +223,33 @@
                                                     </ins>
                                                 }
                                                 @if (part.kind === "folded") {
-                                                    <span class="aurelius-editor-audit-fold">
-                                                        {{ wordsLeftOut(part.words) }}
-                                                    </span>
+                                                    @let key = foldKey(event, change.name, $index);
+                                                    <!-- The fold is a control (HST-16, DD-952):
+                                                             it shows as one ellipsis,
+                                                             the typographic shorthand for words
+                                                             that went before, and pressing it
+                                                             swaps the ellipsis for the words it
+                                                             stands for, whole. The count the
+                                                             marker used to print rides the
+                                                             control's name instead, so a screen
+                                                             reader still hears how much is
+                                                             hidden. A revealed run takes its own
+                                                             words as its name. -->
+                                                    <button
+                                                        type="button"
+                                                        class="aurelius-editor-audit-fold"
+                                                        [attr.aria-expanded]="foldShown(key) ? 'true' : 'false'"
+                                                        [attr.aria-label]="
+                                                            foldShown(key) ? null : foldLabel(part.words)
+                                                        "
+                                                        (click)="toggleFold(key)"
+                                                    >
+                                                        @if (foldShown(key)) {
+                                                            {{ part.text }}
+                                                        } @else {
+                                                            &hellip;
+                                                        }
+                                                    </button>
                                                 }
                                             }
                                         </p>

@@ -279,21 +279,37 @@ describe("AtlasEntitiesService (DET-03)", () => {
         req.flush({});
     });
 
-    it("partialUpdateAttribute PUTs the bare value; name travels only when given (AEW-03, EWR-15)", () => {
+    it("partialUpdateAttribute PUTs the value as JSON; name travels only when given (AEW-03, EWR-15, HST-17)", () => {
+        // HST-17's pin rides the body bytes, not just the URL: the door reads
+        // the body as JSON (bodies.py json_body), and HttpClient sends a bare
+        // string as text/plain — an unquoted sentence the door refuses. The
+        // serialized body and the JSON content type are the fix (DD-950).
         service.partialUpdateAttribute("7a1b", "orders", "name").subscribe();
 
         const named = httpMock.expectOne((r) => r.url === "/api/atlas/v2/entity/guid/7a1b");
         expect(named.request.method).toBe("PUT");
-        expect(named.request.body).toBe("orders");
+        expect(named.request.body).toBe('"orders"');
+        expect(named.request.headers.get("Content-Type")).toBe("application/json");
         expect(named.request.params.get("name")).toBe("name");
         named.flush({});
 
         service.partialUpdateAttribute("7a1b", 42).subscribe();
 
         const unnamed = httpMock.expectOne((r) => r.url === "/api/atlas/v2/entity/guid/7a1b");
+        // A number needs no quoting — HttpClient serializes it as JSON on its
+        // own, which is why a number's Restore never failed (HST-17).
         expect(unnamed.request.body).toBe(42);
         expect(unnamed.request.params.keys()).toEqual([]);
         unnamed.flush({});
+
+        // A list value travels as the array too — the shape the History tab's
+        // Restore never offers (HST-11), but every other caller sends.
+        service.partialUpdateAttribute("7a1b", ["a", "b"], "tags").subscribe();
+
+        const list = httpMock.expectOne((r) => r.url === "/api/atlas/v2/entity/guid/7a1b");
+        expect(list.request.body).toEqual(["a", "b"]);
+        expect(list.request.headers.get("Content-Type")).toBe("application/json");
+        list.flush({});
     });
 
     it("partialUpdateByUniqueAttributes PUTs the sparse body with attr: params (AEW-04, EWR-14)", () => {

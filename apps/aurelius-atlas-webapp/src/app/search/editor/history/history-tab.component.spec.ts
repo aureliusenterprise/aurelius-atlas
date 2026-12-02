@@ -1059,7 +1059,7 @@ describe("EntityEditor history description diff (HST-15, HST-16)", () => {
         expect(block?.querySelector("del")).toBeNull();
     });
 
-    it("a long run of kept words folds to one marker stating the count (HST-16)", () => {
+    it("a long run of kept words folds to one ellipsis (HST-16)", () => {
         const { fixture, compiled, httpMock } = setup();
         arrive(fixture, httpMock);
 
@@ -1069,14 +1069,50 @@ describe("EntityEditor history description diff (HST-15, HST-16)", () => {
             stateAuditEvent("ENTITY_UPDATE", "1700000010000:0", { description: `${long} last` }),
         ]);
         const text = normalize(proseBlocks(pane)[0]?.textContent);
+        const fold = pane.querySelector<HTMLButtonElement>(".aurelius-editor-audit-fold");
 
-        // The words around the fix print, the run between them says how many it
-        // left out, and the whole text does not (HST-16).
+        // The words around the fix print, the run between them prints as an
+        // ellipsis, and the whole text does not (HST-16, DD-952).
         expect(text).toContain("word0 word1");
-        expect(text).toMatch(/\d+ words left out/);
+        expect(fold?.textContent?.trim()).toBe("\u2026");
+        expect(text).toContain("\u2026");
         expect(text).not.toContain("word20");
+        // The count the marker used to print is not lost: it names the control.
+        expect(fold?.getAttribute("aria-label")).toBe("34 words left out");
         expect(proseBlocks(pane)[0]?.querySelector("del")?.textContent?.trim()).toBe("last");
         expect(proseBlocks(pane)[0]?.querySelector("ins")?.textContent?.trim()).toBe("final");
+    });
+
+    it("the fold's control reveals the words it left out and closes again (HST-16)", () => {
+        const { fixture, compiled, httpMock } = setup();
+        arrive(fixture, httpMock);
+
+        const long = Array.from({ length: 40 }, (_, index) => `word${index}`).join(" ");
+        const pane = openChangePane(compiled, fixture, httpMock, [
+            stateAuditEvent("ENTITY_UPDATE", "1700000020000:0", { description: `${long} final` }),
+            stateAuditEvent("ENTITY_UPDATE", "1700000010000:0", { description: `${long} last` }),
+        ]);
+        const fold = pane.querySelector<HTMLButtonElement>(".aurelius-editor-audit-fold");
+
+        // Closed: the marker is an ellipsis and the middle stays hidden.
+        expect(fold?.getAttribute("aria-expanded")).toBe("false");
+        expect(normalize(fold?.textContent)).toBe("\u2026");
+        expect(normalize(proseBlocks(pane)[0]?.textContent)).not.toContain("word20");
+
+        // Pressed: the ellipsis swaps for the words it stood for (HST-16), and
+        // the revealed words carry their own name — no label rides the control.
+        fold?.click();
+        fixture.detectChanges();
+        expect(fold?.getAttribute("aria-expanded")).toBe("true");
+        expect(normalize(proseBlocks(pane)[0]?.textContent)).toContain("word20");
+        expect(normalize(proseBlocks(pane)[0]?.textContent)).not.toContain("\u2026");
+        expect(fold?.getAttribute("aria-label")).toBeNull();
+
+        // Pressed again: the fold closes and the ellipsis returns.
+        fold?.click();
+        fixture.detectChanges();
+        expect(fold?.getAttribute("aria-expanded")).toBe("false");
+        expect(normalize(proseBlocks(pane)[0]?.textContent)).not.toContain("word20");
     });
 
     it("a small edit prints in full, without a marker (HST-16)", () => {
@@ -1085,7 +1121,8 @@ describe("EntityEditor history description diff (HST-15, HST-16)", () => {
 
         const pane = openChangePane(compiled, fixture, httpMock, PROSE_TRAIL);
 
-        expect(normalize(proseBlocks(pane)[0]?.textContent)).not.toContain("left out");
+        expect(pane.querySelector(".aurelius-editor-audit-fold")).toBeNull();
+        expect(normalize(proseBlocks(pane)[0]?.textContent)).not.toContain("\u2026");
     });
 
     it("a marked word carries the theme's wash behind it (HST-15)", () => {
@@ -1184,7 +1221,9 @@ describe("EntityEditor history attribute restore (HST-11)", () => {
         buttons[0]?.click();
         fixture.detectChanges();
         const write = httpMock.expectOne(restoreRequest("name"));
-        expect(write.request.body).toBe("first");
+        // The new value travels as JSON (HST-17): a text attribute's sentence
+        // is serialized, so the wire body carries the quotes.
+        expect(write.request.body).toBe('"first"');
         write.flush({});
         fixture.detectChanges();
         // The drawer's own read follows the write (VDR-07), so the form answers
