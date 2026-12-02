@@ -385,6 +385,35 @@ def test__edge_policies_follow_the_httproute_gates() -> None:
 
 
 @pytest.mark.covers(rules=["CHT-61"])
+def test__gateway_source_ranges_admit_a_podless_managed_gateway() -> None:
+    """networkPolicy.gatewaySourceRanges adds ipBlock peers to every edge allow.
+
+    A GKE managed Gateway (gke-l7-*) runs no data-plane pods: health checks and
+    browser traffic arrive from Google's ranges, which no pod/namespace selector
+    matches, so under a policy-enforcing CNI the NEG backends go unhealthy and
+    the edge answers 503. The ranges are additive to the namespace peer (the
+    default [] render stays byte-identical — see the test above), which is what
+    environments/gke.yaml sets.
+    """
+    docs = helm_render(
+        UMBRELLA_CHART,
+        value_files=TEST_VALUES,
+        sets=(
+            "networkPolicy.gatewaySourceRanges[0]=130.211.0.0/22",
+            "networkPolicy.gatewaySourceRanges[1]=35.191.0.0/16",
+        ),
+    )
+    for policy, port in (("atlas-edge-app", 8080), ("atlas-edge-auth", 8443)):
+        edge = find(docs, "NetworkPolicy", policy)
+        assert edge["spec"]["ingress"][0]["from"] == [
+            {"namespaceSelector": {}},
+            {"ipBlock": {"cidr": "130.211.0.0/22"}},
+            {"ipBlock": {"cidr": "35.191.0.0/16"}},
+        ], policy
+        assert edge["spec"]["ingress"][0]["ports"] == [{"port": port, "protocol": "TCP"}]
+
+
+@pytest.mark.covers(rules=["CHT-61"])
 def test__gateway_namespaces_pin_admits_only_them() -> None:
     """networkPolicy.gatewayNamespaces replaces the all-namespaces default (DD-272)."""
     docs = helm_render(

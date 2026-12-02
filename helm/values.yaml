@@ -302,6 +302,14 @@ networkPolicy:
     # segmented by the component charts' allows, so [] exposes only the
     # browser-facing listeners.
     gatewayNamespaces: []
+    # ipBlock peers added to every edge allow, for gateways whose data plane
+    # runs no pods in the cluster at all: the GKE managed Gateway
+    # (gke-l7-* classes) proxies from Google's ranges, which no pod/namespace
+    # selector matches, so under a policy-enforcing CNI the NEG backends go
+    # unhealthy and the edge answers 503. For a GKE deployment set these to
+    # Google's LB source ranges (the environments/gke.yaml overlay does).
+    # [] = pure namespace admission, byte-identical to pre-GKE-edge renders.
+    gatewaySourceRanges: []
 
 # ─── Component charts ───────────────────────────────────────────────────────
 # Key = chart name; `enabled` gates the subchart, everything else passes

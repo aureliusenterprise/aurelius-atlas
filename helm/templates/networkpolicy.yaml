@@ -17,6 +17,16 @@ component's pods by their labels (name = chart name, instance = release,
 component where a chart shares one name), never a Service rename: a
 hosts.*.service override renames the Service, and the pods stay the pods.
 
+Managed gateways need one more admission: a GKE `gke-l7-*` Gateway runs no
+data-plane pods at all — the proxy is Google's, so health checks and browser
+traffic arrive from Google's own ranges, which no pod or namespace selector
+can match. With a CNI enforcing policies (Calico, Dataplane V2), a
+namespaceSelector-only edge allow therefore marks every NEG endpoint
+unhealthy and the Gateway answers 503 "no healthy upstream".
+networkPolicy.gatewaySourceRanges adds ipBlock peers to each edge allow for
+exactly that case; empty by default, so self-hosted gateways (envoy-gateway,
+nginx) render byte-identical to before.
+
 Known exemptions (DD-271, documented assumptions, not policy): kubelet
 probes and kubectl port-forward ride the node/Kubelet API, not the pod
 network, and every CNI this project runs (Calico, Cilium, GKE dataplane)
@@ -78,6 +88,12 @@ spec:
                 {{- end }}
                 {{- else }}
                 -   namespaceSelector: {}
+                {{- end }}
+                {{- with $.Values.networkPolicy.gatewaySourceRanges }}
+                {{- range . }}
+                -   ipBlock:
+                        cidr: {{ . | quote }}
+                {{- end }}
                 {{- end }}
             ports:
                 -   port: {{ int (index $l "port") }}
