@@ -36,8 +36,15 @@ global:
             enabled: true
     storageClass: standard-rwo
 
-# Client-IP trust for the two-hop edge (DD-261/CHT-32): the Gateway data
-# plane and the webapp pods both live in the cluster's alias IP range —
+# The managed Gateway (gke-l7-*) runs no data-plane pods: its proxy is
+# Google's, so health checks and browser traffic arrive from Google's LB
+# ranges and match no pod/namespace selector. Under a policy-enforcing CNI
+# the NEG backends go unhealthy without these ("no healthy upstream") —
+# verified live on atlas-dev when Calico enforcement was switched on.
+networkPolicy:
+    gatewaySourceRanges:
+        - 130.211.0.0/22
+        - 35.191.0.0/16
 # confirm it with `gcloud container clusters describe <c> -o
 # json | jq .ipAllocationPolicy` and set both to it. The range below is
 # GKE's VPC-native default (the 10.13 cluster validation ran on it).
