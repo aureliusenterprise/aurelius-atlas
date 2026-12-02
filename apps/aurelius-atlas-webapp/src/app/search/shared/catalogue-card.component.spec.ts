@@ -547,4 +547,54 @@ describe("The shared rich card (VCF-01, VCF-06, VCF-19, VCF-20)", () => {
             expect(section.nativeElement.querySelector(".aurelius-card-scores")).toBeNull();
         });
     });
+
+    it("hands a stretched column's height to the card inside (DET-69, DD-955)", () => {
+        // A details section row stretches its columns (DET-69) and passes the
+        // height to this wrapper, but the shell inside only rides it when the
+        // wrapper hands it over — the pin reads the part's own compiled
+        // styles, the DET-68 idiom. The results list sizes its column by its
+        // content, and there the same rules keep the card's natural height.
+        const styles = compiledStyles(CatalogueCard);
+        const host = /\[_nghost-%COMP%\]\s*\{([^}]*)\}/.exec(styles);
+        const grown = /\[_nghost-%COMP%\]\s*aurelius-atlas-ui-entity-card\[_ngcontent-%COMP%\]\s*\{([^}]*)\}/.exec(
+            styles,
+        );
+
+        expect(host, "the wrapper is no flex column").toBeTruthy();
+        expect(host![1]).toContain("display: flex");
+        expect(grown, "the wrapper grows no card").toBeTruthy();
+        expect(grown![1]).toContain("flex: 1");
+    });
+
+    it("sits the people rows at the card's bottom (DET-69, DD-955)", () => {
+        // The row's cards share one bottom (DET-69), and a person reads the
+        // people rows as the card's footer, so they must sit at that bottom on
+        // every card and line up across the row — not float at each card's own
+        // content height. Three rules carry the free space down through the
+        // shell (the host-scoped ::ng-deep of the DET-68 idiom, so no other
+        // screen's card moves): the shell's content column and body grow, and
+        // an auto margin spends the space above the people rows. Break any one
+        // leg and the rows rise off the bottom again.
+        const styles = compiledStyles(CatalogueCard);
+        const column = /\[_nghost-%COMP%\]\s+\.columns\s+>\s\.column\s*\{([^}]*)\}/.exec(styles);
+        const content = /\[_nghost-%COMP%\]\s+\.columns\s+>\s\.column\s+>\s\.content\s*\{([^}]*)\}/.exec(styles);
+        const body = /\[card-content\]\[_ngcontent-%COMP%\]\s*\{([^}]*)\}/.exec(styles);
+        const people = /aurelius-atlas-ui-people-box\[_ngcontent-%COMP%\]\s*\{([^}]*)\}/.exec(styles);
+
+        expect(column, "the shell's content column is no flex column").toBeTruthy();
+        expect(column![1]).toContain("flex-direction: column");
+        expect(content, "the shell's body grows no block").toBeTruthy();
+        expect(content![1]).toContain("flex: 1");
+        expect(content![1]).toContain("flex-direction: column");
+        expect(body, "the body column does not grow with the shell").toBeTruthy();
+        expect(body![1]).toContain("flex: 1");
+        expect(people, "the people rows carry no auto margin").toBeTruthy();
+        expect(people![1]).toContain("margin-top: auto");
+    });
 });
+
+/** The part's own compiled CSS, host/content attributes included (DET-69). */
+function compiledStyles(component: unknown): string {
+    const def = (component as { ɵcmp: { styles?: string[] } }).ɵcmp;
+    return (def.styles ?? []).join("\n");
+}

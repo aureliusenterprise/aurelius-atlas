@@ -55,3 +55,50 @@ tooltip hides the fact behind a hover, and a keyboard or touch reader never sees
 it. _Widen the card column._ The box shares the details grid with the other card
 sections, so a wider column there moves layout the other sections depend on. Wrap
 is the local fix.
+
+## DD-955. The boxes of a row share the row's height
+
+- **Status:** Proposed
+- **Increment:** 7.58
+- **Date:** 2026-12-02
+- **Supersedes:** –
+
+**Decision.** Each caller of a stretched Bulma row turns its own column into a
+flex column and lets the box or card inside it grow, so the row's bottom is one
+line. Three callers carry the rule: `first-row.component.scss` for the
+Description and People boxes (`> .box { flex: 1 }`), `details.component.scss`
+for the single card column the section grids project into, and
+`gov-quality-cards.component.ts` for its own rule cards.
+`catalogue-card.component.ts` hands the height the wrapper receives to the card
+shell inside it, so the shared card fills whatever column grows it.
+
+The card then spends that height so its people rows sit at its bottom: the
+shell's content column and body grow, and a `margin-top: auto` on the people
+box spends the free space above it. A person reads the people rows as the
+card's footer, so on a short card they belong at the row's bottom, level with
+the tall card's. That is the second half of the reviewer's note. The rules reach
+the shared shell through the host-scoped `::ng-deep` of the DET-68 idiom, and
+the results row has no free space to spend, so it keeps each card's natural
+height and nothing moves there.
+
+**Why.** Bulma already stretches every column of a row to the tallest one, but
+a column is a plain block and grows no child, so a short box or card ends above
+the tall neighbour's bottom — the ragged edge the reviewers' screenshots show.
+The shared ui-lib card does try to fill its parent with `min-height: 100%`, but
+a percentage height is inert against a parent whose height comes from the
+stretch, so nothing lands. The legacy stretched the columns of its own detail
+page, and the card-section chrome's ported note says the caller owns its
+columns — so the fix belongs to these callers, not to the chrome's grid div,
+whose projected content a component rule cannot name through (WBP-04). The
+people rows ride the bottom by `margin-top: auto` rather than the description
+growing, because the description must keep its natural height and read as text,
+not stretch its own lines to fill.
+
+**Alternatives considered.** _`height: 100%` on the box._ It needs a chain of
+resolved heights through every wrapper between the row and the box, and the
+chrome's scroll area breaks that chain. Flexing one level is the local fix.
+_Port the legacy's column stretch into the card-section chrome._ The chrome
+declares the grid and the callers project the columns, and an unscoped chrome
+rule reaching into projected content is what WBP-04 exists to keep out. The
+results list shares the card wrapper and sizes its rows by content, and there
+the new rules keep each card's natural height, so no second screen moves.

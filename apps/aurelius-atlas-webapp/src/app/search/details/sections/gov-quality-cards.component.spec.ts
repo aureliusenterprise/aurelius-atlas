@@ -115,4 +115,58 @@ describe("Gov-quality cards (DET-42)", () => {
         link.click();
         expect(host.lastRule).toBe("r2");
     });
+
+    it("carries a whole rule name as the card title (DET-68)", () => {
+        const longName = "System has a collection or a subsystem of systems within its domain";
+        const { fixture } = mount([{ ...COMPLIANT, guid: "r9", name: longName }]);
+
+        // The name reaches the DOM whole: the card's title link carries every
+        // word (DET-68). The truncation was a presentational clamp, so the
+        // string was always here — the pin below is what keeps it visible.
+        const title = fixture.nativeElement.querySelector(".title.is-4 a");
+        expect(normalize(title.textContent)).toBe(longName);
+        expect(title.getAttribute("title")).toBe(longName);
+    });
+
+    it("releases the card's one-line clamp so rule names wrap (DET-68, DD-949)", () => {
+        // jsdom resolves no stylesheet cascade, so the pin reads the part's
+        // own compiled styles (the lineage specs' idiom): the shared card
+        // clamps its title to one ellipsised line for every other screen
+        // (DD-377); this box must release that clamp for its own cards, or
+        // "System has a collection…" is all a person ever reads (DET-68).
+        // The source rule is a host-scoped ::ng-deep, which Angular compiles
+        // to a descendant of the component's host attribute — narrow, and it
+        // never leaks to the cards on another screen.
+        const def = (GovQualityCards as unknown as { ɵcmp: { styles?: string[] } }).ɵcmp;
+        const styles = (def.styles ?? []).join("\n");
+        const released = /\[_nghost-%COMP%\][^{{]*\.media-content \.title\s*\{([^}]*)\}/.exec(styles);
+
+        expect(released, "the card title clamp is released for these cards").toBeTruthy();
+        expect(released![1]).toContain("white-space: normal");
+        expect(released![1]).toContain("overflow: visible");
+        // An ellipsis needs nowrap to survive at all: no leg of the clamp stays.
+        expect(released![1]).not.toContain("nowrap");
+        expect(released![1]).not.toContain("text-overflow: ellipsis");
+    });
+
+    it("grows its cards into the row's stretched columns (DET-69, DD-955)", () => {
+        // The chrome stretches each grid column to the tallest card, but a
+        // bare column grows no child, so a short card ended above the tall
+        // one's bottom (DET-69). The pin reads the part's own compiled
+        // styles, the DET-68 idiom: the column turns a flex column and the
+        // card inside it grows. The row's ragged edge was the field review's
+        // misalignment, and only these two rules together carry the height.
+        const def = (GovQualityCards as unknown as { ɵcmp: { styles?: string[] } }).ɵcmp;
+        const styles = (def.styles ?? []).join("\n");
+        const column = /\.column\[_ngcontent-%COMP%\]\s*\{([^}]*)\}/.exec(styles);
+        const grown =
+            /\.column\[_ngcontent-%COMP%\]\s*>\s*aurelius-atlas-ui-entity-card\[_ngcontent-%COMP%\]\s*\{([^}]*)\}/.exec(
+                styles,
+            );
+
+        expect(column, "the part's column is no flex column").toBeTruthy();
+        expect(column![1]).toContain("flex-direction: column");
+        expect(grown, "the part's column grows no card").toBeTruthy();
+        expect(grown![1]).toContain("flex: 1");
+    });
 });
