@@ -1,5 +1,6 @@
 {
     "accessTokenLifespan": 900,
+    "accountTheme": "aurelius",
     "adminEventsDetailsEnabled": false,
     "adminEventsEnabled": true,
     "adminPermissionsEnabled": true,
@@ -995,6 +996,7 @@
         "acr",
         "basic"
     ],
+    "defaultLocale": "en",
     "defaultOptionalClientScopes": ["offline_access", "address", "phone", "microprofile-jwt", "organization"],
     "defaultRole": {
         "clientRole": false,
@@ -1016,6 +1018,8 @@
     "eventsListeners": ["jboss-logging"],
     "failureFactor": 10,
     "firstBrokerLoginFlow": "first broker login",
+    "internationalizationEnabled": true,
+    "loginTheme": "aurelius",
     "loginWithEmailAllowed": true,
     "maxDeltaTimeSeconds": 43200,
     "maxFailureWaitSeconds": 900,
@@ -1239,6 +1243,7 @@
     "sslRequired": "all",
     "ssoSessionIdleTimeout": 1800,
     "ssoSessionMaxLifespan": 36000,
+    "supportedLocales": ["en", "nl"],
     "users": [
         {
             "clientRoles": {

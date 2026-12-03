@@ -25,6 +25,13 @@ project; workspace-wide rules live in the root `AGENTS.md`.
   6.2c gives it the four `atlas-*` roles and their scope mapping into
   `aurelius`, equal to the dev asset's (DD-300); no one holds them until an
   operator grants them, so a fresh cluster refuses every Atlas request.
+- `themes/aurelius/` — the Aurelius login and account theme (9.5e, SKT-01..05),
+  the **single authored source**: the standalone stack mounts it, and the
+  chart's `helm/files/themes/aurelius/` byte-copies it (10.18, CHT-149 — a
+  chart-contract test fails on drift; re-run the copy after editing). The chart
+  renders the copy into the `<fullname>-theme` ConfigMap, mounted at
+  `/opt/keycloak/themes/aurelius`, and rewrites only the account part's
+  `logoUrl` to the webapp's host (CHT-151, DD-963).
 
 ## Wiring Checklist
 

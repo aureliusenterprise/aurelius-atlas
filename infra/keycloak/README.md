@@ -51,6 +51,15 @@ that realm.
 > `--import-realm` uses `IGNORE_EXISTING`: changing users/roles requires
 > recreating the stack (`docker compose down -v && docker compose up -d`).
 
+## Theme
+
+`themes/aurelius` is the Aurelius look for Keycloak's sign-in pages and account
+console: the webapp's light band, logo and teal buttons. The standalone stack
+mounts it, and the `atlas-keycloak` chart ships a copy of it in
+`helm/files/themes/aurelius` (10.18). The realm file `aurelius-atlas` names it
+and offers English and Dutch. Edit the theme here, then copy it into the
+chart; a chart test fails while the two differ.
+
 ## Running
 
 ```bash

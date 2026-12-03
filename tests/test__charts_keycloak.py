@@ -7,7 +7,9 @@ copy boot, the pg_hba, the verify-full JDBC pin (the dev compose sibling is
 the reference, ``infra/keycloak/docker-compose.yaml``).
 """
 
+import base64
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -1717,3 +1719,109 @@ def test__restore_off_renders_no_extra_postgres_peer(kc_docs: list[dict[str, Any
     assert policy_peers_by_port(kc_docs, "atlas-keycloak-postgres-ingress") == {
         5432: {"atlas-keycloak", "atlas-keycloak-db-backup"}
     }
+
+
+# ─── 10.18: the Aurelius theme (CHT-149..151) ──────────────────────────────
+
+THEME_SOURCE = WORKSPACE / "infra/keycloak/themes/aurelius"
+"""The theme the standalone stack mounts (SKT-01): the one authored source."""
+
+THEME_COPY = KC_CHART / "files/themes/aurelius"
+"""The chart's byte copy of it (DD-962): Helm reads files only inside the chart."""
+
+THEME_REALM_KEYS = ("accountTheme", "defaultLocale", "internationalizationEnabled", "loginTheme", "supportedLocales")
+"""The realm settings that switch the theme and the languages on (CHT-150)."""
+
+
+def _theme_files(root: Path) -> dict[str, bytes]:
+    """Every file under a theme folder, by its path in the theme."""
+    return {p.relative_to(root).as_posix(): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+
+
+def _theme_file(docs: list[dict[str, Any]], path: str) -> bytes:
+    """A theme file's bytes as the ConfigMap renders it, text or image."""
+    cm = find(docs, "ConfigMap", "atlas-keycloak-theme")
+    key = path.replace("/", ".")
+    if key in cm.get("binaryData", {}):
+        return base64.b64decode(cm["binaryData"][key])
+    return cm["data"][key].encode()
+
+
+@pytest.mark.covers(rules=["CHT-149"])
+def test__theme_copy_equals_the_standalone_theme() -> None:
+    """The chart's copy is the standalone theme byte for byte (the DD-962 drift guard)."""
+    source = _theme_files(THEME_SOURCE)
+    assert source, "the standalone theme is missing"
+    assert _theme_files(THEME_COPY) == source
+
+
+@pytest.mark.covers(rules=["CHT-149"])
+def test__theme_configmap_carries_every_file(kc_docs: list[dict[str, Any]]) -> None:
+    """Each copy file renders with its bytes: images as binaryData, text as data.
+
+    The account properties carry CHT-151's one rewritten line, which its own test checks.
+    """
+    cm = find(kc_docs, "ConfigMap", "atlas-keycloak-theme")
+    copy = _theme_files(THEME_COPY)
+    assert set(cm["data"]) | set(cm["binaryData"]) == {p.replace("/", ".") for p in copy}
+    assert set(cm["binaryData"]) == {p.replace("/", ".") for p in copy if p.endswith((".png", ".ico"))}
+    for path, content in copy.items():
+        if path != "account/theme.properties":
+            assert _theme_file(kc_docs, path) == content, path
+
+
+@pytest.mark.covers(rules=["CHT-149"])
+def test__theme_mounts_read_only_at_its_paths(kc_docs: list[dict[str, Any]]) -> None:
+    """Keycloak finds the theme at themes/aurelius, each key back at its path; a change rolls the pod."""
+    ss = find(kc_docs, "StatefulSet", "atlas-keycloak")
+    mount = next(vm for vm in container(ss, "keycloak")["volumeMounts"] if vm["name"] == "theme")
+    assert mount == {"name": "theme", "mountPath": "/opt/keycloak/themes/aurelius", "readOnly": True}
+    volume = next(v for v in pod_spec(ss)["volumes"] if v["name"] == "theme")
+    assert volume["configMap"]["name"] == "atlas-keycloak-theme"
+    items = {i["key"]: i["path"] for i in volume["configMap"]["items"]}
+    assert items == {p.replace("/", "."): p for p in _theme_files(THEME_COPY)}
+    assert len(ss["spec"]["template"]["metadata"]["annotations"]["checksum/theme"]) == 64
+
+
+@pytest.mark.covers(rules=["CHT-150"])
+def test__realm_names_the_theme_and_languages() -> None:
+    """The production realm holds the standalone realm's five theme settings; master holds none."""
+    prod = json.loads((KC_CHART / "files/aurelius-atlas.json").read_text())
+    standalone = json.loads((WORKSPACE / "docker/keycloak/aurelius-atlas.json").read_text())
+    assert {k: prod[k] for k in THEME_REALM_KEYS} == {k: standalone[k] for k in THEME_REALM_KEYS}
+    assert prod["loginTheme"] == prod["accountTheme"] == "aurelius"
+    assert prod["supportedLocales"] == ["en", "nl"]
+    master = json.loads((KC_CHART / "files/master.json").read_text())
+    assert "loginTheme" not in master
+    assert "accountTheme" not in master
+
+
+@pytest.mark.covers(rules=["CHT-150"])
+def test__realm_render_carries_the_theme(kc_docs: list[dict[str, Any]]) -> None:
+    """The rendered realm the import reads names the theme too."""
+    realm = json.loads(find(kc_docs, "ConfigMap", "atlas-keycloak-realm")["data"]["aurelius-atlas.json"])
+    assert realm["loginTheme"] == realm["accountTheme"] == "aurelius"
+    assert realm["internationalizationEnabled"] is True
+
+
+@pytest.mark.covers(rules=["CHT-151"])
+def test__account_logo_leads_to_the_app_host() -> None:
+    """The account logo leads to the webapp; its logoUrl line is the only one that differs from the copy."""
+
+    def account(sets: tuple[str, ...]) -> list[str]:
+        return _theme_file(helm_render(KC_CHART, sets=sets), "account/theme.properties").decode().splitlines()
+
+    copy = (THEME_COPY / "account/theme.properties").read_text().splitlines()
+    assert "logoUrl=/" in copy
+    rendered = account(("global.domain=atlas.example",))
+    assert "logoUrl=https://atlas.example/" in rendered
+    assert [a for a, b in zip(copy, rendered, strict=True) if a != b] == ["logoUrl=/"]
+    assert "logoUrl=https://app.example.net/" in account(
+        ("global.domain=atlas.example", "global.hosts.app.host=app.example.net")
+    )
+
+
+@pytest.mark.covers(rules=["CHT-151"])
+def test__login_part_is_not_rewritten(kc_docs: list[dict[str, Any]]) -> None:
+    """The login part has no logo link; its properties render as copied."""
+    assert _theme_file(kc_docs, "login/theme.properties") == (THEME_COPY / "login/theme.properties").read_bytes()
