@@ -1,8 +1,8 @@
 {{/*
 The browser-host certificate (CHT-29, CHT-135). One umbrella Certificate
 covering the browser-facing names the umbrella owns — the app host and, when
-enabled, the dashboard and o11y hosts — into the Secret the HTTPS listeners
-terminate from (<release>-edge-tls). The auth host is deliberately absent: its
+enabled, the dashboard, o11y, and mcp hosts — into the Secret the HTTPS
+listeners terminate from (<release>-edge-tls). The auth host is deliberately absent: its
 certificate belongs to the Keycloak chart (its issuer pin, CHT-16) and the
 keycloak listener reuses that Secret — unless global.gateway.edge.issuerRef
 names a separate browser issuer (DD-643), which moves both browser leaves
@@ -16,6 +16,7 @@ trust issuer (DD-286) — the same root every in-cluster leaf chains to.
 {{- $webapp := index .Values "atlas-webapp" | default dict -}}
 {{- $server := index .Values "atlas-server" | default dict -}}
 {{- $obs := index .Values "atlas-observability" | default dict -}}
+{{- $mcp := index .Values "atlas-mcp" | default dict -}}
 {{- if and .Values.global.hosts.app.enabled $webapp.enabled -}}
 {{- $hosts = append $hosts (include "aurelius-atlas.atlasHost" .) -}}
 {{- end -}}
@@ -24,6 +25,9 @@ trust issuer (DD-286) — the same root every in-cluster leaf chains to.
 {{- end -}}
 {{- if and .Values.global.hosts.o11y.enabled $obs.enabled -}}
 {{- $hosts = append $hosts (include "aurelius-atlas.grafanaHost" .) -}}
+{{- end -}}
+{{- if and .Values.global.hosts.mcp.enabled $mcp.enabled -}}
+{{- $hosts = append $hosts (include "aurelius-atlas.mcpHost" .) -}}
 {{- end -}}
 {{- if $hosts }}
 apiVersion: cert-manager.io/v1

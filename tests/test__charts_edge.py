@@ -219,6 +219,77 @@ def test__dashboard_route_joins_server_with_a_tls_policy() -> None:
     }
 
 
+@pytest.mark.covers(rules=["MCP-33", "MCP-34", "MCP-35", "MCP-36", "MCP-37"])
+def test__mcp_host_joins_the_edge_as_a_tls_backend() -> None:
+    """The agent front door on its own host (21.4, DD-960/DD-961).
+
+    One enable flag earns the full edge set: listener, route pinned to
+    mcp.<domain>, BackendTLSPolicy (the app serves TLS, DD-895), HTTPS
+    health check on /liveness (MCP-15's path), cert SAN, and the
+    atlas-edge-mcp allow. Off by default: the stock render has none of it,
+    and the apex /mcp proxy on the webapp stays (MCP-37 — this increment
+    touches no webapp file).
+    """
+    docs = helm_render(UMBRELLA_CHART, value_files=TEST_VALUES, sets=("global.hosts.mcp.enabled=true",))
+    gateway = find(docs, "Gateway", "atlas")
+    listeners = {lst["name"]: lst for lst in gateway["spec"]["listeners"]}
+    assert set(listeners) == {"app", "auth", "o11y", "mcp"}
+    mcp = listeners["mcp"]
+    assert mcp["hostname"] == "mcp.atlas.example"
+    assert mcp["tls"]["certificateRefs"] == [{"name": "atlas-edge-tls", "kind": "Secret"}]
+    route = find(docs, "HTTPRoute", "atlas-mcp")
+    assert route["spec"]["hostnames"] == ["mcp.atlas.example"]
+    assert route["spec"]["rules"][0]["backendRefs"] == [{"name": "atlas-mcp", "port": 21005}]
+    policies = {p["metadata"]["name"]: p for p in find_all(docs, "BackendTLSPolicy")}
+    assert "atlas-atlas-mcp" in policies
+    assert policies["atlas-atlas-mcp"]["spec"]["targetRefs"][0]["name"] == "atlas-mcp"
+    assert policies["atlas-atlas-mcp"]["spec"]["validation"]["hostname"] == "atlas-mcp"
+    cert = find(docs, "Certificate", "atlas-edge-tls")
+    assert cert["spec"]["dnsNames"] == ["atlas.example", "observability.atlas.example", "mcp.atlas.example"]
+    netpol = find(docs, "NetworkPolicy", "atlas-edge-mcp")
+    assert netpol["spec"]["podSelector"]["matchLabels"] == {
+        "app.kubernetes.io/name": "atlas-mcp",
+        "app.kubernetes.io/instance": "atlas",
+    }
+    assert netpol["spec"]["ingress"][0]["ports"] == [{"port": 21005, "protocol": "TCP"}]
+    # Stock render: no mcp edge at all (the host is off by default, DD-960).
+    stock = helm_render(UMBRELLA_CHART, value_files=TEST_VALUES)
+    stock_listeners = {lst["name"] for lst in find(stock, "Gateway", "atlas")["spec"]["listeners"]}
+    assert "mcp" not in stock_listeners
+    assert "atlas-mcp" not in names(stock, "HTTPRoute")
+    assert "atlas-edge-mcp" not in names(stock, "NetworkPolicy")
+
+
+@pytest.mark.covers(rules=["MCP-33", "MCP-35"])
+def test__mcp_health_check_probes_liveness_over_https() -> None:
+    """The mcp HealthCheckPolicy rides /liveness, the pod's own readiness answer."""
+    docs = helm_render(
+        UMBRELLA_CHART,
+        value_files=TEST_VALUES,
+        sets=("global.hosts.mcp.enabled=true", "global.gateway.healthCheck.enabled=true"),
+    )
+    policies = {p["metadata"]["name"]: p for p in find_all(docs, "HealthCheckPolicy")}
+    assert set(policies) == {"atlas-app", "atlas-auth", "atlas-o11y", "atlas-mcp"}
+    mcp = policies["atlas-mcp"]
+    assert mcp["spec"]["targetRef"]["name"] == "atlas-mcp"
+    assert mcp["spec"]["default"]["config"]["type"] == "HTTPS"
+    assert mcp["spec"]["default"]["config"]["httpsHealthCheck"]["requestPath"] == "/liveness"
+
+
+@pytest.mark.covers(rules=["MCP-33", "MCP-36"])
+def test__mcp_host_off_when_the_component_is_disabled() -> None:
+    """The route-to-a-disabled-backend rule applies to mcp too (CHT-29)."""
+    docs = helm_render(
+        UMBRELLA_CHART,
+        value_files=TEST_VALUES,
+        sets=("global.hosts.mcp.enabled=true", "atlas-mcp.enabled=false"),
+    )
+    listeners = {lst["name"] for lst in find(docs, "Gateway", "atlas")["spec"]["listeners"]}
+    assert "mcp" not in listeners
+    assert "atlas-mcp" not in names(docs, "HTTPRoute")
+    assert "atlas-edge-mcp" not in names(docs, "NetworkPolicy")
+
+
 @pytest.mark.covers(rules=["CHT-126"])
 def test__edge_issuer_splits_browser_trust_from_internal(umbrella_docs: list[dict[str, Any]]) -> None:
     """gateway.edge.issuerRef (DD-643): browser leaves move, internal leaves stay.

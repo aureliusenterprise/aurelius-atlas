@@ -146,6 +146,7 @@ global:
                 auth: /realms/master
                 dashboard: /api/atlas/admin/readiness
                 o11y: /api/health
+                mcp: /liveness
         # The backend-CA trust sync (DD-652, superseding the hook Job of
         # DD-644): when the gateway is enabled and the chart owns a CA
         # (createIssuer or a BYO caBundle), the umbrella renders a
@@ -162,10 +163,11 @@ global:
     # Browser-facing hosts (HTTPRoutes the umbrella owns, DD-285, CHT-135,
     # ADR 069). The product answers at the zone apex (the domain itself); every
     # other surface answers at its role label joined to the domain (auth, the
-    # sign-in door; dashboard, the Atlas dashboards; observability, Grafana).
-    # The values keys stay app/auth/dashboard/o11y — listener, route, and realm
-    # token names ride the keys, not the labels. Each host joins to one backend
-    # Service; `service`/`port` override the name-rule join and the
+    # sign-in door; dashboard, the Atlas dashboards; observability, Grafana;
+    # mcp, the agent front door).
+    # The values keys stay app/auth/dashboard/o11y/mcp — listener, route, and
+    # realm token names ride the keys, not the labels. Each host joins to one
+    # backend Service; `service`/`port` override the name-rule join and the
     # component's service port when a deployment diverges.
     hosts:
         app:
@@ -213,6 +215,17 @@ global:
             # Service exists once 10.3b renders the observability workloads.
             service: ""
             port: 3000
+        mcp:
+            # The MCP front door for agents (21.4, DD-960). Off by default:
+            # the apex /mcp proxy (DD-894) already answers, so a deployment
+            # opts in when it creates the DNS record for this host.
+            enabled: false
+            # "" defaults to mcp.<domain> (ADR 069's label rule).
+            host: ""
+            # Backend: the MCP Service ("" = the CHT-13 name rule) and its
+            # TLS port (matches atlas-mcp.service.port; BackendTLSPolicy).
+            service: ""
+            port: 21005
 
 # Shared runtime credentials (DD-287). The umbrella generates what is empty,
 # preserves generated values across upgrades (lookup), and writes one Secret
