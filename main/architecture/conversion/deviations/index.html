@@ -8868,6 +8868,14 @@ each tolerated difference to its entry here; a difference without an entry is a 
 <td>Java's audit UI lists events and never diffs two stored bodies, so the ends it stores stay unread; Aurelius's change list (HST-10) reads both compared states out of the body, so a body without ends leaves the trail silent about every end a write changed (DD-951, HST-18).</td>
 <td>7.59</td>
 </tr>
+<tr>
+<td>DV-210</td>
+<td>Search facets</td>
+<td><code>FilterService.getFilters</code> drops a facet whose value list is empty, so a store where an attribute has no value shows no trace of that filter.</td>
+<td>A facet the answer named but left empty keeps its title over an empty body (SDX-11, DD-954); the column collapses to the legacy "No filters available" twin only when no facet has a value at all.</td>
+<td>The reviewer read the collapsed column as a lost feature. The legacy pixels survive for the all-empty case; a correct-but-empty filter now says so instead of vanishing.</td>
+<td>accepted</td>
+</tr>
 </tbody>
 </table>
 
