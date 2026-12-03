@@ -1,6 +1,6 @@
 # 15.8 Adding a tenant on Kubernetes
 
-- **Status:** in progress (15.8a done, 15.8b in review)
+- **Status:** in progress (15.8a and 15.8b done, 15.8c in review)
 - **Pull request:** three, one per part: 15.8a
   [#496](https://github.com/aureliusenterprise/aurelius-atlas/pull/496), 15.8b
   [#499](https://github.com/aureliusenterprise/aurelius-atlas/pull/499), 15.8c

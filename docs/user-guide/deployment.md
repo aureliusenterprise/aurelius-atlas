@@ -187,8 +187,9 @@ Tenancy is off by default, and the server then answers as Apache Atlas does. Set
 Each tenant is a Keycloak organization with its own store. A provisioning hook
 runs after every install and upgrade and leaves an existing tenant alone, so you
 remove a tenant with the server's command, never by dropping it from the list.
-To add a tenant on the standalone server, see
-[Add a Tenant](./standalone-tenants.md).
+To add a tenant with its people and a sample, use `helm/bin/tenant.sh`: see
+[Add a Tenant on Kubernetes](./kubernetes-tenants.md). For the standalone
+server, see [Add a Tenant](./standalone-tenants.md).
 
 ## Upgrade
 
