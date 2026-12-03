@@ -510,10 +510,10 @@
                     "relationship": "Relatie",
                     "relationships": "Relaties",
                     "removed": "Verwijderd",
-                    "restore": "Herstel",
-                    "restoreAria": "Herstel {{name}}",
+                    "restore": "Herstel \"{{value}}\"",
+                    "restoreAria": "Herstel {{name}} naar \"{{value}}\"",
                     "restoreFailed": "Het kenmerk herstellen",
-                    "restored": "Entiteit hersteld",
+                    "restoredValue": "{{name}} teruggezet naar \"{{value}}\"",
                     "wordsLeftOut": "{{count}} woorden weggelaten"
                 },
                 "historyPlaceholder": "Geschiedenis",

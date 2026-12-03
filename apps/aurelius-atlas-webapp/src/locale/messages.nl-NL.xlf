@@ -2618,13 +2618,13 @@ The technical data governance model consists of the following types of entities:
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.history.removed</note>
       </trans-unit>
       <trans-unit id="search.components.editor.history.restore" datatype="html">
-        <source>Restore</source>
-        <target>Herstel</target>
+        <source>Restore &quot;<x id="value" equiv-text="{{value}}"/>&quot;</source>
+        <target>Herstel &quot;<x id="value" equiv-text="{{value}}"/>&quot;</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.history.restore</note>
       </trans-unit>
       <trans-unit id="search.components.editor.history.restoreAria" datatype="html">
-        <source>Restore <x id="name" equiv-text="{{name}}"/></source>
-        <target>Herstel <x id="name" equiv-text="{{name}}"/></target>
+        <source>Restore <x id="name" equiv-text="{{name}}"/> to &quot;<x id="value" equiv-text="{{value}}"/>&quot;</source>
+        <target>Herstel <x id="name" equiv-text="{{name}}"/> naar &quot;<x id="value" equiv-text="{{value}}"/>&quot;</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.history.restoreAria</note>
       </trans-unit>
       <trans-unit id="search.components.editor.history.restoreFailed" datatype="html">
@@ -2632,10 +2632,10 @@ The technical data governance model consists of the following types of entities:
         <target>Het kenmerk herstellen</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.history.restoreFailed</note>
       </trans-unit>
-      <trans-unit id="search.components.editor.history.restored" datatype="html">
-        <source>Entity restored</source>
-        <target>Entiteit hersteld</target>
-        <note priority="1" from="description">Aurelius dictionary key: search.components.editor.history.restored</note>
+      <trans-unit id="search.components.editor.history.restoredValue" datatype="html">
+        <source><x id="name" equiv-text="{{name}}"/> set back to &quot;<x id="value" equiv-text="{{value}}"/>&quot;</source>
+        <target><x id="name" equiv-text="{{name}}"/> teruggezet naar &quot;<x id="value" equiv-text="{{value}}"/>&quot;</target>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.editor.history.restoredValue</note>
       </trans-unit>
       <trans-unit id="search.components.editor.history.wordsLeftOut" datatype="html">
         <source><x id="count" equiv-text="{{count}}"/> words left out</source>

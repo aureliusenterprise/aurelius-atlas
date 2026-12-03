@@ -509,10 +509,10 @@
                     "relationship": "Relationship",
                     "relationships": "Relationships",
                     "removed": "Removed",
-                    "restore": "Restore",
-                    "restoreAria": "Restore {{name}}",
+                    "restore": "Restore \"{{value}}\"",
+                    "restoreAria": "Restore {{name}} to \"{{value}}\"",
                     "restoreFailed": "Restoring the attribute",
-                    "restored": "Entity restored",
+                    "restoredValue": "{{name}} set back to \"{{value}}\"",
                     "wordsLeftOut": "{{count}} words left out"
                 },
                 "historyPlaceholder": "History",

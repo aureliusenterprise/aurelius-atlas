@@ -52,6 +52,7 @@ import { provideFakeAppConfig } from "../../../testing/config";
 import { normalize } from "../../../testing/dom";
 import {
     ANSWER,
+    AUDIT_URL,
     DATASET_CHAIN,
     DrawerTestHost,
     RA_ANSWER,
@@ -64,12 +65,14 @@ import {
     chainFor,
     flushValidation,
     holdDirective,
+    openHistoryTab,
     parentAnswer,
     parentChain,
     parentSearchResult,
     raChain,
     savedView,
     setup,
+    stateAuditEvent,
     withDataSetRelationships,
 } from "./editor-testing";
 
@@ -1288,6 +1291,60 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         fixture.detectChanges();
 
         expect(navigate).toHaveBeenCalledWith([{ outlets: { drawer: null } }]);
+    });
+
+    it("a restore from History leaves the drawer open and refreshes the trail (HST-19, DD-822, DD-958)", () => {
+        const { fixture, compiled, httpMock } = setup();
+        arrive(fixture, httpMock);
+        const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
+
+        // The person opens the trail and the change list of the name's row.
+        openHistoryTab(compiled, fixture);
+        httpMock
+            .expectOne(AUDIT_URL)
+            .flush([
+                stateAuditEvent("ENTITY_UPDATE", "1700000020000:0", { name: "second" }),
+                stateAuditEvent("ENTITY_CREATE", "1700000010000:0", { name: "first" }),
+            ]);
+        fixture.detectChanges();
+        const row = compiled.querySelector<HTMLElement>(".aurelius-editor-audit")!;
+        row.querySelector<HTMLButtonElement>("button.aurelius-editor-audit-toggle")!.click();
+        fixture.detectChanges();
+        row.querySelector<HTMLButtonElement>("button.aurelius-editor-restore")!.click();
+        fixture.detectChanges();
+
+        // The write, then the drawer's own re-read (VDR-07).
+        httpMock
+            .expectOne(
+                (request) =>
+                    request.method === "PUT" &&
+                    request.url === `${ATLAS_ENTITY_URL}7a1b` &&
+                    request.params.get("name") === "name",
+            )
+            .flush({});
+        fixture.detectChanges();
+        httpMock.expectOne((request) => request.url.startsWith(VIEW_URL)).flush(savedView());
+        fixture.detectChanges();
+
+        // The trail is asked again on the spot — the restore's own row joins it
+        // while the person stays on the tab (HST-19, DD-958) — and the outcome
+        // line names the attribute and the value (LR-005).
+        const refresh = httpMock.expectOne(AUDIT_URL);
+        refresh.flush([
+            { ...stateAuditEvent("ENTITY_UPDATE", "1700000030000:0", { name: "first" }) },
+            stateAuditEvent("ENTITY_UPDATE", "1700000020000:0", { name: "second" }),
+            stateAuditEvent("ENTITY_CREATE", "1700000010000:0", { name: "first" }),
+        ]);
+        fixture.detectChanges();
+
+        expect(normalize(compiled.querySelector(".aurelius-editor-outcome")?.textContent)).toBe(
+            'Name set back to "first"',
+        );
+        expect(compiled.querySelectorAll(".aurelius-editor-audit")).toHaveLength(3);
+        expect(compiled.querySelector("dialog.aurelius-drawer-panel")).toBeTruthy();
+        expect(compiled.querySelector("#editor-history-pane")?.hasAttribute("hidden")).toBe(false);
+        expect(navigate).not.toHaveBeenCalled();
+        httpMock.verify();
     });
 
     it("the drawer titles are the bridge strings per mode (EDT-01, EDT-11)", () => {

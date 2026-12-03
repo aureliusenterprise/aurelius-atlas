@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from "@angular/core";
 import { DatePipe } from "@angular/common";
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
-import { faChevronDown, faChevronUp } from "@fortawesome/free-solid-svg-icons";
+import { faChevronDown, faChevronUp, faUndo } from "@fortawesome/free-solid-svg-icons";
 import {
     type Breadcrumb,
     Breadcrumbs,
@@ -14,6 +14,7 @@ import { type EntityAuditEventV2 } from "aurelius-atlas-data-access";
 
 import { typeIcon } from "../../meta/type-icons";
 import { LOAD_NEXT_PAGE } from "../../shared/labels";
+import { entityFromView } from "../../shared/entity-from-view";
 import { EditorStore } from "../editor.store";
 import { attributeLabels } from "../attribute-labels";
 import { fieldLabel, type EditorLabels } from "../form-fields";
@@ -21,11 +22,18 @@ import {
     type AuditAttributeChange,
     type AuditProseChange,
     type AuditRelationshipChange,
+    type AuditRestore,
     restoreOf,
 } from "./audit-details";
 import { auditActionDisplay } from "./audit-display";
 import { type ProsePart, diffProse } from "./description-diff";
 import { AuditStore } from "./audit.store";
+
+/** The longest value a restore button prints (DD-959): past this the button
+ * shows a short form and the accessible name carries the whole text. A prose
+ * block's old value can be a paragraph; the fold of HST-16 hides those words
+ * from the pane, and a button may not print them back. */
+const RESTORE_VALUE_MAX = 40;
 
 /**
  * The History tab's pane (HST-02..HST-16, DD-816, DD-872): the trail the
@@ -77,7 +85,7 @@ export class HistoryTab {
 
     /** A changed line's Restore was pressed (HST-11): the shell carries it to
      * the store's single-attribute write. */
-    readonly restore = output<AuditAttributeChange>();
+    readonly restore = output<AuditAttributeChange | AuditProseChange>();
 
     /** A relationship line's crumb was pressed (HST-12): the shell opens that
      * entity's details screen and closes the drawer. */
@@ -132,13 +140,28 @@ export class HistoryTab {
     protected readonly faChevronDown = faChevronDown;
     /** The open chevron of an audit row's toggle (HST-10). */
     protected readonly faChevronUp = faChevronUp;
+    /** The undo icon of a restore control (DD-959): the mark that says the
+     * line's struck-through value goes back, drawn beside the value itself. */
+    protected readonly faUndo = faUndo;
 
-    /** The restore button's text (HST-11). */
-    protected readonly auditRestoreLine = $localize`:@@search.components.editor.history.restore:Restore`;
+    /** The restore button's text (HST-11): the value it writes rides the label,
+     * so a person sees which way the line goes (DD-959). A long value — a whole
+     * description — is cut to {@link RESTORE_VALUE_MAX} and its full text rides
+     * the accessible name instead: a prose block's button must not print the
+     * words the fold of HST-16 keeps hidden. */
+    protected auditRestoreLine(change: AuditAttributeChange | AuditProseChange): string {
+        return $localize`:@@search.components.editor.history.restore:Restore "${this.restoreValueShown(change)}:value:"`;
+    }
 
-    /** What one change-list line restores (HST-11): a changed row with a
-     * single value the single-attribute door can take, and nothing else. */
-    protected readonly restoreOf = restoreOf;
+    /** What one change-list line restores (HST-11 as amended by 7.62): the
+     * line's own old value, when the single-attribute door can take it and the
+     * stored entity does not already hold it (DD-956, DD-957). The gate reads
+     * the store's stored view and never the form, so the person's unsaved edits
+     * in the Entity pane cannot change which buttons this pane offers. */
+    protected restoreOf(change: AuditAttributeChange | AuditProseChange): AuditRestore | null {
+        const view = this.state.view();
+        return restoreOf(change, view === null ? {} : (entityFromView(view).attributes ?? {}));
+    }
 
     /** The audit row's change label (HST-04): the display map over the
      * event's raw action name, the legacy's `| translate` lookup. */
@@ -207,16 +230,19 @@ export class HistoryTab {
 
     /** Whether the restore of `change`'s attribute is the write in flight
      * (HST-11): the pressed line goes busy while it travels. */
-    protected restoreBusy(change: AuditAttributeChange): boolean {
+    protected restoreBusy(change: AuditAttributeChange | AuditProseChange): boolean {
         return this.state.restoring() === change.name;
     }
 
     /** The restore's accessible name (HST-11): the button's text alone would
      * read the same for every line of a change list. The attribute rides the
-     * table's own localized name, so the line the button sits on and the name
-     * a screen reader speaks agree. */
-    protected restoreLabel(change: AuditAttributeChange): string {
-        return $localize`:@@search.components.editor.history.restoreAria:Restore ${this.auditName(change.name)}:name:`;
+     * table's own localized name, and the value says which way the line goes
+     * (DD-959), so the line the button sits on and the name a screen reader
+     * speaks agree. */
+    protected restoreLabel(change: AuditAttributeChange | AuditProseChange): string {
+        return $localize`:@@search.components.editor.history.restoreAria:Restore ${this.auditName(
+            change.name,
+        )}:name: to "${String(change.storedFrom)}:value:"`;
     }
 
     /**
@@ -237,5 +263,14 @@ export class HistoryTab {
                 ...(found !== undefined ? { icon: found.icon, iconClass: found.classIcon } : {}),
             },
         ];
+    }
+
+    /** The restore button's own short form of a line's value (DD-959).
+     * @param change one change-list line
+     * @returns the value to print, cut with an ellipsis when too long */
+    private restoreValueShown(change: AuditAttributeChange | AuditProseChange): string {
+        const value = String(change.storedFrom);
+
+        return value.length <= RESTORE_VALUE_MAX ? value : `${value.slice(0, RESTORE_VALUE_MAX - 1)}\u2026`;
     }
 }

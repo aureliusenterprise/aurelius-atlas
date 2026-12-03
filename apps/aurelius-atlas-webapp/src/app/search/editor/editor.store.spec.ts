@@ -272,11 +272,17 @@ describe("EditorStore on the view doors (VDE-01, VDE-05..VDE-11)", () => {
         // re-read is a real request and not the door's cache (the cache test
         // above proves a second read would otherwise ask nothing).
         const reread = httpMock.expectOne(`${VIEW_URL}7a1b`);
-        expect(state.restoring()).toBeNull();
+        // The line stays busy through the re-read (DD-957): the gate must not
+        // offer the value again from a view the write already changed.
+        expect(state.restoring()).toBe("description");
+        // The completion publishes with the write (HST-19, DD-958): the shell
+        // names the outcome and refreshes the trail from this event.
+        expect(state.restored()).toEqual({ name: "description", value: "the old text" });
         reread.flush(
             view({ attributes: { name: "genomic_variants", owner: "analyst-3", description: "the old text" } }),
         );
 
+        expect(state.restoring()).toBeNull();
         expect(state.view()?.attributes?.["description"]).toBe("the old text");
         // The merge pair the component re-seeds the form from (VDE-07, DD-610).
         expect(state.reloaded()?.to.attributes?.["description"]).toBe("the old text");
@@ -284,6 +290,9 @@ describe("EditorStore on the view doors (VDE-01, VDE-05..VDE-11)", () => {
         // The outcome rides the same saved tick a save fires (WFE-01, DD-327).
         expect(written.latest()?.seq).toBeGreaterThan(before);
         expect(written.latest()?.outcome).toBe("saved");
+        // The completion is an event, spent once the shell has read it.
+        state.restoredHandled();
+        expect(state.restored()).toBeNull();
         httpMock.verify(); // no navigation, no further request (DD-822)
     });
 
@@ -299,6 +308,9 @@ describe("EditorStore on the view doors (VDE-01, VDE-05..VDE-11)", () => {
         expect(state.restoring()).toBeNull();
         expect(state.failures()).toEqual([{ severity: "error", message: "Restoring the attribute" }]);
         expect(state.reloaded()).toBeNull();
+        // A write that never landed completes nothing (HST-19): the shell gets
+        // no outcome line and refreshes nothing.
+        expect(state.restored()).toBeNull();
         httpMock.verify(); // nothing re-reads, nothing ticks
     });
 
@@ -310,6 +322,7 @@ describe("EditorStore on the view doors (VDE-01, VDE-05..VDE-11)", () => {
 
         state.restore("7a1b", "description", "the old text");
         httpMock.expectOne((request) => request.url === ATLAS_DELETE_URL && request.method === "PUT").flush({});
+        expect(state.restored()).toEqual({ name: "description", value: "the old text" });
         httpMock.expectOne(`${VIEW_URL}7a1b`).flush({}, { status: 500, statusText: "Server Error" });
 
         // The write landed, so the tick fired with it — the details screen
@@ -317,6 +330,11 @@ describe("EditorStore on the view doors (VDE-01, VDE-05..VDE-11)", () => {
         // still holds its read failure for the screen's relay.
         expect(written.latest()?.seq).toBeGreaterThan(before);
         expect(written.latest()?.outcome).toBe("saved");
+        // The completion published with the write, before the re-read (HST-19,
+        // DD-958): the shell's trail refresh rides this event, so the History
+        // tab is current even though the drawer's own read failed.
+        expect(state.restored()).toEqual({ name: "description", value: "the old text" });
+        expect(state.restoring()).toBeNull();
         expect(state.reloaded()).toBeNull();
         expect(state.failures()).toEqual([{ severity: "error", message: "Retrieving the entity details" }]);
     });

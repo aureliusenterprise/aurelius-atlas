@@ -513,6 +513,45 @@ export function auditPage(newest: number, count: number): EntityAuditEventV2[] {
     }));
 }
 
+/** The listener's own `details` prefix of each stored-state action (AUD-03):
+ * the change list reads the body behind it (HST-10). */
+const AUDIT_PREFIX: Record<string, string> = {
+    ENTITY_CREATE: "Created: ",
+    ENTITY_UPDATE: "Updated: ",
+    ENTITY_IMPORT_CREATE: "Created by import: ",
+    ENTITY_IMPORT_UPDATE: "Updated by import: ",
+};
+
+/**
+ * An audit row whose `details` carry a stored entity, as the ported listener
+ * writes them (AUD-03): the prefix and the entity's JSON. Both History specs
+ * build their trails from it (7.46).
+ * @param action the stored-state action
+ * @param key the row's eventKey, whose leading number is its timestamp
+ * @param attributes the stored attribute map
+ * @param relationshipAttributes the stored ends, by attribute name
+ */
+export function stateAuditEvent(
+    action: EntityAuditEventV2["action"],
+    key: string,
+    attributes: Record<string, unknown>,
+    relationshipAttributes: Record<string, unknown> = {},
+): EntityAuditEventV2 {
+    return {
+        entityId: "7a1b",
+        eventKey: key,
+        timestamp: Number(key.slice(0, key.indexOf(":"))),
+        user: "analyst-3",
+        action,
+        details: `${AUDIT_PREFIX[String(action)]}${JSON.stringify({
+            typeName: "table",
+            guid: "7a1b",
+            attributes,
+            relationshipAttributes,
+        })}`,
+    };
+}
+
 /** The audit trail of the fixture entity, newest first as the server answers
  * it (AUD-08): the update, then the create. */
 export const AUDIT_EVENTS: EntityAuditEventV2[] = [

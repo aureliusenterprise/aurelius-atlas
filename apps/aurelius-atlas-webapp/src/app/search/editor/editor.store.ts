@@ -25,6 +25,7 @@ import { TYPE_ICONS } from "../meta/type-icons";
 import { type AlertNotice } from "../shared/alert-on-failure";
 import { EntityWritten } from "../shared/entity-written";
 import { entityFromView } from "../shared/entity-from-view";
+import type { AuditRestore } from "./history/audit-details";
 import { tagsAfterConflict } from "./view-as-entity";
 
 /** The editor's mode, read off its own route segment (EDT-01, DD-325). */
@@ -138,6 +139,15 @@ export class EditorStore {
      * the way the save conflict does (VDE-07, DD-610) and then clears the
      * event. Null when nothing waits. */
     readonly reloaded = signal<ConflictEvent | null>(null);
+
+    /** The restore whose write landed (HST-19, DD-958): the attribute and the
+     * value that went back, published on a successful write and not on a
+     * refusal. The shell reads it to fill the outcome line with both names and
+     * to refresh the trail in place, and then clears it. It rides its own
+     * event rather than {@link reloaded} because a restore that wrote well and
+     * then lost its entity re-read still has to leave the tab current. Null
+     * when nothing waits. */
+    readonly restored = signal<AuditRestore | null>(null);
 
     /** The entity type the form renders (edit: the entity's, create: the pick). */
     readonly typeName = computed(() =>
@@ -365,6 +375,12 @@ export class EditorStore {
         this.reloaded.set(null);
     }
 
+    /** The component has filled the outcome line and refreshed the trail for
+     * the finished restore (HST-19): the event is spent. */
+    restoredHandled(): void {
+        this.restored.set(null);
+    }
+
     /**
      * Delete the entity (EDT-19, DD-347, VDE-11): one `DELETE .../guid/{guid}` —
      * the hold-to-confirm lives at the button, so the store trusts its
@@ -426,20 +442,27 @@ export class EditorStore {
         const before = this.view();
         this.entities.partialUpdateAttribute(guid, value, name).subscribe({
             next: () => {
-                this.restoring.set(null);
-                // The write landed, so the tick fires with it (WFE-01): the
-                // details screen underneath re-reads even when the drawer's
+                // The write landed, so the completion publishes with it (HST-19,
+                // DD-958): the shell names the outcome and refreshes the trail
+                // from this event, which means a later failed re-read below
+                // still leaves the tab current. `restoring` stays set until the
+                // re-read settles, so the gate cannot offer the same value again
+                // from a view the write already changed (DD-957).
+                this.restored.set({ name, value });
+                // The details screen underneath re-reads even when the drawer's
                 // own re-read below fails. The cache goes first (VDR-07), the
                 // way the save path evicts before it ticks (VDE-10).
                 this.views.evict(guid);
                 this.entityWritten.notify(guid, "saved");
                 this.views.view(guid).subscribe({
                     next: (view) => {
+                        this.restoring.set(null);
                         this.view.set(view);
                         this.chosen.set(view.classificationNames ?? []);
                         this.reloaded.set({ from: before, to: view });
                     },
                     error: () => {
+                        this.restoring.set(null);
                         this.pushFailure({
                             severity: "error",
                             message: $localize`:@@search.services.entityDetails.retrieve:Retrieving the entity details`,

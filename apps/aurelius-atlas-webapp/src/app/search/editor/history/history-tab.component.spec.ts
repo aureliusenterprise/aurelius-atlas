@@ -34,6 +34,7 @@ import {
     openHistoryTab,
     savedView,
     setup,
+    stateAuditEvent,
 } from "../editor-testing";
 
 describe("EntityEditor history tab (HST-01..HST-09)", () => {
@@ -442,44 +443,6 @@ describe("EntityEditor history tab (HST-01..HST-09)", () => {
         expect(compiled.querySelector(".aurelius-editor-foot")).toBeTruthy();
     });
 });
-
-/** The listener's own `details` prefix of each stored-state action (AUD-03):
- * the change list reads the body behind it (HST-10). */
-const AUDIT_PREFIX: Record<string, string> = {
-    ENTITY_CREATE: "Created: ",
-    ENTITY_UPDATE: "Updated: ",
-    ENTITY_IMPORT_CREATE: "Created by import: ",
-    ENTITY_IMPORT_UPDATE: "Updated by import: ",
-};
-
-/**
- * An audit row whose `details` carry a stored entity, as the ported listener
- * writes them (AUD-03): the prefix and the entity's JSON.
- * @param action the stored-state action
- * @param key the row's eventKey, whose leading number is its timestamp
- * @param attributes the stored attribute map
- * @param relationshipAttributes the stored ends, keyed by attribute name
- */
-function stateAuditEvent(
-    action: EntityAuditEventV2["action"],
-    key: string,
-    attributes: Record<string, unknown>,
-    relationshipAttributes: Record<string, unknown> = {},
-): EntityAuditEventV2 {
-    return {
-        entityId: "7a1b",
-        eventKey: key,
-        timestamp: Number(key.slice(0, key.indexOf(":"))),
-        user: "analyst-3",
-        action,
-        details: `${AUDIT_PREFIX[String(action)]}${JSON.stringify({
-            typeName: "table",
-            guid: "7a1b",
-            attributes,
-            relationshipAttributes,
-        })}`,
-    };
-}
 
 /** The trail of the change-detail tests: the update of the name, over the
  * create that first set it (newest first, HST-03). */
@@ -971,6 +934,12 @@ function proseBlocks(pane: HTMLElement): HTMLElement[] {
     return [...pane.querySelectorAll<HTMLElement>(".aurelius-editor-audit-prose")];
 }
 
+/** The block's own text paragraph (HST-15): the diff's words, apart from the
+ * restore control of 7.62 that sits under it in the same block. */
+function proseText(block: HTMLElement | undefined): HTMLElement | null {
+    return block?.querySelector<HTMLElement>(".aurelius-editor-audit-prose-text") ?? null;
+}
+
 /** The trail of the description tests: one write rewords one word of the
  * description, so the change carries a taken word and a put-in word (HST-15). */
 const PROSE_TRAIL: EntityAuditEventV2[] = [
@@ -1068,7 +1037,11 @@ describe("EntityEditor history description diff (HST-15, HST-16)", () => {
             stateAuditEvent("ENTITY_UPDATE", "1700000020000:0", { description: `${long} final` }),
             stateAuditEvent("ENTITY_UPDATE", "1700000010000:0", { description: `${long} last` }),
         ]);
-        const text = normalize(proseBlocks(pane)[0]?.textContent);
+        const block = proseBlocks(pane)[0];
+        // The fold's words are read off the block's text paragraph: the restore
+        // button of 7.62 sits under it in the same block and prints its own
+        // short form of the old value (DD-959).
+        const text = normalize(proseText(block)?.textContent);
         const fold = pane.querySelector<HTMLButtonElement>(".aurelius-editor-audit-fold");
 
         // The words around the fix print, the run between them prints as an
@@ -1093,26 +1066,27 @@ describe("EntityEditor history description diff (HST-15, HST-16)", () => {
             stateAuditEvent("ENTITY_UPDATE", "1700000010000:0", { description: `${long} last` }),
         ]);
         const fold = pane.querySelector<HTMLButtonElement>(".aurelius-editor-audit-fold");
+        const blockText = () => normalize(proseText(proseBlocks(pane)[0])?.textContent);
 
         // Closed: the marker is an ellipsis and the middle stays hidden.
         expect(fold?.getAttribute("aria-expanded")).toBe("false");
         expect(normalize(fold?.textContent)).toBe("\u2026");
-        expect(normalize(proseBlocks(pane)[0]?.textContent)).not.toContain("word20");
+        expect(blockText()).not.toContain("word20");
 
         // Pressed: the ellipsis swaps for the words it stood for (HST-16), and
         // the revealed words carry their own name — no label rides the control.
         fold?.click();
         fixture.detectChanges();
         expect(fold?.getAttribute("aria-expanded")).toBe("true");
-        expect(normalize(proseBlocks(pane)[0]?.textContent)).toContain("word20");
-        expect(normalize(proseBlocks(pane)[0]?.textContent)).not.toContain("\u2026");
+        expect(blockText()).toContain("word20");
+        expect(blockText()).not.toContain("\u2026");
         expect(fold?.getAttribute("aria-label")).toBeNull();
 
         // Pressed again: the fold closes and the ellipsis returns.
         fold?.click();
         fixture.detectChanges();
         expect(fold?.getAttribute("aria-expanded")).toBe("false");
-        expect(normalize(proseBlocks(pane)[0]?.textContent)).not.toContain("word20");
+        expect(blockText()).not.toContain("word20");
     });
 
     it("a small edit prints in full, without a marker (HST-16)", () => {
@@ -1215,8 +1189,11 @@ describe("EntityEditor history attribute restore (HST-11)", () => {
         const buttons = openRestoreButtons(compiled, fixture, httpMock);
 
         expect(buttons).toHaveLength(1);
-        expect(normalize(buttons[0]?.textContent)).toBe("Restore");
-        expect(buttons[0]?.getAttribute("aria-label")).toBe("Restore Name");
+        // The button names the value it writes (DD-959): the line reads which
+        // way it goes, and the undo icon carries the mark.
+        expect(normalize(buttons[0]?.textContent)).toBe('Restore "first"');
+        expect(buttons[0]?.querySelector("fa-icon")).toBeTruthy();
+        expect(buttons[0]?.getAttribute("aria-label")).toBe('Restore Name to "first"');
 
         buttons[0]?.click();
         fixture.detectChanges();
@@ -1229,6 +1206,9 @@ describe("EntityEditor history attribute restore (HST-11)", () => {
         // The drawer's own read follows the write (VDR-07), so the form answers
         // the stored entity (HST-11, DD-822).
         httpMock.expectOne((request) => request.url.startsWith(VIEW_URL)).flush(savedView());
+        // The write's completion refreshes the trail in place (HST-19, DD-958).
+        fixture.detectChanges();
+        httpMock.expectOne(AUDIT_URL).flush(CHANGED_TRAIL);
         fixture.detectChanges();
     });
 
@@ -1244,7 +1224,7 @@ describe("EntityEditor history attribute restore (HST-11)", () => {
         expect(buttons).toHaveLength(0);
     });
 
-    it("a removed line, a list value and a relationship end carry no button (HST-11)", () => {
+    it("a removed line offers a restore, a list value and a relationship end do not (HST-11 as amended by 7.62, DD-956)", () => {
         const { fixture, compiled, httpMock } = setup();
         arrive(fixture, httpMock);
 
@@ -1263,14 +1243,15 @@ describe("EntityEditor history attribute restore (HST-11)", () => {
             ),
         ]);
 
-        // The list's own diff lines are all there (HST-10), and none of them
-        // asks for a write: a removed attribute, a list value, and ends.
+        // The removed attribute's value (`gone`, which the stored entity does
+        // not hold) goes back, so its line carries a button; the list value
+        // (the door refuses it, EWR-15) and the ends carry none.
         const pane = auditChangePane(auditRows(compiled)[0])!;
         const text = normalize(pane.textContent);
         expect(text).toContain("Removed");
         expect(text).toContain("list");
         expect(text).toContain("Relationships");
-        expect(buttons).toHaveLength(0);
+        expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual(['Restore Name to "gone"']);
     });
 
     it("no line offers a restore when the person cannot write (HST-11, EDT-09)", () => {
@@ -1278,6 +1259,79 @@ describe("EntityEditor history attribute restore (HST-11)", () => {
         arrive(fixture, httpMock);
 
         expect(openRestoreButtons(compiled, fixture, httpMock)).toHaveLength(0);
+    });
+
+    it("a prose block that shows an old text offers the same restore (HST-11 as amended by 7.62, DD-956)", () => {
+        const { fixture, compiled, httpMock } = setup();
+        arrive(fixture, httpMock);
+
+        const pane = openChangePane(compiled, fixture, httpMock, PROSE_TRAIL);
+        const buttons = [...pane.querySelectorAll<HTMLButtonElement>(".aurelius-editor-restore")];
+
+        // The description goes back the same way a name does: one button under
+        // the block (DD-956). The long old text prints cut (DD-959) and the
+        // accessible name carries it whole.
+        expect(buttons).toHaveLength(1);
+        expect(normalize(buttons[0]?.textContent)).toBe('Restore "The table holds raw variants"');
+        expect(buttons[0]?.getAttribute("aria-label")).toBe('Restore Description to "The table holds raw variants"');
+
+        buttons[0]?.click();
+        fixture.detectChanges();
+        const write = httpMock.expectOne(restoreRequest("description"));
+        expect(write.request.body).toBe('"The table holds raw variants"');
+        write.flush({});
+        fixture.detectChanges();
+        httpMock.expectOne((request) => request.url.startsWith(VIEW_URL)).flush(savedView());
+        fixture.detectChanges();
+        httpMock.expectOne(AUDIT_URL).flush(PROSE_TRAIL);
+        fixture.detectChanges();
+    });
+
+    it("a line whose value the stored entity already holds offers nothing (HST-11, DD-957)", () => {
+        const { fixture, compiled, httpMock } = setup();
+        // The stored entity answers with the changed line's old value: the
+        // write would change nothing (the server skips it, EWR-08), so the
+        // line keeps its marks and loses its button (DD-957).
+        arrive(fixture, httpMock, {
+            ...ANSWER,
+            name: "second",
+            displayText: "second",
+            attributes: { ...ANSWER.attributes, name: "first" },
+        });
+
+        expect(openRestoreButtons(compiled, fixture, httpMock)).toHaveLength(0);
+    });
+
+    it("the pressed line loses its button once the refreshed trail says the value is home (HST-19, DD-957, DD-958)", () => {
+        const { fixture, compiled, httpMock } = setup();
+        arrive(fixture, httpMock);
+        const buttons = openRestoreButtons(compiled, fixture, httpMock);
+
+        buttons[0]?.click();
+        fixture.detectChanges();
+        httpMock.expectOne(restoreRequest("name")).flush({});
+        fixture.detectChanges();
+        // The re-read answers with the value the write put back (the name the
+        // line's struck-through text carried).
+        httpMock
+            .expectOne((request) => request.url.startsWith(VIEW_URL))
+            .flush(
+                savedView({
+                    name: "first",
+                    displayText: "first",
+                    attributes: { ...ANSWER.attributes, name: "first" },
+                }),
+            );
+        fixture.detectChanges();
+
+        // The trail refreshes on its own (HST-19, DD-958): no tab switch, and
+        // the open change list stays open with its rows.
+        httpMock.expectOne(AUDIT_URL).flush(CHANGED_TRAIL);
+        fixture.detectChanges();
+        expect(auditChangePane(auditRows(compiled)[0])).not.toBeNull();
+        // The line the person pressed has nothing left to put back (DD-957),
+        // so a second press cannot send a no-op write.
+        expect(auditChangePane(auditRows(compiled)[0])?.querySelectorAll(".aurelius-editor-restore")).toHaveLength(0);
     });
 
     it("create mode offers no History tab and so no restore (HST-11, HST-01)", () => {
@@ -1315,6 +1369,8 @@ describe("EntityEditor history attribute restore (HST-11)", () => {
         write.flush({});
         fixture.detectChanges();
         httpMock.expectOne((request) => request.url.startsWith(VIEW_URL)).flush(savedView());
+        fixture.detectChanges();
+        httpMock.expectOne(AUDIT_URL).flush(CHANGED_TRAIL);
         fixture.detectChanges();
     });
 
@@ -1355,13 +1411,20 @@ describe("EntityEditor history attribute restore (HST-11)", () => {
         expect(compiled.querySelector<HTMLTextAreaElement>("textarea#editor-description")?.value).toBe(
             "restored summary",
         );
-        // The line says what the write did (LR-005), and the drawer stays open
-        // with the change list the person was reading (DD-822).
-        expect(normalize(compiled.querySelector(".aurelius-editor-outcome")?.textContent)).toBe("Entity restored");
+        // The line names the attribute and the value that went back (LR-005,
+        // HST-19, DD-958), and the drawer stays open with the change list the
+        // person was reading (DD-822).
+        expect(normalize(compiled.querySelector(".aurelius-editor-outcome")?.textContent)).toBe(
+            'Name set back to "first"',
+        );
         expect(auditChangePane(auditRows(compiled)[0])).not.toBeNull();
         expect(compiled.querySelector("dialog.aurelius-drawer-panel")).toBeTruthy();
         expect(navigate).not.toHaveBeenCalled();
         expect(add).not.toHaveBeenCalled();
+        // The trail refreshes in place on the same tab (HST-19, DD-958): the
+        // restore's own audit row is asked for without a tab switch.
+        httpMock.expectOne(AUDIT_URL).flush(CHANGED_TRAIL);
+        fixture.detectChanges();
     });
 
     it("a refusal alerts once and keeps the drawer, the list and the edit (HST-11)", () => {

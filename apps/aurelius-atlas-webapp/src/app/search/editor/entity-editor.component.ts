@@ -24,7 +24,13 @@ import {
 } from "aurelius-atlas-data-access";
 
 import { cardTypeAlias } from "../shared/type-alias";
-import { type AuditAttributeChange, restoreOf } from "./history/audit-details";
+import { entityFromView } from "../shared/entity-from-view";
+import {
+    type AuditAttributeChange,
+    type AuditProseChange,
+    type AuditRestore,
+    restoreOf,
+} from "./history/audit-details";
 import { attributeLabels } from "./attribute-labels";
 import { alertOnFailure } from "../shared/alert-on-failure";
 import { canWriteEntities } from "../shared/can-write-entities";
@@ -47,6 +53,7 @@ import {
     blockedRelationshipNames,
     buildFields,
     buildRelationshipFields,
+    fieldLabel,
     mergeOntoEntity,
     mergeRelationshipsOntoEntity,
     seedRelationshipValues,
@@ -419,11 +426,6 @@ export class EntityEditor {
 
     protected readonly deletedLine = $localize`:@@ENTITY_DELETE:Entity deleted`;
 
-    /** The status line a finished restore fills (HST-11, LR-005): the outcome
-     * the effect writes when the store's re-read lands, filled after the
-     * write tick's save line (WFE-02). */
-    protected readonly auditRestoredLine = $localize`:@@search.components.editor.history.restored:Entity restored`;
-
     constructor() {
         this.state.mode.set(this.isCreate ? "create" : "edit");
         this.state.loadSlices();
@@ -533,10 +535,8 @@ export class EntityEditor {
         // The restore's re-read (HST-11, DD-822): the store already moved the
         // base to the stored view, and the merge here is the conflict's (VDE-07,
         // DD-610) — the control the person never touched answers the restored
-        // value, and the one they touched keeps its value. The line says what
-        // the write did (LR-005), filled after the write tick's save line
-        // because the bus carries only saved or deleted (WFE-02). The pane,
-        // the open row and the drawer all stay as the person left them.
+        // value, and the one they touched keeps its value. The pane, the open
+        // row and the drawer all stay as the person left them.
         effect(() => {
             const event = this.state.reloaded();
             if (event === null) {
@@ -546,8 +546,25 @@ export class EntityEditor {
             this.relationshipValues.set(
                 picksAfterConflict(event.from, event.to, this.relationshipFields(), this.relationshipValues()),
             );
-            this.outcomeLine.set(this.auditRestoredLine);
             untracked(() => this.state.restoreHandled());
+        });
+
+        // The restore's outcome and the trail's refresh (HST-19, DD-958): the
+        // store publishes the finished write's attribute and value, and this
+        // effect names them on the outcome line (LR-005) and asks the trail for
+        // its newest page, so the restore's own row appears without the person
+        // leaving the History tab. It sits after the write tick's effect on
+        // purpose, so the tick's generic saved line cannot overwrite the named
+        // outcome (WFE-02), and it reads the completion rather than the
+        // re-read, so a lost entity read still leaves the tab current.
+        effect(() => {
+            const restore = this.state.restored();
+            if (restore === null) {
+                return;
+            }
+            this.outcomeLine.set(this.auditRestoredLine(restore));
+            untracked(() => this.trail.refresh());
+            untracked(() => this.state.restoredHandled());
         });
 
         // The multi lists repeat: the blank trailing row becomes real on
@@ -832,18 +849,33 @@ export class EntityEditor {
         return !this.isCreate && this.canWrite();
     }
 
+    /** The status line a finished restore fills (HST-11, LR-005, HST-19 as
+     * added by 7.62, DD-958): the outcome names the attribute and the value
+     * that went back, so the person can check the line against the row they
+     * pressed instead of trusting a generic word. It uses the same localized
+     * attribute name the change list prints (HST-14). */
+    protected auditRestoredLine(restore: AuditRestore): string {
+        return $localize`:@@search.components.editor.history.restoredValue:${this.auditRestoreName(
+            restore.name,
+        )}:name: set back to "${String(restore.value)}:value:"`;
+    }
+
     /**
      * Put one attribute back to the value an open change-list line shows
-     * (HST-11, DD-822): the store's single-attribute write carries the stored
-     * old value (EWR-15) and nothing else, so the person's unsaved edits in
-     * every other field stay. The drawer stays where it is — the person came
-     * from the change list they were reading — and the outcome line says the
-     * entity was restored (LR-005). A refusal alerts once (HST-06's shape)
-     * and changes nothing.
-     * @param change the changed line pressed
+     * (HST-11 as amended by 7.62, DD-822): the store's single-attribute write
+     * carries the stored old value (EWR-15) and nothing else, so the person's
+     * unsaved edits in every other field stay. The drawer stays where it is —
+     * the person came from the change list they were reading — and the outcome
+     * line names what went back (LR-005, HST-19). A refusal alerts once
+     * (HST-06's shape) and changes nothing. The gate re-runs here against the
+     * stored view (DD-957): a line that lost its button on a refresh cannot
+     * write from a stale template render, and no request leaves for a value
+     * the entity already holds.
+     * @param change the line pressed, an attribute row or a prose block
      */
-    protected restoreAttribute(change: AuditAttributeChange): void {
-        const restore = restoreOf(change);
+    protected restoreAttribute(change: AuditAttributeChange | AuditProseChange): void {
+        const view = this.state.view();
+        const restore = restoreOf(change, view === null ? {} : (entityFromView(view).attributes ?? {}));
         const guid = this.state.entity()?.guid ?? this.guid();
         if (restore !== null && guid !== "") {
             this.state.restore(guid, restore.name, restore.value);
@@ -868,6 +900,14 @@ export class EntityEditor {
         this.active.set(false);
         void this.router.navigate([{ outlets: { drawer: null } }]);
     }
+
+    /** The restore outcome's attribute name (HST-14): the field's localized
+     * label, the same word the change list and the form show for it.
+     * @param name the attribute's wire name */
+    private auditRestoreName(name: string): string {
+        return fieldLabel(name, this.labels);
+    }
+
     /** One validation round (EDT-23): the draft rides the aux API (EDT-21);
      * its answer replaces the verdicts, a failure clears them (DD-446 — the
      * quiet swallow, no alert). The in-flight subscription rides a field so

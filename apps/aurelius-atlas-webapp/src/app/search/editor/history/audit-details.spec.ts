@@ -9,7 +9,6 @@
 import type { EntityAuditEventV2 } from "aurelius-atlas-data-access";
 
 import {
-    type AuditAttributeChange,
     auditRowKey,
     auditTrailChanges,
     diffAuditStates,
@@ -189,7 +188,7 @@ describe("audit-details (HST-10, DD-821)", () => {
 
         expect(attributes).toEqual([
             { kind: "changed", name: "name", from: "old", to: "new", storedFrom: "old" },
-            { kind: "removed", name: "gone", from: "true" },
+            { kind: "removed", name: "gone", from: "true", storedFrom: true },
             { kind: "added", name: "fresh", to: "f" },
         ]);
     });
@@ -242,7 +241,7 @@ describe("audit-details (HST-10, DD-821)", () => {
             { attributes: {}, relationships: {} },
         );
 
-        expect(attributes).toEqual([{ kind: "removed", name: "name", from: "n" }]);
+        expect(attributes).toEqual([{ kind: "removed", name: "name", from: "n", storedFrom: "n" }]);
     });
 
     it("reads clearing a description as a prose change, not a table line (HST-13, HST-15)", () => {
@@ -254,7 +253,9 @@ describe("audit-details (HST-10, DD-821)", () => {
         );
 
         expect(attributes).toEqual([]);
-        expect(descriptions).toEqual([{ name: "description", from: "a long description", to: "" }]);
+        expect(descriptions).toEqual([
+            { name: "description", from: "a long description", to: "", storedFrom: "a long description" },
+        ]);
     });
 
     it("words a reworded description once, in the descriptions section (HST-15)", () => {
@@ -264,7 +265,9 @@ describe("audit-details (HST-10, DD-821)", () => {
         );
 
         expect(attributes.map((change) => change.name)).toEqual([]);
-        expect(descriptions).toEqual([{ name: "description", from: "old text", to: "new text" }]);
+        expect(descriptions).toEqual([
+            { name: "description", from: "old text", to: "new text", storedFrom: "old text" },
+        ]);
     });
 
     it("keeps the one prose key out of the attributes table (HST-15, EDT-20, SPA-06)", () => {
@@ -594,40 +597,123 @@ describe("audit-details (HST-10, DD-821)", () => {
     });
 });
 
-describe("audit-details restore gate (HST-11, DD-822)", () => {
-    /** One change-list line, as the differ would leave it. */
-    function line(change: AuditAttributeChange): AuditAttributeChange {
-        return change;
-    }
+describe("audit-details restore gate (HST-11, DD-822, DD-956, DD-957)", () => {
+    /** The stored entity the gate compares against, as a caller would pass it. */
+    const held = (values: Record<string, unknown> = {}): Record<string, unknown> => values;
 
     it("restores a changed line with the stored old value it shows (HST-11)", () => {
         expect(
-            restoreOf(line({ kind: "changed", name: "description", from: "old", to: "new", storedFrom: "old" })),
+            restoreOf(
+                { kind: "changed", name: "description", from: "old", to: "new", storedFrom: "old" },
+                held({ description: "new" }),
+            ),
         ).toEqual({
             name: "description",
             value: "old",
         });
-        expect(restoreOf(line({ kind: "changed", name: "size", from: "1", to: "2", storedFrom: 1 }))).toEqual({
+        expect(
+            restoreOf({ kind: "changed", name: "size", from: "1", to: "2", storedFrom: 1 }, held({ size: 2 })),
+        ).toEqual({
             name: "size",
             value: 1,
         });
         expect(
-            restoreOf(line({ kind: "changed", name: "active", from: "true", to: "false", storedFrom: true })),
+            restoreOf(
+                { kind: "changed", name: "active", from: "true", to: "false", storedFrom: true },
+                held({ active: false }),
+            ),
         ).toEqual({
             name: "active",
             value: true,
         });
     });
 
+    it("restores a removed line, putting the value back (HST-11 as amended by 7.62, DD-956)", () => {
+        expect(restoreOf({ kind: "removed", name: "owner", from: "thijs", storedFrom: "thijs" }, held({}))).toEqual({
+            name: "owner",
+            value: "thijs",
+        });
+    });
+
+    it("restores a prose line the write reworded or cleared (HST-11 as amended by 7.62, DD-956)", () => {
+        expect(
+            restoreOf({ name: "description", from: "old text", to: "new text", storedFrom: "old text" }, held({})),
+        ).toEqual({ name: "description", value: "old text" });
+        expect(
+            restoreOf({ name: "description", from: "gone", to: "", storedFrom: "gone" }, held({ description: "" })),
+        ).toEqual({ name: "description", value: "gone" });
+    });
+
+    it("restores a prose line filled for the first time by nothing (HST-11)", () => {
+        // A first fill carries no struck-through old value, so it offers nothing.
+        expect(restoreOf({ name: "description", from: "", to: "first text" }, held({}))).toBeNull();
+    });
+
     it("restores nothing whose value the single-attribute door cannot take (HST-11, EWR-15)", () => {
         for (const storedFrom of [null, [1, 2], { a: 1 }, undefined]) {
-            expect(restoreOf(line({ kind: "changed", name: "a", from: "x", to: "y", storedFrom }))).toBeNull();
+            expect(
+                restoreOf({ kind: "changed", name: "a", from: "x", to: "y", storedFrom }, held({ a: "y" })),
+            ).toBeNull();
         }
     });
 
-    it("restores nothing on a line that is not a change (HST-11)", () => {
-        expect(restoreOf(line({ kind: "added", name: "a", to: "y" }))).toBeNull();
-        expect(restoreOf(line({ kind: "removed", name: "a", from: "x", storedFrom: "x" }))).toBeNull();
+    it("restores nothing on a line that added a value (HST-11)", () => {
+        expect(restoreOf({ kind: "added", name: "a", to: "y" }, held({}))).toBeNull();
+    });
+
+    it("restores a value the stored entity already holds by nothing (HST-11, DD-957)", () => {
+        // The no-op case: the entity answers with the old value already, so the
+        // line puts nothing back and the server would skip the write (EWR-08).
+        expect(
+            restoreOf(
+                { kind: "changed", name: "name", from: "old", to: "new", storedFrom: "old" },
+                held({ name: "old" }),
+            ),
+        ).toBeNull();
+        expect(
+            restoreOf({ kind: "removed", name: "owner", from: "thijs", storedFrom: "thijs" }, held({ owner: "thijs" })),
+        ).toBeNull();
+    });
+
+    it('keeps the gate strict on type, so 42 restores over "42" (HST-11, DD-957)', () => {
+        expect(
+            restoreOf({ kind: "changed", name: "size", from: "42", to: "7", storedFrom: 42 }, held({ size: "42" })),
+        ).toEqual({ name: "size", value: 42 });
+        expect(
+            restoreOf(
+                { kind: "changed", name: "flag", from: "true", to: "false", storedFrom: true },
+                held({ flag: 1 }),
+            ),
+        ).toEqual({ name: "flag", value: true });
+    });
+
+    it("restores a line whose attribute the stored entity omits (HST-11)", () => {
+        // An attribute missing from the stored map is not held, so the old value
+        // is a real write back.
+        expect(restoreOf({ kind: "changed", name: "alias", from: "a", to: "b", storedFrom: "a" }, held({}))).toEqual({
+            name: "alias",
+            value: "a",
+        });
+    });
+
+    it("restores a line whose value only looks blank, when the entity holds another (HST-11, HST-13)", () => {
+        // Zero, false and the empty text are values the person gave, so they
+        // ride back like any other — as long as the entity does not hold them.
+        expect(
+            restoreOf({ kind: "changed", name: "count", from: "0", to: "1", storedFrom: 0 }, held({ count: 1 })),
+        ).toEqual({ name: "count", value: 0 });
+        expect(
+            restoreOf(
+                { kind: "changed", name: "passed", from: "false", to: "true", storedFrom: false },
+                held({ passed: true }),
+            ),
+        ).toEqual({ name: "passed", value: false });
+        expect(
+            restoreOf(
+                { name: "description", from: "", to: "some text", storedFrom: "" },
+                held({ description: "some text" }),
+            ),
+        ).toEqual({ name: "description", value: "" });
     });
 
     it("names a restorable line through the differ's own output (HST-11)", () => {
@@ -636,7 +722,7 @@ describe("audit-details restore gate (HST-11, DD-822)", () => {
             { attributes: { name: "new", list: [1, 3] }, relationships: {} },
         ).attributes;
 
-        expect(restoreOf(name!)).toEqual({ name: "name", value: "old" });
-        expect(restoreOf(list!)).toBeNull();
+        expect(restoreOf(name!, held({ name: "new", list: [1, 3] }))).toEqual({ name: "name", value: "old" });
+        expect(restoreOf(list!, held({ name: "new", list: [1, 3] }))).toBeNull();
     });
 });
