@@ -12,6 +12,7 @@ import { FacetItem } from "aurelius-atlas-ui";
 
 import { SearchMode, SearchModeService } from "../settings/search-mode.service";
 import { nameDisplay } from "./meta/type-display";
+import { TYPE_ICONS } from "./meta/type-icons";
 import { type AlertNotice } from "./shared/alert-on-failure";
 
 /** The door's type-facet key (VSR-06) — the one facet the screen filters on (DD-426). */
@@ -104,8 +105,13 @@ export class SearchStore {
      */
     private readonly typeRows = signal<readonly TypeRow[]>([]);
 
-    /** The door's non-type facets of the last answer, in answer order, empty ones dropped (SDX-03/05). */
+    /** The door's non-type facets of the last answer, in answer order. An empty
+     * one rides as its key alone — the sidebar shows its title over an empty
+     * body rather than drop it (SDX-11, DD-954). */
     private readonly otherFacets = signal<readonly { key: string; entries: readonly FacetEntry[] }[]>([]);
+
+    /** The keys every facet the last answer named, empty ones included (SDX-11). */
+    private readonly facetKeys = signal<readonly string[]>([]);
 
     /** The next page's offset. */
     private offset = 0;
@@ -149,17 +155,22 @@ export class SearchStore {
     readonly typeSelection = signal<readonly string[]>([]);
 
     /**
-     * The sidebar's facets (SDX-03, VSR-06): the type facet first (the store
-     * asks it first), then `status`, `owner` and `serviceType` as the answer
-     * carries them; empty facets are not rendered (the legacy
-     * `FilterService` dropped them). Only the type facet is selectable
+     * The sidebar's facets (SDX-03 as narrowed by SDX-11, VSR-06): the type
+     * facet first (the store asks it first) when it has a row left after
+     * SDX-10's filter, then `status`, `owner` and `serviceType` as the answer
+     * names them. A facet the answer named but left empty keeps its title over
+     * an empty body (SDX-11, DD-954): a person sees the filter exists and has
+     * nothing to pick, rather than the column collapsing to the legacy "No
+     * filters available" twin — which the screen keeps for the case where the
+     * answer named no facet at all. Only the type facet is selectable
      * (DD-426): the other three answer what quick search's aggregator
      * answered, and the door filters what the sidebar can name (SDX-05).
      */
     readonly facets = computed<FacetView[]>(() => {
         const views: FacetView[] = [];
         const rows = this.typeRows();
-        if (rows.length > 0) {
+        const typeAsked = this.facetKeys().includes(TYPE_FACET);
+        if (rows.length > 0 || typeAsked) {
             const selected = this.typeSelection();
             views.push({
                 key: TYPE_FACET,
@@ -323,6 +334,7 @@ export class SearchStore {
         if (resetFacets) {
             this.typeRows.set([]);
             this.otherFacets.set([]);
+            this.facetKeys.set([]);
         }
         this.load();
     }
@@ -420,21 +432,31 @@ export class SearchStore {
 
     /**
      * Fold one answer's facets into the sidebar's state (SDX-02, SDX-07,
-     * VSR-06): the type facet merges with the seen rows — the answer's values
-     * and counts first, in answer order, then the values the narrowed answer
-     * no longer carries with their last counts (DD-426) — and the rest is
-     * replaced as answered, empty facets dropped (SDX-03, the legacy
-     * `FilterService`'s rule).
+     * SDX-10, SDX-11, VSR-06): the type facet merges with the seen rows — the
+     * answer's values and counts first, in answer order, then the values the
+     * narrowed answer no longer carries with their last counts (DD-426) — and
+     * the rest is replaced as answered. The type facet lists only the types a
+     * person can meaningfully filter, the icon map's metamodel set (SDX-10,
+     * DD-953): the Atlas internals (`_`/`__` prefixed) and the base-model
+     * supertypes the create picker already hides (EDT-04, MMS-07, DV-180) are
+     * dropped here and never reach the seen rows, so a narrowing answer that
+     * carries none keeps them off the list too. A non-type facet the answer
+     * named but left empty rides as its key alone (SDX-11, DD-954) — the
+     * legacy `FilterService` dropped an empty facet (SDX-03), Aurelius keeps
+     * the title and lets the body stand empty.
      * @param facets the answer's facet counts, keyed by the door's names (AVR-08)
      */
     private applyFacets(facets: Record<string, FacetEntry[]>): void {
-        const fresh = (facets[TYPE_FACET] ?? []).filter((entry) => typeof entry.value === "string");
+        const fresh = (facets[TYPE_FACET] ?? []).filter(
+            (entry) => typeof entry.value === "string" && Object.hasOwn(TYPE_ICONS, entry.value),
+        );
         const freshValues = new Set(fresh.map((entry) => `${entry.value}`));
         const kept = this.typeRows().filter((row) => !freshValues.has(row.value));
         this.typeRows.set([...fresh.map((entry) => ({ value: `${entry.value}`, count: entry.count })), ...kept]);
+        this.facetKeys.set(Object.keys(facets));
         this.otherFacets.set(
             Object.entries(facets)
-                .filter(([key, entries]) => key !== TYPE_FACET && entries.length > 0)
+                .filter(([key]) => key !== TYPE_FACET)
                 .map(([key, entries]) => ({ key, entries })),
         );
     }
