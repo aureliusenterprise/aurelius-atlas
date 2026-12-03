@@ -229,7 +229,7 @@ wheels = [
 
 [[package]]
 name = "aurelius-atlas"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { virtual = "." }
 
 [package.dev-dependencies]
@@ -338,7 +338,7 @@ dev = [
 
 [[package]]
 name = "aurelius-atlas-auth"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "libs/python/aurelius-atlas-auth" }
 dependencies = [
     { name = "cachetools" },
@@ -361,7 +361,7 @@ requires-dist = [
 
 [[package]]
 name = "aurelius-atlas-core"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "libs/python/aurelius-atlas-core" }
 dependencies = [
     { name = "aurelius-atlas-dsl" },
@@ -388,7 +388,7 @@ requires-dist = [
 
 [[package]]
 name = "aurelius-atlas-data2model"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "apps/aurelius-atlas-data2model" }
 dependencies = [
     { name = "aurelius-atlas-auth" },
@@ -417,7 +417,7 @@ requires-dist = [
 
 [[package]]
 name = "aurelius-atlas-data2model-client"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "libs/python/aurelius-atlas-data2model-client" }
 dependencies = [
     { name = "httpx2" },
@@ -432,7 +432,7 @@ requires-dist = [
 
 [[package]]
 name = "aurelius-atlas-db-scanner"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "apps/aurelius-atlas-db-scanner" }
 dependencies = [
     { name = "aurelius-atlas-model" },
@@ -459,7 +459,7 @@ requires-dist = [
 
 [[package]]
 name = "aurelius-atlas-dsl"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "libs/python/aurelius-atlas-dsl" }
 dependencies = [
     { name = "antlr4-python3-runtime" },
@@ -474,7 +474,7 @@ requires-dist = [
 
 [[package]]
 name = "aurelius-atlas-embedder"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "apps/aurelius-atlas-embedder" }
 dependencies = [
     { name = "fastapi" },
@@ -499,7 +499,7 @@ requires-dist = [
 
 [[package]]
 name = "aurelius-atlas-kafka-scanner"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "apps/aurelius-atlas-kafka-scanner" }
 dependencies = [
     { name = "aurelius-atlas-model" },
@@ -526,7 +526,7 @@ requires-dist = [
 
 [[package]]
 name = "aurelius-atlas-license-report"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "reports/aurelius-atlas-license-report" }
 dependencies = [
     { name = "jinja2" },
@@ -543,7 +543,7 @@ requires-dist = [
 
 [[package]]
 name = "aurelius-atlas-lineage-model"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "apps/aurelius-atlas-lineage-model" }
 dependencies = [
     { name = "aurelius-atlas-auth" },
@@ -580,7 +580,7 @@ requires-dist = [
 
 [[package]]
 name = "aurelius-atlas-lineage-model-client"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "libs/python/aurelius-atlas-lineage-model-client" }
 dependencies = [
     { name = "aurelius-atlas-server-client" },
@@ -597,7 +597,7 @@ requires-dist = [
 
 [[package]]
 name = "aurelius-atlas-mcp"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "apps/aurelius-atlas-mcp" }
 dependencies = [
     { name = "aurelius-atlas-auth" },
@@ -626,7 +626,7 @@ requires-dist = [
 
 [[package]]
 name = "aurelius-atlas-model"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "libs/python/aurelius-atlas-model" }
 dependencies = [
     { name = "pydantic" },
@@ -637,7 +637,7 @@ requires-dist = [{ name = "pydantic", specifier = ">=2.14.2" }]
 
 [[package]]
 name = "aurelius-atlas-otel"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "libs/python/aurelius-atlas-otel" }
 dependencies = [
     { name = "opentelemetry-exporter-otlp-proto-http" },
@@ -658,7 +658,7 @@ requires-dist = [
 
 [[package]]
 name = "aurelius-atlas-parity"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "libs/python/aurelius-atlas-parity" }
 dependencies = [
     { name = "httpx2" },
@@ -677,7 +677,7 @@ requires-dist = [
 
 [[package]]
 name = "aurelius-atlas-quality"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "libs/python/aurelius-atlas-quality" }
 dependencies = [
     { name = "polars" },
@@ -688,7 +688,7 @@ requires-dist = [{ name = "polars", specifier = ">=2.1.0" }]
 
 [[package]]
 name = "aurelius-atlas-quality-scanner"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "apps/aurelius-atlas-quality-scanner" }
 dependencies = [
     { name = "aurelius-atlas-model" },
@@ -715,7 +715,7 @@ requires-dist = [
 
 [[package]]
 name = "aurelius-atlas-server"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "apps/aurelius-atlas-server" }
 dependencies = [
     { name = "aurelius-atlas-auth" },
@@ -758,7 +758,7 @@ requires-dist = [
 
 [[package]]
 name = "aurelius-atlas-server-client"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "libs/python/aurelius-atlas-server-client" }
 dependencies = [
     { name = "aurelius-atlas-model" },
@@ -775,7 +775,7 @@ requires-dist = [
 
 [[package]]
 name = "aurelius-atlas-store-es"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "libs/python/aurelius-atlas-store-es" }
 dependencies = [
     { name = "elasticsearch", extra = ["async"] },
@@ -799,7 +799,7 @@ provides-extras = ["testing"]
 
 [[package]]
 name = "aurelius-atlas-trace"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "libs/python/aurelius-atlas-trace" }
 dependencies = [
     { name = "pytest" },
@@ -810,7 +810,7 @@ requires-dist = [{ name = "pytest", specifier = ">=9.2.0" }]
 
 [[package]]
 name = "aurelius-atlas-typesystem"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "libs/python/aurelius-atlas-typesystem" }
 dependencies = [
     { name = "aurelius-atlas-model" },
@@ -825,7 +825,7 @@ requires-dist = [
 
 [[package]]
 name = "aurelius-atlas-validate-entity"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "apps/aurelius-atlas-validate-entity" }
 dependencies = [
     { name = "aurelius-atlas-auth" },
@@ -864,7 +864,7 @@ requires-dist = [
 
 [[package]]
 name = "aurelius-atlas-validate-entity-client"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "libs/python/aurelius-atlas-validate-entity-client" }
 dependencies = [
     { name = "httpx2" },
@@ -879,7 +879,7 @@ requires-dist = [
 
 [[package]]
 name = "aurelius-atlas-vulnerability-report"
-version = "0.1.0rc12"
+version = "0.1.0rc13"
 source = { editable = "reports/aurelius-atlas-vulnerability-report" }
 dependencies = [
     { name = "jinja2" },
