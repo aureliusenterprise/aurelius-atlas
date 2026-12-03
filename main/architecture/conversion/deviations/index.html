@@ -8860,6 +8860,14 @@ each tolerated difference to its entry here; a difference without an entry is a 
 <td>An agent session is a user acting, not a batch job acting, so the catalogue must see the person behind the call. The write gate (MCP-11) rides the same token, and a service identity would let one caller's role answer for another's.</td>
 <td>21.1</td>
 </tr>
+<tr>
+<td>DV-209</td>
+<td>Audit</td>
+<td>The audit body names no relationship attributes: <code>AtlasEntityChangeNotifier</code> re-reads a changed entity through <code>FullTextMapperV2.getAndCacheEntity</code>, whose <code>EntityGraphRetriever</code> is built with <code>ignoreRelationshipAttr</code> unless <code>atlas.search.fulltext.followReferences</code> is on (default off), and <code>EntityAuditListenerV2</code> stores that read.</td>
+<td>The audit body names every relationship end the entity holds, with <code>null</code> for a <code>SINGLE</code> end it does not (AUD-03 as amended by 7.59), so the History change list names an end a write added or removed (HST-18).</td>
+<td>Java's audit UI lists events and never diffs two stored bodies, so the ends it stores stay unread; Aurelius's change list (HST-10) reads both compared states out of the body, so a body without ends leaves the trail silent about every end a write changed (DD-951, HST-18).</td>
+<td>7.59</td>
+</tr>
 </tbody>
 </table>
 
