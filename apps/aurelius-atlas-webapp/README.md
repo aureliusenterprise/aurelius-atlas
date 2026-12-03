@@ -174,6 +174,22 @@ the content band between the bars is the demo's full-bleed `#f5f5f5`. The prod b
 inliner loads the sheet `media="print"` for a swap script this zoneless CSR
 app never runs, so the brand rules on `.navbar`/`.footer` applied in dev only.
 
+## Features (slice 7.62 — History restore)
+
+One rule decides every restore in the entity editor's History tab (HST-11,
+DD-956). A line offers a restore exactly when it shows a struck-through old
+value that the single-attribute door accepts. Changed attributes, removed
+attributes and prose attributes all qualify. Relationships, list values and
+added lines show no struck-through value, so they carry no control. The control
+is a ghost button that names the value it writes (DD-959). The button shortens
+a long label and its accessible name carries the whole value. A line whose old
+value the entity already holds offers nothing, so a person cannot press a
+restore that changes nothing (DD-957). After a write, the trail re-reads itself
+while the tab stays open, so the restore's own row appears without a tab
+switch (HST-19, DD-958). The outcome line names the attribute and the value.
+The rules live in the increment's spec:
+[7-62 History restore is consistent and calm](specs/7-62-restore-consistency/spec.md).
+
 ## Deployment
 
 The image serves each locale from its own directory with

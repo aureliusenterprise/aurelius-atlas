@@ -107,32 +107,39 @@
                                                 <del>{{ row.from }}</del>
                                                 <span>&rarr;</span>
                                                 <ins>{{ row.to }}</ins>
-                                                @if (restoreOf(row)) {
-                                                    @if (restoreShown()) {
-                                                        <!-- The restore writes one attribute back
-                                                                 (HST-11, DD-822): the stored old value the
-                                                                 del shows, and nothing else. Its accessible
-                                                                 name names the attribute, because every row
-                                                                 of the list would otherwise read "Restore". -->
-                                                        <button
-                                                            type="button"
-                                                            class="button is-small aurelius-editor-restore ml-2"
-                                                            [disabled]="restoreDisabled()"
-                                                            [class.is-loading]="restoreBusy(row)"
-                                                            [attr.aria-busy]="restoreBusy(row) ? 'true' : null"
-                                                            [attr.aria-label]="restoreLabel(row)"
-                                                            (click)="restore.emit(row)"
-                                                        >
-                                                            <span>{{ auditRestoreLine }}</span>
-                                                        </button>
-                                                    }
-                                                }
                                             }
                                             @if (row.kind === "added") {
                                                 {{ row.to }}
                                             }
                                             @if (row.kind === "removed") {
                                                 <del>{{ row.from }}</del>
+                                            }
+                                            @if (restoreOf(row)) {
+                                                @if (restoreShown()) {
+                                                    <!-- The restore writes one attribute back
+                                                             (HST-11 as amended by 7.62, DD-956): the
+                                                             struck-through old value the row shows, and
+                                                             nothing else. It sits after the value the row
+                                                             prints, whether that row shows an old and a new
+                                                             value or only the old one a write took away.
+                                                             Its accessible name names the attribute,
+                                                             because every row of the list would otherwise
+                                                             read the same (DD-959). -->
+                                                    <button
+                                                        type="button"
+                                                        class="button is-small is-ghost aurelius-editor-restore ml-2"
+                                                        [disabled]="restoreDisabled()"
+                                                        [class.is-loading]="restoreBusy(row)"
+                                                        [attr.aria-busy]="restoreBusy(row) ? 'true' : null"
+                                                        [attr.aria-label]="restoreLabel(row)"
+                                                        (click)="restore.emit(row)"
+                                                    >
+                                                        <span class="icon is-small" aria-hidden="true">
+                                                            <fa-icon [icon]="faUndo"></fa-icon>
+                                                        </span>
+                                                        <span>{{ auditRestoreLine(row) }}</span>
+                                                    </button>
+                                                }
                                             }
                                         </td>
                                     </ng-template>
@@ -192,10 +199,13 @@
                                          mark. A long run of words that stayed folds to
                                          one marker stating how many it left out
                                          (HST-16). The section reads only the states the
-                                         change list already holds, and offers no
-                                         restore: prose goes back through the editor's
-                                         own field. Each block names its own attribute,
-                                         so the section needs no caption of its own. -->
+                                         change list already holds and sends no request
+                                         (AUD-06). Since 7.62 it carries the restore of
+                                         HST-11 on each block that shows an old text
+                                         (DD-956), so a description goes back the same
+                                         way a name does. Each block names its own
+                                         attribute, so the section needs no caption of
+                                         its own. -->
                                 @for (change of changes.descriptions; track change.name) {
                                     <div class="aurelius-editor-audit-prose is-size-7">
                                         <p class="aurelius-editor-audit-prose-name">
@@ -253,6 +263,31 @@
                                                 }
                                             }
                                         </p>
+                                        @if (restoreOf(change)) {
+                                            @if (restoreShown()) {
+                                                <!-- The block's own restore (HST-15 as amended by
+                                                         7.62, HST-11, DD-956): the old text the `del`
+                                                         marks show, written back whole. It sits after
+                                                         the text paragraph and outside every folded run,
+                                                         so opening or closing a fold never moves it
+                                                         (HST-16), and it sends one single-attribute write
+                                                         like the table's control (DD-959). -->
+                                                <button
+                                                    type="button"
+                                                    class="button is-small is-ghost aurelius-editor-restore mt-1"
+                                                    [disabled]="restoreDisabled()"
+                                                    [class.is-loading]="restoreBusy(change)"
+                                                    [attr.aria-busy]="restoreBusy(change) ? 'true' : null"
+                                                    [attr.aria-label]="restoreLabel(change)"
+                                                    (click)="restore.emit(change)"
+                                                >
+                                                    <span class="icon is-small" aria-hidden="true">
+                                                        <fa-icon [icon]="faUndo"></fa-icon>
+                                                    </span>
+                                                    <span>{{ auditRestoreLine(change) }}</span>
+                                                </button>
+                                            }
+                                        }
                                     </div>
                                 }
                             }

@@ -88,6 +88,11 @@ export type AuditProseChange = {
     from: string;
     /** The text after, empty when the write cleared it. */
     to: string;
+    /** The stored value before the write, on the rows that show an old text
+     * (HST-11 as amended by 7.62, DD-956): what a restore sends back, where
+     * {@link AuditProseChange.from} is the text shown for it. A prose
+     * attribute the write filled for the first time carries none. */
+    storedFrom?: unknown;
 };
 
 /** One attribute of a change list (HST-10). */
@@ -99,9 +104,10 @@ export type AuditAttributeChange = {
     from?: string;
     /** The value after, absent for a removed attribute. */
     to?: string;
-    /** The stored value before the write, on the changed rows only (HST-11):
-     * what a restore sends back, where {@link AuditAttributeChange.from} is
-     * the text shown for it. */
+    /** The stored value before the write, on the rows that show an old value
+     * (HST-11 as amended by 7.62, DD-956): what a restore sends back, where
+     * {@link AuditAttributeChange.from} is the text shown for it. A changed
+     * row and a removed row carry it; an added row has no old value to carry. */
     storedFrom?: unknown;
 };
 
@@ -239,9 +245,9 @@ export function diffAuditStates(from: AuditState, to: AuditState): AuditStateDif
                 continue;
             }
             if (prose) {
-                descriptions.push({ name, from: formatValue(before) ?? "", to: "" });
+                descriptions.push({ name, from: formatValue(before) ?? "", to: "", storedFrom: before });
             } else {
-                attributes.push({ kind: "removed", name, from: formatValue(before) });
+                attributes.push({ kind: "removed", name, from: formatValue(before), storedFrom: before });
             }
         } else if (!sameValue(before, after)) {
             if (prose) {
@@ -249,6 +255,7 @@ export function diffAuditStates(from: AuditState, to: AuditState): AuditStateDif
                     name,
                     from: formatValue(before) ?? "",
                     to: formatValue(after) ?? "",
+                    storedFrom: before,
                 });
             } else {
                 attributes.push({
@@ -342,15 +349,41 @@ export function isRestorableValue(value: unknown): value is string | number | bo
 export type AuditRestore = { name: string; value: string | number | boolean };
 
 /**
- * The attribute a row restores, or null when the row restores nothing (HST-11):
- * only a changed row whose stored old value the single-attribute door can take
- * names one, so an added, removed or multi-valued row carries no restore.
- * @param change one attribute line of a change list
+ * The attribute a line restores, or null when it restores nothing (HST-11 as
+ * amended by 7.62, DD-956 and DD-957). The rule: a line restores exactly when it
+ * shows a struck-through old value the single-attribute door can write back and
+ * the stored entity does not already hold. So a changed row and a removed row of
+ * an attribute name one, and a prose block that shows an old text names one;
+ * an added row (no old value on screen), a list or object row (the door refuses
+ * it, EWR-15) and a value the entity already holds (nothing to put back) name
+ * nothing.
+ * @param change one attribute or prose line of a change list
+ * @param currentValues the stored entity's attribute map, never the form's
+ *   unsaved edits (DD-957): what the gate compares the old value against
  */
-export function restoreOf(change: AuditAttributeChange): AuditRestore | null {
-    return change.kind === "changed" && isRestorableValue(change.storedFrom)
-        ? { name: change.name, value: change.storedFrom }
-        : null;
+export function restoreOf(
+    change: AuditAttributeChange | AuditProseChange,
+    currentValues: Readonly<Record<string, unknown>>,
+): AuditRestore | null {
+    // An added attribute row shows no old value, and a prose block the write
+    // filled for the first time carries no `storedFrom` at all.
+    if ("kind" in change && change.kind === "added") {
+        return null;
+    }
+
+    const stored = change.storedFrom;
+    if (!isRestorableValue(stored)) {
+        return null;
+    }
+
+    // DD-957: the comparison is the change list's own, kept strict on type on
+    // purpose — `42` and `"42"` are different values, so one restoring over the
+    // other is a real write and keeps its button.
+    if (sameValue(stored, currentValues[change.name])) {
+        return null;
+    }
+
+    return { name: change.name, value: stored };
 }
 
 /** The stored attribute map, or nothing when the body held none. */

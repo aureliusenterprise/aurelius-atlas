@@ -41,6 +41,11 @@ export class AuditStore {
      * needs — the constructor's onDestroy unsubscribes. */
     private auditsPending: Subscription | null = null;
 
+    /** Whether a {@link refresh} ask waits behind the read in flight (HST-19):
+     * coalesced, so several asks during one page run the newest-page read
+     * once when that read settles. */
+    private refreshQueued = false;
+
     /** The entity the trail was opened for — what {@link loadMore} pages
      * with. Opened afresh on every History visit (HST-03). */
     private guid = "";
@@ -128,6 +133,30 @@ export class AuditStore {
         this.read(oldestKey);
     }
 
+    /**
+     * The trail's ask after a write of its own (HST-19, DD-958): the newest page
+     * again, so the restore's own audit row joins the list while the person
+     * stays on the History tab. It is not {@link open}: nothing is cleared, so
+     * the events the person paged to stay listed, the rows they opened stay
+     * open, and the paging cursor and the trail's end keep the answer the
+     * oldest page gave. The events already listed are dropped by their
+     * `eventKey`, and the new ones join the front in the server's newest-first
+     * order. A refresh while a page is in flight waits for it and runs once
+     * after, so a restore never loses its refresh behind a read that started
+     * first. A failed refresh holds its failure the way a failed read does
+     * (HST-06) and leaves the rows on screen alone.
+     */
+    refresh(): void {
+        if (!this.guid) {
+            return;
+        }
+        if (this.auditsPending !== null) {
+            this.refreshQueued = true;
+            return;
+        }
+        this.read(undefined, true);
+    }
+
     /** What an open row says (HST-10): the trail's answer for it, or the
      * not-recorded line for a state row whose stored body cannot be read —
      * a row that offers a toggle never opens onto nothing. */
@@ -173,9 +202,14 @@ export class AuditStore {
         return `aurelius-editor-audit-changes-${index}`;
     }
     /** One page of the trail, fresh (no cursor) or older (`startKey` the
-     * oldest listed event). The shared body of {@link open} and
-     * {@link loadMore} — the guard of the caller that reached here ran. */
-    private read(startKey: string | undefined): void {
+     * oldest listed event). The shared body of {@link open}, {@link loadMore}
+     * and {@link refresh} — the guard of the caller that reached here ran. A
+     * refresh read (`refresh`) lists the events newer than the ones on screen,
+     * so they join the front of the list in the server's newest-first order
+     * and the trail's end is left alone (HST-19, DD-958).
+     * @param startKey the inclusive cursor, or nothing for the newest page
+     * @param refresh whether this read answers a {@link refresh} ask */
+    private read(startKey: string | undefined, refresh = false): void {
         const query = startKey === undefined ? { count: AUDIT_PAGE } : { count: AUDIT_PAGE, startKey };
         this.auditsLoading.set(true);
         this.auditsPending = this.entities.getAuditEvents(this.guid, query).subscribe({
@@ -184,18 +218,35 @@ export class AuditStore {
                 this.auditsLoading.set(false);
                 const listed = new Set(this.audits().map((event) => event.eventKey));
                 const fresh = events.filter((event) => !listed.has(event.eventKey));
-                this.audits.update((current) => [...current, ...fresh]);
+                this.audits.update((current) => (refresh ? [...fresh, ...current] : [...current, ...fresh]));
                 // The short page is the entity's oldest one (HST-08): the
                 // sentinel goes, and nothing older is asked for. A full page
                 // keeps the sentinel even when the trail ends there — a dead
-                // ask costs one read and no data (DD-820).
-                this.auditsAllLoaded.set(events.length < AUDIT_PAGE);
+                // ask costs one read and no data (DD-820). A refresh says
+                // nothing about the oldest page, so it leaves the answer of the
+                // page that settled it alone (HST-19).
+                if (!refresh) {
+                    this.auditsAllLoaded.set(events.length < AUDIT_PAGE);
+                }
+                this.drainRefresh();
             },
             error: () => {
                 this.auditsPending = null;
                 this.auditsLoading.set(false);
                 this.failures.update((held) => [...held, { severity: "error", message: AUDIT_RETRIEVE_LINE }]);
+                this.drainRefresh();
             },
         });
+    }
+
+    /** Run the refresh a {@link refresh} ask left waiting behind a read, if
+     * any (HST-19). The ask is coalesced, so several restores during one page
+     * read ask for the newest page once. */
+    private drainRefresh(): void {
+        if (!this.refreshQueued) {
+            return;
+        }
+        this.refreshQueued = false;
+        this.read(undefined, true);
     }
 }

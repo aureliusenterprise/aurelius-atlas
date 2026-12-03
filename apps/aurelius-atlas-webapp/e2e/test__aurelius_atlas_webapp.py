@@ -2058,11 +2058,10 @@ def test__the_editor_restores_a_changed_attribute_from_history(
     door's JSON reader refused it (DD-950). The scenario rides the live door:
     a seeded entity is renamed, the History tab's change list offers Restore
     on the name's row, and a press must alert nothing — the drawer's own
-    outcome line says the entity was restored, the drawer's field answers the
-    old name after the store's re-read (HST-11), and the store agrees. The
-    prose description is not the test subject on purpose: a prose line
-    offers no Restore by rule (HST-15), so the changed name is the row the
-    reviewer's press needs.
+    outcome line names the attribute and the value that went back (HST-19),
+    the drawer's field answers the old name after the store's re-read
+    (HST-11), and the store agrees. The name row is the press under test; the
+    restore of a prose block is 7.62's own case, specced at the pane.
     """
     run = secrets.token_hex(4)
     name = f"zz{run}restore"
@@ -2094,9 +2093,10 @@ def test__the_editor_restores_a_changed_attribute_from_history(
         restore.click()
 
         # No alert: the bell stays unmarked and the drawer's outcome line (the
-        # sr-only output, HST-11) reads restored instead (HST-17).
+        # sr-only output, HST-11) names the attribute and the value that went
+        # back instead (HST-17, HST-19, DD-958).
         expect(authenticated.locator(".aurelius-badge-dot")).to_have_count(0)
-        expect(authenticated.locator(".aurelius-editor-outcome")).to_have_text("Entity restored")
+        expect(authenticated.locator(".aurelius-editor-outcome")).to_have_text(f'Name set back to "{name}"')
 
         # The drawer keeps its place and its field answers the old name after
         # the restore's re-read (HST-11, DD-822).
@@ -2105,6 +2105,80 @@ def test__the_editor_restores_a_changed_attribute_from_history(
 
         # And the store agrees — the door took the bytes (DD-950's fix):
         # the entity reads the restored name.
+        _wait_entity_read(
+            authenticated, root_url, user_token, guid, predicate=lambda entity: entity["attributes"]["name"] == name
+        )
+    finally:
+        _delete_entity(authenticated, root_url, user_token, guid)
+
+
+# impact=major, likelihood=high (the reported bug: the trail never updated and a
+# line could be pressed again for a value the entity already held)
+@pytest.mark.high
+def test__the_history_trail_updates_itself_after_a_restore(authenticated: Page, root_url: str, user_token: str) -> None:
+    """After a restore the trail lists the restore's own row and the pressed line loses its button (HST-19).
+
+    The two things 7.62 fixes for the person reading the tab: the trail
+    refreshes in place (no tab switch, no stale list) and a line whose value
+    the entity holds again offers nothing (the repeat press used to send a
+    write the server silently skipped). The scenario rides the live door: seed,
+    rename, restore the name from the History tab — then the same open tab must
+    show the restore's own audit row, the pressed row's change list must have
+    lost its button while staying open, and the new row must offer its own
+    restore back to the renamed value.
+    """
+    run = secrets.token_hex(4)
+    name = f"zz{run}stay"
+    renamed = f"zz{run}moved"
+    guids = _seed_entities(authenticated, root_url, user_token, "DataSet", [name])
+    guid = guids["-0"]
+
+    updated = authenticated.request.put(
+        urljoin(root_url, f"/api/atlas/v2/entity/guid/{guid}"),
+        params={"name": "name"},
+        data=json.dumps(renamed),
+        headers={"content-type": "application/json", "authorization": f"Bearer {user_token}"},
+    )
+    assert updated.status == 200, updated.text()
+
+    try:
+        _open_editor_from_details(authenticated, root_url, guid)
+
+        # The tab is opened once and never switched again: the refresh under
+        # test has to come from the restore itself (HST-19, DD-958).
+        authenticated.locator("#editor-history-tab").click()
+        rows = authenticated.locator(".aurelius-editor-audit")
+        expect(rows).to_have_count(2)
+
+        toggle = rows.nth(0).locator("button.aurelius-editor-audit-toggle")
+        toggle.click()
+        restore = rows.nth(0).locator("button.aurelius-editor-restore")
+        expect(restore).to_have_count(1)
+        restore.click()
+
+        expect(authenticated.locator(".aurelius-editor-outcome")).to_have_text(f'Name set back to "{name}"')
+
+        # The trail gained the restore's own row while the person stayed on the
+        # tab (HST-19): a third row, newest first.
+        expect(rows).to_have_count(3)
+
+        # The pressed row's change list is still open — the refresh clears
+        # nothing (DD-958) — and holds no button any more: the entity carries
+        # that value again, so a repeat press could only ask for a no-op
+        # (DD-957). The trail-wide count is the honest read here: the rows
+        # shifted down when the new row joined the front.
+        expect(authenticated.locator(".aurelius-editor-audit-changes")).to_have_count(1)
+        expect(authenticated.locator(".aurelius-editor-restore")).to_have_count(0)
+
+        # The new row is the restore's own audit row, and it offers the write
+        # back to the value it took away — proof the list is live and not the
+        # two rows the tab loaded before the press.
+        rows.nth(0).locator("button.aurelius-editor-audit-toggle").click()
+        newest_restore = rows.nth(0).locator("button.aurelius-editor-restore")
+        expect(newest_restore).to_have_count(1)
+        expect(newest_restore).to_have_attribute("aria-label", f'Restore Name to "{renamed}"')
+
+        # And no second write leaves for the value the entity already holds.
         _wait_entity_read(
             authenticated, root_url, user_token, guid, predicate=lambda entity: entity["attributes"]["name"] == name
         )
