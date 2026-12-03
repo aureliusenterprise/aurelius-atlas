@@ -807,80 +807,99 @@ def test__hero_search_shows_seeded_results_in_both_locales(authenticated: Page, 
 
 @pytest.mark.critical
 def test__facet_sidebar_filters_by_type(authenticated: Page, root_url: str, user_token: str) -> None:
-    """The door's answer fills the facet sidebar; ticking a type narrows the list (SDX-02..08).
+    """The door's answer fills the facet sidebar; ticking a type narrows the list (SDX-02..11).
 
     The 7.4b spine on the view search door (16.5a, VSR-03/04/06): one
     ``POST /api/aurelius/v1/search`` answers the hits and the four facets, so
-    the sidebar renders a menu per non-empty facet in answer order (SDX-02/03)
-    — the type facet as checkboxes (SDX-04), the state and service-type facets
-    as read-only text (SDX-05). Ticking a type re-POSTs narrowed to it (the
-    ``filters`` of VSR-04) while the seen-set keeps the other value visible
-    with its last count (SDX-07, DD-426); unticking broadens again. The hero's
-    submit clears the tick (SDX-06, DD-425). Two base-model types
-    (``DataSet``, ``Process``, both outside the name dictionary) keep the
-    values raw and locale-stable; the door matches whole words (AVR-04), so
-    the query names this run's seeds and matches those alone. Namespaced and
-    cleaned by guid (DD-223's rule on the shared store).
+    the sidebar renders a menu per facet the answer names, in answer order
+    (SDX-02/03 as narrowed by SDX-11) — the type facet as checkboxes (SDX-04),
+    the state and service-type facets as read-only text (SDX-05). Ticking a
+    type re-POSTs narrowed to it (the ``filters`` of VSR-04) while the seen-set
+    keeps the other value visible with its last count (SDX-07, DD-426);
+    unticking broadens again. The hero's submit clears the tick (SDX-06, DD-425).
+
+    7.60's two changes are what this pins (SDX-10/SDX-11): the type facet lists
+    only the icon-map metamodel types, so the two seeds' ``m4i_dataset`` and
+    ``m4i_data_domain`` ride as rows while a base-model ``DataSet`` the query
+    also matches is dropped from the facet (yet still counts in the read-only
+    service-type roll-up); and a facet the answer names but leaves empty keeps
+    its title over an empty body, so the ``owner`` column stands titled with no
+    rows rather than vanishing. The door matches whole words (AVR-04), so the
+    query names this run's seeds and matches those alone. Namespaced and cleaned
+    by guid (DD-223's rule on the shared store).
     """
     run = secrets.token_hex(4)
     prefix = f"zz{run}"
     datasets = [f"{prefix}alpha", f"{prefix}beta"]
-    processes = [f"{prefix}proc"]
-    query = " ".join([*datasets, *processes])
-    ds_guids = _seed_entities(authenticated, root_url, user_token, "DataSet", datasets)
-    proc_guids = _seed_entities(authenticated, root_url, user_token, "Process", processes)
+    domains = [f"{prefix}gamma"]
+    hidden = [f"{prefix}delta"]
+    query = " ".join([*datasets, *domains, *hidden])
+    ds_guids = _seed_entities(authenticated, root_url, user_token, "m4i_dataset", datasets)
+    dom_guids = _seed_entities(authenticated, root_url, user_token, "m4i_data_domain", domains)
+    hidden_guids = _seed_entities(authenticated, root_url, user_token, "DataSet", hidden)
 
     try:
         authenticated.goto(urljoin(root_url, f"/en-US/search/results?query={quote(query)}"))
 
-        # One answer feeds the list and the sidebar: three rows, and a menu per
-        # non-empty facet in answer order — type, state, service type (SDX-02).
-        expect(authenticated.locator(".result-row")).to_have_count(3)
+        # One answer feeds the list and the sidebar: four rows, and a menu per
+        # facet the answer names — type, state, owner, service type. The owner
+        # facet is empty yet keeps its title (SDX-11), so the column stands at
+        # four menus (SDX-02/03 as narrowed by SDX-11).
+        expect(authenticated.locator(".result-row")).to_have_count(4)
         facets = authenticated.locator(".column.is-one-third aurelius-atlas-ui-facet-list")
-        expect(facets).to_have_count(3)
-        expect(facets.locator(".menu-label")).to_have_text(["Type", "State", "Service Type"])
+        expect(facets).to_have_count(4)
+        expect(facets.locator(".menu-label")).to_have_text(["Type", "State", "Owner", "Service Type"])
 
-        # The type facet lists both types with their counts (DataSet 2, Process
-        # 1, most first); the state and service-type facets read ACTIVE /
-        # atlas_core with no checkbox (SDX-05).
+        # The type facet lists only the icon-map metamodel types with their
+        # counts (Dataset 2, Data Domain 1, most first); the base-model DataSet
+        # this run seeded is hidden from the facet (SDX-10) though it still
+        # rides the state (ACTIVE 4) and service-type (atlas_core 1) rolls
+        # (SDX-05, read-only). The display names ride the dictionary (SDX-08).
         type_rows = facets.nth(0).locator(".menu-list li .label-text")
-        expect(type_rows).to_have_text(["DataSet (2)", "Process (1)"])
+        expect(type_rows).to_have_text(["Dataset (2)", "Data Domain (1)"])
         expect(facets.nth(0).locator("input[type=checkbox]")).to_have_count(2)
         expect(facets.nth(1).locator("input[type=checkbox]")).to_have_count(0)
-        expect(facets.nth(1).locator(".menu-list li").first).to_have_text("ACTIVE (3)")
+        expect(facets.nth(1).locator(".menu-list li").first).to_have_text("ACTIVE (4)")
+        # The owner facet the answer named empty keeps its title over an empty
+        # body (SDX-11): a titled menu with no rows.
         expect(facets.nth(2).locator("input[type=checkbox]")).to_have_count(0)
-        expect(facets.nth(2).locator(".menu-list li").first).to_have_text("atlas_core (3)")
+        expect(facets.nth(2).locator(".menu-list li")).to_have_count(0)
+        # The single base-model DataSet feeds the read-only service-type roll-up.
+        expect(facets.nth(3).locator("input[type=checkbox]")).to_have_count(0)
+        expect(facets.nth(3).locator(".menu-list li").first).to_have_text("atlas_core (1)")
 
-        # Ticking DataSet re-POSTs narrowed to it: the list drops to its two,
-        # and the seen-set keeps Process visible with its last count (SDX-04/07).
-        dataset_box = authenticated.locator('.column.is-one-third input[name="DataSet"]')
+        # Ticking the dataset type re-POSTs narrowed to it: the list drops to
+        # its two, and the seen-set keeps Data Domain visible with its last
+        # count (SDX-04/07).
+        dataset_box = authenticated.locator('.column.is-one-third input[name="m4i_dataset"]')
         dataset_box.check()
         expect(authenticated.locator(".result-row")).to_have_count(2)
         expect(dataset_box).to_be_checked()
         expect(facets.nth(0).locator("input[type=checkbox]")).to_have_count(2)
 
-        # Unticking broadens the list back to all three (SDX-04).
+        # Unticking broadens the list back to all four (SDX-04).
         dataset_box.uncheck()
-        expect(authenticated.locator(".result-row")).to_have_count(3)
+        expect(authenticated.locator(".result-row")).to_have_count(4)
 
         # Ticking again, then a hero submit: the selection clears and the tick
-        # goes with it (SDX-06, DD-425) — the list stays the broad three.
+        # goes with it (SDX-06, DD-425) — the list stays the broad four.
         dataset_box.check()
         expect(authenticated.locator(".result-row")).to_have_count(2)
         field = authenticated.locator(".hero aurelius-atlas-ui-search-field input")
         field.fill(query)
         authenticated.locator(".hero aurelius-atlas-ui-search-field button.button.is-success").click()
         expect(dataset_box).not_to_be_checked()
-        expect(authenticated.locator(".result-row")).to_have_count(3)
+        expect(authenticated.locator(".result-row")).to_have_count(4)
 
-        # SDX-08: the same sidebar in Dutch — the titles ride the bridge
-        # (nl-NL: Type, Status, Servicetype). The values stay raw (base-model names).
+        # SDX-08: the same sidebar in Dutch — the four titles ride the bridge
+        # (nl-NL: Type, Status, Eigenaar, Servicetype). The owner column keeps
+        # its title though empty (SDX-11).
         authenticated.goto(urljoin(root_url, f"/nl-NL/search/results?query={quote(query)}"))
         expect(authenticated.locator(".column.is-one-third .menu-label")).to_have_text(
-            ["Type", "Status", "Servicetype"]
+            ["Type", "Status", "Eigenaar", "Servicetype"]
         )
     finally:
-        for guid in [*ds_guids.values(), *proc_guids.values()]:
+        for guid in [*ds_guids.values(), *dom_guids.values(), *hidden_guids.values()]:
             _delete_entity(authenticated, root_url, user_token, guid)
 
 
