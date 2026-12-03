@@ -324,8 +324,12 @@ def _import_sample(page: Page, token: str) -> None:
             },
         },
         headers={"authorization": f"Bearer {token}"},
-        # The bundle's 687 entities run past the API context's 30s default.
-        timeout=300_000,
+        # A cold bundle import (687 entities) on the shared dev store, under CI's
+        # parallel load, runs well past the API context's 30 s default and past the
+        # 300 s this call once allowed — the stack's own sample importer budgets an
+        # hour for this same door. Held to 20 min: above the real worst case, under
+        # the e2e job's 45 min cap. The poll below stays the worker roll-up's wait.
+        timeout=1_200_000,
     )
 
     assert response.status == 200, response.text()
