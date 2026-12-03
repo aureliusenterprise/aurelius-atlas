@@ -130,12 +130,13 @@ its certificate.
 
 ## Troubleshooting
 
-| Symptom                                          | Likely cause and fix                                                                                                         |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `dns` stays `BLOCKED` after you set the records  | The provider has not published them yet, or a resolver still caches the old answer. Ask the provider's name server directly. |
-| Pods stay `ImagePullBackOff` on `dhi.io` images  | `dhi-pull` holds the wrong credential, for example a GitHub token. dhi.io needs a Docker Hub username and token.             |
-| `trust-manager` is `BLOCKED`                     | trust-manager serves another namespace. It reads from one namespace per cluster, so the script does not move it.             |
-| `verify` times out with the certificates `Ready` | A workload is not running yet. Read `kubectl -n atlas get pods` and the events of any pod that is not `Running`.             |
+| Symptom                                             | Likely cause and fix                                                                                                                                |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dns` stays `BLOCKED` after you set the records     | The provider has not published them yet, or a resolver still caches the old answer. Ask the provider's name server directly.                        |
+| Pods stay `ImagePullBackOff` on `dhi.io` images     | `dhi-pull` holds the wrong credential, for example a GitHub token. dhi.io needs a Docker Hub username and token.                                    |
+| `trust-manager` is `BLOCKED`                        | trust-manager serves another namespace. It reads from one namespace per cluster, so the script does not move it.                                    |
+| `verify` times out with the certificates `Ready`    | A workload is not running yet. Read `kubectl -n atlas get pods` and the events of any pod that is not `Running`.                                    |
+| The site and the issuer answer `500`, Grafana `200` | trust-manager lost its Role in the namespace, for example after the namespace was deleted. Run `apply` again: the `trust-manager` step restores it. |
 
 To replace a pull Secret, apply a new one over it; the pods pick it up on their
 next pull:

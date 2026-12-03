@@ -339,6 +339,13 @@ check_trust_manager() {
         REASON="trust-manager's trust namespace is '${ns:-cert-manager}', not $NAMESPACE; it serves one namespace per cluster"
         return 1
     fi
+    # Its chart grants it Secrets in the trust namespace through a Role there,
+    # which goes when the namespace is deleted. Without it the Bundle never
+    # fills the backend-CA ConfigMap and Envoy answers 500 for every TLS backend.
+    if [[ $(k auth can-i list secrets -n "$NAMESPACE" --as=system:serviceaccount:cert-manager:trust-manager 2> /dev/null) != yes ]]; then
+        REASON="trust-manager may not read Secrets in $NAMESPACE (its Role went with the namespace)"
+        return 1
+    fi
 }
 apply_trust_manager() {
     h upgrade --install trust-manager oci://quay.io/jetstack/charts/trust-manager \
