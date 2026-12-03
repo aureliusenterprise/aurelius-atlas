@@ -86,5 +86,21 @@
 }
 
 .aurelius-editor-audit-fold {
+    /* The fold reads as a word of the sentence, not a button: no chrome,
+       inline flow, so the run around it wraps the same open or closed
+       (HST-16). The italic ellipsis invites the press — an upright one reads
+       as the sentence ending, not as a control; the revealed words do not
+       stay italic, they are the text itself now (DD-952). */
+    background: none;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    display: inline;
+    font: inherit;
     font-style: italic;
+    padding: 0;
+
+    &[aria-expanded="true"] {
+        font-style: normal;
+    }
 }

@@ -248,7 +248,7 @@ describe("EditorStore on the view doors (VDE-01, VDE-05..VDE-11)", () => {
         expect(navigate).toHaveBeenCalledWith([{ outlets: { primary: ["search", "browse"], drawer: null } }]);
     });
 
-    it("a restore writes one attribute and re-reads the stored view (HST-11, EWR-15, DD-822)", () => {
+    it("a restore writes one attribute and re-reads the stored view (HST-11, HST-17, EWR-15, DD-822)", () => {
         const { state, httpMock } = setup();
         state.loadEntity("7a1b");
         httpMock.expectOne(`${VIEW_URL}7a1b`).flush(view());
@@ -258,10 +258,14 @@ describe("EditorStore on the view doors (VDE-01, VDE-05..VDE-11)", () => {
         state.restore("7a1b", "description", "the old text");
         expect(state.restoring()).toBe("description");
 
-        // The single-attribute door: PUT the bare value with the name (EWR-15).
+        // The single-attribute door: PUT the value with the name (EWR-15).
+        // HST-17's body pin: the text travels as a JSON string — quoted — and
+        // the content type says JSON, because the door reads the bytes as JSON
+        // and HttpClient sends a bare string as text/plain (DD-950).
         const write = httpMock.expectOne((request) => request.url === ATLAS_DELETE_URL && request.method === "PUT");
         expect(write.request.params.get("name")).toBe("description");
-        expect(write.request.body).toBe("the old text");
+        expect(write.request.body).toBe('"the old text"');
+        expect(write.request.headers.get("Content-Type")).toBe("application/json");
         write.flush({});
 
         // The cache entry goes with the write (VDR-07), so the drawer's own

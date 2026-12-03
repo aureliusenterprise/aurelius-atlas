@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject, input, output, signal } from "@angular/core";
 import { DatePipe } from "@angular/common";
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import { faChevronDown, faChevronUp } from "@fortawesome/free-solid-svg-icons";
@@ -86,7 +86,10 @@ export class HistoryTab {
     /** The container's sentinel label (HST-08): the results list's key, so
      * the trail pages with the same words every other paged list uses (DD-883). */
     protected readonly auditLoadLabel = LOAD_NEXT_PAGE;
-
+    /** The folded prose runs a person has opened (HST-16, DD-952): keyed by the
+     * run's own key, so opening one fold leaves every other fold closed. A
+     * fold is hidden, never gone, and this is the state that reveals it. */
+    protected readonly shownFolds = signal<ReadonlySet<string>>(new Set());
     /** The change list's heading (HST-10). */
     protected readonly auditChangeLine = $localize`:@@search.components.editor.history.changes:Changes`;
     /** The change-list tables' page size (HST-12): one change list per audit
@@ -143,10 +146,39 @@ export class HistoryTab {
         return auditActionDisplay(event.action) ?? "";
     }
 
-    /** The fold marker's words (HST-16): how many kept words a long run left
-     * out. The helper stays locale-free, so the count's words live here. */
-    protected wordsLeftOut(count: number): string {
+    /** The fold control's name while it is closed (HST-16, DD-952): the marker
+     * itself prints as an ellipsis, so the count of words it stands for rides
+     * the accessible name instead of the sentence. An open fold needs no name —
+     * the revealed words are its name — and the template drops the label then. */
+    protected foldLabel(count: number): string {
         return $localize`:@@search.components.editor.history.wordsLeftOut:${count}:count: words left out`;
+    }
+
+    /** The key a fold's open state is tracked on (HST-16): the row's event key
+     * (AUD-05), the prose attribute, and the part's place — enough to name one
+     * fold of one row uniquely, so opening it leaves every other fold closed. */
+    protected foldKey(event: EntityAuditEventV2, name: string, index: number): string {
+        return `${event.eventKey ?? ""}:${name}:${index}`;
+    }
+
+    /** Whether the fold under `key` is open (HST-16): its hidden text prints
+     * whole instead of the count. */
+    protected foldShown(key: string): boolean {
+        return this.shownFolds().has(key);
+    }
+
+    /** Open or close one fold (HST-16, DD-952): the count and the words swap.
+     * Only this fold changes; the rest keep their state. */
+    protected toggleFold(key: string): void {
+        this.shownFolds.update((open) => {
+            const next = new Set(open);
+            if (next.has(key)) {
+                next.delete(key);
+            } else {
+                next.add(key);
+            }
+            return next;
+        });
     }
 
     /** The parts of one prose change (HST-15, HST-16): the stored before and

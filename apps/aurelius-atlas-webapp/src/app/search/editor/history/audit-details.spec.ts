@@ -400,6 +400,61 @@ describe("audit-details (HST-10, DD-821)", () => {
         });
     });
 
+    it("names a single end a write added after the create (HST-18, DD-951)", () => {
+        // The bodies as the amended AUD-03 writes them (DV-209): the create names
+        // the single-cardinal end as null, and the update holds the lone map the
+        // read of a held SINGLE end gives, relationshipStatus and all.
+        const create = stateEvent(
+            "ENTITY_CREATE",
+            {
+                typeName: "m4i_data_entity",
+                guid: "e1",
+                attributes: { qualifiedName: "e", name: "e" },
+                relationshipAttributes: { dataDomain: null },
+            },
+            "c",
+        );
+        const update = stateEvent(
+            "ENTITY_UPDATE",
+            {
+                typeName: "m4i_data_entity",
+                guid: "e1",
+                attributes: { qualifiedName: "e", name: "e" },
+                relationshipAttributes: {
+                    dataDomain: {
+                        guid: "d1",
+                        typeName: "m4i_data_domain",
+                        displayText: "Sales",
+                        relationshipStatus: "ACTIVE",
+                    },
+                },
+            },
+            "u",
+        );
+
+        const changes = auditTrailChanges([update, create]);
+
+        expect(changes.get("u")).toEqual({
+            kind: "diff",
+            attributes: [],
+            relationships: [
+                { kind: "added", attribute: "dataDomain", entity: "Sales", guid: "d1", typeName: "m4i_data_domain" },
+            ],
+            descriptions: [],
+        });
+        // The create holds no end (a null SINGLE end is no end), so its own list
+        // names the two attributes it set and nothing else.
+        expect(changes.get("c")).toEqual({
+            kind: "diff",
+            attributes: [
+                { kind: "added", name: "qualifiedName", to: "e" },
+                { kind: "added", name: "name", to: "e" },
+            ],
+            relationships: [],
+            descriptions: [],
+        });
+    });
+
     it("answers a create against the empty state: everything it holds is added (HST-10)", () => {
         const created = { attributes: { name: "n" }, relationships: { input: [{ guid: "a", display: "A" }] } };
 

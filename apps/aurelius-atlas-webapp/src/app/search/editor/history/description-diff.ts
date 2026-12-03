@@ -8,7 +8,8 @@
  * by eye. This helper answers the same change as the parts of one text: the
  * words that stayed are `kept`, the words the write took away are `removed`, the
  * words it put in are `added`, and a long run of kept words folds to one marker
- * so the lines that hold the change are what shows (HST-16).
+ * — the screen prints it as an ellipsis — so the lines that hold the change are
+ * what shows (HST-16).
  *
  * The helper is pure and locale-free: it takes two texts and returns parts. The
  * component owns the marks, the count's words and the rest of the screen.
@@ -16,8 +17,13 @@
  */
 
 /** One part of a prose diff, in the order it prints. A folded part carries the
- * size of the run it replaced and no text (HST-16), so the component words it. */
-export type ProsePart = { kind: "kept" | "removed" | "added"; text: string } | { kind: "folded"; words: number };
+ * size of the run it replaced and, beside it, the whole hidden text (HST-16,
+ * DD-952): the screen marks the run with an ellipsis and gives the count as the
+ * control's name (DD-952), and the text is what pressing that control reveals,
+ * so the run stays hidden, never gone. The head, the folded text and the tail
+ * join back into the kept run byte for byte. */
+export type ProsePart =
+    { kind: "kept" | "removed" | "added"; text: string } | { kind: "folded"; words: number; text: string };
 
 /** How many kept words print around a change before a run folds (HST-16).
  * Three gives the reader the words on both sides of the edit. */
@@ -167,7 +173,7 @@ function foldRuns(parts: readonly ProsePart[]): readonly ProsePart[] {
         const pieces = part.text.split(/(\s+)/).filter((piece) => piece !== "");
         const edge = KEEP_WORDS * 2 - 1;
         out.push({ kind: "kept", text: pieces.slice(0, edge).join("") });
-        out.push({ kind: "folded", words: words - KEEP_WORDS * 2 });
+        out.push({ kind: "folded", words: words - KEEP_WORDS * 2, text: pieces.slice(edge, -edge).join("") });
         out.push({ kind: "kept", text: pieces.slice(-edge).join("") });
     }
 

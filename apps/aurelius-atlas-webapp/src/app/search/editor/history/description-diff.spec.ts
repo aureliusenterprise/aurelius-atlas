@@ -74,6 +74,23 @@ describe("descriptionDiff word diff (HST-15)", () => {
         expect(textOf(parts).includes("w0")).toBe(true);
     });
 
+    it("a folded run carries the words it hides so its control can reveal them (HST-16, DD-952)", () => {
+        // A kept run of eight words is long enough to fold; the hidden middle
+        // travels with the fold so the History tab can print it on press.
+        const foldedParts = diffProse("a b c d e f g h OLD", "a b c d e f g h NEW");
+        const fold = foldedParts.find((part) => part.kind === "folded");
+        expect(fold?.kind).toBe("folded");
+        // The words the count stands for: the run minus the three shown on
+        // each side. The head and tail words stay out — they already print.
+        expect(fold?.kind === "folded" ? fold.text : "").toContain("d");
+        expect(fold?.kind === "folded" ? fold.text : "").toContain("e");
+        expect(fold?.kind === "folded" ? fold.text : "").not.toContain("a");
+        expect(fold?.kind === "folded" ? fold.text : "").not.toContain("h");
+
+        // A run of five words stays under the fold and prints whole (HST-16).
+        expect(kinds(diffProse("a b c d e OLD", "a b c d e NEW"))).not.toContain("folded");
+    });
+
     it("prints a short text in full, with no fold (HST-16)", () => {
         const parts = diffProse("one two three four five six", "one two three four five SEVEN");
 

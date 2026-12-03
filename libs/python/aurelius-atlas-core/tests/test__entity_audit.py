@@ -89,7 +89,7 @@ def details_json(event: EntityAuditEventV2) -> dict[str, Any]:
 async def test__a_create_an_update_a_delete_and_a_purge_are_recorded(
     store: EntityStore, audits: InMemoryEntityAuditRepository
 ) -> None:
-    """Each with its action and details, newest first; the entity JSON as read, without relationship attributes."""
+    """Each with its action and details, newest first; the read keeps the ends (DV-209)."""
     write = writer(store, audits, user="jo")
     created = await write.create_or_update(body(table("-1", "t@cl")))
     guid = (created.guid_assignments or {})["-1"]
@@ -103,7 +103,9 @@ async def test__a_create_an_update_a_delete_and_a_purge_are_recorded(
     purged, deleted, updated, made = events
     assert (made.details or "").startswith("Created: {")
     assert details_json(made)["attributes"]["qualifiedName"] == "t@cl"
-    assert "relationshipAttributes" not in details_json(made)
+    # AUD-03 as amended by 7.59 (DV-209): the read keeps the relationship attributes, so the
+    # History change list can name an end a write added (HST-18). An unset end reads as null.
+    assert details_json(made)["relationshipAttributes"] == {"home": None}
     assert details_json(updated)["attributes"]["name"] == "renamed"
     assert (updated.details or "").startswith("Updated: ")
     assert deleted.details == "Deleted entity"
@@ -287,3 +289,37 @@ async def test__events_are_sorted_by_a_column_then_paged(audits: InMemoryEntityA
 def test__the_audit_listener_is_an_entity_change_listener(audits: InMemoryEntityAuditRepository) -> None:
     """The notifier takes any ``EntityChangeListener``; the audit listener is the one Aurelius Atlas has."""
     assert isinstance(EntityAuditListener(audits, lambda: 0), EntityChangeListener)
+
+
+@pytest.mark.covers(
+    f"{N}.EntityChangeNotifier.on_entities_mutated",
+    f"{L}.EntityAuditListener.on_entities_updated",
+    rules=["AUD-03", "HST-18"],
+)
+async def test__a_write_that_adds_a_single_relationship_end_names_it_in_the_details(
+    store: EntityStore, audits: InMemoryEntityAuditRepository
+) -> None:
+    """The stored body of the update holds the end under its name (AUD-03 as amended by 7.59, DV-209).
+
+    Java's notifier reads the ends away (``atlas.entity.change.notify.ignore.relationship.attributes``,
+    default ``true``); Aurelius keeps them so the History change list names the end (HST-18).
+    """
+    write = writer(store, audits, user="jo")
+    home = await write.create_or_update(
+        body({"typeName": "s_database", "guid": "-1", "attributes": {"qualifiedName": "d@cl", "name": "Sales"}})
+    )
+    home_guid = (home.guid_assignments or {})["-1"]
+    made = await write.create_or_update(body(table("-2", "t@cl")))
+    guid = (made.guid_assignments or {})["-2"]
+    await write.create_or_update(
+        body({**table(guid, "t@cl"), "relationshipAttributes": {"home": {"guid": home_guid, "typeName": "s_database"}}})
+    )
+
+    update = (await audits.list_events(guid, None, None, -1))[0]
+    held = details_json(update)["relationshipAttributes"]["home"]
+
+    assert update.action == UPDATE
+    assert (update.details or "").startswith("Updated: ")
+    assert held["guid"] == home_guid
+    assert held["displayText"] == "Sales"
+    assert held["relationshipStatus"] == "ACTIVE"

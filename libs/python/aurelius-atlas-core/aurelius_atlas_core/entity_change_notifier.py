@@ -264,9 +264,12 @@ class EntityChangeNotifier:
     async def _entities(self, headers: Sequence[AtlasEntityHeader], operation: EntityOperation) -> list[AtlasEntity]:
         """``toAtlasEntities``: deleted and purged ones from their headers, others as read now; internal types left out.
 
-        Entities are read without relationship attributes, as the full text mapper reads them.
+        The read keeps relationship attributes (DV-209): Java's notifier reads them away
+        (``atlas.entity.change.notify.ignore.relationship.attributes``, default ``true``), and
+        Aurelius's History change list (HST-10, HST-18) reads the ends back out of the stored
+        body, so an end a write added must be in it.
         """
-        retriever = EntityRetriever(self._store, ignore_relationships=True)
+        retriever = EntityRetriever(self._store)
         found: list[AtlasEntity] = []
         for header in headers:
             entity_type = self._store.registry.entity_type(header.type_name)
