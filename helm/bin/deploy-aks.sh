@@ -34,6 +34,9 @@
 #                  that Gateway, and only through it
 #   dns            every edge host name resolves publicly to the public IP
 #   release        the chart is installed with the overlay
+#   realm-theme    the live realm names the Aurelius theme and its languages;
+#                  Keycloak imports the realm file only at first boot, so an
+#                  install made before 10.18 needs them set (DD-964)
 #   verify         the certificates are issued and the edge answers
 set -euo pipefail
 
@@ -64,6 +67,7 @@ GATEWAY_CLASS=envoy-gateway
 ENVOY_PROXY=aurelius-atlas-merged
 HTTP_GATEWAY=http-edge
 COREDNS_KEY=${NAMESPACE}-${RELEASE}.override
+REALM=${REALM:-aurelius-atlas}
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
@@ -594,6 +598,61 @@ apply_release() {
         -n "$NAMESPACE" -f "$WORK/values.yaml"
 }
 
+# ── realm-theme ──────────────────────────────────────────────────────────
+# The five realm settings 10.18's realm file carries (CHT-150), as kcadm -s args.
+REALM_THEME=(-s loginTheme=aurelius -s accountTheme=aurelius -s internationalizationEnabled=true
+    -s 'supportedLocales=["en","nl"]' -s defaultLocale=en)
+
+# kcadm SCRIPT: runs SCRIPT in the Keycloak pod after signing kcadm in as the
+# bootstrap admin. The admin's name and password travel on stdin, never on a
+# command line, and the session and its truststore (the chart's CA) live in a
+# temporary folder that is removed afterwards. $K and $C in SCRIPT call kcadm.
+kcadm() {
+    local secret user pass
+    secret=${RELEASE}-keycloak-admin
+    user=$(k -n "$NAMESPACE" get secret "$secret" -o jsonpath='{.data.user}' | base64 -d)
+    pass=$(k -n "$NAMESPACE" get secret "$secret" -o jsonpath='{.data.password}' | base64 -d)
+    printf '%s\n%s\n' "$user" "$pass" | k -n "$NAMESPACE" exec -i "$KEYCLOAK_SVC-0" -c keycloak -- sh -c "
+set -e
+read -r U; read -r P
+T=\$(mktemp -d); trap 'rm -rf \$T' EXIT
+keytool -importcert -noprompt -alias ca -file /etc/aurelius-atlas/tls/ca.crt \
+    -keystore \$T/trust.p12 -storetype PKCS12 -storepass truststore > /dev/null 2>&1
+K=/opt/keycloak/bin/kcadm.sh; C=\"--config \$T/kcadm.config\"
+\$K config truststore \$C --trustpass truststore \$T/trust.p12 > /dev/null
+\$K config credentials \$C --server https://$KEYCLOAK_SVC:8443 --realm master --user \"\$U\" --password \"\$P\" > /dev/null 2>&1
+$1"
+}
+check_realm_theme() {
+    local have
+    # Naming a theme Keycloak cannot find breaks the sign-in page: the chart
+    # that ships it (10.18) must be installed first.
+    if ! k -n "$NAMESPACE" exec "$KEYCLOAK_SVC-0" -c keycloak -- test -f /opt/keycloak/themes/aurelius/login/theme.properties 2> /dev/null; then
+        unset -f apply_realm_theme
+        REASON="$KEYCLOAK_SVC-0 has no theme aurelius: install a chart version with 10.18 first"
+        return 1
+    fi
+    have=$(kcadm "\$K get realms/$REALM \$C --fields loginTheme,accountTheme,internationalizationEnabled,supportedLocales,defaultLocale" 2> /dev/null) || {
+        REASON="cannot read realm $REALM through kcadm in $KEYCLOAK_SVC-0"
+        return 1
+    }
+    python3 -c '
+import json, sys
+have = json.loads(sys.stdin.read())
+want = {"loginTheme": "aurelius", "accountTheme": "aurelius", "internationalizationEnabled": True,
+        "supportedLocales": ["en", "nl"], "defaultLocale": "en"}
+diff = {k: have.get(k) for k in want if have.get(k) != want[k]}
+print(json.dumps(diff))
+sys.exit(1 if diff else 0)
+' <<< "$have" > "$WORK/theme-diff" || {
+        REASON="realm $REALM differs: $(cat "$WORK/theme-diff")"
+        return 1
+    }
+}
+apply_realm_theme() {
+    kcadm "\$K update realms/$REALM \$C ${REALM_THEME[*]@Q}"
+}
+
 # ── verify ───────────────────────────────────────────────────────────────
 check_verify() {
     local c
@@ -637,6 +696,7 @@ step http-edge
 step issuer
 step dns
 step release
+step realm-theme
 step verify
 if [[ $MODE == check ]]; then
     echo "== check: $CHANGES step(s) would change, $BLOCKED blocked"

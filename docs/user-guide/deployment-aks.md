@@ -28,6 +28,7 @@ already in place are left alone.
 | `issuer`        | Your Let's Encrypt ClusterIssuer validates over HTTP-01 through that Gateway                |
 | `dns`           | Every browser host name resolves publicly to the public IP                                  |
 | `release`       | The chart is installed with the settings                                                    |
+| `realm-theme`   | The live realm names the Aurelius theme and offers English and Dutch                        |
 | `verify`        | Both browser certificates are issued and the site and the issuer answer over trusted HTTPS  |
 
 !!! NOTE "Before you start"
@@ -89,6 +90,14 @@ certificates and the site.
     Let's Encrypt limits failed validations per host name. The script checks the
     records against a public resolver and installs nothing until every name
     points at the public IP, so Let's Encrypt never sees a failed challenge.
+
+!!! NOTE "The `realm-theme` step needs a chart with the theme"
+
+    Keycloak imports the realm file only at first boot, so an install made
+    before increment 10.18 keeps a realm without the Aurelius theme. The step
+    sets it on the running Keycloak. It reports `BLOCKED` while the installed
+    chart does not ship the theme yet, because a realm that names a missing
+    theme breaks the sign-in page.
 
 When `verify` reports `ok`, create the first administrators as
 [Deploy to Kubernetes](deployment.md#create-the-first-administrators) describes.
