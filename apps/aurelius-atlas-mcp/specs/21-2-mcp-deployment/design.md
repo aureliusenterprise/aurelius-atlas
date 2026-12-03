@@ -43,7 +43,8 @@ of recording it here — DV-208 says the same thing about the wire.
 
 ## DD-894 — Agents reach the app through the webapp's proxy, not a new host
 
-- **Status:** accepted
+- **Status:** accepted; the rejection of a dedicated host is superseded by
+  DD-960 (21.4), the proxy posture stands
 - **Date:** 2026-11-26
 - **Relates to:** MCP-19, CHT-30, DD-142, DD-270, DD-435, ADR 069, R6 (ADR 072)
 

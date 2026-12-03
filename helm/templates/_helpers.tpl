@@ -37,10 +37,12 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 default derives from the domain. The product answers at the zone apex (the
 domain itself, no role prefix), and every other surface answers at its role
 label joined to the domain: auth (the sign-in door), dashboard (the Atlas
-dashboards), observability (Grafana). The values keys stay app/dashboard/o11y
-(their listener, route, and realm-token names ride the keys, not the labels).
-The helper function names stay atlasHost/keycloakHost/grafanaHost (their
-fully-qualified names are cross-referenced by the component charts). */}}
+dashboards), observability (Grafana), mcp (the agent front door, 21.4 — an
+agent host, not a browser one, but it rides the same edge derivation). The
+values keys stay app/dashboard/o11y/mcp (their listener, route, and
+realm-token names ride the keys, not the labels).
+The helper function names stay atlasHost/keycloakHost/grafanaHost/mcpHost
+(their fully-qualified names are cross-referenced by the component charts). */}}
 {{- define "aurelius-atlas.atlasHost" -}}
 {{- default (include "aurelius-atlas.domain" .) .Values.global.hosts.app.host -}}
 {{- end -}}
@@ -55,6 +57,10 @@ fully-qualified names are cross-referenced by the component charts). */}}
 
 {{- define "aurelius-atlas.grafanaHost" -}}
 {{- default (printf "observability.%s" (include "aurelius-atlas.domain" .)) .Values.global.hosts.o11y.host -}}
+{{- end -}}
+
+{{- define "aurelius-atlas.mcpHost" -}}
+{{- default (printf "mcp.%s" (include "aurelius-atlas.domain" .)) .Values.global.hosts.mcp.host -}}
 {{- end -}}
 
 {{/*
@@ -126,6 +132,7 @@ backend speaks TLS and gets the BackendTLSPolicy trust pin (CHT-30).
 {{- $keycloak := index .Values "atlas-keycloak" | default dict -}}
 {{- $server := index .Values "atlas-server" | default dict -}}
 {{- $obs := index .Values "atlas-observability" | default dict -}}
+{{- $mcp := index .Values "atlas-mcp" | default dict -}}
 {{- if and .Values.global.hosts.app.enabled $webapp.enabled -}}
 {{- $l = append $l (dict "name" "app" "host" (include "aurelius-atlas.atlasHost" .) "secret" (printf "%s-edge-tls" .Release.Name) "backend" (include "aurelius-atlas.componentService" (dict "name" "atlas-webapp" "release" .Release.Name "override" .Values.global.hosts.app.service)) "port" (int .Values.global.hosts.app.port) "tlsBackend" true) -}}
 {{- end -}}
@@ -139,6 +146,9 @@ backend speaks TLS and gets the BackendTLSPolicy trust pin (CHT-30).
 {{- end -}}
 {{- if and .Values.global.hosts.o11y.enabled $obs.enabled -}}
 {{- $l = append $l (dict "name" "o11y" "host" (include "aurelius-atlas.grafanaHost" .) "secret" (printf "%s-edge-tls" .Release.Name) "backend" (include "aurelius-atlas.componentService" (dict "name" "atlas-observability-grafana" "release" .Release.Name "override" .Values.global.hosts.o11y.service)) "port" (int .Values.global.hosts.o11y.port) "tlsBackend" false) -}}
+{{- end -}}
+{{- if and .Values.global.hosts.mcp.enabled $mcp.enabled -}}
+{{- $l = append $l (dict "name" "mcp" "host" (include "aurelius-atlas.mcpHost" .) "secret" (printf "%s-edge-tls" .Release.Name) "backend" (include "aurelius-atlas.componentService" (dict "name" "atlas-mcp" "release" .Release.Name "override" .Values.global.hosts.mcp.service)) "port" (int .Values.global.hosts.mcp.port) "tlsBackend" true) -}}
 {{- end -}}
 {{- toJson $l -}}
 {{- end -}}

@@ -57,6 +57,7 @@ chart names are the constants the dependencies block already fixes. */}}
     "auth" (dict "name" "atlas-keycloak")
     "dashboard" (dict "name" "atlas-server")
     "o11y" (dict "name" "atlas-observability" "component" "grafana")
+    "mcp" (dict "name" "atlas-mcp")
 -}}
 {{- range $l := fromJsonArray (include "aurelius-atlas.edge.listeners" .) }}
 {{- $peer := index $peers (index $l "name") }}
