@@ -1,7 +1,7 @@
 # 7.62 History restore is consistent and calm
 
 - **Status:** in review
-- **Pull request:** –
+- **Pull request:** [#517](https://github.com/aureliusenterprise/aurelius-atlas/pull/517)
 - **Records:** DD-956, DD-957, DD-958, DD-959 (here). Revises HST-11 (7.38, as
   revised by 7.59) and HST-15 (7.40, as amended by 18.8). Adds HST-19. Relies on
   HST-01..HST-18 (7.35..7.59), EWR-15 (the single-attribute door), EWR-08 (an
