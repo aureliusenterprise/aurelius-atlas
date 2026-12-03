@@ -1,3 +1,30 @@
+## 0.1.0-rc.13 (2026-12-03)
+
+### 🚀 Features
+
+- the History tab keeps its promises (7.59, HST-16..HST-18, DD-950..DD-952, DV-209) ([\#515](<https://github.com/aureliusenterprise/aurelius-atlas/pull/515>))
+- the results sidebar keeps its filters and hides internal types (7.60, SDX-10/SDX-11, DD-953/DD-954, DV-210) ([\#516](<https://github.com/aureliusenterprise/aurelius-atlas/pull/516>))
+- **ci:** unreviewed code never reaches the age key (23.1) ([\#511](<https://github.com/aureliusenterprise/aurelius-atlas/pull/511>))
+- **helm:** the Keycloak database is dumped daily (10.16, CHT-137..143, DD-936/DD-937) ([\#508](<https://github.com/aureliusenterprise/aurelius-atlas/pull/508>))
+- **helm:** the Keycloak dump restores and its people sign in (10.17, CHT-146..148, DD-940..942) ([\#510](<https://github.com/aureliusenterprise/aurelius-atlas/pull/510>))
+- **mcp:** the catalogue answers agents through MCP (21.1) ([\#490](<https://github.com/aureliusenterprise/aurelius-atlas/pull/490>))
+- **server:** passwords from a file and the samples in the image (15.8b, TKS-05..07, DD-728, DD-729) ([\#499](<https://github.com/aureliusenterprise/aurelius-atlas/pull/499>))
+- **webapp:** the view cache has an owner and a sign-out clear (22.3) ([\#502](<https://github.com/aureliusenterprise/aurelius-atlas/pull/502>))
+- **webapp:** the details page owns the lineage read (22.4, LGY-01..07, DD-921..926) ([\#503](<https://github.com/aureliusenterprise/aurelius-atlas/pull/503>))
+- **webapp:** the persistence seam stays the only preference writer (22.5, THM-01..03, DD-927..929) ([\#504](<https://github.com/aureliusenterprise/aurelius-atlas/pull/504>))
+- **webapp:** one name for a store, and a gate that can see one (22.6, NMG-01..03, DD-930..933) ([\#505](<https://github.com/aureliusenterprise/aurelius-atlas/pull/505>))
+- **webapp:** a store's class carries the file's name (22.7, SYM-01..02, DD-934) ([\#506](<https://github.com/aureliusenterprise/aurelius-atlas/pull/506>))
+- **webapp:** a class declares its members in one order (22.8, ORD-01..04, DD-935) ([\#507](<https://github.com/aureliusenterprise/aurelius-atlas/pull/507>))
+- **webapp:** the details screen opens tidy (7.58, DET-67..DET-69, DD-948/DD-949/DD-955) ([\#514](<https://github.com/aureliusenterprise/aurelius-atlas/pull/514>))
+- **webapp:** History restore follows one rule (7.62, HST-11/HST-19, DD-956..DD-959) ([\#517](<https://github.com/aureliusenterprise/aurelius-atlas/pull/517>))
+
+### 🩹 Fixes
+
+- **helm:** the GKE overlay keeps Keycloak dumps off the SSD tier (10.16, CHT-141, DD-939) ([\#509](<https://github.com/aureliusenterprise/aurelius-atlas/pull/509>))
+- **helm:** managed-Gateway LB ranges need an ipBlock peer on the edge (atlas-dev 503) ([\#513](<https://github.com/aureliusenterprise/aurelius-atlas/pull/513>))
+- **realm:** the chart realm defines every client scope it names (15.8a, TKS-01, TKS-03, DD-731) ([\#496](<https://github.com/aureliusenterprise/aurelius-atlas/pull/496>))
+- **webapp:** the layout dispatch retries a failed typedef read (22.1, TYP-01..04, DD-904..906) ([\#500](<https://github.com/aureliusenterprise/aurelius-atlas/pull/500>))
+
 ## 0.1.0-rc.12 (2026-11-26)
 
 ### 🚀 Features
