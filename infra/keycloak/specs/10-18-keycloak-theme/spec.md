@@ -1,6 +1,7 @@
 # 10.18 The cluster's Keycloak wears the Aurelius theme
 
-- **Status:** in progress
+- **Status:** in review
+- **Pull request:** [#519](https://github.com/aureliusenterprise/aurelius-atlas/pull/519)
 - **Records:** no new ADR. DD-962 to DD-964 below.
 
 ## Scope
