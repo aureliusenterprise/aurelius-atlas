@@ -40,6 +40,33 @@ import type { GovQualityRow } from "./gov-quality.store";
             :host {
                 display: contents;
             }
+
+            /* The rule name is the one fact this box exists to carry, so it
+             * wraps instead of truncating (DET-68, DD-949). The shared card
+             * clamps its title to one ellipsised line for every other screen
+             * (DD-377); this box releases that clamp for its own cards only,
+             * reaching the card's own markup through the host. */
+            :host ::ng-deep .media-content .title {
+                overflow: visible;
+                text-overflow: clip;
+                white-space: normal;
+            }
+
+            /* The cards fill the row's height together (DET-69, DD-955): the
+             * chrome stretches each column of the grid to the tallest, but a
+             * bare column grows no child — the short card ended above the
+             * tall one's bottom, the misaligned edge of the field review.
+             * The column becomes a flex column and its card grows into the
+             * height the row already gave it (the details screen's own
+             * columns carry the same rule). */
+            .column {
+                display: flex;
+                flex-direction: column;
+            }
+
+            .column > aurelius-atlas-ui-entity-card {
+                flex: 1;
+            }
         `,
     ],
     template: `

@@ -70,13 +70,52 @@ const PERSON_ATTRIBUTE = "m4i_person";
     // with Bulma's -12px pull removed so the gap measures clean. (VCF-03)
     styles: [
         `
+            /* The card fills the wrapper (DET-69, DD-955): a caller that
+             * stretches its column — the details screen's card rows — passes
+             * the height to the wrapper, and the shell inside it only rides
+             * that height when the wrapper hands it over. The results row
+             * sizes its column by its own content, and there the shell keeps
+             * its natural height. */
+            :host {
+                display: flex;
+                flex-direction: column;
+            }
+            :host aurelius-atlas-ui-entity-card {
+                flex: 1;
+            }
             [card-content] {
+                flex: 1;
                 display: flex;
                 flex-direction: column;
                 gap: 16px;
             }
             [card-content] .field.is-grouped {
                 margin-bottom: 0;
+            }
+
+            /* The people rows ride the card's bottom (DET-69, DD-955): the
+             * row's cards now share one bottom, but a short card's people
+             * rows still floated above its own bottom, because the shell's
+             * body column grows no child. The two deep rules below (the
+             * DET-68 idiom, scoped to this host so the loading row and every
+             * other shell consumer keep their layout) grow the shell's column
+             * and content, the body grows with them, and the auto margin
+             * spends the free space above the people rows: the description
+             * keeps its natural height, the gap opens under it, and every
+             * card's people rows sit at the card's bottom — level across the
+             * row. A results row has no free space to spend, and there
+             * nothing moves. */
+            :host ::ng-deep .columns > .column {
+                display: flex;
+                flex-direction: column;
+            }
+            :host ::ng-deep .columns > .column > .content {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+            }
+            aurelius-atlas-ui-people-box {
+                margin-top: auto;
             }
         `,
     ],

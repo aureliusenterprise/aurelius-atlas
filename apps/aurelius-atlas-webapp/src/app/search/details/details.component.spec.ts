@@ -17,6 +17,7 @@ import { VersionService } from "../../shell/version.service";
 import { EntityWritten } from "../shared/entity-written";
 
 import { Details } from "./details.component";
+import { DetailsFirstRow } from "./first-row.component";
 
 import { TYPEDEF_URL, VIEW_URL } from "../../../testing/api";
 import { normalize, settleTypeDefs } from "../../../testing/dom";
@@ -111,6 +112,20 @@ function arrive(fixture: { detectChanges: () => void }, httpMock: HttpTestingCon
     httpMock.expectOne((request) => request.url.startsWith(VIEW_URL)).flush(body);
     fixture.detectChanges();
     settleTypeDefs(httpMock);
+}
+
+/**
+ * Open the Properties accordion (DET-67, DD-948): the box is collapsed when
+ * the screen opens a stored entity, so the DET-11 pins that read the table
+ * click the chevron first — the same click a person makes. Idempotent: a box
+ * already open stays open.
+ */
+function openProperties(fixture: { detectChanges: () => void }, compiled: HTMLElement) {
+    const toggle = compiled.querySelector<HTMLButtonElement>("#properties-details .card-header-icon")!;
+    if (toggle.getAttribute("aria-expanded") !== "true") {
+        toggle.click();
+        fixture.detectChanges();
+    }
 }
 
 describe("Details data spine (DET-08..DET-13)", () => {
@@ -322,6 +337,9 @@ describe("Details data spine (DET-08..DET-13)", () => {
             name: "atlas-typed",
             attributes: { name: "atlas-typed", description: "A seeded description." },
         });
+        // DET-67: the box is collapsed on arrival, so the pins below read it
+        // the way a person does — by opening it.
+        openProperties(fixture, compiled);
 
         // 18.8 (ADR 070) retired the second prose key: the box shows
         // `description` (DET-10) and the table drops it (DD-320 — the shown
@@ -343,15 +361,47 @@ describe("Details data spine (DET-08..DET-13)", () => {
     it("shows no placeholder while rows render (DET-11)", () => {
         const { fixture, compiled, httpMock } = setup();
         arrive(fixture, httpMock);
+        openProperties(fixture, compiled);
 
         expect(compiled.querySelector("table.aurelius-details-properties")).toBeTruthy();
         expect(compiled.querySelectorAll(".aurelius-details-properties tbody tr")).toHaveLength(1);
         expect(compiled.querySelector(".aurelius-details-properties-empty")).toBeNull();
     });
 
+    it("opens a seeded entity with the Properties box closed (DET-67, DD-948)", () => {
+        const { fixture, compiled, httpMock } = setup();
+        arrive(fixture, httpMock);
+
+        // The raw attribute table is no longer the first thing under the
+        // fold: the chevron says collapsed and the panel is not on the page.
+        const toggle = compiled.querySelector("#properties-details .card-header-icon");
+        expect(toggle!.getAttribute("aria-expanded")).toBe("false");
+        expect(compiled.querySelector("table.aurelius-details-properties")).toBeNull();
+    });
+
+    it("the #properties-details jump opens the box on arrival (DET-67, DD-948)", () => {
+        const { fixture, compiled, httpMock, fragment } = setup();
+        arrive(fixture, httpMock);
+        expect(compiled.querySelector("#properties-details .card-header-icon")!.getAttribute("aria-expanded")).toBe(
+            "false",
+        );
+
+        // The side navigation's own link (DD-381): a fragment in the URL is a
+        // read of the anchor, and the read opens the box it names.
+        fragment.next("properties-details");
+        fixture.detectChanges();
+        TestBed.tick();
+
+        expect(compiled.querySelector("#properties-details .card-header-icon")!.getAttribute("aria-expanded")).toBe(
+            "true",
+        );
+        expect(compiled.querySelector("table.aurelius-details-properties")).toBeTruthy();
+    });
+
     it("renders the filtered, sorted property rows and the count (DET-11)", () => {
         const { fixture, compiled, httpMock } = setup();
         arrive(fixture, httpMock);
+        openProperties(fixture, compiled);
 
         // name and qualifiedName are blacklisted (the legacy filter) and the
         // shown description leaves the table (DD-320): owner is the renderable
@@ -375,6 +425,7 @@ describe("Details data spine (DET-08..DET-13)", () => {
                 ends("upstreamDatasets", [{ guid: "linked-1", displayText: "Upstream", typeName: "m4i_dataset" }]),
             ],
         });
+        openProperties(fixture, compiled);
 
         // Sorted rows: owner, upstreamDatasets — the shown description leaves
         // the table (DD-320), so the link is the second, and the only one whose
@@ -464,6 +515,7 @@ describe("Details data spine (DET-08..DET-13)", () => {
 
         httpMock.expectOne(`${VIEW_URL}7a1b`).flush({ error: "boom" }, { status: 500, statusText: "Server Error" });
         fixture.detectChanges();
+        openProperties(fixture, compiled);
 
         expect(normalize(compiled.querySelector("h1.aurelius-details-title")?.textContent)).toBe("Entity type");
         expect(compiled.querySelectorAll(".aurelius-details-properties tbody tr")).toHaveLength(0);
@@ -1592,6 +1644,7 @@ describe("Details m4i sections (DET-15..DET-26)", () => {
         // The default layout's boxes — no section boxes, no People box.
         expect(compiled.querySelector("#related-fields")).toBeNull();
         expect(compiled.querySelector("#people-details")).toBeNull();
+        openProperties(fixture, compiled);
         expect(compiled.querySelector("table.aurelius-details-properties")).toBeTruthy();
         expect(normalize(compiled.querySelector(".aurelius-details-property-count")?.textContent)).toBe("1");
 
@@ -2567,6 +2620,49 @@ describe("Details governance rule page (DET-50..DET-55, DD-848..DD-850)", () => 
         httpMock.verify();
     });
 });
+
+describe("the row's boxes share its height (DET-69, DD-955)", () => {
+    // jsdom resolves no stylesheet cascade, so the pin reads each part's own
+    // compiled styles, the DET-68 pin's idiom. Bulma stretches a row's columns
+    // to the tallest one but grows no child inside them, so the stretch only
+    // lands where a caller turns its column into a flex column and lets the
+    // box or card inside it grow (DET-69): the two boxes of the first row, and
+    // the single card column the section grids project into.
+    it("the Description/People row passes its height to both boxes (DET-69)", () => {
+        const grown = grownBlocksOf(DetailsFirstRow, "\\.box");
+
+        expect(grown.column, "the row's column is a flex column").toContain("flex-direction: column");
+        expect(grown.child, "the box grows into the column's height").toContain("flex: 1");
+    });
+
+    it("a section card column passes its height to the card (DET-69)", () => {
+        const grown = grownBlocksOf(Details, "\\*");
+
+        expect(grown.column, "the screen's card column is a flex column").toContain("flex-direction: column");
+        expect(grown.child, "the card grows into the column's height").toContain("flex: 1");
+    });
+});
+
+/**
+ * The two compiled rules of one part's stretch (DET-69, DD-955): the column
+ * turned into a flex column, and the child named by `childSelector` set to
+ * grow. `styles` is the part's own compiled CSS, host/content attributes
+ * included, so a descendant combinator compiles with an attribute on each
+ * side — hence the loose `\\s*>\\s*` in between.
+ */
+function grownBlocksOf(component: unknown, childSelector: string): { column: string; child: string } {
+    const def = (component as { ɵcmp: { styles?: string[] } }).ɵcmp;
+    const styles = (def.styles ?? []).join("\n");
+    const column = new RegExp(`\\.column\\[_ngcontent-%COMP%\\]\\s*\\{([^}]*)\\}`).exec(styles);
+    const child = new RegExp(
+        `\\.column\\[_ngcontent-%COMP%\\]\\s*>\\s*${childSelector}\\[_ngcontent-%COMP%\\]\\s*\\{([^}]*)\\}`,
+    ).exec(styles);
+
+    expect(column, "the part carries no column rule at all").toBeTruthy();
+    expect(child, "the part's column grows no child").toBeTruthy();
+
+    return { column: column![1], child: child![1] };
+}
 
 /**
  * Deliver the guid change's read: the first request already arrived via

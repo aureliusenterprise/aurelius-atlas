@@ -21,6 +21,7 @@ from conftest import _goto_app
 from playwright.sync_api import Page, expect
 from test__aurelius_atlas_webapp import (
     _delete_entity,
+    _open_properties_panel,
     _purge_type,
     _seed_gov_rule,
     _wait_entity_read,
@@ -289,7 +290,9 @@ def test__the_person_page_shows_the_quality_rules_with_verdicts(
         # The dimension word, titlecased — the legacy card's `| titlecase`.
         expect(card.locator(".aurelius-gov-quality-dimension")).to_have_text("Completeness")
 
-        # DET-40: the Other box counts the new property the table shows.
+        # DET-40: the Other box counts the new property the table shows. The
+        # box opens collapsed (DET-67), so the table is read after the chevron.
+        _open_properties_panel(authenticated)
         expect(authenticated.locator("#properties-details")).to_contain_text("email")
         assert _person_stat(authenticated, "Other", "Properties") == "1"
     finally:

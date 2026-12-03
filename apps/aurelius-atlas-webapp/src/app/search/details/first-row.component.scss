@@ -15,3 +15,19 @@
     display: block;
     margin-bottom: var(--bulma-block-spacing);
 }
+
+/* The two boxes of the row share the row's height (DET-69, DD-955): Bulma
+ * already stretches each column of a row to the tallest one's bottom, but the
+ * box inside it only rides that height once the column passes it on — Bulma
+ * is a block here and the box has no height of its own, so the short box
+ * ended above the tall one's bottom: the misaligned edge of the field review
+ * (DD-955). The column turns a flex column and the box grows into the height
+ * the row already gave the column. */
+.column {
+    display: flex;
+    flex-direction: column;
+
+    > .box {
+        flex: 1;
+    }
+}

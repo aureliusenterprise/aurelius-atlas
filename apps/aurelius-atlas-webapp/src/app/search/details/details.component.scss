@@ -36,6 +36,28 @@
 }
 
 /*
+ * The section cards fill the row's height together (DET-69, DD-955): Bulma
+ * stretches every column of a row to the tallest one, but the card inside it
+ * only rides that height once the column passes it on — a bare column grows
+ * no child, and the card's own `min-height: 100%` stays inert against a
+ * stretched parent (cyclic percentage), so the short card ended above the
+ * tall one's bottom: the misaligned edge of the field review. The legacy
+ * stretched its own columns (the card-section chrome's ported note names
+ * that rule); the caller owns its columns now, so the stretch lives here —
+ * named plainly, since the grid div belongs to the chrome and a component
+ * rule cannot name it through. The column becomes a flex column and its
+ * card grows into the height the row already gave it.
+ */
+.column {
+    display: flex;
+    flex-direction: column;
+
+    > * {
+        flex: 1;
+    }
+}
+
+/*
  * The editor pencil (EDT-09): top-right of the header box, the demo
  * header's corner affordance (DD-346) — a bare `icon is-large
  * has-text-link` glyph in a chromeless button: the link-blue

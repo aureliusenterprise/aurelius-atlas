@@ -623,7 +623,9 @@ def test__details_screen_answers_a_404_deep_link_with_the_empty_state(authentica
     expect(authenticated.locator(".aurelius-details-description")).to_have_count(0)
     expect(authenticated.locator(".aurelius-details-description-empty")).to_have_text("No description available.")
     # Zero rows: the legacy shell's swap shows the placeholder in place of
-    # the table, headers included (DET-11).
+    # the table, headers included (DET-11). The box opens collapsed (DET-67),
+    # so the panel is read the way a person reads it — by opening it.
+    _open_properties_panel(authenticated)
     expect(authenticated.locator(".aurelius-details-properties")).to_have_count(0)
     expect(authenticated.locator(".aurelius-details-properties-empty")).to_have_text("No data available")
     # The 404 adds no alert (DET-13): the bell carries no unread dot.
@@ -639,6 +641,7 @@ def test__details_skeleton_renders_dutch_chrome(authenticated: Page, root_url: s
     expect(authenticated.locator("h1.aurelius-details-title")).to_have_text("Entiteit type")
     expect(authenticated.locator("#description-details .title.is-3")).to_have_text("Beschrijving")
     expect(authenticated.locator(".aurelius-details-description-empty")).to_have_text("Geen beschrijving beschikbaar.")
+    _open_properties_panel(authenticated)
     expect(authenticated.locator(".aurelius-details-properties-empty")).to_have_text("Geen gegevens beschikbaar")
 
 
@@ -934,6 +937,7 @@ def test__meaning_mode_falls_back_to_words_on_a_server_without_embedding(
 
 
 @pytest.mark.critical
+@pytest.mark.covers(rules=["DET-67"])
 def test__details_screen_shows_a_seeded_entity(authenticated: Page, root_url: str, user_token: str) -> None:
     """A seeded entity opened at its details URL renders from the read (DET-14).
 
@@ -966,6 +970,13 @@ def test__details_screen_shows_a_seeded_entity(authenticated: Page, root_url: st
     expect(authenticated.locator(".aurelius-details-type")).to_contain_text("DataSet")
     expect(authenticated.locator(".aurelius-details-description")).to_have_text("A seeded description.")
     expect(authenticated.locator(".aurelius-details-property-count")).to_have_text("0")
+    # DET-67: the screen opens with the box collapsed, and the jump that names
+    # its anchor is what opens it (DD-948) — the stats bar's own Properties
+    # heading, the always-visible twin of the side navigation's link.
+    toggle = authenticated.locator("#properties-details .card-header-icon")
+    expect(toggle).to_have_attribute("aria-expanded", "false")
+    authenticated.locator(".aurelius-details-stats p.heading a", has_text="Properties").click()
+    expect(toggle).to_have_attribute("aria-expanded", "true")
     # Zero rows: the placeholder stands in for the whole table (DET-11).
     expect(authenticated.locator(".aurelius-details-properties")).to_have_count(0)
     expect(authenticated.locator(".aurelius-details-properties-empty")).to_have_text("No data available")
@@ -1831,6 +1842,18 @@ def _open_editor_from_details(page: Page, root_url: str, guid: str) -> None:
 
     expect(page.locator(".aurelius-drawer")).to_be_visible()
     expect(page).to_have_url(re.compile(r"\(drawer:edit"))
+
+
+def _open_properties_panel(page: Page) -> None:
+    """Open the Properties accordion on the details screen the page shows (DET-67).
+
+    The box is collapsed when the screen opens an entity (DD-948), so a
+    scenario that reads the attribute table or its placeholder clicks the
+    chevron first — the same click a person makes.
+    """
+    toggle = page.locator("#properties-details .card-header-icon")
+    expect(toggle).to_be_visible()
+    toggle.click()
 
 
 def _wait_entity_read(
