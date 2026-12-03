@@ -72,6 +72,9 @@ two tested overlays. Copy one, then set `global.domain` to your real domain.
 | `minikube.yaml` | `envoy-gateway`                  | chart self-signed          | `atlas.test` + subdomains | local/dev, in devcontainer  |
 | `gke.yaml`      | `gke-l7-global-external-managed` | Let's Encrypt + private CA | your domain               | GKE (the documented target) |
 
+On AKS, `helm/bin/deploy-aks.sh` prepares the cluster and installs the chart
+from one settings file instead of an overlay. See [Deploy to AKS](deployment-aks.md).
+
 On minikube, start `minikube tunnel` in a second terminal and point your hosts
 file (`atlas.test` for the product, `auth.atlas.test`, and
 `observability.atlas.test` if enabled) at `127.0.0.1`. On GKE, enable the
