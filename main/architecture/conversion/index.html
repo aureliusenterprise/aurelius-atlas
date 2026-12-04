@@ -8927,6 +8927,13 @@ checks a PR must pass:</p>
 <td>in review</td>
 </tr>
 <tr>
+<td>10.19</td>
+<td>Egress segmentation for the atlas namespace</td>
+<td>The egress half of 10.6 (CHT-73 superseded): the umbrella gains a namespace-wide deny-all-egress beside the deny-all-ingress, a kube-dns egress allow, and an in-cluster egress blanket under the same networkPolicy.enabled knob. A stock install opens exactly one external path — the Grafana plugin-catalog rule the observability chart owns, 443 to the public internet minus private and link-local (CHT-159) — which denies the GCE metadata server and the internet to every other atlas pod; networkPolicy.egress.allowExternal is the documented escape hatch for a future dial-out (CHT-153 to CHT-159, DD-966 to DD-969).</td>
+<td>(this PR)</td>
+<td>in review</td>
+</tr>
+<tr>
 <td>11.1</td>
 <td>Spike: Apache HugeGraph as the store</td>
 <td>Whether HugeGraph, with HugeGraph-AI, can replace Elasticsearch behind the three store protocols: conditional writes, unique values, runtime schema, text ranking, facets by <code>groupCount()</code>, filtered kNN, backup (HGS-01..11); measured against Elasticsearch at up to 1,000,000 entities (HGS-20..26); ends in ADR 059, Proposed</td>
