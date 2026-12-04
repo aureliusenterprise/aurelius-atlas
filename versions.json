@@ -190,6 +190,11 @@
     "aliases": []
   },
   {
+    "version": "dependabot-pre_commit-all-875c666b7b",
+    "title": "dependabot-pre_commit-all-875c666b7b",
+    "aliases": []
+  },
+  {
     "version": "chore-remove-template-example-stack",
     "title": "chore-remove-template-example-stack",
     "aliases": []
