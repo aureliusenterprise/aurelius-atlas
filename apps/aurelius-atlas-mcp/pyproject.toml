@@ -13,7 +13,7 @@ dependencies = [
 description = "The Aurelius Atlas MCP API: an agent-facing Model Context Protocol front door over the catalogue."
 name = "aurelius-atlas-mcp"
 requires-python = ">=3.14"
-version = "0.1.0-rc.13"
+version = "0.1.0-rc.14"
 
 [[project.authors]]
 name = "Aurelius Enterprise"

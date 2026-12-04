@@ -1,3 +1,11 @@
+## 0.1.0-rc.14 (2026-12-04)
+
+### 🚀 Features
+
+- deploy on AKS, the Keycloak theme on the cluster (10.18), tenants on Kubernetes (15.8c) ([#519](https://github.com/aureliusenterprise/aurelius-atlas/pull/519))
+- **helm:** the MCP front door answers on its own host (21.4, MCP-33..37, DD-960, DD-961) ([#518](https://github.com/aureliusenterprise/aurelius-atlas/pull/518))
+- **mcp:** liveness answers 200 so the edge can probe it (MCP-38, DD-962) ([#520](https://github.com/aureliusenterprise/aurelius-atlas/pull/520))
+
 ## 0.1.0-rc.13 (2026-12-03)
 
 ### 🚀 Features

@@ -1,30 +1,30 @@
 dependencies:
 - name: atlas-server
   repository: file://../apps/aurelius-atlas-server/helm
-  version: 0.1.0-rc.13
+  version: 0.1.0-rc.14
 - name: atlas-webapp
   repository: file://../apps/aurelius-atlas-webapp/helm
-  version: 0.1.0-rc.13
+  version: 0.1.0-rc.14
 - name: atlas-data2model
   repository: file://../apps/aurelius-atlas-data2model/helm
-  version: 0.1.0-rc.13
+  version: 0.1.0-rc.14
 - name: atlas-lineage-model
   repository: file://../apps/aurelius-atlas-lineage-model/helm
-  version: 0.1.0-rc.13
+  version: 0.1.0-rc.14
 - name: atlas-validate-entity
   repository: file://../apps/aurelius-atlas-validate-entity/helm
-  version: 0.1.0-rc.13
+  version: 0.1.0-rc.14
 - name: atlas-mcp
   repository: file://../apps/aurelius-atlas-mcp/helm
-  version: 0.1.0-rc.13
+  version: 0.1.0-rc.14
 - name: atlas-elasticsearch
   repository: file://../infra/elasticsearch/helm
-  version: 0.1.0-rc.13
+  version: 0.1.0-rc.14
 - name: atlas-keycloak
   repository: file://../infra/keycloak/helm
-  version: 0.1.0-rc.13
+  version: 0.1.0-rc.14
 - name: atlas-observability
   repository: file://../infra/observability/helm
-  version: 0.1.0-rc.13
-digest: sha256:8afbdcc0eb23283517a8444bdad84f7118eb28e9803ab77235cab5d312f2701d
-generated: "2026-12-03T13:23:50.245600761Z"
+  version: 0.1.0-rc.14
+digest: sha256:8f4a1aa1af845982d2cc0beccadf10cf4f07476e3f6504dffdd7a152256de641
+generated: "2026-12-04T05:40:33.822092251Z"
