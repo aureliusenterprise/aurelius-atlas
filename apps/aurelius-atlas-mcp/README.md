@@ -22,7 +22,7 @@ the token carries the `atlas-write` role (MCP-11).
 | Endpoint        | Auth            | Answers                                                            |
 | --------------- | --------------- | ------------------------------------------------------------------ |
 | `POST /mcp`     | Keycloak bearer | The MCP Streamable HTTP protocol; tools answer as MCP tool results |
-| `GET /liveness` | –               | `204` while the app runs (the container healthcheck, MCP-15)       |
+| `GET /liveness` | –               | `200` while the app runs (container healthcheck, MCP-15/MCP-38)    |
 
 There is no OpenAPI document and no other route: the protocol itself describes
 the surface (DD-887).

@@ -90,7 +90,7 @@ def run() -> str:
 # impact=critical, likelihood=high (the deployed gate; MCP-02's live twin)
 @pytest.mark.high
 @pytest.mark.covers(
-    "aurelius_atlas_mcp.app.create_app", "aurelius_atlas_mcp.auth.BearerGate.__call__", rules=["MCP-32"]
+    "aurelius_atlas_mcp.app.create_app", "aurelius_atlas_mcp.auth.BearerGate.__call__", rules=["MCP-32", "MCP-38"]
 )
 async def test__the_wire_gate_and_liveness(anonymous_client: httpx.AsyncClient) -> None:
     """Over the image: no bearer is the 401 with the challenge; liveness is open (MCP-02, MCP-15)."""
@@ -99,7 +99,7 @@ async def test__the_wire_gate_and_liveness(anonymous_client: httpx.AsyncClient) 
 
     assert refused.status_code == 401
     assert refused.headers["www-authenticate"] == "Bearer"
-    assert alive.status_code == 204
+    assert alive.status_code == 200  # 200 so the managed edge marks it healthy (MCP-38, DD-962)
 
 
 # impact=major, likelihood=high (the deployed pair's purpose; young, churn on its path)

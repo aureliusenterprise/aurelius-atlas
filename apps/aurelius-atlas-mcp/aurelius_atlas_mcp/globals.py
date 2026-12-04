@@ -7,8 +7,12 @@ NAME = "aurelius-atlas-mcp"
 
 LOGGER = logging.getLogger(NAME)
 
-NO_CONTENT = 204
-"""The healthcheck's answer while the process serves (MCP-15)."""
+LIVENESS_STATUS = 200
+"""The healthcheck's answer while the process serves (MCP-15, MCP-38).
+
+The front door answers 200, not the 204 the proxy-only aux APIs answer: a
+managed edge gateway (GKE) treats a non-200 health response as unhealthy
+(DD-962)."""
 
 LIVENESS_PATH = "/liveness"
 """The one HTTP route beside the MCP endpoint, and the one path the gate lets through anonymously."""
