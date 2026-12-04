@@ -314,7 +314,10 @@ plaintext, and the edge's HTTP health check probes `/api/health` (DD-653).
 On first boot Grafana downloads its datasource plugins (prometheus, loki,
 tempo — external in 13) from the public catalog, so the pod needs egress to
 it; a cluster without one must prefill the Grafana PVC's plugin directory
-by other means (DD-657). Until that download finishes, panels answer
+by other means (DD-657). The chart's egress default-deny (10.19) means the
+stock install has no such path: prefill the PVC, or set the catalog ranges
+on `networkPolicy.egress.allowExternal` to allow the live download
+(CHT-156/157, DD-968). Until that download finishes, panels answer
 `plugin.notRegistered` — this is expected on a fresh install, not a broken
 setup.
 
