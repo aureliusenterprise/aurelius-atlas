@@ -137,6 +137,7 @@ networkPolicy:
     enabled: true
     peers:
         webapp: ""
+        mcp: ""
 
 nodeSelector: {}
 tolerations: []

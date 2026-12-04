@@ -228,12 +228,31 @@ def test__no_password_renders_anywhere(server_docs: list[dict[str, Any]]) -> Non
     assert "password:" not in text  # refs only carry key names, e.g. elastic-password
 
 
-@pytest.mark.covers(rules=["CHT-65"])
-def test__server_admits_webapp_and_lineage_model(server_docs: list[dict[str, Any]]) -> None:
-    """21000 accepts the webapp proxy and the lineage-model join only (CHT-65)."""
+@pytest.mark.covers(rules=["CHT-65", "CHT-159"])
+def test__server_admits_its_in_cluster_callers(server_docs: list[dict[str, Any]]) -> None:
+    """21000 accepts the webapp proxy, lineage-model, validate-entity and MCP joins only (CHT-65, CHT-159).
+
+    validate-entity reads the rules from the server (VEV-04) and the MCP server calls it (MCP-21); before
+    10.20 the policy dropped both, so a cluster's checks answered 502 (DD-968).
+    """
     policy = find(server_docs, "NetworkPolicy", "atlas-server-ingress")
     assert policy["spec"]["podSelector"]["matchLabels"] == peer_labels("atlas-server")
-    assert policy_peers_by_port(server_docs, "atlas-server-ingress") == {21000: {"atlas-webapp", "atlas-lineage-model"}}
+    assert policy_peers_by_port(server_docs, "atlas-server-ingress") == {
+        21000: {"atlas-webapp", "atlas-lineage-model", "atlas-validate-entity", "atlas-mcp"}
+    }
+
+
+@pytest.mark.covers(rules=["CHT-159"])
+def test__server_peers_are_renamed_by_their_values() -> None:
+    """networkPolicy.peers renames the new peers' pod-name labels (CHT-159, CHT-70)."""
+    docs = helm_render(
+        SERVER_CHART,
+        value_files=TEST_VALUES,
+        sets=("networkPolicy.peers.validateEntity=ve", "networkPolicy.peers.mcp=agents"),
+    )
+    assert policy_peers_by_port(docs, "atlas-server-ingress") == {
+        21000: {"atlas-webapp", "atlas-lineage-model", "ve", "agents"}
+    }
 
 
 @pytest.mark.covers(rules=["CHT-65", "CHT-72"])
