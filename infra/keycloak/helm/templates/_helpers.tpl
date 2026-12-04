@@ -422,3 +422,20 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{ toYaml . }}
 {{- end }}
 {{- end -}}
+
+{{/*
+The Aurelius theme's files (CHT-149, DD-962) as a JSON object of ConfigMap key
+to path in the theme. The chart's copy in files/themes/aurelius is the
+source; a key is the file's path with "/" as ".", because ConfigMap keys hold
+no "/". The ConfigMap and the StatefulSet's mount items both read this one
+list, so a file added to the theme reaches both.
+*/}}
+{{- define "atlas-keycloak.themeFiles" -}}
+{{- $root := "files/themes/aurelius/" -}}
+{{- $files := dict -}}
+{{- range $path, $_ := .Files.Glob (printf "%s**" $root) -}}
+{{- $rel := trimPrefix $root $path -}}
+{{- $_ := set $files (replace "/" "." $rel) $rel -}}
+{{- end -}}
+{{- toJson $files -}}
+{{- end -}}

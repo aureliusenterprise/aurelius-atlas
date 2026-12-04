@@ -250,6 +250,28 @@ either way, which is the point of the per-client shape.
 > `kubectl -n atlas get pods` / `helm history atlas -n atlas`), then
 > uninstall and reinstall — do not wait the release out.
 
+An install whose realm was imported before increment 10.18 keeps Keycloak's own
+look after an upgrade: the upgrade brings the Aurelius theme's files, but the
+realm import applies at first boot only, so the live realm still names no
+theme (DD-964). Set the five settings the realm file now carries once, as the
+bootstrap admin (`kubectl -n atlas get secret atlas-keycloak-admin`):
+
+```bash
+kubectl -n atlas exec -it atlas-keycloak-0 -c keycloak -- sh -c '
+  T=$(mktemp -d)
+  keytool -importcert -noprompt -alias ca -file /etc/aurelius-atlas/tls/ca.crt \
+      -keystore $T/trust.p12 -storetype PKCS12 -storepass truststore
+  K=/opt/keycloak/bin/kcadm.sh
+  $K config truststore --config $T/c --trustpass truststore $T/trust.p12
+  $K config credentials --config $T/c --server https://atlas-keycloak:8443 --realm master --user admin
+  $K update realms/aurelius-atlas --config $T/c -s loginTheme=aurelius -s accountTheme=aurelius \
+      -s internationalizationEnabled=true -s supportedLocales=[\"en\",\"nl\"] -s defaultLocale=en
+  rm -rf $T'
+```
+
+`kcadm.sh` asks for the password. On AKS, `helm/bin/deploy-aks.sh` does this
+in its `realm-theme` step.
+
 ## 2. Validate
 
 ```bash

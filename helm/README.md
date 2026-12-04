@@ -14,6 +14,11 @@ documented in the
 [deployment reference](../docs/architecture/deployment/index.md);
 the install sequence in the
 [runbook](../docs/architecture/deployment/runbook.md).
+On AKS, `bin/deploy-aks.sh` runs that sequence from one settings file
+(`environments/aks.env.example`); see the
+[AKS guide](../docs/user-guide/deployment-aks.md). `bin/tenant.sh` adds a
+tenant with its people on any cluster with tenancy on; see
+[Add a Tenant on Kubernetes](../docs/user-guide/kubernetes-tenants.md).
 
 ## Contents
 

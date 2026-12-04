@@ -72,6 +72,9 @@ two tested overlays. Copy one, then set `global.domain` to your real domain.
 | `minikube.yaml` | `envoy-gateway`                  | chart self-signed          | `atlas.test` + subdomains | local/dev, in devcontainer  |
 | `gke.yaml`      | `gke-l7-global-external-managed` | Let's Encrypt + private CA | your domain               | GKE (the documented target) |
 
+On AKS, `helm/bin/deploy-aks.sh` prepares the cluster and installs the chart
+from one settings file instead of an overlay. See [Deploy to AKS](deployment-aks.md).
+
 On minikube, start `minikube tunnel` in a second terminal and point your hosts
 file (`atlas.test` for the product, `auth.atlas.test`, and
 `observability.atlas.test` if enabled) at `127.0.0.1`. On GKE, enable the
@@ -184,8 +187,9 @@ Tenancy is off by default, and the server then answers as Apache Atlas does. Set
 Each tenant is a Keycloak organization with its own store. A provisioning hook
 runs after every install and upgrade and leaves an existing tenant alone, so you
 remove a tenant with the server's command, never by dropping it from the list.
-To add a tenant on the standalone server, see
-[Add a Tenant](./standalone-tenants.md).
+To add a tenant with its people and a sample, use `helm/bin/tenant.sh`: see
+[Add a Tenant on Kubernetes](./kubernetes-tenants.md). For the standalone
+server, see [Add a Tenant](./standalone-tenants.md).
 
 ## Upgrade
 

@@ -29,10 +29,13 @@ spec:
                 {{- with .Values.podLabels }}
                 {{- toYaml . | nindent 16 }}
                 {{- end }}
-            {{- with .Values.podAnnotations }}
             annotations:
-                {{- toYaml . | nindent 14 }}
-            {{- end }}
+                # A theme change rolls the pod: Keycloak caches themes in
+                # production mode (DD-962).
+                checksum/theme: {{ include (print $.Template.BasePath "/configmap-theme.yaml") . | sha256sum }}
+                {{- with .Values.podAnnotations }}
+                {{- toYaml . | nindent 16 }}
+                {{- end }}
         spec:
             serviceAccountName: {{ default $fullname .Values.serviceAccount.name }}
             {{- with .Values.global.image.pullSecrets }}
@@ -326,6 +329,12 @@ spec:
                           mountPath: /opt/keycloak/data/import
                           readOnly: true
                         {{- end }}
+                        - name: theme
+                          # The Aurelius theme the realm names (CHT-149):
+                          # loaded at run time, so it mounts over the built
+                          # home without a rebuild (DD-962).
+                          mountPath: /opt/keycloak/themes/aurelius
+                          readOnly: true
                     startupProbe:
                         httpGet:
                             path: {{ .Values.probes.path }}
@@ -378,6 +387,16 @@ spec:
                     configMap:
                         name: {{ printf "%s-realm" $fullname }}
                 {{- end }}
+                -   name: theme
+                    configMap:
+                        name: {{ printf "%s-theme" $fullname }}
+                        # ConfigMap keys hold no "/": each key goes back to
+                        # its path in the theme (DD-962).
+                        items:
+                            {{- range $key, $path := fromJson (include "atlas-keycloak.themeFiles" .) }}
+                            -   key: {{ $key }}
+                                path: {{ $path }}
+                            {{- end }}
             {{- with .Values.nodeSelector }}
             nodeSelector:
                 {{- toYaml . | nindent 16 }}

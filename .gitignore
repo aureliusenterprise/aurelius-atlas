@@ -245,3 +245,6 @@ helm-misconfigs.json
 # Every chart lives in a helm/ directory: the component charts next to their
 # projects, the umbrella at the workspace root (DD-292).
 **/helm/charts/
+
+# The filled-in settings of helm/bin/deploy-aks.sh (they hold registry tokens)
+helm/environments/aks.env

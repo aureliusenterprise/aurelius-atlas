@@ -1,0 +1,38 @@
+{{/*
+The Aurelius theme (CHT-149, DD-962): the chart's byte copy of
+infra/keycloak/themes/aurelius, the theme the standalone stack mounts
+(SKT-01..05) and the production realm names (CHT-150). Text files go under
+data, the images under binaryData. The StatefulSet mounts it read-only at
+/opt/keycloak/themes/aurelius, each key at its path (atlas-keycloak.themeFiles).
+
+One line differs from the copy (CHT-151, DD-963): the account console's
+logoUrl, "/" in the standalone stack where Keycloak and the webapp share an
+origin, becomes the webapp's absolute address, because a cluster serves
+Keycloak from its own host.
+*/}}
+{{- $root := "files/themes/aurelius/" -}}
+{{- $logoUrl := printf "logoUrl=https://%s/" (include "atlas-keycloak.atlasHost" .) -}}
+{{- $files := fromJson (include "atlas-keycloak.themeFiles" .) -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+    name: {{ printf "%s-theme" (include "atlas-keycloak.fullname" .) }}
+    namespace: {{ default .Release.Namespace .Values.global.namespace }}
+    labels:
+        {{- include "atlas-keycloak.labels" . | nindent 8 }}
+data:
+    {{- range $key, $rel := $files }}
+    {{- if not (regexMatch "\\.(png|ico)$" $rel) }}
+    {{- $text := $.Files.Get (printf "%s%s" $root $rel) }}
+    {{- if eq $rel "account/theme.properties" }}
+    {{- $text = regexReplaceAll "(?m)^logoUrl=/$" $text $logoUrl }}
+    {{- end }}
+    {{ $key }}: {{ $text | toJson }}
+    {{- end }}
+    {{- end }}
+binaryData:
+    {{- range $key, $rel := $files }}
+    {{- if regexMatch "\\.(png|ico)$" $rel }}
+    {{ $key }}: {{ $.Files.Get (printf "%s%s" $root $rel) | b64enc }}
+    {{- end }}
+    {{- end }}
