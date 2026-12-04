@@ -56,7 +56,7 @@ This increment does not deliver:
 | MCP-12 | `validate_entity(draft)` answers the live governance verdicts of validate-entity over the draft (VEV-02); the verdicts travel as the verdict document.                                                                                                                |
 | MCP-13 | `server_status()` answers the server's version, status and the caller's session (ADM). It proves the chain, not the framework: it is the tool a client calls first.                                                                                                   |
 | MCP-14 | An upstream failure is an MCP tool error whose text names the upstream status and message (CL-04's parsed `{errorCode, errorMessage}`); an unreachable upstream names the transport failure. A tool never answers Atlas's raw body and never invents an empty answer. |
-| MCP-15 | `GET /liveness` answers `204` without a token (the container healthcheck, VE-04's posture). Custom routes are outside the MCP auth gate by FastMCP's design.                                                                                                          |
+| MCP-15 | `GET /liveness` answers `200` without a token (the container healthcheck, VE-04's posture; 200 since 21.5's MCP-38, because the managed edge probe marks a non-200 backend unhealthy, DD-962). Custom routes are outside the MCP auth gate by FastMCP's design.       |
 | MCP-16 | The app's settings arrive as `AURELIUS_ATLAS_MCP_`-prefixed environment variables through pydantic-settings (DD-197's channel); the auth block is required, the server base URL defaults to the dev server.                                                           |
 
 ## Java origin

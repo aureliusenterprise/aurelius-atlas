@@ -35,7 +35,8 @@ other hosts (the runbook step in the spec's Acceptance).
 
 ## DD-961 — The host is a pure listener-helper extension; the app chart changes nothing
 
-- **Status:** accepted
+- **Status:** accepted; the liveness clause is amended by DD-962 (21.5) — the
+  path answers 200, not 204
 - **Date:** 2026-12-03
 - **Relates to:** MCP-33 to MCP-36, DD-895, DD-894, DD-271, DD-285, DD-645, CHT-29/30/61, DD-658
 

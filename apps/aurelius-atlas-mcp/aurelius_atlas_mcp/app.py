@@ -5,7 +5,8 @@ tests the auth verifier and the relayed clients. The factory wires:
 
 - the two shared upstream pools — the catalogue (the clients) and the verdicts API;
 - :func:`aurelius_atlas_mcp.tools.register_tools` — the twelve tools;
-- ``GET /liveness`` (204, open like every aux API's health path);
+- ``GET /liveness`` (200, open like every aux API's health path — 200 so the
+  managed edge probe marks it healthy, DD-962);
 - :class:`aurelius_atlas_mcp.auth.BearerGate` wrapped around FastMCP's own streamable-HTTP
   app (DD-888), so the shared verifier answers 401 before any MCP message is read.
 
@@ -30,7 +31,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from aurelius_atlas_mcp.auth import BearerGate
-from aurelius_atlas_mcp.globals import LIVENESS_PATH, MCP_PATH, NAME
+from aurelius_atlas_mcp.globals import LIVENESS_PATH, LIVENESS_STATUS, MCP_PATH, NAME
 from aurelius_atlas_mcp.relay import AtlasClients
 from aurelius_atlas_mcp.settings import McpSettings
 from aurelius_atlas_mcp.tools import register_tools
@@ -75,9 +76,9 @@ def create_app(
 
     @mcp.custom_route(LIVENESS_PATH, methods=["GET"])
     async def _liveness(request: Request) -> Response:
-        """Answer 204 when the process serves; open like every aux API's health path."""
+        """Answer 200 when the process serves; open like every aux API's health path."""
         del request  # the route's signature, decided by Starlette
-        return Response(status_code=204)
+        return Response(status_code=LIVENESS_STATUS)
 
     # The lifespan uvicorn drives is FastMCP's own (the gate forwards it), which drives
     # _lifespan above; the gate adds auth in front of every MCP message (MCP-02).

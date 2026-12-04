@@ -90,13 +90,17 @@ async def test__a_wrong_audience_is_refused(app: Any, token: Any) -> None:  # no
     assert answer.status_code == 401
 
 
-@pytest.mark.covers("aurelius_atlas_mcp.app.create_app", rules=["MCP-15"])
-async def test__liveness_answers_204_without_a_token(app: Any) -> None:  # noqa: ANN401 - the gate app
-    """The container healthcheck path answers 204 anonymously (MCP-15)."""
+@pytest.mark.covers("aurelius_atlas_mcp.app.create_app", rules=["MCP-15", "MCP-38"])
+async def test__liveness_answers_200_without_a_token(app: Any) -> None:  # noqa: ANN401 - the gate app
+    """The container healthcheck path answers 200 anonymously (MCP-15, MCP-38).
+
+    200, not the aux APIs' 204: a managed edge gateway marks a non-200
+    health response unhealthy (DD-962).
+    """
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://mcp.test") as client:
         answer = await client.get("/liveness")
-    assert answer.status_code == 204
+    assert answer.status_code == 200
 
 
 @pytest.mark.covers("aurelius_atlas_mcp.app.create_app", rules=["MCP-01"])
