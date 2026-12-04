@@ -130,13 +130,15 @@ config:
 secretRefs: []
 extraEnv: []
 
-# Network segmentation (7.24, EDT-22, DD-435): the ingress allow for this
-# Service — the webapp only (its /validate-entity/ proxy). peers.<peer>
-# renames a peer's pods for a diverging deployment.
+# Network segmentation (7.24, EDT-22, DD-435; the peer set amended by
+# CHT-160, DD-970): the ingress allow for this Service — the webapp (its
+# /validate-entity/ proxy) and the MCP server (its verdict tool leg, 21.2).
+# peers.<peer> renames a peer's pods for a diverging deployment.
 networkPolicy:
     enabled: true
     peers:
         webapp: ""
+        mcp: ""
 
 nodeSelector: {}
 tolerations: []

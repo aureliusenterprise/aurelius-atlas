@@ -228,12 +228,20 @@ def test__no_password_renders_anywhere(server_docs: list[dict[str, Any]]) -> Non
     assert "password:" not in text  # refs only carry key names, e.g. elastic-password
 
 
-@pytest.mark.covers(rules=["CHT-65"])
-def test__server_admits_webapp_and_lineage_model(server_docs: list[dict[str, Any]]) -> None:
-    """21000 accepts the webapp proxy and the lineage-model join only (CHT-65)."""
+@pytest.mark.covers(rules=["CHT-65", "CHT-160"])
+def test__server_admits_the_verified_callers(server_docs: list[dict[str, Any]]) -> None:
+    """21000 accepts the four verified in-cluster callers (CHT-65, CHT-160).
+
+    The webapp's /api/ proxy and the lineage-model join are 10.6's set; the
+    validate-entity rules leg (12.7, CHT-113) and the MCP tool legs (21.2)
+    joined in 10.20 — before that their dials fell to the namespace deny and
+    a governance-banner call 502'd after a client timeout on atlas-dev.
+    """
     policy = find(server_docs, "NetworkPolicy", "atlas-server-ingress")
     assert policy["spec"]["podSelector"]["matchLabels"] == peer_labels("atlas-server")
-    assert policy_peers_by_port(server_docs, "atlas-server-ingress") == {21000: {"atlas-webapp", "atlas-lineage-model"}}
+    assert policy_peers_by_port(server_docs, "atlas-server-ingress") == {
+        21000: {"atlas-webapp", "atlas-lineage-model", "atlas-validate-entity", "atlas-mcp"}
+    }
 
 
 @pytest.mark.covers(rules=["CHT-65", "CHT-72"])

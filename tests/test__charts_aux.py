@@ -250,20 +250,22 @@ def test__data2model_admits_only_lineage_model() -> None:
     assert policy_peers_by_port(docs, "atlas-data2model-ingress") == {21001: {"atlas-lineage-model"}}
 
 
-@pytest.mark.covers(rules=["EDT-22"])
-def test__validate_entity_admits_the_webapp() -> None:
-    """21003 accepts the webapp join only (7.24, EDT-22, DD-445).
+@pytest.mark.covers(rules=["EDT-22", "CHT-160"])
+def test__validate_entity_admits_the_webapp_and_the_mcp() -> None:
+    """21003 accepts the webapp and MCP joins (7.24, EDT-22, DD-445; CHT-160).
 
     Since 7.24 the webapp's nginx dials this API — the `/validate-entity/`
     location, the editor's governance banner data path. Before it, nothing
     dialed the port and the chart rendered no policy (CHT-66's second half,
-    LDG-06's sibling).
+    LDG-06's sibling). The MCP server's verdict tool dials it too (21.2) and
+    joined the allow in 10.20; the rules-leg failure on atlas-dev (2026-12-04)
+    showed what a verified-but-unlisted caller does under the namespace deny.
     """
     chart = AUX_CHARTS["validate-entity"]
     docs = helm_render(chart, value_files=(chart / "tests/values.test.yaml",))
     policy = find(docs, "NetworkPolicy", "atlas-validate-entity-ingress")
     assert policy["spec"]["podSelector"]["matchLabels"] == peer_labels("atlas-validate-entity")
-    assert policy_peers_by_port(docs, "atlas-validate-entity-ingress") == {21003: {"atlas-webapp"}}
+    assert policy_peers_by_port(docs, "atlas-validate-entity-ingress") == {21003: {"atlas-webapp", "atlas-mcp"}}
 
     off = helm_render(chart, value_files=(chart / "tests/values.test.yaml",), sets=("networkPolicy.enabled=false",))
     assert names(off, "NetworkPolicy") == set()

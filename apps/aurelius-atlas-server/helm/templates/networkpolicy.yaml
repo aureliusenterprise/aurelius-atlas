@@ -1,8 +1,14 @@
 {{/*
-The server's ingress allow (CHT-65, DD-271). Under the umbrella's
-namespace-wide default-deny, only the pods the deployment graph actually dials
-this port may reach it: the webapp (its nginx /api/ proxy, DD-142's tested
-data path) and lineage-model (its ATLAS_BASE_URL join, DD-294). Peers join by
+The server's ingress allow (CHT-65, DD-271; the admit set amended by CHT-160,
+DD-970). Under the umbrella's namespace-wide default-deny, only the pods the
+deployment graph actually dials this port may reach it: the webapp (its nginx
+/api/ proxy, DD-142's tested data path), lineage-model (its ATLAS_BASE_URL
+join, DD-294), validate-entity (its rules leg to its own client, 12.7,
+CHT-113), and the MCP server (its tool legs to the same client, 21.2). The
+last two joined the allow in 10.20: 10.6 shipped this list before either
+caller existed and nobody widened it when they landed, so on a CNI-enforcing
+cluster their dials fell to the deny and surfaced as a 502 after a client
+timeout (the validate-entity failure on atlas-dev, 2026-12-04). Peers join by
 pod labels, not Services (CHT-70): a pod's app.kubernetes.io/name is its chart
 name (the selectorLabels rule — a constant, never release-prefixed) and
 app.kubernetes.io/instance is this release, so a peer is named by its
@@ -10,7 +16,11 @@ chart-name constant, never its Service name. networkPolicy.peers.<peer>
 renames a peer for a deployment that diverges. The gateway→server allow (the
 dashboard host) belongs to the umbrella — it renders with the dashboard
 HTTPRoute (CHT-65's edge half). The probe surface is exempt by CNI design
-(CHT-71).
+(CHT-71). The batch scanners (12.3, 12-4, 12-5) dial this port too, but they
+are standalone CronJob charts, not umbrella subcharts, and an operator
+supplies their URL — this list names only the callers a stock umbrella
+install actually runs. A deployment that co-locates a scanner names its pod
+label with networkPolicy.peers (spec 10.20, not delivered here).
 */}}
 {{- if .Values.networkPolicy.enabled }}
 apiVersion: networking.k8s.io/v1
@@ -35,6 +45,14 @@ spec:
                 -   podSelector:
                         matchLabels:
                             app.kubernetes.io/name: {{ default "atlas-lineage-model" .Values.networkPolicy.peers.lineageModel | quote }}
+                            app.kubernetes.io/instance: {{ .Release.Name | quote }}
+                -   podSelector:
+                        matchLabels:
+                            app.kubernetes.io/name: {{ default "atlas-validate-entity" .Values.networkPolicy.peers.validateEntity | quote }}
+                            app.kubernetes.io/instance: {{ .Release.Name | quote }}
+                -   podSelector:
+                        matchLabels:
+                            app.kubernetes.io/name: {{ default "atlas-mcp" .Values.networkPolicy.peers.mcp | quote }}
                             app.kubernetes.io/instance: {{ .Release.Name | quote }}
             ports:
                 -   port: {{ int .Values.port }}
