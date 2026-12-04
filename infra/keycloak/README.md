@@ -57,8 +57,9 @@ that realm.
 console: the webapp's light band, logo and teal buttons. The standalone stack
 mounts it, and the `atlas-keycloak` chart ships a copy of it in
 `helm/files/themes/aurelius` (10.18). The realm file `aurelius-atlas` names it
-and offers English and Dutch. Edit the theme here, then copy it into the
-chart; a chart test fails while the two differ.
+and offers English and Dutch. The account console's logo leads back to the
+webapp in the language of the person's Keycloak profile. Edit the theme here,
+then copy it into the chart; a chart test fails while the two differ.
 
 ## Running
 

@@ -41,6 +41,12 @@ Check: shellcheck, `helm/bin/deploy-aks.sh check` against the AKS install.
 
 Check: the three docs gates (prettier, `zensical build --strict`, markdownlint).
 
+## Step 4b. The account logo in the person's language
+
+- `infra/keycloak/themes/aurelius/account/index.ftl`: Keycloak's template with the logo line changed
+  (CHT-152, DD-965); its reference in `infra/keycloak/themes/upstream/`; the chart's copy updated.
+- `tests/test__charts_keycloak.py`: the one-line difference, the reference's Keycloak minor, the render.
+
 ## Step 5. The ledger
 
 - `docs/architecture/conversion/index.md`: the roadmap row for 10.18.

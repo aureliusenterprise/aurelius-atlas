@@ -1825,3 +1825,51 @@ def test__account_logo_leads_to_the_app_host() -> None:
 def test__login_part_is_not_rewritten(kc_docs: list[dict[str, Any]]) -> None:
     """The login part has no logo link; its properties render as copied."""
     assert _theme_file(kc_docs, "login/theme.properties") == (THEME_COPY / "login/theme.properties").read_bytes()
+
+
+# ─── 10.18: the account logo in the person's language (CHT-152, DD-965) ─────
+
+UPSTREAM_ACCOUNT_TEMPLATE = WORKSPACE / "infra/keycloak/themes/upstream/keycloak.v3-account-index-26.7.4.ftl"
+"""Keycloak's own account console template, the one the theme's copy overrides (DD-965)."""
+
+LOGO_BY_LOCALE = '<#if locale?starts_with("nl")>nl-NL<#else>en-US</#if>/'
+"""What the theme appends to the logo link: the webapp's folder of the console's language."""
+
+
+@pytest.mark.covers(rules=["CHT-152"])
+def test__account_template_changes_the_logo_link_alone() -> None:
+    """The theme's index.ftl is Keycloak's own but for the logo link, which gains the language's folder."""
+    ours = (THEME_SOURCE / "account/index.ftl").read_text().splitlines()
+    upstream = UPSTREAM_ACCOUNT_TEMPLATE.read_text().splitlines()
+    changed = [(a, b) for a, b in zip(upstream, ours, strict=True) if a != b]
+    assert changed == [
+        (
+            '        "logoUrl": "${properties.logoUrl!""}",',
+            f'        "logoUrl": "${{properties.logoUrl!""}}{LOGO_BY_LOCALE}",',
+        )
+    ]
+
+
+@pytest.mark.covers(rules=["CHT-152"])
+def test__account_template_reference_is_the_pinned_keycloak() -> None:
+    """The reference template is the Keycloak the chart and the stacks run: bumping one names the other.
+
+    A new Keycloak minor may change its index.ftl; refresh the reference from the image's
+    org.keycloak.keycloak-account-ui jar and carry the one-line change over.
+    """
+    version = UPSTREAM_ACCOUNT_TEMPLATE.stem.rsplit("-", 1)[1]
+    minor = ".".join(version.split(".")[:2])
+    chart_tag = yaml.safe_load((KC_CHART / "values.yaml").read_text())["image"]["tag"]
+    assert chart_tag.startswith(f"{minor}-")
+    compose = (WORKSPACE / "infra/keycloak/docker-compose.yaml").read_text()
+    assert f"image: dhi.io/keycloak:{minor}-" in compose
+
+
+@pytest.mark.covers(rules=["CHT-152", "CHT-151"])
+def test__rendered_account_logo_leads_to_the_language_folder() -> None:
+    """On a cluster the link is the app host's address followed by the language's folder."""
+    docs = helm_render(KC_CHART, sets=("global.domain=atlas.example",))
+    template = _theme_file(docs, "account/index.ftl").decode()
+    assert f'"logoUrl": "${{properties.logoUrl!""}}{LOGO_BY_LOCALE}",' in template
+    properties = _theme_file(docs, "account/theme.properties").decode()
+    assert "logoUrl=https://atlas.example/" in properties.splitlines()

@@ -31,7 +31,12 @@ project; workspace-wide rules live in the root `AGENTS.md`.
   chart-contract test fails on drift; re-run the copy after editing). The chart
   renders the copy into the `<fullname>-theme` ConfigMap, mounted at
   `/opt/keycloak/themes/aurelius`, and rewrites only the account part's
-  `logoUrl` to the webapp's host (CHT-151, DD-963).
+  `logoUrl` to the webapp's host (CHT-151, DD-963). `account/index.ftl` is
+  Keycloak's own account template with its logo line alone changed to append
+  the console's language folder (`nl-NL/` or `en-US/`, CHT-152, DD-965); its
+  reference is `themes/upstream/keycloak.v3-account-index-<version>.ftl`.
+  After a Keycloak minor bump, refresh the reference from the image's
+  `org.keycloak.keycloak-account-ui` jar and carry the one line over.
 
 ## Wiring Checklist
 

@@ -2,7 +2,7 @@
 
 - **Status:** in review
 - **Pull request:** [#519](https://github.com/aureliusenterprise/aurelius-atlas/pull/519)
-- **Records:** no new ADR. DD-962 to DD-964 below.
+- **Records:** no new ADR. DD-962 to DD-965 below.
 
 ## Scope
 
@@ -36,6 +36,7 @@ rules=["CHT-NN"])`.
 | CHT-149 | The chart renders one ConfigMap `<fullname>-theme` that carries every file of the theme `aurelius`, text files under `data` and images under `binaryData`. Each file's bytes equal the chart's copy in `files/themes/aurelius`, and that copy equals `infra/keycloak/themes/aurelius` byte for byte, except the one line CHT-151 rewrites. The Keycloak container mounts it read-only at `/opt/keycloak/themes/aurelius`, each file at its path in the theme. |
 | CHT-150 | The production realm asset names `aurelius` its login theme and its account theme, turns internationalization on with the locales `en` and `nl`, and makes `en` the default, the same five settings the standalone realm holds. The `master` asset is unchanged.                                                                                                                                                                                              |
 | CHT-151 | The account console's logo leads to the webapp's host (`logoUrl=https://<app host>/`) instead of `/`. On a cluster the account console is served from the Keycloak host, where `/` is Keycloak's own root and not the webapp. The login part has no logo link and is not rewritten.                                                                                                                                                                           |
+| CHT-152 | The account console's logo leads to the webapp in the person's language: `/nl-NL/` below the logo link when the console speaks Dutch, `/en-US/` otherwise. The console's language is the one in the person's Keycloak profile, which the webapp saves (SHC-10). The theme's `account/index.ftl` is Keycloak's own template with its logo line alone changed to append that folder (DD-965).                                                                   |
 
 ## Java origin
 
@@ -57,11 +58,15 @@ The chart-contract suite `tests/test__charts_keycloak.py` renders the chart and 
 - CHT-150: the realm asset's five settings equal the standalone realm's, and the `master` asset stays
   without a theme,
 - CHT-151: the rendered account `theme.properties` links to the app host, follows the global domain and the
-  `hosts.app.host` override, and differs from the source only in that line.
+  `hosts.app.host` override, and differs from the source only in that line,
+- CHT-152: the theme's `account/index.ftl` differs from Keycloak's own template, kept beside the theme as
+  `infra/keycloak/themes/upstream/keycloak.v3-account-index-26.7.4.ftl`, in the logo line alone, that line
+  appends the language's folder, and the reference is the Keycloak minor the chart and the stack pin.
 
 Run with `uv run pytest tests/test__charts_keycloak.py -k theme` or `npx nx test aurelius-atlas -c ci`.
 
 By hand, on the AKS install (`azure.aurelius-atlas.com`): after the chart upgrade and the `realm-theme`
 step, the sign-in page shows the light band, the logo over the white box and the teal button; the language
 picker offers English and Nederlands; the account console shows the logo on the light band, and the logo
-leads to `https://azure.aurelius-atlas.com/`.
+leads to `https://azure.aurelius-atlas.com/en-US/`, or `/nl-NL/` after the webapp's language is set to
+Nederlands.

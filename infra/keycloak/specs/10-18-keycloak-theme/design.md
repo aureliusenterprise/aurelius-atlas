@@ -91,3 +91,38 @@ running realm.
 - The step reads the admin's name and password from the Secret and hands them to `kcadm.sh` in the pod on
   stdin: never as a command-line argument, never in the script's output. The kcadm session and its
   truststore live in a temporary folder in the pod that is removed afterwards.
+
+### DD-965. The account logo follows the profile's language through the theme's own index.ftl
+
+- **Status:** Proposed
+- **Increment:** 10.18
+- **Date:** 2026-12-04
+
+**Context.** The account console's logo leads to `/` (DD-963 puts the app host in front of it). The webapp
+answers `/` with a redirect it chooses from the browser's `Accept-Language` alone, because the webapp stores
+no language preference (DD-160). A person who chose Nederlands in the webapp, which saves it as their
+Keycloak language (SHC-10), opens the account console in Dutch, and its logo takes them back to the
+English webapp. Keycloak knows the language: its account template renders `${locale}` from the person's
+profile. But the template hands the logo link to the page as `${properties.logoUrl}`, a fixed value, and a
+theme's properties cannot vary by language.
+
+**Decision.** The theme carries its own `account/index.ftl`: Keycloak 26.7.4's template, unchanged but for
+the logo line, which appends the webapp's folder of the console's language, `nl-NL/` for Dutch and `en-US/`
+otherwise. Keycloak's own template stays beside the theme as a reference, and a chart test allows exactly
+that one line to differ and pins the reference to the Keycloak minor the chart and the stack run.
+
+**Alternatives.**
+
+- The webapp follows the token's `locale` at start and moves to the other locale's build: one more page
+  load on every entry, and a deliberate switch in the webapp would be undone by the token's old value until
+  the next token.
+- A language cookie that nginx reads at `/`: a stored preference DD-160 rules out, and a second source of
+  the language beside Keycloak's profile.
+- The account console's `referrer_uri`: it gives a "back" link, not the logo, and the logo still guesses.
+
+**Consequences.**
+
+- The language comes from Keycloak's profile, the one place it is saved, and the logo needs no redirect.
+- The standalone theme changes too: its logo, `/` before, leads to `/en-US/` or `/nl-NL/` (SKT-04's link).
+- A Keycloak minor upgrade means refreshing the reference from the image's
+  `org.keycloak.keycloak-account-ui` jar and carrying the one line over; the version test names it.
