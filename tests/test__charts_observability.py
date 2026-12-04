@@ -9,6 +9,7 @@ telemetry, the issuer's 443) are asserted in the files of the charts that own
 them, as always.
 """
 
+import json
 from typing import Any
 
 import pytest
@@ -550,7 +551,7 @@ def test__datasources_pin_uids_the_crosslinks_and_the_ca(obs_docs: list[dict[str
 
 @pytest.mark.covers(rules=["CHT-40", "OBS-02"])
 def test__grafana_assets_are_byte_copies(obs_docs: list[dict[str, Any]]) -> None:
-    """Provider + all five dashboards byte-identical to dev (CHT-40, DD-256; the server's joins with OBS-02).
+    """Provider + all six dashboards byte-identical to dev (CHT-40, DD-256; the server's joins with OBS-02).
 
     Their queries (the exported_job pins) are the contract.
     """
@@ -564,9 +565,66 @@ def test__grafana_assets_are_byte_copies(obs_docs: list[dict[str, Any]]) -> None
     dev_dir = DEV_CONFIG / "grafana/dashboards"
     expected = sorted(path.name for path in dev_dir.glob("*.json"))
     assert sorted(dashboards["data"]) == expected
-    assert len(expected) == 5
+    assert len(expected) == 6
     for name in expected:
         assert dashboards["data"][name].encode() == (dev_dir / name).read_bytes()
+
+
+BACKUPS_DASHBOARD = "aurelius-atlas-backups.json"
+"""The sixth dashboard: both stores' backup health at a glance (CHT-153, 10.19)."""
+
+
+@pytest.mark.covers(rules=["CHT-153", "CHT-154", "CHT-155", "CHT-156", "CHT-157", "CHT-158"])
+def test__backups_dashboard_shows_both_stores(obs_docs: list[dict[str, Any]]) -> None:
+    """One row per store, each with the age card, the within-bound verdict, and the history (CHT-153..158).
+
+    The two gauges are the contract: the snapshot watcher's and the Keycloak dump's
+    (DD-938), and the two bounds are the two overdue rules' thresholds, so the
+    dashboard and the alerts agree by construction. An absent gauge renders the
+    cards as no data, never a stale zero (CHT-158): the age card carries no value
+    mapping, so there is nothing to paint green at zero.
+    """
+    dashboards = find(obs_docs, "ConfigMap", f"{FULLNAME}-grafana-dashboards")
+    dashboard = json.loads(dashboards["data"][BACKUPS_DASHBOARD])
+    assert (OBS_CHART / f"files/dashboards/{BACKUPS_DASHBOARD}").read_bytes() == (
+        DEV_CONFIG / "grafana/dashboards" / BACKUPS_DASHBOARD
+    ).read_bytes()
+    assert dashboard["uid"] == "aurelius-atlas-backups-obsv"  # CHT-153
+
+    rows = [p for p in dashboard["panels"] if p["type"] == "row"]
+    assert [r["title"] for r in rows] == ["Catalogue snapshots", "Keycloak database"]
+
+    stores = {
+        (1, 2, 3): (  # the catalogue row's panels
+            'aurelius_atlas_snapshot_last_success_seconds{exported_job="aurelius-atlas-server"}',
+            7200,
+        ),
+        (4, 5, 6): (  # the Keycloak row's panels
+            'aurelius_atlas_keycloak_backup_last_success_seconds{exported_job="keycloak-infra"}',
+            172800,
+        ),
+    }
+    by_id = {p["id"]: p for p in dashboard["panels"] if p["type"] != "row"}
+    for ids, (gauge, bound) in stores.items():
+        age_stat, verdict, history = (by_id[i] for i in ids)
+        assert [age_stat["type"], verdict["type"], history["type"]] == ["stat", "stat", "timeseries"]  # CHT-154/155
+        assert age_stat["targets"][0]["expr"] == f"time() - max({gauge})"
+        assert history["targets"][0]["expr"] == f"time() - max({gauge})"
+        assert verdict["targets"][0]["expr"] == f"max({gauge}) > bool (time() - {bound})"
+        assert age_stat["fieldConfig"]["defaults"]["unit"] == "s"
+        # CHT-156: the card turns red on the same bound the overdue rule uses.
+        assert age_stat["fieldConfig"]["defaults"]["thresholds"]["steps"] == [
+            {"color": "green", "value": None},
+            {"color": "red", "value": bound},
+        ]
+        # CHT-157: the verdict card says it in words.
+        value_mappings = {m["type"]: m.get("options") for m in verdict["fieldConfig"]["defaults"]["mappings"]}
+        assert value_mappings["value"] == {
+            "0": {"color": "red", "text": "overdue"},
+            "1": {"color": "green", "text": "on time"},
+        }
+        # CHT-158: no series renders "no data", never a green zero.
+        assert not age_stat["fieldConfig"]["defaults"].get("mappings")
 
 
 @pytest.mark.covers(rules=["OBS-03"])

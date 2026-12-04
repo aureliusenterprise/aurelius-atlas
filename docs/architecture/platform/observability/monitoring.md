@@ -30,9 +30,12 @@ the chart. They sit in Grafana's "Aurelius" folder:
 | Keycloak              | the identity server, its JVM and its database                                     |
 | Elasticsearch         | the store's health, shards, memory and breakers                                   |
 | Observability Stack   | the collector's throughput and queues, Prometheus, Loki and Tempo themselves      |
+| Backups               | the age of each store's last backup, its on-time verdict, and the age's history   |
 
 Each panel's description says its unit and what a bad value looks like. The server dashboard is
-where an alert from [Alerting](alerting.md) is read first.
+where an alert from [Alerting](alerting.md) is read first. The two backup alerts, "Snapshot overdue"
+and "Keycloak backup overdue", are read on the Backups dashboard, which turns red on the bounds those
+rules use ([Backup & Restore](../resilience/backup-and-restore.md#how-a-failure-is-noticed)).
 
 ## Load
 
