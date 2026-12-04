@@ -8922,7 +8922,7 @@ checks a PR must pass:</p>
 <tr>
 <td>10.18</td>
 <td>The cluster's Keycloak wears the Aurelius theme</td>
-<td>The chart ships the standalone stack's theme as a ConfigMap built from a guarded byte copy and mounts it where Keycloak looks for themes (CHT-149, DD-962); the production realm names it for the login pages and the account console and offers English and Dutch (CHT-150); the account logo leads to the webapp's host (CHT-151, DD-963). <code>deploy-aks.sh</code> sets the same realm settings on an install imported before (DD-964).</td>
+<td>The chart ships the standalone stack's theme as a ConfigMap built from a guarded byte copy and mounts it where Keycloak looks for themes (CHT-149, DD-962); the production realm names it for the login pages and the account console and offers English and Dutch (CHT-150); the account logo leads to the webapp's host, in the language of the person's Keycloak profile (CHT-151, CHT-152, DD-963, DD-965). <code>deploy-aks.sh</code> sets the same realm settings on an install imported before (DD-964).</td>
 <td>– (the Aurelius look of 9.5e, no Java twin)</td>
 <td>in review</td>
 </tr>
