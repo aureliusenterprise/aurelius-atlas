@@ -120,10 +120,11 @@ candidates:
 - Grafana's plugins: Grafana 13 ships prometheus/loki/tempo as external
   plugins and installs the missing ones at startup (DD-657, proved live),
   downloading them from the public catalog once into the PVC's plugin path.
-  This is the one genuine run-time dial-out, and it is opt-out: the runbook
-  shape prefills the plugin directory, so the stock install carries no path
-  (CHT-156), and a cluster that prefers the live download sets the catalog
-  ranges on `allowExternal` (CHT-157).
+  This is the one genuine run-time dial-out, so it is the one external
+  path the stock install ships — the observability chart's CHT-159 rule
+  (DD-969). An air-gapped cluster turns the switch off and prefills the
+  plugin directory (DD-657), which returns the install to zero external
+  egress.
 
 **Alternatives.** (a) Whitelist `auth.<domain>`'s IP as an egress rule:
 rejected — the Service ClusterIP is ephemeral across installs, and the
@@ -135,6 +136,56 @@ atlas's do not, and an unused rule states a need that does not exist.
 **Consequences.** If a future workload must dial out (a webhook, a cloud
 API), it sets `networkPolicy.egress.allowExternal` and its PR records the
 destination in this entry's spirit (a new DD that names the caller and the
-destination). The acceptance hand check on atlas-dev proves the claim
-end-to-end: metadata and internet denied, while boot, mint, and the edge
-all stay green.
+destination). Grafana's catalog is the exception that shipped as a named
+rule instead (DD-969) because it is a stock-install need, not a
+deployment-specific one. The acceptance hand check on atlas-dev proves the
+claim end-to-end: metadata and internet denied for every pod but Grafana's
+443 catalog path, while boot, mint, and the edge all stay green.
+
+### DD-969. Grafana's plugin catalog is the one default external egress
+
+- **Status:** Proposed
+- **Increment:** 10.19
+- **Date:** 2026-12-04
+
+**Context.** DD-968 settled that nothing dials out except Grafana's
+first-boot plugin download: the hardened Grafana image
+(`dhi.io/grafana`, DD-657) fetches the bundled prometheus, loki and tempo
+plugins from Grafana's public catalog, over HTTPS, once per install into
+the plugin PVC. The download is what makes the stock dashboards work, so
+making operators prefill the PVC to keep egress closed trades a security
+posture for a broken default. The catalog is served from CDN hostnames
+behind rotating IPs — there is no CIDR list to allow-list — while the
+sibling `aurelius-search` namespace on the same cluster solved the same
+problem with `0.0.0.0/0` excepting the private and link-local ranges.
+
+**Decision.** The observability chart renders
+`<fullname>-grafana-plugins-egress`: it selects only the Grafana pods
+(`app.kubernetes.io/component: grafana`), admits 443/TCP to `0.0.0.0/0`
+excepting the `grafana.plugins.catalog.except` ranges — the RFC1918
+private ranges plus `169.254.0.0/16` — and nothing else. It lives in the
+observability chart, not the umbrella, because the component charts are
+additive and this policy names a workload only that chart owns. The
+umbrella's blanket (CHT-153) stays the backstop: with the chart's
+`networkPolicy.enabled` off, Grafana loses the path too, which is the
+honest meaning of that switch (CHT-158).
+
+**Alternatives.** (a) Prefill the plugin PVC and ship no path (the runbook
+shape): rejected as a stock default — every install that misses the
+prefill gets blank dashboards with no error at the edge, and DD-657
+proved the download is the image's own behaviour. (b) Set
+`allowExternal` on the umbrella (CHT-157): rejected — that rule selects
+every pod in the namespace, so it would hand the metadata-server-adjacent
+range and public 443 to the server and aux pods too, and the hatch is
+documented as a per-deployment escape, not a per-workload default. (c)
+Allow-list the catalog's IPs: rejected — they are CDN-fronted and rotate,
+so the rule would rot; the except-list states the intent (public HTTPS,
+never east-west, never metadata) instead.
+
+**Consequences.** `grafana.plugins.catalog.enabled=false` is the
+air-gapped switch: the install prefills the plugin PVC (DD-657) and the
+stock zero-external-egress claim returns. The except-list is values-owned,
+so a cluster with an egress proxy can pin the catalog's address there
+instead of disabling the path. The CHT-156 test pins that the catalog
+policy is the only `ipBlock` egress in a stock umbrella render, so a
+second default path fails a named rule.

@@ -312,14 +312,15 @@ store, which the chart mounts (DD-654); the backend hop to Grafana is
 plaintext, and the edge's HTTP health check probes `/api/health` (DD-653).
 
 On first boot Grafana downloads its datasource plugins (prometheus, loki,
-tempo — external in 13) from the public catalog, so the pod needs egress to
-it; a cluster without one must prefill the Grafana PVC's plugin directory
-by other means (DD-657). The chart's egress default-deny (10.19) means the
-stock install has no such path: prefill the PVC, or set the catalog ranges
-on `networkPolicy.egress.allowExternal` to allow the live download
-(CHT-156/157, DD-968). Until that download finishes, panels answer
-`plugin.notRegistered` — this is expected on a fresh install, not a broken
-setup.
+tempo — external in 13) from the public catalog (DD-657). The egress
+default-deny of 10.19 keeps that path open for the Grafana pods only: the
+observability chart renders one 443/TCP rule to the public internet minus
+the private and link-local ranges (CHT-159, DD-969), so a stock install
+boots with working panels. An air-gapped cluster sets
+`grafana.plugins.catalog.enabled=false` and prefills the Grafana PVC's
+plugin directory by other means (DD-657). Until that download finishes,
+panels answer `plugin.notRegistered` — this is expected on a fresh
+install, not a broken setup.
 
 ## 3. Upgrade
 

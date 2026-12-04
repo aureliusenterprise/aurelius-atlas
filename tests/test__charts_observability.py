@@ -745,18 +745,30 @@ def test__backends_admit_prometheus_grafana_and_the_collector(obs_docs: list[dic
 
 @pytest.mark.covers(rules=["CHT-69"])
 def test__grafana_receives_no_chart_owned_allow(obs_docs: list[dict[str, Any]]) -> None:
-    """No policy in this chart selects Grafana's pods (CHT-69).
+    """No ingress policy in this chart selects Grafana's pods (CHT-69).
 
-    Grafana's only allow is the umbrella's gateway edge rule, and that
+    Grafana's only ingress allow is the umbrella's gateway edge rule, and that
     exists once the browser host is on — the umbrella's default since
-    DD-653 — tested there. Port-forward rides the kubelet.
+    DD-653 — tested there. Port-forward rides the kubelet. CHT-69 is an
+    ingress rule; Grafana's one egress (the plugin catalog, CHT-159) is a
+    separate posture, so the scan is scoped to policies of the Ingress
+    direction and pins that the only Grafana-selecting policy is the egress
+    one.
     """
     grafana_targets = [
         p["metadata"]["name"]
         for p in find_all(obs_docs, "NetworkPolicy")
-        if p["spec"]["podSelector"]["matchLabels"].get("app.kubernetes.io/component") == "grafana"
+        if "Ingress" in p["spec"]["policyTypes"]
+        and p["spec"]["podSelector"]["matchLabels"].get("app.kubernetes.io/component") == "grafana"
     ]
     assert grafana_targets == []
+    grafana_egress = [
+        p["metadata"]["name"]
+        for p in find_all(obs_docs, "NetworkPolicy")
+        if "Egress" in p["spec"]["policyTypes"]
+        and p["spec"]["podSelector"]["matchLabels"].get("app.kubernetes.io/component") == "grafana"
+    ]
+    assert grafana_egress == ["atlas-observability-grafana-plugins-egress"]
     # Grafana appears as a dialer of the backends (panels/datasources), never a target.
     dialers = [
         e["podSelector"]["matchLabels"]
@@ -766,6 +778,49 @@ def test__grafana_receives_no_chart_owned_allow(obs_docs: list[dict[str, Any]]) 
         if e["podSelector"]["matchLabels"].get("app.kubernetes.io/component") == "grafana"
     ]
     assert dialers
+
+
+@pytest.mark.covers(rules=["CHT-159"])
+def test__grafana_plugin_catalog_egress_is_public_minus_private(obs_docs: list[dict[str, Any]]) -> None:
+    """Grafana's first-boot plugin download rides one egress rule (CHT-159, DD-969).
+
+    443/TCP to the public internet minus the private and link-local ranges.
+    The catalog is a DNS name, not a fixed CIDR, so the rule restricts public
+    egress rather than allow-listing the catalog; the except keeps it from
+    doubling as an east-west or metadata path (the umbrella blanket CHT-155
+    carries east-west, and link-local is the cloud metadata server). Only the
+    Grafana pods are selected, so no other pod gains a public path.
+    """
+    policy = find(obs_docs, "NetworkPolicy", "atlas-observability-grafana-plugins-egress")
+    assert policy["spec"]["podSelector"]["matchLabels"] == peer_labels("atlas-observability", component="grafana")
+    assert policy["spec"]["policyTypes"] == ["Egress"]
+    (rule,) = policy["spec"]["egress"]
+    (peer,) = rule["to"]
+    assert peer["ipBlock"]["cidr"] == "0.0.0.0/0"
+    assert peer["ipBlock"]["except"] == ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16"]
+    assert rule["ports"] == [{"port": 443, "protocol": "TCP"}]
+
+
+@pytest.mark.covers(rules=["CHT-159"])
+def test__grafana_plugin_egress_opt_out_drops_the_policy() -> None:
+    """An air-gapped install turns the catalog path off and prefills the PVC (CHT-159).
+
+    With the switch false, no policy selects Grafana's pods at all: the stock
+    render then carries zero external egress for this chart, which is the
+    air-gapped shape the runbook names (DD-657).
+    """
+    docs = helm_render(
+        OBS_CHART,
+        value_files=(OBS_CHART / "tests/values.test.yaml",),
+        sets=("grafana.plugins.catalog.enabled=false",),
+    )
+    grafana_egress = [
+        p["metadata"]["name"]
+        for p in find_all(docs, "NetworkPolicy")
+        if "Egress" in p["spec"]["policyTypes"]
+        and p["spec"]["podSelector"]["matchLabels"].get("app.kubernetes.io/component") == "grafana"
+    ]
+    assert grafana_egress == []
 
 
 @pytest.mark.covers(rules=["CHT-70"])
@@ -786,7 +841,7 @@ def test__puller_peers_join_by_qualified_pod_name() -> None:
 
 @pytest.mark.covers(rules=["CHT-67", "CHT-72"])
 def test__observability_network_policy_off_changes_nothing_else() -> None:
-    """The disable switch removes the four policies and nothing else (CHT-72)."""
+    """The disable switch removes the five policies and nothing else (CHT-72)."""
     on = helm_render(OBS_CHART, value_files=(OBS_CHART / "tests/values.test.yaml",))
     off = helm_render(
         OBS_CHART, value_files=(OBS_CHART / "tests/values.test.yaml",), sets=("networkPolicy.enabled=false",)
@@ -796,6 +851,7 @@ def test__observability_network_policy_off_changes_nothing_else() -> None:
         "atlas-observability-prometheus-ingress",
         "atlas-observability-loki-ingress",
         "atlas-observability-tempo-ingress",
+        "atlas-observability-grafana-plugins-egress",
     }
     assert names(off, "NetworkPolicy") == set()
 

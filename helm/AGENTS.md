@@ -179,7 +179,7 @@ an operator override sets them per deployment. The same plugin infers
 image chain's identity contract, CHT-95) — publish.yaml runs the pair after
 `helm-publish`; nothing bakes digests into the chart tree at release time.
 
-## Network segmentation (CHT-60..73, 153..158)
+## Network segmentation (CHT-60..73, 153..159)
 
 Two owners, never overlapping (DD-271): the umbrella renders the namespace
 default-denies (`<release>-deny-all-ingress` and, since 10.19, its mirror
@@ -190,16 +190,20 @@ backend); every chart renders only **additive** ingress allows for its own
 pods, gated by its own `networkPolicy.enabled`. A chart's switch never
 opens the namespace — the denies are the umbrella's alone.
 
-The egress half is umbrella-only too (DD-966/967): beside the deny it
+The egress half is umbrella-owned (DD-966/967): beside the deny it
 renders `<release>-allow-egress-dns` (CoreDNS on 53, UDP+TCP) and
 `<release>-allow-egress-cluster` (this namespace's own pods, by
 `kubernetes.io/metadata.name`), so the east-west chains need no per-chart
 egress lists — NetworkPolicy opens traffic only when both directions
-allow, so the ingress rules stay the gate. Nothing legitimate dials out
-(DD-968), so `networkPolicy.egress.allowExternal` ships empty; the one
-documented want is Grafana's first-boot plugin download (DD-657), which
-prefers a prefilled plugin PVC. A future dial-out sets the hatch and adds a
-DD naming caller and destination.
+allow, so the ingress rules stay the gate. The one external path a stock
+install opens is Grafana's first-boot plugin download (DD-657): the
+observability chart renders the sole component-owned egress,
+`<fullname>-grafana-plugins-egress` — 443/TCP to the public internet minus
+private and link-local, Grafana pods only (CHT-159, DD-969); an air-gapped
+cluster turns it off and prefills the plugin PVC. Beyond that nothing
+legitimate dials out (DD-968), so `networkPolicy.egress.allowExternal`
+ships empty. A future dial-out sets the hatch and adds a DD naming caller
+and destination.
 
 Peers join by **pod** labels — `app.kubernetes.io/name` is the chart-name
 constant (`atlas-server`, never release-prefixed) and

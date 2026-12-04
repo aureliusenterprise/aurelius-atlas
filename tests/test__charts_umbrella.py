@@ -528,16 +528,17 @@ def _empty_policies(docs: list[dict[str, Any]], direction: str) -> list[dict[str
 def test__egress_allows_dns(umbrella_docs: list[dict[str, Any]]) -> None:
     """Name resolution survives the deny: CoreDNS on 53, both protocols (CHT-154).
 
-    The two selectors share one `from` element on purpose, which intersects
+    The two selectors share one `to` element on purpose, which intersects
     them: CoreDNS pods *inside* kube-system. Split into two elements they
     would union, and the rule would open all of kube-system and every
-    `k8s-app: kube-dns` pod in any namespace. The pin asserts one element.
+    `k8s-app: kube-dns` pod in any namespace. The pin asserts one element,
+    and `to` (not `from`): an egress peer is a destination.
     """
     policy = find(umbrella_docs, "NetworkPolicy", "atlas-allow-egress-dns")
     assert policy["spec"]["podSelector"] == {}
     assert policy["spec"]["policyTypes"] == ["Egress"]
     (rule,) = policy["spec"]["egress"]
-    (peer,) = rule["from"]
+    (peer,) = rule["to"]
     assert peer["namespaceSelector"] == {"matchLabels": {"kubernetes.io/metadata.name": "kube-system"}}
     assert peer["podSelector"] == {"matchLabels": {"k8s-app": "kube-dns"}}
     assert {(p["port"], p["protocol"]) for p in rule["ports"]} == {(53, "UDP"), (53, "TCP")}
@@ -561,39 +562,40 @@ def test__egress_allows_the_namespaces_own_pods(umbrella_docs: list[dict[str, An
         assert policy["spec"]["podSelector"] == {}
         assert policy["spec"]["policyTypes"] == ["Egress"]
         (rule,) = policy["spec"]["egress"]
-        (peer,) = rule["from"]
+        (peer,) = rule["to"]
         assert peer == {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": namespace}}}
         assert "ports" not in rule, "the blanket opens the namespace, not one port"
 
 
-def _egress_ip_blocks(docs: list[dict[str, Any]]) -> list[str]:
-    """Every ipBlock CIDR any egress rule of the render admits."""
-    return [
-        peer["ipBlock"]["cidr"]
-        for doc in docs
-        if doc["kind"] == "NetworkPolicy"
-        for rule in doc["spec"].get("egress", [])
-        for peer in rule.get("from", [])
-        if "ipBlock" in peer
-    ]
+def _ip_block_egress_policies(docs: list[dict[str, Any]]) -> list[str]:
+    """The names of policies whose egress rules admit an ipBlock destination."""
+    return sorted(
+        d["metadata"]["name"]
+        for d in docs
+        if d["kind"] == "NetworkPolicy"
+        and any("ipBlock" in peer for rule in d["spec"].get("egress", []) for peer in rule.get("to", []))
+    )
 
 
-@pytest.mark.covers(rules=["CHT-156"])
-def test__stock_install_opens_no_external_egress(umbrella_docs: list[dict[str, Any]]) -> None:
-    """A stock render admits no ipBlock destination at all (CHT-156).
+_GRAFANA_CATALOG_EGRESS = "atlas-observability-grafana-plugins-egress"
 
-    The claim is the deny's whole value: with `allowExternal` empty nothing
+
+@pytest.mark.covers(rules=["CHT-156", "CHT-159"])
+def test__stock_install_opens_only_the_grafana_catalog_egress(umbrella_docs: list[dict[str, Any]]) -> None:
+    """The stock bundle carries exactly one external egress policy (CHT-156).
+
+    The namespace contract's own policies hold no ipBlock peer, and the one
+    external path is the observability chart's Grafana plugin-catalog rule
+    (CHT-159, DD-969), which selects Grafana's pods alone — so no other pod
     reaches a public address or the node metadata server (169.254.0.0/16),
-    while DNS and in-cluster traffic ride the two allow rules (DD-968 lists
-    what was checked, and the acceptance hand check re-proves it on cluster).
+    while DNS and in-cluster traffic ride the two allow rules. DD-968 lists
+    what was checked; the acceptance hand check re-proves it on cluster.
     """
-    assert _egress_ip_blocks(umbrella_docs) == []
-    for doc in umbrella_docs:
-        if doc["kind"] != "NetworkPolicy":
-            continue
-        for rule in doc["spec"].get("egress", []):
-            for peer in rule.get("from", []):
-                assert "ipBlock" not in peer, doc["metadata"]["name"]
+    assert _ip_block_egress_policies(umbrella_docs) == [_GRAFANA_CATALOG_EGRESS]
+    for name in (_UMBRELLA_EGRESS, *_UMBRELLA_EGRESS_ALLOWS):
+        policy = find(umbrella_docs, "NetworkPolicy", name)
+        for rule in policy["spec"].get("egress", []):
+            assert all("ipBlock" not in peer for peer in rule.get("to", [])), name
 
 
 @pytest.mark.covers(rules=["CHT-157"])
@@ -606,7 +608,6 @@ def test__allow_external_renders_the_ip_block_egress_rules(umbrella_docs: list[d
     destination in a DD).
     """
     assert "atlas-allow-egress-external" not in names(umbrella_docs, "NetworkPolicy")
-    assert _egress_ip_blocks(umbrella_docs) == []
 
     docs = helm_render(
         UMBRELLA_CHART,
@@ -617,10 +618,10 @@ def test__allow_external_renders_the_ip_block_egress_rules(umbrella_docs: list[d
     assert policy["spec"]["podSelector"] == {}
     assert policy["spec"]["policyTypes"] == ["Egress"]
     (rule,) = policy["spec"]["egress"]
-    assert {peer["ipBlock"]["cidr"] for peer in rule["from"]} == {"1.1.1.1/32", "9.9.9.9/32"}
+    assert {peer["ipBlock"]["cidr"] for peer in rule["to"]} == {"1.1.1.1/32", "9.9.9.9/32"}
     # The hatch adds one policy and changes nothing else in the egress set.
-    assert sorted(_egress_ip_blocks(docs)) == ["1.1.1.1/32", "9.9.9.9/32"]
     assert names(docs, "NetworkPolicy") == names(umbrella_docs, "NetworkPolicy") | {"atlas-allow-egress-external"}
+    assert _ip_block_egress_policies(docs) == ["atlas-allow-egress-external", _GRAFANA_CATALOG_EGRESS]
 
 
 _UMBRELLA_EGRESS = "atlas-deny-all-egress"

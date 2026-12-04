@@ -328,13 +328,14 @@ networkPolicy:
     gatewaySourceRanges: []
     egress:
         # ipBlock destinations every pod may open (CHT-157). Empty by
-        # default, and a stock install opens nothing external (CHT-156):
-        # nothing in the catalogue dials out (DD-968). The one documented
-        # want is Grafana's first-boot plugin download (DD-657), which
-        # instead rides a prefilled plugin PVC; a cluster that prefers the
-        # live download sets the catalog's ranges here. A future workload
-        # that must dial out adds its destination here and records the
-        # caller and the destination in a new DD (DD-968).
+        # default: a stock install opens exactly one external path, the
+        # Grafana plugin-catalog rule the observability chart owns
+        # (CHT-159), and nothing in the catalogue dials out (DD-968). An
+        # air-gapped cluster turns that path off with
+        # grafana.plugins.catalog.enabled=false and prefills the plugin
+        # PVC (DD-657). A future workload that must dial out adds its
+        # destination here and records the caller and the destination in
+        # a new DD (DD-968).
         allowExternal: []
 
 # ─── Component charts ───────────────────────────────────────────────────────

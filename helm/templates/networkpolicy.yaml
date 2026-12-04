@@ -139,7 +139,7 @@ spec:
     policyTypes:
         - Egress
     egress:
-        -   from:
+        -   to:
                 # AND, not OR: CoreDNS pods inside kube-system (the two
                 # selectors in one element intersect).
                 -   namespaceSelector:
@@ -166,7 +166,7 @@ spec:
     policyTypes:
         - Egress
     egress:
-        -   from:
+        -   to:
                 -   namespaceSelector:
                         matchLabels:
                             kubernetes.io/metadata.name: {{ include "aurelius-atlas.namespace" . | quote }}
@@ -185,7 +185,7 @@ spec:
     policyTypes:
         - Egress
     egress:
-        -   from:
+        -   to:
                 {{- range . }}
                 -   ipBlock:
                         cidr: {{ . | quote }}
