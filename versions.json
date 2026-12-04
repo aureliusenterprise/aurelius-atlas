@@ -70,11 +70,6 @@
     "aliases": []
   },
   {
-    "version": "feat-helm-10-19-egress-segmentation",
-    "title": "feat-helm-10-19-egress-segmentation",
-    "aliases": []
-  },
-  {
     "version": "feat-cluster-validation-10-5",
     "title": "feat-cluster-validation-10-5",
     "aliases": []
