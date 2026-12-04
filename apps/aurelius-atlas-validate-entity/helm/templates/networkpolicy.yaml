@@ -5,6 +5,8 @@ rendered no policy at all (CHT-66's second half: a policy that opened it would
 pin a caller that does not exist). The webapp's nginx now dials it: the
 editor's governance banner reaches the API through the `/validate-entity/`
 location, the same data path the webapp's chart pins for /api/ (DD-142).
+Since 10.20 the MCP server dials it too: its VALIDATE_ENTITY_BASE_URL join,
+the rules leg of MCP-21 (CHT-159, DD-968).
 Peers join by pod labels (CHT-70): chart name + release instance, never a
 Service name. The probe surface is exempt by CNI design (CHT-71).
 */}}
@@ -27,6 +29,10 @@ spec:
                 -   podSelector:
                         matchLabels:
                             app.kubernetes.io/name: {{ default "atlas-webapp" .Values.networkPolicy.peers.webapp | quote }}
+                            app.kubernetes.io/instance: {{ .Release.Name | quote }}
+                -   podSelector:
+                        matchLabels:
+                            app.kubernetes.io/name: {{ default "atlas-mcp" .Values.networkPolicy.peers.mcp | quote }}
                             app.kubernetes.io/instance: {{ .Release.Name | quote }}
             ports:
                 -   port: {{ int .Values.port }}
