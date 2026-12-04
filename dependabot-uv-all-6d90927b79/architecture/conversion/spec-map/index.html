@@ -522,6 +522,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -635,6 +639,60 @@
     
   
   Deploy to Kubernetes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user-guide/deployment-aks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Deploy to AKS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user-guide/kubernetes-tenants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Add a Tenant on Kubernetes
 
     
   </span>
@@ -8217,6 +8275,12 @@ rule belongs to the project whose code it constrains.</p>
 <td>CHT + RSR</td>
 </tr>
 <tr>
+<td>10.18</td>
+<td>Keycloak theme on the cluster</td>
+<td><code>infra/keycloak</code> + <code>helm/bin</code></td>
+<td>CHT</td>
+</tr>
+<tr>
 <td>17.1</td>
 <td>Infrastructure components at the root</td>
 <td><code>specs/17-1-infra-root/</code> + <code>infra/</code></td>
@@ -8315,6 +8379,18 @@ rule belongs to the project whose code it constrains.</p>
 <tr>
 <td>21.3</td>
 <td>The chain proves the front door live</td>
+<td><code>apps/aurelius-atlas-mcp</code></td>
+<td>MCP</td>
+</tr>
+<tr>
+<td>21.4</td>
+<td>The front door answers agents on its own host</td>
+<td><code>apps/aurelius-atlas-mcp</code> + <code>helm/</code></td>
+<td>MCP</td>
+</tr>
+<tr>
+<td>21.5</td>
+<td>The liveness answers 200 so the edge can probe it</td>
 <td><code>apps/aurelius-atlas-mcp</code></td>
 <td>MCP</td>
 </tr>

@@ -132,6 +132,7 @@ This table is the reference for a move: it fixes the home before files are touch
 | 10.15 | Browser host names, Grafana role gate | `helm/` + `infra/observability` + `infra/keycloak` | CHT |
 | 10.16 | Keycloak database backup | `infra/keycloak` | CHT |
 | 10.17 | Identity restore rehearsal | `infra/keycloak` + `apps/aurelius-atlas-server` | CHT + RSR |
+| 10.18 | Keycloak theme on the cluster | `infra/keycloak` + `helm/bin` | CHT |
 | 17.1 | Infrastructure components at the root | `specs/17-1-infra-root/` + `infra/` | IRT |
 | 17.2 | Standalone host and certificates | `specs/17-2-standalone-host-and-certs/` + `docker/` | SPS |
 | 17.3 | The standalone bundle | `specs/17-3-standalone-bundle/` + `docker/` + `tools/` | SBD |
@@ -149,3 +150,5 @@ This table is the reference for a move: it fixes the home before files are touch
 | 21.1 | The catalogue answers agents through MCP | `apps/aurelius-atlas-mcp` | MCP |
 | 21.2 | The front door deploys with the cluster and the stack | `apps/aurelius-atlas-mcp` + `apps/aurelius-atlas-webapp` + `docker/` + `helm/` | MCP |
 | 21.3 | The chain proves the front door live | `apps/aurelius-atlas-mcp` | MCP |
+| 21.4 | The front door answers agents on its own host | `apps/aurelius-atlas-mcp` + `helm/` | MCP |
+| 21.5 | The liveness answers 200 so the edge can probe it | `apps/aurelius-atlas-mcp` | MCP |

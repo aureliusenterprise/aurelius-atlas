@@ -522,6 +522,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -635,6 +639,60 @@
     
   
   Deploy to Kubernetes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/deployment-aks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Deploy to AKS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/kubernetes-tenants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Add a Tenant on Kubernetes
 
     
   </span>
@@ -8866,6 +8924,13 @@ checks a PR must pass:</p>
 <td>in review</td>
 </tr>
 <tr>
+<td>10.18</td>
+<td>The cluster's Keycloak wears the Aurelius theme</td>
+<td>The chart ships the standalone stack's theme as a ConfigMap built from a guarded byte copy and mounts it where Keycloak looks for themes (CHT-149, DD-962); the production realm names it for the login pages and the account console and offers English and Dutch (CHT-150); the account logo leads to the webapp's host, in the language of the person's Keycloak profile (CHT-151, CHT-152, DD-963, DD-965). <code>deploy-aks.sh</code> sets the same realm settings on an install imported before (DD-964).</td>
+<td>– (the Aurelius look of 9.5e, no Java twin)</td>
+<td>in review</td>
+</tr>
+<tr>
 <td>11.1</td>
 <td>Spike: Apache HugeGraph as the store</td>
 <td>Whether HugeGraph, with HugeGraph-AI, can replace Elasticsearch behind the three store protocols: conditional writes, unique values, runtime schema, text ranking, facets by <code>groupCount()</code>, filtered kNN, backup (HGS-01..11); measured against Elasticsearch at up to 1,000,000 entities (HGS-20..26); ends in ADR 059, Proposed</td>
@@ -9380,6 +9445,20 @@ checks a PR must pass:</p>
 <td>21.3</td>
 <td>The chain proves the front door live</td>
 <td>The app runs beside the real server and verdicts API in a Docker chain and the suite drives it through a real MCP session; the live writer and reader tokens pin where the write role actually rides (MCP-25 to MCP-32) and fix the gate that had read the audience's claim (MCP-28, DD-898)</td>
+<td>none (Aurelius-native surface)</td>
+<td>in progress</td>
+</tr>
+<tr>
+<td>21.4</td>
+<td>The front door answers agents on its own host</td>
+<td>The MCP host joins the edge roster like auth and observability: one enable flag earns the listener, the hostname-pinned route with its BackendTLSPolicy, the edge-cert SAN, the /liveness health check, and the gateway allow (MCP-33 to MCP-37, DD-960, DD-961). The apex /mcp proxy stays for the webapp's own use.</td>
+<td>none (Aurelius-native surface)</td>
+<td>in progress</td>
+</tr>
+<tr>
+<td>21.5</td>
+<td>The liveness answers 200 so the edge can probe it</td>
+<td>GKE's managed Gateway marks a non-200 health response unhealthy, and the front door sits behind that probe: <code>/liveness</code> moves from 204 to 200, the named constant <code>LIVENESS_STATUS</code> replaces the literal, and the e2e and unit pins follow (MCP-38, DD-962)</td>
 <td>none (Aurelius-native surface)</td>
 <td>in progress</td>
 </tr>

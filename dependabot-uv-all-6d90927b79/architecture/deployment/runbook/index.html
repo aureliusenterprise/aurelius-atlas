@@ -522,6 +522,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -635,6 +639,60 @@
     
   
   Deploy to Kubernetes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user-guide/deployment-aks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Deploy to AKS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user-guide/kubernetes-tenants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Add a Tenant on Kubernetes
 
     
   </span>
@@ -7848,6 +7906,24 @@ crash-loop, a Secret the chart expects but nobody created — burns the full
 <code>kubectl -n atlas get pods</code> / <code>helm history atlas -n atlas</code>), then
 uninstall and reinstall — do not wait the release out.</p>
 </blockquote>
+<p>An install whose realm was imported before increment 10.18 keeps Keycloak's own
+look after an upgrade: the upgrade brings the Aurelius theme's files, but the
+realm import applies at first boot only, so the live realm still names no
+theme (DD-964). Set the five settings the realm file now carries once, as the
+bootstrap admin (<code>kubectl -n atlas get secret atlas-keycloak-admin</code>):</p>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>-n<span class="w"> </span>atlas<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>atlas-keycloak-0<span class="w"> </span>-c<span class="w"> </span>keycloak<span class="w"> </span>--<span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s1">'</span>
+<span class="s1">  T=$(mktemp -d)</span>
+<span class="s1">  keytool -importcert -noprompt -alias ca -file /etc/aurelius-atlas/tls/ca.crt \</span>
+<span class="s1">      -keystore $T/trust.p12 -storetype PKCS12 -storepass truststore</span>
+<span class="s1">  K=/opt/keycloak/bin/kcadm.sh</span>
+<span class="s1">  $K config truststore --config $T/c --trustpass truststore $T/trust.p12</span>
+<span class="s1">  $K config credentials --config $T/c --server https://atlas-keycloak:8443 --realm master --user admin</span>
+<span class="s1">  $K update realms/aurelius-atlas --config $T/c -s loginTheme=aurelius -s accountTheme=aurelius \</span>
+<span class="s1">      -s internationalizationEnabled=true -s supportedLocales=[\"en\",\"nl\"] -s defaultLocale=en</span>
+<span class="s1">  rm -rf $T'</span>
+</code></pre></div>
+<p><code>kcadm.sh</code> asks for the password. On AKS, <code>helm/bin/deploy-aks.sh</code> does this
+in its <code>realm-theme</code> step.</p>
 <h2 id="2-validate">2. Validate<a class="headerlink" href="#2-validate" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>-n<span class="w"> </span>atlas<span class="w"> </span>get<span class="w"> </span>pods<span class="w">                          </span><span class="c1"># all Running/Completed</span>
 kubectl<span class="w"> </span>-n<span class="w"> </span>atlas<span class="w"> </span>get<span class="w"> </span>gateway,gatewayclass,httproute
