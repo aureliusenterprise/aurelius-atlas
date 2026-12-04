@@ -30,11 +30,6 @@
     "aliases": []
   },
   {
-    "version": "fix-helm-server-ingress-peers",
-    "title": "fix-helm-server-ingress-peers",
-    "aliases": []
-  },
-  {
     "version": "fix-header-read-n-plus-one",
     "title": "fix-header-read-n-plus-one",
     "aliases": []
