@@ -1,0 +1,483 @@
+{
+    "annotations": {
+        "list": []
+    },
+    "description": "Backup health for the two data stores the solution keeps (ADR 026): the catalogue's Elasticsearch snapshots and the bundled Keycloak database dump. Each store reports the epoch seconds of its last success as a gauge; the age cards subtract it from now and turn red past the store's loss bound. A card that reads 'no data' means backups are off, as in dev.",
+    "editable": true,
+    "id": null,
+    "panels": [
+        {
+            "collapsed": false,
+            "description": "Elasticsearch takes an incremental snapshot every hour and keeps seven days (SNP-02). The gauge is the server's SnapshotWatcher reading the policy's last success.",
+            "gridPos": {
+                "h": 1,
+                "w": 24,
+                "x": 0,
+                "y": 0
+            },
+            "id": 100,
+            "panels": [],
+            "title": "Catalogue snapshots",
+            "type": "row"
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+            },
+            "description": "Seconds since the newest successful snapshot. Snapshots run hourly, so this stays under 7200; past that the 'Snapshot overdue' alert fires. A blank card means snapshots are off.",
+            "fieldConfig": {
+                "defaults": {
+                    "decimals": 0,
+                    "mappings": [],
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "green",
+                                "value": null
+                            },
+                            {
+                                "color": "red",
+                                "value": 7200
+                            }
+                        ]
+                    },
+                    "unit": "s"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 5,
+                "w": 6,
+                "x": 0,
+                "y": 1
+            },
+            "id": 1,
+            "options": {
+                "colorMode": "value",
+                "graphMode": "area",
+                "reduceOptions": {
+                    "calcs": ["lastNotNull"]
+                },
+                "textMode": "auto"
+            },
+            "targets": [
+                {
+                    "expr": "time() - max(aurelius_atlas_snapshot_last_success_seconds{exported_job=\"aurelius-atlas-server\"})",
+                    "refId": "A"
+                }
+            ],
+            "title": "Last Snapshot Age",
+            "type": "stat"
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+            },
+            "description": "1 when the newest snapshot is within two hourly runs of now, 0 when overdue. A faster read than the age card: it turns red on the same bound the alert uses.",
+            "fieldConfig": {
+                "defaults": {
+                    "mappings": [
+                        {
+                            "options": {
+                                "0": {
+                                    "color": "red",
+                                    "text": "overdue"
+                                },
+                                "1": {
+                                    "color": "green",
+                                    "text": "on time"
+                                }
+                            },
+                            "type": "value"
+                        },
+                        {
+                            "options": {
+                                "match": "null",
+                                "result": {
+                                    "color": "text",
+                                    "text": "no data"
+                                }
+                            },
+                            "type": "special"
+                        }
+                    ],
+                    "max": 1,
+                    "min": 0,
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "red",
+                                "value": null
+                            },
+                            {
+                                "color": "green",
+                                "value": 1
+                            }
+                        ]
+                    },
+                    "unit": "short"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 5,
+                "w": 6,
+                "x": 6,
+                "y": 1
+            },
+            "id": 2,
+            "options": {
+                "colorMode": "value",
+                "graphMode": "none",
+                "reduceOptions": {
+                    "calcs": ["lastNotNull"]
+                },
+                "textMode": "auto"
+            },
+            "targets": [
+                {
+                    "expr": "max(aurelius_atlas_snapshot_last_success_seconds{exported_job=\"aurelius-atlas-server\"}) > bool (time() - 7200)",
+                    "refId": "A"
+                }
+            ],
+            "title": "Snapshot On Time",
+            "type": "stat"
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+            },
+            "description": "The age as it grows between snapshots and drops each time one succeeds. A flat rising line that never drops means the policy stopped taking snapshots.",
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "palette-classic"
+                    },
+                    "custom": {
+                        "axisBorderShow": false,
+                        "axisCenteredZero": false,
+                        "axisColorMode": "text",
+                        "axisLabel": "",
+                        "axisPlacement": "auto",
+                        "barAlignment": 0,
+                        "drawStyle": "line",
+                        "fillOpacity": 10,
+                        "gradientMode": "none",
+                        "hideFrom": {
+                            "legend": false,
+                            "tooltip": false,
+                            "viz": false
+                        },
+                        "lineInterpolation": "stepAfter",
+                        "lineWidth": 1,
+                        "pointSize": 5,
+                        "scaleDistribution": {
+                            "type": "linear"
+                        },
+                        "showPoints": "never",
+                        "spanNulls": true,
+                        "stacking": {
+                            "group": "A",
+                            "mode": "none"
+                        },
+                        "thresholdsStyle": {
+                            "mode": "line"
+                        }
+                    },
+                    "decimals": 0,
+                    "mappings": [],
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "green",
+                                "value": null
+                            },
+                            {
+                                "color": "red",
+                                "value": 7200
+                            }
+                        ]
+                    },
+                    "unit": "s"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 12,
+                "y": 1
+            },
+            "id": 3,
+            "options": {
+                "legend": {
+                    "calcs": [],
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": false
+                },
+                "tooltip": {
+                    "mode": "single",
+                    "sort": "none"
+                }
+            },
+            "targets": [
+                {
+                    "expr": "time() - max(aurelius_atlas_snapshot_last_success_seconds{exported_job=\"aurelius-atlas-server\"})",
+                    "legendFormat": "age",
+                    "refId": "A"
+                }
+            ],
+            "title": "Snapshot Age Over Time",
+            "type": "timeseries"
+        },
+        {
+            "collapsed": false,
+            "description": "A CronJob dumps the bundled Keycloak database once a day and keeps seven days (CHT-141). The gauge is the metrics puller reading the atlas_backup_run table the dump writes (CHT-145).",
+            "gridPos": {
+                "h": 1,
+                "w": 24,
+                "x": 0,
+                "y": 9
+            },
+            "id": 101,
+            "panels": [],
+            "title": "Keycloak database",
+            "type": "row"
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+            },
+            "description": "Seconds since the newest successful dump. Dumps run daily, so this stays under 172800 (two missed runs); past that the 'Keycloak backup overdue' alert fires. A blank card means backups are off or the database is external.",
+            "fieldConfig": {
+                "defaults": {
+                    "decimals": 0,
+                    "mappings": [],
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "green",
+                                "value": null
+                            },
+                            {
+                                "color": "red",
+                                "value": 172800
+                            }
+                        ]
+                    },
+                    "unit": "s"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 5,
+                "w": 6,
+                "x": 0,
+                "y": 10
+            },
+            "id": 4,
+            "options": {
+                "colorMode": "value",
+                "graphMode": "area",
+                "reduceOptions": {
+                    "calcs": ["lastNotNull"]
+                },
+                "textMode": "auto"
+            },
+            "targets": [
+                {
+                    "expr": "time() - max(aurelius_atlas_keycloak_backup_last_success_seconds{exported_job=\"keycloak-infra\"})",
+                    "refId": "A"
+                }
+            ],
+            "title": "Last Dump Age",
+            "type": "stat"
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+            },
+            "description": "1 when the newest dump is within two daily runs of now, 0 when overdue. It reads the same bound the alert uses.",
+            "fieldConfig": {
+                "defaults": {
+                    "mappings": [
+                        {
+                            "options": {
+                                "0": {
+                                    "color": "red",
+                                    "text": "overdue"
+                                },
+                                "1": {
+                                    "color": "green",
+                                    "text": "on time"
+                                }
+                            },
+                            "type": "value"
+                        },
+                        {
+                            "options": {
+                                "match": "null",
+                                "result": {
+                                    "color": "text",
+                                    "text": "no data"
+                                }
+                            },
+                            "type": "special"
+                        }
+                    ],
+                    "max": 1,
+                    "min": 0,
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "red",
+                                "value": null
+                            },
+                            {
+                                "color": "green",
+                                "value": 1
+                            }
+                        ]
+                    },
+                    "unit": "short"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 5,
+                "w": 6,
+                "x": 6,
+                "y": 10
+            },
+            "id": 5,
+            "options": {
+                "colorMode": "value",
+                "graphMode": "none",
+                "reduceOptions": {
+                    "calcs": ["lastNotNull"]
+                },
+                "textMode": "auto"
+            },
+            "targets": [
+                {
+                    "expr": "max(aurelius_atlas_keycloak_backup_last_success_seconds{exported_job=\"keycloak-infra\"}) > bool (time() - 172800)",
+                    "refId": "A"
+                }
+            ],
+            "title": "Dump On Time",
+            "type": "stat"
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+            },
+            "description": "The age as it grows between dumps and drops each time one lands. A flat rising line that never drops means the CronJob stopped succeeding.",
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "palette-classic"
+                    },
+                    "custom": {
+                        "axisBorderShow": false,
+                        "axisCenteredZero": false,
+                        "axisColorMode": "text",
+                        "axisLabel": "",
+                        "axisPlacement": "auto",
+                        "barAlignment": 0,
+                        "drawStyle": "line",
+                        "fillOpacity": 10,
+                        "gradientMode": "none",
+                        "hideFrom": {
+                            "legend": false,
+                            "tooltip": false,
+                            "viz": false
+                        },
+                        "lineInterpolation": "stepAfter",
+                        "lineWidth": 1,
+                        "pointSize": 5,
+                        "scaleDistribution": {
+                            "type": "linear"
+                        },
+                        "showPoints": "never",
+                        "spanNulls": true,
+                        "stacking": {
+                            "group": "A",
+                            "mode": "none"
+                        },
+                        "thresholdsStyle": {
+                            "mode": "line"
+                        }
+                    },
+                    "decimals": 0,
+                    "mappings": [],
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "green",
+                                "value": null
+                            },
+                            {
+                                "color": "red",
+                                "value": 172800
+                            }
+                        ]
+                    },
+                    "unit": "s"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 12,
+                "y": 10
+            },
+            "id": 6,
+            "options": {
+                "legend": {
+                    "calcs": [],
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": false
+                },
+                "tooltip": {
+                    "mode": "single",
+                    "sort": "none"
+                }
+            },
+            "targets": [
+                {
+                    "expr": "time() - max(aurelius_atlas_keycloak_backup_last_success_seconds{exported_job=\"keycloak-infra\"})",
+                    "legendFormat": "age",
+                    "refId": "A"
+                }
+            ],
+            "title": "Dump Age Over Time",
+            "type": "timeseries"
+        }
+    ],
+    "refresh": "1m",
+    "schemaVersion": 40,
+    "tags": ["aurelius", "backups", "resilience"],
+    "time": {
+        "from": "now-24h",
+        "to": "now"
+    },
+    "timezone": "browser",
+    "title": "Backups",
+    "uid": "aurelius-atlas-backups-obsv",
+    "version": 1
+}

@@ -79,6 +79,13 @@ as the snapshot gauge. The rule "Keycloak backup overdue" fires when the newest 
 two missed daily runs. The backup CronJob cannot report this itself: a job that runs once a day is silent the
 rest of the day, and the general "Part silent" rule would fire every night.
 
+The Backups dashboard shows both gauges on one screen, so a maintainer reads backup health before a rule
+fires (increment 10.19, DD-966). The dashboard has one row per store. Each row shows the age of the last
+success in seconds, an on-time verdict, and the age's history. Both ages turn red past the two bounds the
+rules use: two hours for the snapshots and two days for the dumps. The card and its alert agree by
+construction. When a card reads "no data", that store's backups are off, as in dev. It is never a backup that
+just succeeded. See [Monitoring](../observability/monitoring.md#dashboards).
+
 ## Restoring
 
 A restore brings the store back to the moment of a snapshot. Everything written after it is lost, so first take
