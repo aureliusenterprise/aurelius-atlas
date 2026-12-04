@@ -7,10 +7,14 @@ both metrics pullers; 4320/4321 legacy ← webapp (edge exporter) and Keycloak
 the chart's own workloads by component label (one name across five pods,
 CHT-70): Prometheus 9090 ← itself (self-scrape) + Grafana (panels); Loki 3100
 ← collector (export), Prometheus (scrape), Grafana (datasource); Tempo 4318 ←
-collector, 3200 ← Prometheus + Grafana. Grafana renders NO allow (CHT-69):
-its default access is kubectl port-forward, which rides the kubelet and is
-policy-exempt; the only allow it can ever get is the umbrella's gateway rule
-when grafana.<domain> is enabled — same fact as its HTTPRoute. The collector's
+collector, 3200 ← Prometheus + Grafana. Grafana renders NO ingress allow
+(CHT-69): its default access is kubectl port-forward, which rides the
+kubelet and is policy-exempt; the only allow it can ever get is the
+umbrella's gateway rule when grafana.<domain> is enabled — same fact as
+its HTTPRoute. Its one egress is the plugin-catalog rule at the foot of
+this file (CHT-159, DD-969): 443 to the public internet minus private and
+link-local, Grafana pods only, so the umbrella's deny-all-egress (10.19)
+leaves the DD-657 first-boot download open. The collector's
 health 13133 is kubelet-only (CHT-71). The pullers' names are fullname-
 derived (peerName helper); the apps' are chart-name constants.
 */}}
@@ -151,6 +155,45 @@ spec:
                 {{- include "atlas-observability.peerFromList" (list $prom $grafana) | nindent 16 }}
             ports:
                 -   port: {{ int .Values.tempo.probes.port }}
+                    protocol: TCP
+{{- end }}
+{{- /* Grafana's one egress: the first-boot plugin download (CHT-159, DD-969).
+Grafana 13 ships prometheus/loki/tempo as external plugins and installs the
+missing ones at startup from the public catalog (DD-657). Under the namespace
+egress deny (10.19, CHT-153) that download needs a path, and this is the only
+external egress a stock install carries: 443/TCP from the Grafana pods to the
+public internet minus private and link-local space. The catalog is a DNS name,
+not a fixed CIDR, so the rule is public-egress-restricted rather than an
+allow-list of the catalog. The except keeps the rule from doubling as an
+unrestricted east-west or metadata path (the umbrella's blanket CHT-155
+carries the legitimate east-west, and link-local is the cloud metadata
+server). Air-gapped installs set grafana.plugins.catalog.enabled=false and
+prefill the plugin PVC instead (runbook). */}}
+{{- if and .Values.grafana.enabled .Values.grafana.plugins.catalog.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+    name: {{ printf "%s-grafana-plugins-egress" $fullname }}
+    namespace: {{ $ns }}
+    labels:
+        {{- toYaml $labels | nindent 8 }}
+spec:
+    podSelector:
+        matchLabels:
+            app.kubernetes.io/name: {{ $self | quote }}
+            app.kubernetes.io/instance: {{ $release | quote }}
+            app.kubernetes.io/component: "grafana"
+    policyTypes:
+        - Egress
+    egress:
+        -   to:
+                -   ipBlock:
+                        cidr: 0.0.0.0/0
+                        except:
+                            {{- toYaml .Values.grafana.plugins.catalog.except | nindent 28 }}
+            ports:
+                -   port: 443
                     protocol: TCP
 {{- end }}
 {{- end }}

@@ -305,7 +305,10 @@ secrets:
 # namespace-wide default-deny and the gateway's ingress allows (one per
 # listener the edge resolves); the component charts render the in-cluster
 # allows. Disable here to drop the deny and the edge allows together; each
-# chart's own networkPolicy.enabled gates its share (CHT-72).
+# chart's own networkPolicy.enabled gates its share (CHT-72, CHT-158).
+# The switch now covers both directions: deny-all-ingress and
+# deny-all-egress, with DNS and in-cluster traffic allowed by rules
+# (10.19, DD-966).
 networkPolicy:
     enabled: true
     # The namespaces the Gateway data plane runs in (envoy-gateway, the GKE
@@ -323,6 +326,17 @@ networkPolicy:
     # Google's LB source ranges (the environments/gke.yaml overlay does).
     # [] = pure namespace admission, byte-identical to pre-GKE-edge renders.
     gatewaySourceRanges: []
+    egress:
+        # ipBlock destinations every pod may open (CHT-157). Empty by
+        # default: a stock install opens exactly one external path, the
+        # Grafana plugin-catalog rule the observability chart owns
+        # (CHT-159), and nothing in the catalogue dials out (DD-968). An
+        # air-gapped cluster turns that path off with
+        # grafana.plugins.catalog.enabled=false and prefills the plugin
+        # PVC (DD-657). A future workload that must dial out adds its
+        # destination here and records the caller and the destination in
+        # a new DD (DD-968).
+        allowExternal: []
 
 # ─── Component charts ───────────────────────────────────────────────────────
 # Key = chart name; `enabled` gates the subchart, everything else passes

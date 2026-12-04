@@ -490,31 +490,189 @@ def test__namespace_default_deny_renders_once(umbrella_docs: list[dict[str, Any]
     assert deny["spec"]["policyTypes"] == ["Ingress"]
     assert "ingress" not in deny["spec"]
     assert "egress" not in deny["spec"]
-    # Exactly one deny in the render — the component charts never render one.
-    denies = [d for d in umbrella_docs if d["kind"] == "NetworkPolicy" and d["spec"]["podSelector"] == {}]
-    assert len(denies) == 1
+    # Exactly one ingress deny in the render — the component charts never render one.
+    assert len(_empty_policies(umbrella_docs, "Ingress")) == 1
+
+
+@pytest.mark.covers(rules=["CHT-153"])
+def test__namespace_default_deny_egress_renders_once(umbrella_docs: list[dict[str, Any]]) -> None:
+    """One deny-all-egress policy selects every pod and allows nothing (CHT-153).
+
+    The mirror of CHT-60 on the other direction (DD-966): the namespace
+    contract belongs to the umbrella, so no component chart carries an
+    egress deny a disabled switch could remove. The two allows the deny
+    needs beside it (DNS, in-cluster) select every pod too, so the count
+    pins the *denies*: a policy that opens nothing.
+    """
+    deny = find(umbrella_docs, "NetworkPolicy", "atlas-deny-all-egress")
+    assert deny["spec"]["podSelector"] == {}
+    assert deny["spec"]["policyTypes"] == ["Egress"]
+    assert "egress" not in deny["spec"]
+    assert "ingress" not in deny["spec"]
+    assert len(_empty_policies(umbrella_docs, "Egress")) == 1
+
+
+def _empty_policies(docs: list[dict[str, Any]], direction: str) -> list[dict[str, Any]]:
+    """The every-pod policies of one direction that carry no rules at all."""
+    return [
+        d
+        for d in docs
+        if d["kind"] == "NetworkPolicy"
+        and d["spec"]["podSelector"] == {}
+        and d["spec"]["policyTypes"] == [direction]
+        and direction.lower() not in d["spec"]
+    ]
+
+
+@pytest.mark.covers(rules=["CHT-154"])
+def test__egress_allows_dns(umbrella_docs: list[dict[str, Any]]) -> None:
+    """Name resolution survives the deny: CoreDNS on 53, both protocols (CHT-154).
+
+    The two selectors share one `to` element on purpose, which intersects
+    them: CoreDNS pods *inside* kube-system. Split into two elements they
+    would union, and the rule would open all of kube-system and every
+    `k8s-app: kube-dns` pod in any namespace. The pin asserts one element,
+    and `to` (not `from`): an egress peer is a destination.
+    """
+    policy = find(umbrella_docs, "NetworkPolicy", "atlas-allow-egress-dns")
+    assert policy["spec"]["podSelector"] == {}
+    assert policy["spec"]["policyTypes"] == ["Egress"]
+    (rule,) = policy["spec"]["egress"]
+    (peer,) = rule["to"]
+    assert peer["namespaceSelector"] == {"matchLabels": {"kubernetes.io/metadata.name": "kube-system"}}
+    assert peer["podSelector"] == {"matchLabels": {"k8s-app": "kube-dns"}}
+    assert {(p["port"], p["protocol"]) for p in rule["ports"]} == {(53, "UDP"), (53, "TCP")}
+
+
+@pytest.mark.covers(rules=["CHT-155"])
+def test__egress_allows_the_namespaces_own_pods(umbrella_docs: list[dict[str, Any]]) -> None:
+    """The in-cluster blanket names the rendered namespace, not a fixed one (CHT-155).
+
+    One rule replaces the per-peer egress lists nine component charts would
+    otherwise duplicate (DD-967), and the ingress allows stay the gate. It
+    follows `global.namespace`, so a rename retargets it in one place.
+    """
+    for namespace in ("atlas", "atlas-dev"):
+        docs = (
+            umbrella_docs
+            if namespace == "atlas"
+            else helm_render(UMBRELLA_CHART, value_files=TEST_VALUES, sets=(f"global.namespace={namespace}",))
+        )
+        policy = find(docs, "NetworkPolicy", "atlas-allow-egress-cluster")
+        assert policy["spec"]["podSelector"] == {}
+        assert policy["spec"]["policyTypes"] == ["Egress"]
+        (rule,) = policy["spec"]["egress"]
+        (peer,) = rule["to"]
+        assert peer == {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": namespace}}}
+        assert "ports" not in rule, "the blanket opens the namespace, not one port"
+
+
+def _ip_block_egress_policies(docs: list[dict[str, Any]]) -> list[str]:
+    """The names of policies whose egress rules admit an ipBlock destination."""
+    return sorted(
+        d["metadata"]["name"]
+        for d in docs
+        if d["kind"] == "NetworkPolicy"
+        and any("ipBlock" in peer for rule in d["spec"].get("egress", []) for peer in rule.get("to", []))
+    )
+
+
+_GRAFANA_CATALOG_EGRESS = "atlas-observability-grafana-plugins-egress"
+
+
+@pytest.mark.covers(rules=["CHT-156", "CHT-159"])
+def test__stock_install_opens_only_the_grafana_catalog_egress(umbrella_docs: list[dict[str, Any]]) -> None:
+    """The stock bundle carries exactly one external egress policy (CHT-156).
+
+    The namespace contract's own policies hold no ipBlock peer, and the one
+    external path is the observability chart's Grafana plugin-catalog rule
+    (CHT-159, DD-969), which selects Grafana's pods alone — so no other pod
+    reaches a public address or the node metadata server (169.254.0.0/16),
+    while DNS and in-cluster traffic ride the two allow rules. DD-968 lists
+    what was checked; the acceptance hand check re-proves it on cluster.
+    """
+    assert _ip_block_egress_policies(umbrella_docs) == [_GRAFANA_CATALOG_EGRESS]
+    for name in (_UMBRELLA_EGRESS, *_UMBRELLA_EGRESS_ALLOWS):
+        policy = find(umbrella_docs, "NetworkPolicy", name)
+        for rule in policy["spec"].get("egress", []):
+            assert all("ipBlock" not in peer for peer in rule.get("to", [])), name
+
+
+@pytest.mark.covers(rules=["CHT-157"])
+def test__allow_external_renders_the_ip_block_egress_rules(umbrella_docs: list[dict[str, Any]]) -> None:
+    """The escape hatch is empty by default and opt-in per deployment (CHT-157).
+
+    Mirrors `gatewaySourceRanges` in shape: a list of CIDRs rendered as
+    ipBlock peers on its own every-pod policy, so a future dial-out never
+    edits a template (DD-968 requires such a change to name its caller and
+    destination in a DD).
+    """
+    assert "atlas-allow-egress-external" not in names(umbrella_docs, "NetworkPolicy")
+
+    docs = helm_render(
+        UMBRELLA_CHART,
+        value_files=TEST_VALUES,
+        sets=("networkPolicy.egress.allowExternal={1.1.1.1/32,9.9.9.9/32}",),
+    )
+    policy = find(docs, "NetworkPolicy", "atlas-allow-egress-external")
+    assert policy["spec"]["podSelector"] == {}
+    assert policy["spec"]["policyTypes"] == ["Egress"]
+    (rule,) = policy["spec"]["egress"]
+    assert {peer["ipBlock"]["cidr"] for peer in rule["to"]} == {"1.1.1.1/32", "9.9.9.9/32"}
+    # The hatch adds one policy and changes nothing else in the egress set.
+    assert names(docs, "NetworkPolicy") == names(umbrella_docs, "NetworkPolicy") | {"atlas-allow-egress-external"}
+    assert _ip_block_egress_policies(docs) == ["atlas-allow-egress-external", _GRAFANA_CATALOG_EGRESS]
+
+
+_UMBRELLA_EGRESS = "atlas-deny-all-egress"
+_UMBRELLA_INGRESS = "atlas-deny-all-ingress"
+_UMBRELLA_EGRESS_ALLOWS = ("atlas-allow-egress-dns", "atlas-allow-egress-cluster")
+
+
+def _ingress_scope(policy_names: set[str]) -> set[str]:
+    """The every-pod ingress policies the umbrella owns: the deny and the edge allows."""
+    return {n for n in policy_names if n == _UMBRELLA_INGRESS or n.startswith("atlas-edge-")}
 
 
 def _umbrella_scope(policy_names: set[str]) -> set[str]:
-    """The policies the umbrella itself owns: the deny-all and the edge allows."""
-    return {n for n in policy_names if n == "atlas-deny-all-ingress" or n.startswith("atlas-edge-")}
+    """The policies the umbrella itself owns.
+
+    Both deny-alls, the edge allows, and the egress allows of 10.19
+    (CHT-158 extends CHT-72's single switch to the egress half).
+    """
+    return {
+        n
+        for n in policy_names
+        if n in {_UMBRELLA_INGRESS, _UMBRELLA_EGRESS, *_UMBRELLA_EGRESS_ALLOWS}
+        or n.startswith(("atlas-edge-", "atlas-allow-egress-external"))
+    }
 
 
-@pytest.mark.covers(rules=["CHT-72", "CHT-73"])
+@pytest.mark.covers(rules=["CHT-72", "CHT-73", "CHT-158"])
 def test__network_policy_off_drops_umbrella_scope(umbrella_docs: list[dict[str, Any]]) -> None:
     """Umbrella networkPolicy.enabled=false drops exactly its own policies (CHT-72).
 
-    The umbrella's switch owns the deny-all and the edge allows; the
-    component charts keep their own (each chart's switch is tested there —
-    the split is the point, and no switch re-renders anything else).
-    CHT-73: every rendered policy is Ingress-only — egress is unrestricted
-    by design (a cluster-policy decision, not a chart one).
+    The umbrella's switch owns the two deny-alls, the edge allows, and the
+    egress allows; the component charts keep their own (each chart's switch
+    is tested there — the split is the point, and no switch re-renders
+    anything else). CHT-158 extends that to the egress half: one switch,
+    both directions, and every other resource byte-identical.
+
+    The half of CHT-73 that still stands is asserted here: each policy is
+    single-direction, and the ingress-scope ones (the ingress deny and the
+    edge allows) stay Ingress-only. Its other half — no policy touches
+    Egress at all — is superseded by CHT-153 (DD-966).
     """
     policies = [d for d in umbrella_docs if d["kind"] == "NetworkPolicy"]
     assert policies, "the stock render must carry policies"
     for policy in policies:
-        assert policy["spec"]["policyTypes"] == ["Ingress"], policy["metadata"]["name"]
-        assert "egress" not in policy["spec"], policy["metadata"]["name"]
+        (direction,) = policy["spec"]["policyTypes"]
+        assert direction in {"Ingress", "Egress"}, policy["metadata"]["name"]
+        opposite = "egress" if direction == "Ingress" else "ingress"
+        assert opposite not in policy["spec"], policy["metadata"]["name"]
+    for policy in policies:
+        if policy["metadata"]["name"] in _ingress_scope(names(umbrella_docs, "NetworkPolicy")):
+            assert policy["spec"]["policyTypes"] == ["Ingress"], policy["metadata"]["name"]
 
     docs = helm_render(
         UMBRELLA_CHART,

@@ -32,9 +32,14 @@ probes and kubectl port-forward ride the node/Kubelet API, not the pod
 network, and every CNI this project runs (Calico, Cilium, GKE dataplane)
 exempts them. That is what keeps the HTTPS probes (CHT-20), the management
 port (CHT-71), and the Grafana port-forward runbook (CHT-69) working under
-deny-all. Egress is unrestricted by choice (CHT-73): a deny-egress posture
-is a cluster-policy decision, and the compose dev shape (no policies at all)
-stays byte-identical.
+deny-all. The egress half (10.19, DD-966) supersedes the old "egress is
+unrestricted by choice" (CHT-73): a mirror deny-all covers Egress, and the
+only opens are DNS and the namespace's own pods — nothing legitimate dials
+out (DD-968), so a stock install reaches no public address and not the
+node metadata server. NetworkPolicy is stateful: the return traffic of an
+allowed ingress, DNS replies, and the edge's health-check probes need no
+egress rule of their own. The compose dev shape still carries no policies
+at all and stays byte-identical (CHT-158).
 */}}
 {{- if .Values.networkPolicy.enabled }}
 apiVersion: networking.k8s.io/v1
@@ -100,5 +105,90 @@ spec:
                 -   port: {{ int (index $l "port") }}
                     protocol: TCP
 {{- end }}
+{{- end }}
+{{/* Egress half of the namespace contract (CHT-153..157, DD-966..968). One
+mirror deny (CHT-153), plus the two allows every pod needs to boot: DNS
+(CHT-154) and the namespace's own pods (CHT-155). The in-cluster blanket
+replaces per-component egress peer lists (DD-967): NetworkPolicy opens
+traffic only when both directions allow, so the ingress rules above stay
+the gate and the blanket adds no reach. allowExternal is the only door to
+the outside (CHT-157); it ships empty because nothing legitimate dials out
+(DD-968). */}}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+    name: {{ printf "%s-deny-all-egress" .Release.Name }}
+    namespace: {{ include "aurelius-atlas.namespace" . }}
+    labels:
+        {{- include "aurelius-atlas.labels" . | nindent 8 }}
+spec:
+    podSelector: {}
+    policyTypes:
+        - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+    name: {{ printf "%s-allow-egress-dns" .Release.Name }}
+    namespace: {{ include "aurelius-atlas.namespace" . }}
+    labels:
+        {{- include "aurelius-atlas.labels" . | nindent 8 }}
+spec:
+    podSelector: {}
+    policyTypes:
+        - Egress
+    egress:
+        -   to:
+                # AND, not OR: CoreDNS pods inside kube-system (the two
+                # selectors in one element intersect).
+                -   namespaceSelector:
+                        matchLabels:
+                            kubernetes.io/metadata.name: kube-system
+                    podSelector:
+                        matchLabels:
+                            k8s-app: kube-dns
+            ports:
+                -   port: 53
+                    protocol: UDP
+                -   port: 53
+                    protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+    name: {{ printf "%s-allow-egress-cluster" .Release.Name }}
+    namespace: {{ include "aurelius-atlas.namespace" . }}
+    labels:
+        {{- include "aurelius-atlas.labels" . | nindent 8 }}
+spec:
+    podSelector: {}
+    policyTypes:
+        - Egress
+    egress:
+        -   to:
+                -   namespaceSelector:
+                        matchLabels:
+                            kubernetes.io/metadata.name: {{ include "aurelius-atlas.namespace" . | quote }}
+{{- $egress := default (dict) .Values.networkPolicy.egress }}
+{{- with $egress.allowExternal }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+    name: {{ printf "%s-allow-egress-external" $.Release.Name }}
+    namespace: {{ include "aurelius-atlas.namespace" $ }}
+    labels:
+        {{- include "aurelius-atlas.labels" $ | nindent 8 }}
+spec:
+    podSelector: {}
+    policyTypes:
+        - Egress
+    egress:
+        -   to:
+                {{- range . }}
+                -   ipBlock:
+                        cidr: {{ . | quote }}
+                {{- end }}
 {{- end }}
 {{- end }}
