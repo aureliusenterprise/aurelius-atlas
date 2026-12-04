@@ -518,6 +518,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -631,6 +635,60 @@
     
   
   Deploy to Kubernetes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/deployment-aks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Deploy to AKS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/kubernetes-tenants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Add a Tenant on Kubernetes
 
     
   </span>
@@ -8859,6 +8917,13 @@ checks a PR must pass:</p>
 <td>Identity restore rehearsal</td>
 <td>The dump closes FND-002 by proving it restores: a restore Job replays the newest dump into an empty bundled database, gated on <code>replicas=0</code> so a running Keycloak cannot overwrite it (CHT-146..148, DD-941), and the server's e2e suite rehearses the whole cycle on its own ephemeral Keycloak and Postgres (DD-940, DD-942). A user the realm file never named signs in on the rebuilt cluster, the server's own verifier and one catalogue read accept it, and a negative control rebuilds without a dump to prove the dump is what brought the user back (RSR-01..04).</td>
 <td>– (FND-002 closing evidence, no Java twin)</td>
+<td>in review</td>
+</tr>
+<tr>
+<td>10.18</td>
+<td>The cluster's Keycloak wears the Aurelius theme</td>
+<td>The chart ships the standalone stack's theme as a ConfigMap built from a guarded byte copy and mounts it where Keycloak looks for themes (CHT-149, DD-962); the production realm names it for the login pages and the account console and offers English and Dutch (CHT-150); the account logo leads to the webapp's host, in the language of the person's Keycloak profile (CHT-151, CHT-152, DD-963, DD-965). <code>deploy-aks.sh</code> sets the same realm settings on an install imported before (DD-964).</td>
+<td>– (the Aurelius look of 9.5e, no Java twin)</td>
 <td>in review</td>
 </tr>
 <tr>

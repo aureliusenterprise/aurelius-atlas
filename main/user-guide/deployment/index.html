@@ -20,7 +20,7 @@
         <link rel="prev" href="../standalone-tenants/">
       
       
-        <link rel="next" href="../quick-start/">
+        <link rel="next" href="../deployment-aks/">
       
       
         
@@ -525,6 +525,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -818,6 +822,60 @@
   
 </nav>
       
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deployment-aks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Deploy to AKS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kubernetes-tenants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Add a Tenant on Kubernetes
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -7603,6 +7661,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -7718,6 +7780,8 @@ two tested overlays. Copy one, then set <code>global.domain</code> to your real 
 </tr>
 </tbody>
 </table>
+<p>On AKS, <code>helm/bin/deploy-aks.sh</code> prepares the cluster and installs the chart
+from one settings file instead of an overlay. See <a href="../deployment-aks/">Deploy to AKS</a>.</p>
 <p>On minikube, start <code>minikube tunnel</code> in a second terminal and point your hosts
 file (<code>atlas.test</code> for the product, <code>auth.atlas.test</code>, and
 <code>observability.atlas.test</code> if enabled) at <code>127.0.0.1</code>. On GKE, enable the
@@ -7823,8 +7887,9 @@ an account-recovery credential, for use only when the realm path is broken.</p>
 Each tenant is a Keycloak organization with its own store. A provisioning hook
 runs after every install and upgrade and leaves an existing tenant alone, so you
 remove a tenant with the server's command, never by dropping it from the list.
-To add a tenant on the standalone server, see
-<a href=".././standalone-tenants/">Add a Tenant</a>.</p>
+To add a tenant with its people and a sample, use <code>helm/bin/tenant.sh</code>: see
+<a href=".././kubernetes-tenants/">Add a Tenant on Kubernetes</a>. For the standalone
+server, see <a href=".././standalone-tenants/">Add a Tenant</a>.</p>
 <h2 id="upgrade">Upgrade<a class="headerlink" href="#upgrade" title="Permanent link">&para;</a></h2>
 <p>Run the same install command as an upgrade. The umbrella keeps every live
 credential, so an upgrade never rotates a password.</p>

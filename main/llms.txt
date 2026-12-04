@@ -4,10 +4,12 @@
 
 - [Change Data](<https://aureliusenterprise.github.io/main/user-guide/change-data/index.md>)
 - [Check Data Quality](<https://aureliusenterprise.github.io/main/user-guide/check-data-quality/index.md>)
+- [Deploy to AKS](<https://aureliusenterprise.github.io/main/user-guide/deployment-aks/index.md>)
 - [Deploy to Kubernetes](<https://aureliusenterprise.github.io/main/user-guide/deployment/index.md>)
 - [Find Data](<https://aureliusenterprise.github.io/main/user-guide/find-data/index.md>)
 - [Follow Lineage](<https://aureliusenterprise.github.io/main/user-guide/follow-lineage/index.md>)
 - [User Guide](<https://aureliusenterprise.github.io/main/user-guide/index.md>)
+- [Add a Tenant on Kubernetes](<https://aureliusenterprise.github.io/main/user-guide/kubernetes-tenants/index.md>)
 - [Quick Start](<https://aureliusenterprise.github.io/main/user-guide/quick-start/index.md>)
 - [Settings and Alerts](<https://aureliusenterprise.github.io/main/user-guide/settings-and-alerts/index.md>)
 - [Standalone Server](<https://aureliusenterprise.github.io/main/user-guide/standalone-server/index.md>)

@@ -145,6 +145,23 @@ The umbrella generates the credentials (Elasticsearch password, Keycloak admin/D
 
 > \[!WARNING\] With `--wait` (or `--atomic`), a workload that never reaches Ready — a crash-loop, a Secret the chart expects but nobody created — burns the full `--timeout` and leaves the release stuck at `pending-install`; every later `helm upgrade` then fails with "another operation … is in progress" until `helm uninstall atlas -n atlas` clears it (DD-298). Fix the cause (check `kubectl -n atlas get pods` / `helm history atlas -n atlas`), then uninstall and reinstall — do not wait the release out.
 
+An install whose realm was imported before increment 10.18 keeps Keycloak's own look after an upgrade: the upgrade brings the Aurelius theme's files, but the realm import applies at first boot only, so the live realm still names no theme (DD-964). Set the five settings the realm file now carries once, as the bootstrap admin (`kubectl -n atlas get secret atlas-keycloak-admin`):
+
+```
+kubectl -n atlas exec -it atlas-keycloak-0 -c keycloak -- sh -c '
+  T=$(mktemp -d)
+  keytool -importcert -noprompt -alias ca -file /etc/aurelius-atlas/tls/ca.crt \
+      -keystore $T/trust.p12 -storetype PKCS12 -storepass truststore
+  K=/opt/keycloak/bin/kcadm.sh
+  $K config truststore --config $T/c --trustpass truststore $T/trust.p12
+  $K config credentials --config $T/c --server https://atlas-keycloak:8443 --realm master --user admin
+  $K update realms/aurelius-atlas --config $T/c -s loginTheme=aurelius -s accountTheme=aurelius \
+      -s internationalizationEnabled=true -s supportedLocales=[\"en\",\"nl\"] -s defaultLocale=en
+  rm -rf $T'
+```
+
+`kcadm.sh` asks for the password. On AKS, `helm/bin/deploy-aks.sh` does this in its `realm-theme` step.
+
 ## 2\. Validate
 
 ```

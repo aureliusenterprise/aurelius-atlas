@@ -556,6 +556,9 @@
         <loc>https://aureliusenterprise.github.io/main/user-guide/check-data-quality/</loc>
       </url>
       <url>
+        <loc>https://aureliusenterprise.github.io/main/user-guide/deployment-aks/</loc>
+      </url>
+      <url>
         <loc>https://aureliusenterprise.github.io/main/user-guide/deployment/</loc>
       </url>
       <url>
@@ -563,6 +566,9 @@
       </url>
       <url>
         <loc>https://aureliusenterprise.github.io/main/user-guide/follow-lineage/</loc>
+      </url>
+      <url>
+        <loc>https://aureliusenterprise.github.io/main/user-guide/kubernetes-tenants/</loc>
       </url>
       <url>
         <loc>https://aureliusenterprise.github.io/main/user-guide/quick-start/</loc>
