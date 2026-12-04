@@ -1,6 +1,7 @@
 # 10.20 The in-cluster callers of the server and validate-entity are let in
 
-- **Status:** in progress
+- **Status:** in review
+- **Pull request:** [#524](https://github.com/aureliusenterprise/aurelius-atlas/pull/524)
 - **Records:** no new ADR. DD-968 in [design.md](./design.md).
 
 ## Scope
