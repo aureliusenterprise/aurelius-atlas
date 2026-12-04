@@ -1,10 +1,13 @@
 {{/*
-The validate-entity ingress allow (7.24, EDT-22, DD-435; the CHT-66 shape,
-LDG-06's sibling). Before 7.24 nothing dialed this API in-cluster — its chart
-rendered no policy at all (CHT-66's second half: a policy that opened it would
-pin a caller that does not exist). The webapp's nginx now dials it: the
-editor's governance banner reaches the API through the `/validate-entity/`
-location, the same data path the webapp's chart pins for /api/ (DD-142).
+The validate-entity ingress allow (7.24, EDT-22, DD-435; the peer set amended
+by CHT-160, DD-970; the CHT-66 shape, LDG-06's sibling). Before 7.24 nothing
+dialed this API in-cluster — its chart rendered no policy at all (CHT-66's
+second half: a policy that opened it would pin a caller that does not exist).
+The webapp's nginx dials it: the editor's governance banner reaches the API
+through the `/validate-entity/` location, the same data path the webapp's
+chart pins for /api/ (DD-142). The MCP server dials it too — its verdict tool
+legs the same endpoint (21.2, MCP-19's sibling) — and joined the allow in
+10.20, where it had been silently denied on a CNI-enforcing cluster.
 Peers join by pod labels (CHT-70): chart name + release instance, never a
 Service name. The probe surface is exempt by CNI design (CHT-71).
 */}}
@@ -27,6 +30,10 @@ spec:
                 -   podSelector:
                         matchLabels:
                             app.kubernetes.io/name: {{ default "atlas-webapp" .Values.networkPolicy.peers.webapp | quote }}
+                            app.kubernetes.io/instance: {{ .Release.Name | quote }}
+                -   podSelector:
+                        matchLabels:
+                            app.kubernetes.io/name: {{ default "atlas-mcp" .Values.networkPolicy.peers.mcp | quote }}
                             app.kubernetes.io/instance: {{ .Release.Name | quote }}
             ports:
                 -   port: {{ int .Values.port }}
