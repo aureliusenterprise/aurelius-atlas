@@ -33,7 +33,8 @@
 #   issuer         the Let's Encrypt ClusterIssuer solves HTTP-01 through
 #                  that Gateway, and only through it
 #   dns            every edge host name resolves publicly to the public IP
-#   release        the chart is installed with the overlay
+#   release        the chart is installed with the overlay; a chart in this
+#                  checkout is also compared by what it would deploy
 #   realm-theme    the live realm names the Aurelius theme and its languages;
 #                  Keycloak imports the realm file only at first boot, so an
 #                  install made before 10.18 needs them set (DD-964)
@@ -59,6 +60,11 @@ source "$SETTINGS"
 : "${CHART:?} ${CHART_VERSION:?} ${DOMAIN:?} ${STORAGE_CLASS:?} ${PUBLIC_IP_NAME:?}"
 : "${CLUSTER_ISSUER:?} ${ENVOY_GATEWAY_VERSION:?} ${TRUST_MANAGER_VERSION:?} ${CERT_MANAGER_VERSION:?}"
 HELM=${HELM:-helm}
+# A chart in this checkout names its own version: CHART_VERSION would go stale
+# with every release of main.
+if [[ -f $CHART/Chart.yaml ]]; then
+    CHART_VERSION=$(sed -n 's/^version: *//p' "$CHART/Chart.yaml")
+fi
 MCP_HOST_ENABLED=${MCP_HOST_ENABLED:-false}
 TENANCY_ENABLED=${TENANCY_ENABLED:-false}
 
@@ -595,6 +601,22 @@ import json, sys, yaml
 sys.exit(0 if json.load(open(sys.argv[1])) == yaml.safe_load(open(sys.argv[2])) else 1)
 EOF
         REASON="the release's values differ from the settings"
+        return 1
+    }
+    # A published version is fixed, but a chart in this checkout changes under
+    # the same version number: compare what an upgrade would deploy (a server
+    # dry run, so generated secrets keep their live values) with the release.
+    [[ -f $CHART/Chart.yaml ]] || return 0
+    h get manifest "$RELEASE" -n "$NAMESPACE" | grep -v '^[[:space:]]*$' > "$WORK/live-manifest.yaml"
+    h upgrade "$RELEASE" "$CHART" -n "$NAMESPACE" -f "$WORK/values.yaml" --dry-run=server \
+        > "$WORK/dry-run.txt" 2> "$WORK/dry-run.err" || {
+        REASON="the upgrade's dry run fails: $(tail -1 "$WORK/dry-run.err")"
+        return 1
+    }
+    sed -n '/^MANIFEST:$/,/^NOTES:$/p' "$WORK/dry-run.txt" | sed '1d;$d' |
+        grep -v '^[[:space:]]*$' > "$WORK/new-manifest.yaml" || true
+    cmp -s "$WORK/live-manifest.yaml" "$WORK/new-manifest.yaml" || {
+        REASON="the chart in $CHART renders differently from the release (changed templates)"
         return 1
     }
 }
