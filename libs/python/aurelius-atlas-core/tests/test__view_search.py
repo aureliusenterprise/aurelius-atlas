@@ -517,3 +517,79 @@ async def test__the_new_facet_names_leave_every_other_answer_as_it_was(m4i: Type
     assert asked["total"] == plain["total"]
     assert list(asked["facets"]) == ["owner", "serviceType"]
     assert await refused(door, {"facets": ["ownern"]}) == ["Facets contains an unknown field: ownern"]
+
+
+@pytest.mark.covers(X, f"{V}._fold_pairs", rules=["VSR-11"])
+async def test__the_alias_facet_counts_each_type_and_alias_pair(m4i: TypeRegistry) -> None:
+    """``typeAlias`` counts the pair of type and alias: one row each, most counted first, no alias left out.
+
+    An entity without an alias counts in no pair; the same alias under two types is two rows; the order is
+    count down, then alias, then type; the type facet answers as it did without the new name (VSR-11).
+    """
+    door = await opened(
+        hold(m4i, "k-1", "m4i_dataset", typeAlias="Kafka Topic"),
+        hold(m4i, "k-2", "m4i_dataset", typeAlias="Kafka Topic"),
+        hold(m4i, "p-1", "m4i_dataset", typeAlias="Postgres Table"),
+        hold(m4i, "c-1", "m4i_collection", typeAlias="Kafka Topic"),
+        hold(m4i, "b-1", "m4i_dataset"),
+        hold(m4i, "e-1", "m4i_dataset", typeAlias=""),
+        m4i=m4i,
+    )
+
+    answer = await door.search({"facets": ["typeName", "typeAlias"], "limit": 1})
+
+    assert list(answer["facets"]) == ["typeName", "typeAlias"]
+    assert answer["facets"]["typeAlias"] == [
+        {"value": "Kafka Topic", "count": 2, "typeName": "m4i_dataset"},
+        {"value": "Kafka Topic", "count": 1, "typeName": "m4i_collection"},
+        {"value": "Postgres Table", "count": 1, "typeName": "m4i_dataset"},
+    ]  # count down, then alias, then type; an entity with no alias, or an empty one, counts nowhere (VSR-11)
+    assert answer["facets"]["typeName"] == [
+        {"value": "m4i_dataset", "count": 5},
+        {"value": "m4i_collection", "count": 1},
+    ]  # the type facet answer is unchanged (VSR-11)
+    capped = await door.search({"facets": {"typeAlias": {"size": 2}}, "limit": 1})
+    assert len(capped["facets"]["typeAlias"]) == 2
+
+
+@pytest.mark.covers(X, f"{V}.alias_path", f"{V}.door_fields", rules=["VSR-12"])
+async def test__the_alias_filter_takes_the_whole_value_and_a_registry_without_one_answers_empty(
+    m4i: TypeRegistry,
+) -> None:
+    """A ``typeAlias`` filter takes the whole value; a registry that defines no such attribute answers the
+    facet empty rather than refused, and its path is whatever type the registry defines it under (VSR-12).
+    """  # noqa: D205 - one sentence
+    door = await opened(
+        hold(m4i, "k-1", "m4i_dataset", typeAlias="Kafka Topic"),
+        hold(m4i, "p-1", "m4i_dataset", typeAlias="Postgres Table"),
+        hold(m4i, "b-1", "m4i_dataset"),
+        m4i=m4i,
+    )
+
+    assert await held(door, {"filters": {"typeAlias": "Kafka Topic"}}) == ["k-1"]
+    assert await held(door, {"filters": {"typeAlias": "kafka"}}) == []  # whole values only, never words
+    assert await held(door, {"filters": {"typeAlias": ["Kafka Topic", "Postgres Table"]}}) == ["k-1", "p-1"]
+    assert door_fields(m4i)["typeAlias"].path == "search.keyword.m4i_referenceable.typeAlias"
+
+    documents = ElasticsearchEntityDocuments(cast("AsyncElasticsearch", FakeClient()))
+    await documents.prepare()
+    bare = await ViewSearchEngine(documents, TypeRegistry()).search({"facets": ["typeAlias"]})
+    assert bare == {"cards": [], "facets": {"typeAlias": []}, "total": 0}  # accepted, not refused (VSR-12)
+
+
+@pytest.mark.covers(X, f"{V}.ViewSearchEngine._pair_rows", rules=["VSR-13"])
+async def test__the_pair_count_pages_until_the_pairs_run_out_and_the_size_caps_them(m4i: TypeRegistry) -> None:
+    """The pair count pages past one page of pairs, and the asked size caps the answer (VSR-13).
+
+    More pairs than a page: every pair is still counted, so the composite was paged to its end; the asked
+    size caps the rows, most counted first.
+    """
+    aliased = [hold(m4i, f"a-{number}", "m4i_dataset", typeAlias=f"Alias {number:03d}") for number in range(120)]
+    door = await opened(*aliased, m4i=m4i)
+
+    answer = await door.search({"facets": {"typeAlias": {"size": 250}}, "limit": 1})
+
+    assert len(answer["facets"]["typeAlias"]) == 120  # 120 pairs: the 100-pair page was paged (VSR-13)
+    assert answer["facets"]["typeAlias"][0] == {"value": "Alias 000", "count": 1, "typeName": "m4i_dataset"}
+    capped = await door.search({"facets": {"typeAlias": {"size": 7}}, "limit": 1})
+    assert len(capped["facets"]["typeAlias"]) == 7

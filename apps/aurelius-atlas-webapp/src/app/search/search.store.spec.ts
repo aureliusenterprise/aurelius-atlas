@@ -9,8 +9,14 @@ import { SearchStore } from "./search.store";
 /** The search door's endpoint (VSR-03, AVR-01, APC-11). */
 const DOOR = "/api/aurelius/v1/search";
 
-/** Every request asks the sidebar's four facets, the type facet at DD-093's size (VSR-06). */
-const FACETS = { typeName: { size: 100 }, status: {}, owner: {}, serviceType: {} };
+/** Every request asks the sidebar's five facets, the two type ones at DD-093's size (VSR-06, VSR-11, SDX-12). */
+const FACETS = {
+    typeName: { size: 100 },
+    typeAlias: { size: 100 },
+    status: {},
+    owner: {},
+    serviceType: {},
+};
 
 /**
  * Build a door answer: a page of cards named `entity-<offset>…` so
@@ -41,6 +47,14 @@ function typeFacet(entries: [string, number][]): Record<string, FacetEntry[]> {
         typeName: entries.map(([value, count]) => ({ value, count })),
         status: [{ value: "ACTIVE", count: entries.reduce((sum, [, count]) => sum + count, 0) }],
         owner: [],
+    };
+}
+
+/** The type and alias facets, the alias rows as the door answers them (VSR-11): `[alias, typeName, count]`. */
+function aliasFacet(types: [string, number][], aliases: [string, string, number][]): Record<string, FacetEntry[]> {
+    return {
+        ...typeFacet(types),
+        typeAlias: aliases.map(([value, typeName, count]) => ({ value, count, typeName })),
     };
 }
 
@@ -307,6 +321,219 @@ describe("SearchStore (SRH-02..06, SDX-01..07, VSR-03..09)", () => {
         // No facet key in the answer: nothing to title, so the screen's own
         // "No filters available" twin stands (the all-empty case).
         expect(store.facets()).toEqual([]);
+    });
+
+    it("the type menu carries the type rows then the alias rows with qualified labels (SDX-12, SDX-13)", () => {
+        const { store, httpMock } = setup();
+
+        store.run("data");
+        httpMock.expectOne(DOOR).flush(
+            page(
+                0,
+                3,
+                7,
+                aliasFacet(
+                    [
+                        ["m4i_dataset", 5],
+                        ["m4i_data_domain", 2],
+                    ],
+                    [
+                        ["Kafka Topic", "m4i_dataset", 3],
+                        ["Postgres Table", "m4i_dataset", 2],
+                    ],
+                ),
+            ),
+        );
+
+        // Five facets asked, and the alias facet is none of the menus of its own (SDX-12).
+        expect(store.facets().map((facet) => facet.key)).toEqual(["typeName", "status", "owner"]);
+        const rows = store.facets()[0].items;
+        // The type rows first, then one row per alias pair (SDX-12).
+        expect(rows.map((row) => [row.value, row.count])).toEqual([
+            ["m4i_dataset", 5],
+            ["m4i_data_domain", 2],
+            ["Kafka Topic", 3],
+            ["Postgres Table", 2],
+        ]);
+        // The type row is a plain name; the alias row is the alias qualified by the type's
+        // display name — an alias is author text, the type name translates (SDX-13, DD-136).
+        expect(rows.map((row) => row.label)).toEqual([
+            "Dataset",
+            "Data Domain",
+            "Kafka Topic (Dataset)",
+            "Postgres Table (Dataset)",
+        ]);
+        // Only the alias rows name the type they belong to (SDX-14).
+        expect(rows.map((row) => row.aliasOfType)).toEqual([undefined, undefined, "m4i_dataset", "m4i_dataset"]);
+    });
+
+    it("two types sharing one alias keep two rows and two ticks (SDX-13, DD-973)", () => {
+        const { store, httpMock } = setup();
+
+        store.run("data");
+        httpMock.expectOne(DOOR).flush(
+            page(
+                0,
+                3,
+                3,
+                aliasFacet(
+                    [
+                        ["m4i_dataset", 2],
+                        ["m4i_collection", 1],
+                    ],
+                    [
+                        ["Kafka Topic", "m4i_dataset", 2],
+                        ["Kafka Topic", "m4i_collection", 1],
+                    ],
+                ),
+            ),
+        );
+
+        const rows = store.facets()[0].items;
+        expect(rows.slice(2).map((row) => [row.value, row.label, row.count])).toEqual([
+            ["Kafka Topic", "Kafka Topic (Dataset)", 2],
+            ["Kafka Topic", "Kafka Topic (Collection)", 1],
+        ]);
+
+        // The two rows tick apart: each names its own pair (SDX-14).
+        store.toggleType("Kafka Topic", true, "m4i_collection");
+        httpMock.expectOne(DOOR).flush(page(0, 1, 1));
+        expect(store.facets()[0].items[3].checked).toBe(true);
+        expect(store.facets()[0].items[2].checked).toBe(false);
+    });
+
+    it("an alias row of a type outside the icon map renders nowhere (SDX-10, DD-973)", () => {
+        const { store, httpMock } = setup();
+
+        store.run("data");
+        httpMock.expectOne(DOOR).flush(
+            page(
+                0,
+                3,
+                3,
+                aliasFacet(
+                    [["m4i_dataset", 3]],
+                    [
+                        ["Kafka Topic", "m4i_dataset", 2],
+                        ["Legacy Thing", "Process", 1],
+                    ],
+                ),
+            ),
+        );
+
+        // The base supertype is no filterable type, so its alias row is out too.
+        expect(store.facets()[0].items.map((row) => row.value)).toEqual(["m4i_dataset", "Kafka Topic"]);
+    });
+
+    it("an alias tick asks its own pair leg beside the type legs (SDX-14)", () => {
+        const { store, httpMock } = setup();
+
+        store.run("data");
+        httpMock
+            .expectOne(DOOR)
+            .flush(page(0, 3, 5, aliasFacet([["m4i_dataset", 5]], [["Kafka Topic", "m4i_dataset", 3]])));
+
+        store.toggleType("Kafka Topic", true, "m4i_dataset");
+        const request = httpMock.expectOne(DOOR);
+        expect(request.request.body).toMatchObject({
+            query: "data",
+            offset: 0,
+            filters: {
+                any: [{ all: [{ typeAlias: "Kafka Topic" }, { typeName: "m4i_dataset" }] }],
+            },
+        });
+        request.flush(page(0, 3, 3, aliasFacet([["m4i_dataset", 3]], [["Kafka Topic", "m4i_dataset", 3]])));
+        expect(store.facets()[0].items[1].checked).toBe(true);
+
+        // A type tick joins the same `any`, the VSR-04 pair of legs untouched.
+        store.toggleType("m4i_data_domain", true);
+        const both = httpMock.expectOne(DOOR);
+        expect(both.request.body).toMatchObject({
+            filters: {
+                any: [
+                    { typeName: ["m4i_data_domain"] },
+                    { superTypeNames: ["m4i_data_domain"] },
+                    { all: [{ typeAlias: "Kafka Topic" }, { typeName: "m4i_dataset" }] },
+                ],
+            },
+        });
+        both.flush(page(0, 0, 0));
+
+        // Unticking the alias leaves only the type legs (SDX-14).
+        store.toggleType("Kafka Topic", false, "m4i_dataset");
+        const typed = httpMock.expectOne(DOOR);
+        expect(typed.request.body).toMatchObject({
+            filters: { any: [{ typeName: ["m4i_data_domain"] }, { superTypeNames: ["m4i_data_domain"] }] },
+        });
+        typed.flush(page(0, 0, 0));
+    });
+
+    it("a hero submit clears the alias ticks too (SDX-06)", () => {
+        const { store, httpMock } = setup();
+
+        store.run("data");
+        httpMock
+            .expectOne(DOOR)
+            .flush(page(0, 3, 3, aliasFacet([["m4i_dataset", 3]], [["Kafka Topic", "m4i_dataset", 2]])));
+        store.toggleType("Kafka Topic", true, "m4i_dataset");
+        httpMock.expectOne(DOOR).flush(page(0, 2, 2));
+
+        store.run("fresh");
+        const request = httpMock.expectOne(DOOR);
+        expect(request.request.body).not.toHaveProperty("filters");
+        request.flush(page(0, 0, 0));
+    });
+
+    it("the seen alias pairs stay visible with their last counts while the counts narrow (SDX-07, SDX-12)", () => {
+        const { store, httpMock } = setup();
+
+        store.run("data");
+        httpMock.expectOne(DOOR).flush(
+            page(
+                0,
+                3,
+                7,
+                aliasFacet(
+                    [
+                        ["m4i_dataset", 5],
+                        ["m4i_data_domain", 2],
+                    ],
+                    [
+                        ["Kafka Topic", "m4i_dataset", 3],
+                        ["Postgres Table", "m4i_dataset", 2],
+                    ],
+                ),
+            ),
+        );
+
+        store.toggleType("Kafka Topic", true, "m4i_dataset");
+        httpMock
+            .expectOne(DOOR)
+            .flush(page(0, 3, 3, aliasFacet([["m4i_dataset", 3]], [["Kafka Topic", "m4i_dataset", 3]])));
+
+        // The narrowed answer carries its one pair first; the pair it no longer
+        // carries keeps its last count and stays listed, unchecked (DD-426's rule),
+        // as does the type row the narrowed answer no longer counts.
+        expect(store.facets()[0].items.map((row) => [row.value, row.count, row.checked ?? false])).toEqual([
+            ["m4i_dataset", 3, false],
+            ["m4i_data_domain", 2, false],
+            ["Kafka Topic", 3, true],
+            ["Postgres Table", 2, false],
+        ]);
+    });
+
+    it("a query change resets the alias seen rows too (SDX-07)", () => {
+        const { store, httpMock } = setup();
+
+        store.run("data");
+        httpMock
+            .expectOne(DOOR)
+            .flush(page(0, 3, 3, aliasFacet([["m4i_dataset", 3]], [["Kafka Topic", "m4i_dataset", 2]])));
+
+        store.run("other");
+        httpMock.expectOne(DOOR).flush(page(0, 0, 0, aliasFacet([["m4i_dataset", 0]], [])));
+        // Only the new answer's rows stand: no alias row of the old query survives it.
+        expect(store.facets()[0].items.map((row) => row.value)).toEqual(["m4i_dataset"]);
     });
 
     it("a hero submit clears the selection and a URL change keeps it (SDX-06, DD-425)", () => {

@@ -13,6 +13,12 @@ export type FacetItem = {
     readonly count?: number;
     /** Whether the row is checked (the caller's selection, SDX-04). */
     readonly checked?: boolean;
+    /**
+     * The type an alias row belongs to (SDX-13): set on the rows of a facet that counts
+     * type and alias pairs, so a tick says which of the two the row is (DD-971). Left out
+     * of an ordinary value row; the component never reads it, only echoes it.
+     */
+    readonly aliasOfType?: string;
 };
 
 /**
@@ -66,11 +72,12 @@ export class FacetList {
     readonly showLessLabel = input("Show less");
 
     /**
-     * A row was ticked or unticked: the item's wire `value` and the new
-     * state (the legacy `updateFilterSelection(selectionState)` contract,
-     * UIC-34). Selectable rows only.
+     * A row was ticked or unticked: the item's wire `value`, the new state
+     * (the legacy `updateFilterSelection(selectionState)` contract, UIC-34)
+     * and, for an alias row, the type it belongs to (SDX-14). Selectable
+     * rows only.
      */
-    readonly toggled = output<{ value: string; checked: boolean }>();
+    readonly toggled = output<{ value: string; checked: boolean; aliasOfType?: string }>();
 
     /** The legacy `facet.component.ts`'s five-value slice. */
     protected readonly visibleCount = 5;
@@ -79,12 +86,28 @@ export class FacetList {
     protected readonly showAll = signal(false);
 
     /**
+     * The `@for` track key and the checkbox name of a row (UIC-34): its wire
+     * value, or the value and type together for an alias row. Two alias rows of
+     * two different types can carry the same alias (SDX-13, DD-973), so the
+     * value alone is no unique key.
+     * @param item the row's data
+     * @returns the row's unique key
+     */
+    protected rowKey(item: FacetItem): string {
+        return item.aliasOfType === undefined ? item.value : `${item.aliasOfType}::${item.value}`;
+    }
+
+    /**
      * A checkbox changed (UIC-34): echo the wire value and the new state.
      * @param item the row's data
      * @param event the checkbox's change event
      */
     protected onToggle(item: FacetItem, event: Event): void {
-        this.toggled.emit({ value: item.value, checked: (event.target as HTMLInputElement).checked });
+        this.toggled.emit({
+            value: item.value,
+            checked: (event.target as HTMLInputElement).checked,
+            ...(item.aliasOfType === undefined ? {} : { aliasOfType: item.aliasOfType }),
+        });
     }
 
     /** Flip the legacy show-more link (UIC-34). */

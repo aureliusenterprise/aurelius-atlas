@@ -64,6 +64,47 @@ describe("FacetList", () => {
         expect(emitted[1]).toEqual({ value: "m4i_data_domain", checked: false });
     });
 
+    it("echoes an alias row's type on the toggled event (SDX-14, DD-971)", async () => {
+        await TestBed.configureTestingModule({ imports: [FacetList] }).compileComponents();
+        fixture = TestBed.createComponent(FacetList);
+        fixture.componentRef.setInput("title", "Type");
+        fixture.componentRef.setInput("items", [
+            { value: "Kafka Topic", label: "Kafka Topic (Dataset)", count: 2, aliasOfType: "m4i_dataset" },
+        ]);
+        fixture.componentRef.setInput("selectable", true);
+        fixture.detectChanges();
+
+        const emitted: unknown[] = [];
+        fixture.componentRef.instance.toggled.subscribe((event) => emitted.push(event));
+        (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>("input[type='checkbox']")!.click();
+
+        expect(emitted).toEqual([{ value: "Kafka Topic", checked: true, aliasOfType: "m4i_dataset" }]);
+    });
+
+    it("renders two rows that share one value as two separate ticks (SDX-13, DD-973)", async () => {
+        await TestBed.configureTestingModule({ imports: [FacetList] }).compileComponents();
+        fixture = TestBed.createComponent(FacetList);
+        fixture.componentRef.setInput("title", "Type");
+        fixture.componentRef.setInput("items", [
+            { value: "Kafka Topic", label: "Kafka Topic (Dataset)", count: 2, aliasOfType: "m4i_dataset" },
+            { value: "Kafka Topic", label: "Kafka Topic (Collection)", count: 1, aliasOfType: "m4i_collection" },
+        ]);
+        fixture.componentRef.setInput("selectable", true);
+        fixture.detectChanges();
+
+        const compiled = fixture.nativeElement as HTMLElement;
+        const boxes = compiled.querySelectorAll<HTMLInputElement>("input[type='checkbox']");
+        const labels = [...compiled.querySelectorAll(".label-text")].map((node) =>
+            node.textContent?.replace(/\s+/g, " ").trim(),
+        );
+
+        // The value is no unique key: both rows render, each with its own checkbox.
+        expect(boxes).toHaveLength(2);
+        expect(boxes[0].name).not.toBe(boxes[1].name);
+        // The nbsp before the count is a regular space once normalised.
+        expect(labels).toEqual(["Kafka Topic (Dataset) (2)", "Kafka Topic (Collection) (1)"]);
+    });
+
     it("starts the rows checked from the item's checked flag (SDX-04)", async () => {
         await TestBed.configureTestingModule({ imports: [FacetList] }).compileComponents();
         fixture = TestBed.createComponent(FacetList);

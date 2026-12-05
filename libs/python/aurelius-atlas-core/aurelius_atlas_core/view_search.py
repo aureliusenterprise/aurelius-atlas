@@ -99,6 +99,20 @@ registry defines one, and nothing where it does not. The aggregator itself stays
 until 16.6 (VSR-10).
 """
 
+TYPE_ALIAS = "typeAlias"
+TYPE_ALIAS_ATTRIBUTE = "typeAlias"
+"""The door's facet name over the alias attribute, and the attribute's own name (VSR-11, MMS-09).
+
+``typeAlias`` counts the pair of every matched entity's type and its alias attribute's value, so
+the sidebar offers a row per alias a catalogue carries beside the type rows (7.63). Like the two
+names above it is always accepted and answers empty where the registry holds nothing (DD-599's
+posture, VSR-12); its index path is what the registry defines the attribute under (DD-972).
+"""
+
+PAIR_PAGE = 100
+PAIR_PAGES = 5
+"""The pair count's pages: 100 pairs a page, at most five pages (VSR-13)."""
+
 
 @dataclass
 class DoorRequest:
@@ -129,6 +143,26 @@ def name_paths(registry: TypeRegistry) -> dict[str, tuple[str, ...]]:
             if str(attribute.name) in paths and kind_of(attribute.attribute_type) == KEYWORD:
                 paths[str(attribute.name)].add(f"{KEYWORD}.{attribute.qualified_name}")
     return {name: tuple(f"search.{path}" for path in sorted(found)) for name, found in paths.items()}
+
+
+def alias_path(registry: TypeRegistry) -> str | None:
+    """The index path of the alias attribute, whichever entity type defines it (VSR-12, DD-972).
+
+    ``typeAlias`` is inherited from ``m4i_referenceable``, so the door asks the registry where it
+    lives rather than naming a type: the path is ``search.<kind>.<qualified name>`` of the first
+    entity type that defines it, as the ``owner`` row resolves ``Asset``'s owner attribute (VSR-01).
+    None where no entity type defines it, which leaves the facet name accepted and empty (DD-599's
+    posture) instead of refused.
+    """
+    for found_type in registry.types(TypeCategory.ENTITY):
+        if not isinstance(found_type, EntityType):
+            continue
+        attribute = found_type.attribute(TYPE_ALIAS_ATTRIBUTE)
+        if attribute is not None and kind_of(attribute.attribute_type) == KEYWORD:
+            name = field_name(attribute)
+            if name is not None:
+                return f"search.{name}"
+    return None
 
 
 def door_fields(registry: TypeRegistry, type_name: str | None = None) -> dict[str, EngineField]:
@@ -168,8 +202,11 @@ def door_fields(registry: TypeRegistry, type_name: str | None = None) -> dict[st
     owner_path = None if owner is None else field_name(owner)
     fields[OWNER] = EngineField(Kind.TEXT, path=None if owner_path is None else f"search.{owner_path}")
     fields[SERVICE_TYPE] = EngineField(Kind.TEXT)
+    fields[TYPE_ALIAS] = EngineField(Kind.TEXT, path=alias_path(registry))
     # ``Asset``'s owner attribute, however the registry stores it, and the service-type roll-up (VSR-01):
     # both names are always asked for, and count nothing where the registry holds nothing for them (DD-599).
+    # The alias row is the same posture for the pair facet and its filter (VSR-11, VSR-12): accepted
+    # always, its path whatever type the registry defines the attribute under (DD-972).
     for dimension in QUALITY_DIMENSIONS:
         for part in _TOTAL_PARTS:
             path = f"{QUALITY_TOTALS_FIELD}.{dimension}.{part}"
@@ -295,6 +332,11 @@ def _facets(facets: object, fields: Mapping[str, EngineField], errors: Errors) -
     for name, options in asked:
         if known(name, errors, "Facets") is None:
             continue
+        if name == TYPE_ALIAS:
+            # Counted outside the terms aggregations: the pair of type and alias is a ``composite``
+            # the door pages (VSR-11, VSR-13), so no lone ``terms`` of the alias path is ever asked.
+            parsed[name] = Facet(_size(name, options, errors), {"_count": "desc"})
+            continue
         if name in (SERVICE_TYPE, OWNER) and fields[name].path is None:
             # Counted outside the index: ``serviceType`` is summed from the type counts in the answer and an
             # ``owner`` the registry never defined counts no one. Both are asked for and answered empty
@@ -379,7 +421,7 @@ class ViewSearchEngine:
             query="" if request.mode == "semantic" else request.query,
             # The pure semantic mode matches no words, as in 11.4 (DD-441); the text still had to carry them (ASV-06).
             filters=request.filters,
-            facets={name: [facet] for name, facet in request.facets.items()},
+            facets={name: [facet] for name, facet in request.facets.items() if name != TYPE_ALIAS},
             sort=request.sort,
             size=request.limit,
             start=request.offset,
@@ -388,13 +430,16 @@ class ViewSearchEngine:
             if vector is None or request.mode == "keyword"
             else VectorQuery(tuple(vector), request.offset + request.limit, weight),
         )
-        response = await self._documents.search_app_search(**_asked(search, request))
+        asked = _asked(search, request)
+        response = await self._documents.search_app_search(**asked)
         hits = response["hits"]
         aggregations = response.get("aggregations") or {}
         facets = _answered_facets(request.facets, aggregations)
         if SERVICE_TYPE in request.facets:
             feed = aggregations.get(_FEED, aggregations.get("typeName#0", {})).get("buckets", [])
             facets[SERVICE_TYPE] = _service_types(self._registry, feed)[: request.facets[SERVICE_TYPE].size]
+        if TYPE_ALIAS in request.facets:
+            facets[TYPE_ALIAS] = await self._pair_rows(search, asked, request.facets[TYPE_ALIAS].size)
         entities = [_stored(hit["_source"]) for hit in hits["hits"]]
         # The page's propagated tags and refused verdicts ride its cards, one batched read each (VDR-12, VDR-13).
         propagated = await read_page_propagations(self._store, entities) if self._store is not None else {}
@@ -408,10 +453,71 @@ class ViewSearchEngine:
             "total": int(hits["total"]["value"]),
         }
 
+    async def _pair_rows(self, search: Search, asked: dict[str, Any], size: int) -> list[dict[str, Any]]:
+        """The ``typeAlias`` answer: one ``{value, count, typeName}`` per type and alias pair (VSR-11, VSR-13).
+
+        A ``composite`` over the type and the alias path counts the pairs of the same matched documents as
+        the search, paged by ``after_key`` until a short page or five pages (VSR-13). A bucket whose alias is
+        missing or empty is left out (VSR-11): an entity with no alias counts in no pair. The rows order by
+        count down, then alias, then type, and the asked size caps them.
+        """
+        path = search.engine.fields[TYPE_ALIAS].path
+        if path is None:
+            return []
+        sources = [
+            {"type": {"terms": {"field": "typeName"}}},
+            {"alias": {"terms": {"field": path, "missing_bucket": True}}},
+        ]
+        buckets: list[dict[str, Any]] = []
+        after: dict[str, Any] | None = None
+        for _page in range(PAIR_PAGES):
+            composite: dict[str, Any] = {"size": PAIR_PAGE, "sources": sources}
+            if after is not None:
+                composite["after"] = after
+            response = await self._documents.search_app_search(
+                query=asked["query"],
+                sort=[],
+                aggs={_PAIRS: {"composite": composite}},
+                from_=0,
+                size=0,
+                index=asked["index"],
+                knn=asked["knn"],
+            )
+            counts = (response.get("aggregations") or {}).get(_PAIRS) or {}
+            page_buckets = counts.get("buckets") or []
+            buckets += page_buckets
+            after = counts.get("after_key")
+            if len(page_buckets) < PAIR_PAGE or after is None:
+                break
+        return _fold_pairs(buckets, size)
+
 
 _FEED = "$serviceTypes#0"
 """The door's private type count feeding ``serviceType``: DD-093's facet size of 100 values, asked only when
 no asked facet is a wide enough type count (DD-599)."""
+
+_PAIRS = "$typeAliases#0"
+"""The door's private pair count feeding ``typeAlias``: a ``composite`` over type and alias, asked only when
+that facet is (VSR-11)."""
+
+
+def _fold_pairs(buckets: Sequence[Mapping[str, Any]], size: int) -> list[dict[str, Any]]:
+    """Each type and alias pair's row, most counted first; a pair with no alias left out (VSR-11).
+
+    A bucket's ``key`` names the type and the alias; the alias is missing on a bucket of an entity without
+    one, and empty on one whose attribute holds the empty string, so neither counts as an alias row.
+    """
+    rows = [
+        {
+            "value": plain(bucket["key"]["alias"]),
+            "count": int(bucket["doc_count"]),
+            "typeName": str(bucket["key"]["type"]),
+        }
+        for bucket in buckets
+        if bucket["key"].get("alias") not in (None, "")
+    ]
+    rows.sort(key=lambda row: (-row["count"], str(row["value"]), str(row["typeName"])))
+    return rows[:size]
 
 
 def _asked(search: Search, request: DoorRequest) -> dict[str, Any]:
