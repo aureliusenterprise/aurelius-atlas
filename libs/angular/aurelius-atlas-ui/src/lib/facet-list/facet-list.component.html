@@ -7,7 +7,9 @@
 <div class="menu">
     <p class="menu-label">{{ title() }}</p>
     <ul class="menu-list">
-        @for (item of items().slice(0, showAll() ? undefined : visibleCount); track item.value) {
+        <!-- The track key pairs the value with an alias row's type: two alias rows of
+             two types can share one value (SDX-13, DD-973), so the value alone is no key. -->
+        @for (item of items().slice(0, showAll() ? undefined : visibleCount); track rowKey(item)) {
             <li>
                 @if (selectable()) {
                     <!-- The selectable row (UIC-34, the legacy check-box's
@@ -16,7 +18,7 @@
                     <label class="checkbox">
                         <input
                             type="checkbox"
-                            [name]="item.value"
+                            [name]="rowKey(item)"
                             [checked]="item.checked"
                             (change)="onToggle(item, $event)"
                         />

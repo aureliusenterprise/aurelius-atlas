@@ -80,11 +80,12 @@ export class Results {
 
     /**
      * A checkbox of the type facet (SDX-04, UIC-34): the store toggles the
-     * selection and re-runs the search at page one.
-     * @param event the emitted wire value and new state
+     * selection and re-runs the search at page one. An alias row carries the
+     * type its alias belongs to, which names the pair its tick filters (SDX-14).
+     * @param event the emitted wire value, new state, and alias row's type
      */
-    protected onFacetToggled(event: { value: string; checked: boolean }): void {
-        this.search.toggleType(event.value, event.checked);
+    protected onFacetToggled(event: { value: string; checked: boolean; aliasOfType?: string }): void {
+        this.search.toggleType(event.value, event.checked, event.aliasOfType);
     }
 
     /**

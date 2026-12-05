@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
     EntityCard as ViewCard,
     FacetEntry,
+    ViewSearchFilters,
     ViewSearchMode,
     ViewSearchRequest,
     ViewSearchService,
@@ -17,6 +18,9 @@ import { type AlertNotice } from "./shared/alert-on-failure";
 
 /** The door's type-facet key (VSR-06) — the one facet the screen filters on (DD-426). */
 const TYPE_FACET = "typeName";
+
+/** The door's alias-facet key (VSR-11): its pair rows render beside the type rows, never as their own menu. */
+const ALIAS_FACET = "typeAlias";
 
 /**
  * The facet titles (SDX-08, DD-427, DD-603): the door's facet names carry the
@@ -57,6 +61,24 @@ type TypeRow = {
     readonly value: string;
     readonly count: number;
 };
+
+/** An alias facet pair with its last-seen count (SDX-12's seen row): the door's `{value, count, typeName}`. */
+type AliasRow = {
+    readonly alias: string;
+    readonly typeName: string;
+    readonly count: number;
+};
+
+/** A ticked alias row: the pair it filters (SDX-14) — the alias and the type whose entities carry it. */
+type AliasPair = {
+    readonly alias: string;
+    readonly typeName: string;
+};
+
+/** The pair's key in the seen set: an alias is never merged across types (SDX-13, DD-973). */
+function pairKey(alias: string, typeName: string): string {
+    return `${typeName}\u0000${alias}`;
+}
 
 /**
  * The search slice's session store (SRH-02, DD-219): the query arrives from
@@ -104,6 +126,18 @@ export class SearchStore {
      * (DD-426). Reset when the query changes.
      */
     private readonly typeRows = signal<readonly TypeRow[]>([]);
+
+    /**
+     * The alias facet's visible rows (SDX-12): every type and alias pair the sidebar
+     * has shown for the current query, kept by pair so two types sharing an alias
+     * stay two rows (SDX-13, DD-973). The answer's counts where the narrowed answer
+     * still carries the pair, the last count where it does not (SDX-07's rule, DD-426).
+     * Reset when the query changes.
+     */
+    private readonly aliasRows = signal<readonly AliasRow[]>([]);
+
+    /** The ticked alias pairs (SDX-14), each filtering its own type and alias. */
+    private readonly aliasSelection = signal<readonly AliasPair[]>([]);
 
     /** The door's non-type facets of the last answer, in answer order. An empty
      * one rides as its key alone — the sidebar shows its title over an empty
@@ -169,19 +203,34 @@ export class SearchStore {
     readonly facets = computed<FacetView[]>(() => {
         const views: FacetView[] = [];
         const rows = this.typeRows();
+        const aliases = this.aliasRows();
         const typeAsked = this.facetKeys().includes(TYPE_FACET);
         if (rows.length > 0 || typeAsked) {
             const selected = this.typeSelection();
+            const ticked = new Set(this.aliasSelection().map((pair) => pairKey(pair.alias, pair.typeName)));
             views.push({
                 key: TYPE_FACET,
                 title: FACET_TITLES[TYPE_FACET],
                 selectable: true,
-                items: rows.map((row) => ({
-                    value: row.value,
-                    label: nameDisplay(row.value) ?? row.value,
-                    count: row.count,
-                    checked: selected.includes(row.value),
-                })),
+                items: [
+                    ...rows.map((row) => ({
+                        value: row.value,
+                        label: nameDisplay(row.value) ?? row.value,
+                        count: row.count,
+                        checked: selected.includes(row.value),
+                    })),
+                    // The alias rows ride the same menu, after the type rows (SDX-12). A row's value is
+                    // its alias and its `aliasOfType` the type it belongs to, so a tick names the pair
+                    // and not the alias alone (SDX-14). The label qualifies the alias with the type's
+                    // display name: an alias is author text and never translates, the type's does (DD-136).
+                    ...aliases.map((row) => ({
+                        value: row.alias,
+                        label: `${row.alias} (${nameDisplay(row.typeName) ?? row.typeName})`,
+                        count: row.count,
+                        checked: ticked.has(pairKey(row.alias, row.typeName)),
+                        aliasOfType: row.typeName,
+                    })),
+                ],
             });
         }
         for (const facet of this.otherFacets()) {
@@ -246,6 +295,7 @@ export class SearchStore {
     run(query: string | null): void {
         this.queryText.set(query ?? "");
         this.typeSelection.set([]);
+        this.aliasSelection.set([]);
         this.restart(true);
     }
 
@@ -279,6 +329,7 @@ export class SearchStore {
     explore(typeName: string): void {
         this.queryText.set("");
         this.typeSelection.set([typeName]);
+        this.aliasSelection.set([]);
         this.restart(true);
     }
 
@@ -287,12 +338,25 @@ export class SearchStore {
      * joins the selection, untick and it leaves; the search restarts at
      * page one (SRH-04's restart rule) and the narrowed counts keep every
      * seen value visible (SDX-07, DD-426).
-     * @param value the facet value's wire name
+     *
+     * An alias row arrives with {@link aliasOfType}, the type its alias belongs to:
+     * its tick joins the alias pairs instead of the type names, so the filter narrows
+     * to that one type and alias and nothing else (SDX-14, DD-971). The two kinds of
+     * tick share the one menu and combine in the one search.
+     * @param value the facet value's wire name (a type name, or an alias)
      * @param checked the checkbox's new state
+     * @param aliasOfType the type an alias row belongs to, absent on a type row
      */
-    toggleType(value: string, checked: boolean): void {
-        const selected = this.typeSelection();
-        this.typeSelection.set(checked ? [...selected, value] : selected.filter((name) => name !== value));
+    toggleType(value: string, checked: boolean, aliasOfType?: string): void {
+        if (aliasOfType === undefined) {
+            const selected = this.typeSelection();
+            this.typeSelection.set(checked ? [...selected, value] : selected.filter((name) => name !== value));
+        } else {
+            const pairs = this.aliasSelection();
+            const wanted = { alias: value, typeName: aliasOfType };
+            const left = pairs.filter((pair) => !(pair.alias === value && pair.typeName === aliasOfType));
+            this.aliasSelection.set(checked ? [...left, wanted] : left);
+        }
         this.restart(false);
     }
 
@@ -333,6 +397,7 @@ export class SearchStore {
         this.offset = 0;
         if (resetFacets) {
             this.typeRows.set([]);
+            this.aliasRows.set([]);
             this.otherFacets.set([]);
             this.facetKeys.set([]);
         }
@@ -350,13 +415,27 @@ export class SearchStore {
      */
     private request(): ViewSearchRequest {
         const selection = [...this.typeSelection()];
+        const aliases = [...this.aliasSelection()];
+        const legs: ViewSearchFilters[] = [];
+        if (selection.length > 0) {
+            legs.push({ typeName: selection }, { superTypeNames: selection });
+        }
+        for (const pair of aliases) {
+            // An alias tick is its own leg of the `any`: the entity's type must be the pair's type and
+            // its alias the pair's alias, so a tick answers exactly that pair and no other (SDX-14).
+            legs.push({ all: [{ typeAlias: pair.alias }, { typeName: pair.typeName }] });
+        }
         return {
             query: this.queryText(),
             mode: this.doorMode(),
-            ...(selection.length > 0
-                ? { filters: { any: [{ typeName: selection }, { superTypeNames: selection }] } }
-                : {}),
-            facets: { typeName: { size: TYPE_FACET_SIZE }, status: {}, owner: {}, serviceType: {} },
+            ...(legs.length > 0 ? { filters: { any: legs } } : {}),
+            facets: {
+                typeName: { size: TYPE_FACET_SIZE },
+                typeAlias: { size: TYPE_FACET_SIZE },
+                status: {},
+                owner: {},
+                serviceType: {},
+            },
             limit: SearchStore.PAGE_SIZE,
             offset: this.offset,
         };
@@ -432,18 +511,22 @@ export class SearchStore {
 
     /**
      * Fold one answer's facets into the sidebar's state (SDX-02, SDX-07,
-     * SDX-10, SDX-11, VSR-06): the type facet merges with the seen rows — the
-     * answer's values and counts first, in answer order, then the values the
-     * narrowed answer no longer carries with their last counts (DD-426) — and
-     * the rest is replaced as answered. The type facet lists only the types a
-     * person can meaningfully filter, the icon map's metamodel set (SDX-10,
-     * DD-953): the Atlas internals (`_`/`__` prefixed) and the base-model
-     * supertypes the create picker already hides (EDT-04, MMS-07, DV-180) are
-     * dropped here and never reach the seen rows, so a narrowing answer that
-     * carries none keeps them off the list too. A non-type facet the answer
-     * named but left empty rides as its key alone (SDX-11, DD-954) — the
-     * legacy `FilterService` dropped an empty facet (SDX-03), Aurelius keeps
-     * the title and lets the body stand empty.
+     * SDX-10, SDX-11, SDX-12, SDX-13, VSR-06, VSR-11): the type facet merges with the
+     * seen rows — the answer's values and counts first, in answer order, then the
+     * values the narrowed answer no longer carries with their last counts (DD-426) —
+     * and the rest is replaced as answered. The type facet lists only the types a
+     * person can meaningfully filter, the icon map's metamodel set (SDX-10, DD-953):
+     * the Atlas internals (`_`/`__` prefixed) and the base-model supertypes the create
+     * picker already hides (EDT-04, MMS-07, DV-180) are dropped here and never reach
+     * the seen rows, so a narrowing answer that carries none keeps them off the list
+     * too. The alias facet merges the same way, keyed by its type and alias together so
+     * two types sharing an alias stay two rows (SDX-13, DD-973), and keeps only the
+     * pairs whose type the icon map names (SDX-10's boundary extended, DD-973). The
+     * alias facet never rides as its own menu — its rows render inside the type menu —
+     * so it is dropped from the other facets beside the type facet. A non-type facet
+     * the answer named but left empty rides as its key alone (SDX-11, DD-954) — the
+     * legacy `FilterService` dropped an empty facet (SDX-03), Aurelius keeps the title
+     * and lets the body stand empty.
      * @param facets the answer's facet counts, keyed by the door's names (AVR-08)
      */
     private applyFacets(facets: Record<string, FacetEntry[]>): void {
@@ -453,10 +536,26 @@ export class SearchStore {
         const freshValues = new Set(fresh.map((entry) => `${entry.value}`));
         const kept = this.typeRows().filter((row) => !freshValues.has(row.value));
         this.typeRows.set([...fresh.map((entry) => ({ value: `${entry.value}`, count: entry.count })), ...kept]);
+        const freshAliases = (facets[ALIAS_FACET] ?? []).filter(
+            (entry) =>
+                typeof entry.value === "string" &&
+                typeof entry.typeName === "string" &&
+                Object.hasOwn(TYPE_ICONS, entry.typeName),
+        );
+        const freshPairs = new Set(freshAliases.map((entry) => pairKey(`${entry.value}`, `${entry.typeName}`)));
+        const keptAliases = this.aliasRows().filter((row) => !freshPairs.has(pairKey(row.alias, row.typeName)));
+        this.aliasRows.set([
+            ...freshAliases.map((entry) => ({
+                alias: `${entry.value}`,
+                typeName: `${entry.typeName}`,
+                count: entry.count,
+            })),
+            ...keptAliases,
+        ]);
         this.facetKeys.set(Object.keys(facets));
         this.otherFacets.set(
             Object.entries(facets)
-                .filter(([key]) => key !== TYPE_FACET)
+                .filter(([key]) => key !== TYPE_FACET && key !== ALIAS_FACET)
                 .map(([key, entries]) => ({ key, entries })),
         );
     }

@@ -645,7 +645,14 @@ def test__details_skeleton_renders_dutch_chrome(authenticated: Page, root_url: s
     expect(authenticated.locator(".aurelius-details-properties-empty")).to_have_text("Geen gegevens beschikbaar")
 
 
-def _seed_entities(page: Page, root_url: str, token: str, type_name: str, names: list[str]) -> dict[str, str]:
+def _seed_entities(
+    page: Page,
+    root_url: str,
+    token: str,
+    type_name: str,
+    names: list[str],
+    aliases: dict[str, str] | None = None,
+) -> dict[str, str]:
     """Seed entities through the proxy's bulk endpoint; return the guid assignments.
 
     The calls carry the signed-in user's token, which the server verifies
@@ -653,13 +660,22 @@ def _seed_entities(page: Page, root_url: str, token: str, type_name: str, names:
     word: the free-text matcher is word-exact (FTX-01/SRC-06), and the shared
     dev stack is never cleaned between runs — hyphenated names would share
     their words with every earlier run's seeds and match them (term-OR).
+
+    ``aliases`` maps a name to its ``typeAlias`` (MMS-09), the attribute the
+    sidebar's alias rows count (VSR-11). An entity whose type defines no such
+    attribute simply does not carry it — the wire leaves an unknown attribute
+    out of the write rather than refusing it.
     """
     body = {
         "entities": [
             {
                 "typeName": type_name,
                 "guid": f"-{i}",
-                "attributes": {"qualifiedName": name, "name": name},
+                "attributes": {
+                    "qualifiedName": name,
+                    "name": name,
+                    **({"typeAlias": aliases[name]} if aliases and name in aliases else {}),
+                },
             }
             for i, name in enumerate(names)
         ]
@@ -824,79 +840,130 @@ def test__facet_sidebar_filters_by_type(authenticated: Page, root_url: str, user
     also matches is dropped from the facet (yet still counts in the read-only
     service-type roll-up); and a facet the answer names but leaves empty keeps
     its title over an empty body, so the ``owner`` column stands titled with no
-    rows rather than vanishing. The door matches whole words (AVR-04), so the
-    query names this run's seeds and matches those alone. Namespaced and cleaned
-    by guid (DD-223's rule on the shared store).
+    rows rather than vanishing. 7.63 adds the alias rows (SDX-12..14, VSR-11):
+    two datasets and one data domain carry an alias and one dataset carries
+    none, so the type menu lists its type rows, then one qualified row per pair
+    — an alias is author text and the type's display name translates (SDX-13) —
+    with the type row's count including the aliased entities, the way a folder's
+    counts its subfolders (SDX-12); and ticking an alias row answers exactly
+    that type's entities of that alias (SDX-14). The door matches whole words
+    (AVR-04), so the query names this run's seeds and matches those alone.
+    Namespaced and cleaned by guid (DD-223's rule on the shared store).
     """
     run = secrets.token_hex(4)
     prefix = f"zz{run}"
-    datasets = [f"{prefix}alpha", f"{prefix}beta"]
+    datasets = [f"{prefix}alpha", f"{prefix}beta", f"{prefix}epsilon"]
     domains = [f"{prefix}gamma"]
     hidden = [f"{prefix}delta"]
     query = " ".join([*datasets, *domains, *hidden])
-    ds_guids = _seed_entities(authenticated, root_url, user_token, "m4i_dataset", datasets)
-    dom_guids = _seed_entities(authenticated, root_url, user_token, "m4i_data_domain", domains)
+    ds_guids = _seed_entities(
+        authenticated,
+        root_url,
+        user_token,
+        "m4i_dataset",
+        datasets,
+        {datasets[0]: f"KafkaTopic{run}", datasets[1]: f"PostgresTable{run}"},
+    )
+    dom_guids = _seed_entities(
+        authenticated, root_url, user_token, "m4i_data_domain", domains, {domains[0]: f"SubjectArea{run}"}
+    )
     hidden_guids = _seed_entities(authenticated, root_url, user_token, "DataSet", hidden)
 
     try:
         authenticated.goto(urljoin(root_url, f"/en-US/search/results?query={quote(query)}"))
 
-        # One answer feeds the list and the sidebar: four rows, and a menu per
+        # One answer feeds the list and the sidebar: five rows, and a menu per
         # facet the answer names — type, state, owner, service type. The owner
         # facet is empty yet keeps its title (SDX-11), so the column stands at
         # four menus (SDX-02/03 as narrowed by SDX-11).
-        expect(authenticated.locator(".result-row")).to_have_count(4)
+        expect(authenticated.locator(".result-row")).to_have_count(5)
         facets = authenticated.locator(".column.is-one-third aurelius-atlas-ui-facet-list")
         expect(facets).to_have_count(4)
         expect(facets.locator(".menu-label")).to_have_text(["Type", "State", "Owner", "Service Type"])
 
         # The type facet lists only the icon-map metamodel types with their
-        # counts (Dataset 2, Data Domain 1, most first); the base-model DataSet
-        # this run seeded is hidden from the facet (SDX-10) though it still
-        # rides the state (ACTIVE 4) and service-type (atlas_core 1) rolls
-        # (SDX-05, read-only). The display names ride the dictionary (SDX-08).
-        type_rows = facets.nth(0).locator(".menu-list li .label-text")
-        expect(type_rows).to_have_text(["Dataset (2)", "Data Domain (1)"])
-        expect(facets.nth(0).locator("input[type=checkbox]")).to_have_count(2)
-        expect(facets.nth(1).locator("input[type=checkbox]")).to_have_count(0)
-        expect(facets.nth(1).locator(".menu-list li").first).to_have_text("ACTIVE (4)")
+        # counts (Dataset 3, Data Domain 1, most first), then one row per type
+        # and alias pair (SDX-12): the alias as stored, qualified by the type's
+        # display name (SDX-13). The dataset with no alias counts in no alias
+        # row, yet rides its type row's count — which includes the aliased
+        # entities, folder-over-subfolder (SDX-12). The base-model DataSet this
+        # run seeded is hidden from the facet (SDX-10) though it still rides
+        # the state (ACTIVE 5) and service-type (atlas_core 1) rolls (SDX-05,
+        # read-only). The display names ride the dictionary (SDX-08).
+        expect(facets.nth(0).locator(".menu-list li .label-text")).to_have_text(
+            [
+                "Dataset (3)",
+                "Data Domain (1)",
+                f"KafkaTopic{run} (Dataset) (1)",
+                f"PostgresTable{run} (Dataset) (1)",
+                f"SubjectArea{run} (Data Domain) (1)",
+            ]
+        )
+        # Only the type menu is selectable (DD-426); the state, owner and
+        # service-type menus answer read-only rows.
+        expect(facets.nth(0).locator("input[type=checkbox]")).to_have_count(5)
+        for menu in (facets.nth(1), facets.nth(2), facets.nth(3)):
+            expect(menu.locator("input[type=checkbox]")).to_have_count(0)
+        expect(facets.nth(1).locator(".menu-list li").first).to_have_text("ACTIVE (5)")
         # The owner facet the answer named empty keeps its title over an empty
         # body (SDX-11): a titled menu with no rows.
-        expect(facets.nth(2).locator("input[type=checkbox]")).to_have_count(0)
         expect(facets.nth(2).locator(".menu-list li")).to_have_count(0)
         # The single base-model DataSet feeds the read-only service-type roll-up.
-        expect(facets.nth(3).locator("input[type=checkbox]")).to_have_count(0)
         expect(facets.nth(3).locator(".menu-list li").first).to_have_text("atlas_core (1)")
 
         # Ticking the dataset type re-POSTs narrowed to it: the list drops to
-        # its two, and the seen-set keeps Data Domain visible with its last
-        # count (SDX-04/07).
+        # its three, and the seen-set keeps Data Domain visible with its last
+        # count (SDX-04/07). An alias row of a type no longer counted keeps its
+        # last count too (SDX-07's rule, DD-426).
         dataset_box = authenticated.locator('.column.is-one-third input[name="m4i_dataset"]')
         dataset_box.check()
-        expect(authenticated.locator(".result-row")).to_have_count(2)
+        expect(authenticated.locator(".result-row")).to_have_count(3)
         expect(dataset_box).to_be_checked()
-        expect(facets.nth(0).locator("input[type=checkbox]")).to_have_count(2)
+        expect(facets.nth(0).locator("input[type=checkbox]")).to_have_count(5)
 
-        # Unticking broadens the list back to all four (SDX-04).
+        # Unticking broadens the list back to all five (SDX-04).
         dataset_box.uncheck()
-        expect(authenticated.locator(".result-row")).to_have_count(4)
+        expect(authenticated.locator(".result-row")).to_have_count(5)
 
-        # Ticking again, then a hero submit: the selection clears and the tick
-        # goes with it (SDX-06, DD-425) — the list stays the broad four.
+        # Ticking an alias row answers exactly the entities of that type
+        # carrying that alias — the one seeded dataset, not the unaliased one
+        # and no dataset of another alias (SDX-14).
+        alias_box = authenticated.locator(f'.column.is-one-third input[name="m4i_dataset::KafkaTopic{run}"]')
+        alias_box.check()
+        expect(authenticated.locator(".result-row")).to_have_count(1)
+        expect(authenticated.locator(".result-row").first).to_contain_text(datasets[0])
+        expect(alias_box).to_be_checked()
+
+        # Unticking it broadens again to the full five (SDX-04).
+        alias_box.uncheck()
+        expect(authenticated.locator(".result-row")).to_have_count(5)
+
+        # A hero submit clears the ticks with the selection (SDX-06, DD-425) —
+        # the list goes back to the broad five.
         dataset_box.check()
-        expect(authenticated.locator(".result-row")).to_have_count(2)
+        expect(authenticated.locator(".result-row")).to_have_count(3)
         field = authenticated.locator(".hero aurelius-atlas-ui-search-field input")
         field.fill(query)
         authenticated.locator(".hero aurelius-atlas-ui-search-field button.button.is-success").click()
         expect(dataset_box).not_to_be_checked()
-        expect(authenticated.locator(".result-row")).to_have_count(4)
+        expect(authenticated.locator(".result-row")).to_have_count(5)
 
-        # SDX-08: the same sidebar in Dutch — the four titles ride the bridge
-        # (nl-NL: Type, Status, Eigenaar, Servicetype). The owner column keeps
-        # its title though empty (SDX-11).
+        # SDX-08 and SDX-13: the same sidebar in Dutch. The four titles ride
+        # the bridge (nl-NL: Type, Status, Eigenaar, Servicetype) and so does
+        # the type half of each qualified label (Data Domein); the alias itself
+        # is author text and never translates, in either locale (MMS-09).
         authenticated.goto(urljoin(root_url, f"/nl-NL/search/results?query={quote(query)}"))
         expect(authenticated.locator(".column.is-one-third .menu-label")).to_have_text(
             ["Type", "Status", "Eigenaar", "Servicetype"]
+        )
+        expect(facets.nth(0).locator(".menu-list li .label-text")).to_have_text(
+            [
+                "Dataset (3)",
+                "Data Domein (1)",
+                f"KafkaTopic{run} (Dataset) (1)",
+                f"PostgresTable{run} (Dataset) (1)",
+                f"SubjectArea{run} (Data Domein) (1)",
+            ]
         )
     finally:
         for guid in [*ds_guids.values(), *dom_guids.values(), *hidden_guids.values()]:

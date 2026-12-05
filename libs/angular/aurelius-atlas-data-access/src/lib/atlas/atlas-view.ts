@@ -169,10 +169,15 @@ export type EntityView = EntityCard & {
 /** How the search door ranks (`mode`, ASV-01): words, meaning, or both. */
 export type ViewSearchMode = "keyword" | "semantic" | "hybrid";
 
-/** A value of a door field and how many matches hold it (AVR-05). */
+/**
+ * A value of a door field and how many matches hold it (AVR-05). The `typeAlias` facet answers each
+ * type and alias pair, so its entries carry the type the alias belongs to (VSR-11, DD-971); the other
+ * facets leave it out.
+ */
 export type FacetEntry = {
     value: string | number | boolean;
     count: number;
+    typeName?: string;
 };
 
 /**
