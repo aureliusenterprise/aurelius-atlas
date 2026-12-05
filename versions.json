@@ -60,6 +60,11 @@
     "aliases": []
   },
   {
+    "version": "feat-search-facet-type-alias",
+    "title": "feat-search-facet-type-alias",
+    "aliases": []
+  },
+  {
     "version": "feat-infra-root",
     "title": "feat-infra-root",
     "aliases": []
