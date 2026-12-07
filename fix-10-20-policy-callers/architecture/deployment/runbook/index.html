@@ -7952,11 +7952,15 @@ check that hop first. The OIDC call needs the private CA in the pod's trust
 store, which the chart mounts (DD-654); the backend hop to Grafana is
 plaintext, and the edge's HTTP health check probes <code>/api/health</code> (DD-653).</p>
 <p>On first boot Grafana downloads its datasource plugins (prometheus, loki,
-tempo — external in 13) from the public catalog, so the pod needs egress to
-it; a cluster without one must prefill the Grafana PVC's plugin directory
-by other means (DD-657). Until that download finishes, panels answer
-<code>plugin.notRegistered</code> — this is expected on a fresh install, not a broken
-setup.</p>
+tempo — external in 13) from the public catalog (DD-657). The egress
+default-deny of 10.19 keeps that path open for the Grafana pods only: the
+observability chart renders one 443/TCP rule to the public internet minus
+the private and link-local ranges (CHT-159, DD-969), so a stock install
+boots with working panels. An air-gapped cluster sets
+<code>grafana.plugins.catalog.enabled=false</code> and prefills the Grafana PVC's
+plugin directory by other means (DD-657). Until that download finishes,
+panels answer <code>plugin.notRegistered</code> — this is expected on a fresh
+install, not a broken setup.</p>
 <h2 id="3-upgrade">3. Upgrade<a class="headerlink" href="#3-upgrade" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>helm<span class="w"> </span>upgrade<span class="w"> </span>atlas<span class="w"> </span>oci://ghcr.io/aureliusenterprise/charts/aurelius-atlas<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>--version<span class="w"> </span>&lt;chart-version&gt;<span class="w"> </span><span class="se">\</span>
