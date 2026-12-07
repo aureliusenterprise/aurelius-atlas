@@ -177,7 +177,8 @@ mental models.
   records, certificate names, and private-DNS entries, and the apex still needs its own
   name. The operator proxy adds a workload to the namespace and one identity provider
   that the platform team runs outside the cluster, so an outage there pauses operator
-  access while customer sign-in keeps working. A missing edge route for a product path falls through to the webapp's wildcard
+  access while customer sign-in keeps working. A missing edge route for a product
+  path falls through to the webapp's wildcard
   redirect and shows a default screen instead of an error, so the chart tests must pin
   every path route. The product's root namespace now reserves the prefixes its parts use,
   and a new first-party surface claims a new prefix under this record's rule. The zone
