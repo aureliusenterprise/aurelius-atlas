@@ -206,6 +206,7 @@ nav:
                 - 070. The catalogue ships one prose attribute: architecture/adr/070-the-catalogue-ships-one-prose-attribute.md
                 - 072. The catalogue answers agents through MCP: architecture/adr/072-the-catalogue-answers-agents-through-mcp.md
                 - 073. Unreviewed code never reaches a secret: architecture/adr/073-unreviewed-code-never-reaches-a-secret.md
+                - 074. The system answers on one hostname: architecture/adr/074-the-system-answers-on-one-hostname-each-surface-on-a-path.md
           - Conversion:
                 - architecture/conversion/index.md
                 - Design Log: architecture/conversion/design-log.md

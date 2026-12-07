@@ -84,6 +84,7 @@ area you are about to work in; the rest can wait.
 | [071](./071-a-rule-s-verdicts-come-through-the-view-family.md)                        | A rule's verdict page reads its stored verdicts from a fourth door of the view family (`POST /api/aurelius/v1/rule/verdicts`) over the verdicts index, never the retired App Search wire and never a re-judge.                                            | Proposed          |
 | [072](./072-the-catalogue-answers-agents-through-mcp.md)                              | The catalogue answers AI agents through a dedicated MCP service that holds no catalogue logic and forwards the caller's own credential.                                                                                                                   | Proposed          |
 | [073](./073-unreviewed-code-never-reaches-a-secret.md)                                | A build receives a secret only after a person approved the code it runs, so unreviewed code never reaches one. The self-hosted jobs that hold a secret run behind a required reviewer.                                                                    | Proposed          |
+| [074](./074-the-system-answers-on-one-hostname-each-surface-on-a-path.md)             | By default a cluster install answers on one hostname, each surface on a path: the product at `/`, sign-in at `/auth/`, observability at `/observability/`, the dashboards at `/atlas2/`. ADR 069's hostname per surface stays a setting.                  | Proposed          |
 
 ## Why record decisions
 
