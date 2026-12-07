@@ -20,6 +20,11 @@
     "aliases": []
   },
   {
+    "version": "helm-operator-doors",
+    "title": "helm-operator-doors",
+    "aliases": []
+  },
+  {
     "version": "fix-webapp-session-expiry",
     "title": "fix-webapp-session-expiry",
     "aliases": []
