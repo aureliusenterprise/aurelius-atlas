@@ -135,6 +135,7 @@
 - [071\. A rule's verdicts come through the view family](<https://aureliusenterprise.github.io/fix-10-20-policy-callers/architecture/adr/071-a-rule-s-verdicts-come-through-the-view-family/index.md>)
 - [072\. The catalogue answers agents through MCP](<https://aureliusenterprise.github.io/fix-10-20-policy-callers/architecture/adr/072-the-catalogue-answers-agents-through-mcp/index.md>)
 - [073\. Unreviewed code never reaches a secret](<https://aureliusenterprise.github.io/fix-10-20-policy-callers/architecture/adr/073-unreviewed-code-never-reaches-a-secret/index.md>)
+- [074\. The system answers on one hostname](<https://aureliusenterprise.github.io/fix-10-20-policy-callers/architecture/adr/074-the-system-answers-on-one-hostname-each-surface-on-a-path/index.md>)
 - [Architecture Decisions](<https://aureliusenterprise.github.io/fix-10-20-policy-callers/architecture/adr/index.md>)
 - [ADR Template](<https://aureliusenterprise.github.io/fix-10-20-policy-callers/architecture/adr/template/index.md>)
 - [Design Log](<https://aureliusenterprise.github.io/fix-10-20-policy-callers/architecture/conversion/design-log/index.md>)

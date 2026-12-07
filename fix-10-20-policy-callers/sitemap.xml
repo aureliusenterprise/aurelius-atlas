@@ -304,6 +304,9 @@
         <loc>https://aureliusenterprise.github.io/fix-10-20-policy-callers/architecture/adr/073-unreviewed-code-never-reaches-a-secret/</loc>
       </url>
       <url>
+        <loc>https://aureliusenterprise.github.io/fix-10-20-policy-callers/architecture/adr/074-the-system-answers-on-one-hostname-each-surface-on-a-path/</loc>
+      </url>
+      <url>
         <loc>https://aureliusenterprise.github.io/fix-10-20-policy-callers/architecture/adr/template/</loc>
       </url>
       <url>
