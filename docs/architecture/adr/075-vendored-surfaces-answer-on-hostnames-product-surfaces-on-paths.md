@@ -21,23 +21,34 @@ On the domain a deployment sets, these addresses answer:
 | `<domain>/api/`, `/lineage-model/`, `/validate-entity/`, `/otel/`, `/mcp` | the catalogue API, the auxiliary APIs, the telemetry leg, the agent front door | written here                                            |
 | `<domain>/atlas2/`                                                        | the Atlas dashboards                                                           | vendored, adopted and patched in this project's release |
 | `auth.<domain>`                                                           | the sign-in door                                                               | vendored Keycloak                                       |
+| `admin.<domain>`                                                          | the console of the sign-in door                                                | vendored Keycloak                                       |
 | `observability.<domain>`                                                  | the observability surface                                                      | vendored Grafana, with the plugins it fetches at boot   |
 
 A person who installs a cluster creates a DNS record and a certificate name for the
-sign-in door and for the observability surface, and creates none for the product or any
-part of it. Turning a first-party surface on or off changes no name. Turning a vendored
-surface off removes its hostname, its route and its certificate name.
+sign-in door, for its console, and for the observability surface, and creates none for
+the product or any part of it. Turning a first-party surface on or off changes no name.
+Turning a vendored surface off removes its hostname, its route and its certificate name.
+The two Keycloak names answer different audiences. Customers and services use the sign-in
+name, which stays public, because every sign-in flow and every token check rides it.
+Operators use the console name, and an identity-aware proxy guards it with a company
+identity ahead of any Keycloak password. The proxy guards the observability name the same
+way, and guards the sign-in name's `/admin/` path as well, because the vendored software
+answers its administration API there whatever console name it advertises.
 
 The chart decides every address from the one domain and hands each surface its host or
 its prefix from that place, the way both superseded records require. A deployment names
 any address differently by setting a value, never by editing a template
 ([ADR 018](./018-settings-arrive-at-startup-through-one-channel.md)).
 
-Three sharp edges are part of the decision:
+Four sharp edges are part of the decision:
 
 - The sign-in address is fixed when the system is first installed, stays free of any
   path, and stays valid for the life of the data. It names the vendored surface whose
   tokens every other part checks, so it sits where ADR 069 put it.
+- The console address names the same vendored software as the sign-in address, and the
+  two stay separate. The vendored software advertises the console address in its console
+  while it answers sign-in flows on the sign-in address, so one address serves both only
+  by leaking one audience's traffic into the other's door.
 - The Atlas dashboards share the product's origin. The code is vendored, but this
   project adopts it, patches it, builds it into its own image, and releases it on its
   own cadence, so the record treats it as the product's own surface.
@@ -82,7 +93,7 @@ record had with the other. Plainness of the address is a wash and decides nothin
 role label before a dot carries the same word as the same label after a slash. Origin
 separation is real and applies exactly where third-party code runs. Per-name DNS and
 certificate cost is real and applies exactly where the system has extra hostnames, which
-this record limits to the two vendored surfaces.
+this record limits to the vendored surfaces.
 
 A deployment's zone can make hostnames cheap, and the two superseded records argued as
 if it always does or never does. A wildcard DNS record answers every name under the
@@ -94,7 +105,7 @@ validates a wildcard only through a challenge that writes to the zone, which a
 registrar without an API cannot answer, and the first public install sat at exactly
 such a registrar. A wildcard certificate also promises every name under the domain,
 including the names the system never routes. This record therefore needs no wildcard
-and assumes none: its two vendored names are precise, so an install with a manual
+and assumes none: its three vendored names are precise, so an install with a manual
 registrar and an install with an automated zone meet the layout equally.
 
 ## Requirements
@@ -116,6 +127,9 @@ registrar and an install with an automated zone meet the layout equally.
 - R9 — The layout needs no wildcard DNS record and no wildcard certificate: an install
   with a registrar that answers no API meets it, and an install that holds wildcards
   gains convenience from them rather than depending on them.
+- R10 — The operator addresses answer only through an identity-aware proxy that checks a
+  company identity ahead of the vendored surface's own login, and the proxy's identity
+  source stays separate from the tokens the vendored surface mints for customers.
 
 ## Alternatives
 
@@ -149,19 +163,21 @@ mental models.
 - **Positive:** the product's origin holds only this project's code, so the person's
   session lives where the project's own review, tests, and release gates reach. The
   sign-in issuer keeps a clean hostname with no path, so the permanence warning of
-  ADR 069 never binds on a path. An install carries two DNS records and two certificate
+  ADR 069 never binds on a path. An install carries three DNS records and three certificate
   names instead of four, and the in-cluster DNS rule names the sign-in host only. The
   cluster and the bundle agree on the product's paths, and the record supersedes two
   competing layouts with one that the chart mostly builds today. The layout assumes
-  nothing about the deployment's zone: the two vendored names are precise, so a
+  nothing about the deployment's zone: the three vendored names are precise, so a
   registrar without an API can create them by hand, and an operator who holds a wildcard
   record and certificate sets them up once and edits the zone no more for an address
   this record names.
 - **Negative:** `/atlas2/` runs vendored dashboard code in the product's origin. The
   record accepts this because the project patches that code in its own release, and it
-  names the containment work under follow-ups. Two vendored hostnames still cost DNS
+  names the containment work under follow-ups. Three vendored hostnames still cost DNS
   records, certificate names, and private-DNS entries, and the apex still needs its own
-  name. A missing edge route for a product path falls through to the webapp's wildcard
+  name. The operator proxy adds a workload to the namespace and one identity provider
+  that the platform team runs outside the cluster, so an outage there pauses operator
+  access while customer sign-in keeps working. A missing edge route for a product path falls through to the webapp's wildcard
   redirect and shows a default screen instead of an error, so the chart tests must pin
   every path route. The product's root namespace now reserves the prefixes its parts use,
   and a new first-party surface claims a new prefix under this record's rule. The zone
