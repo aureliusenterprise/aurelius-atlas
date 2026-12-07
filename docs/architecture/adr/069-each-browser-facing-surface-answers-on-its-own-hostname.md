@@ -1,7 +1,7 @@
 # 069. Each browser-facing surface answers on its own hostname
 
-- **Status:** Proposed
-- **Date:** 2026-11-22
+- **Status:** Superseded by [075](./075-vendored-surfaces-answer-on-hostnames-product-surfaces-on-paths.md)
+- **Date:** 2026-12-07
 - **Deciders:** Aurelius Enterprise
 
 ## Decision
