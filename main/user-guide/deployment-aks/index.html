@@ -2771,6 +2771,8 @@
       
         
       
+        
+      
     
     
     
@@ -4783,6 +4785,33 @@
     
   
   073. Unreviewed code never reaches a secret
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/adr/074-the-system-answers-on-one-hostname-each-surface-on-a-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  074. The system answers on one hostname
 
     
   </span>
@@ -7636,7 +7665,7 @@ already in place are left alone.</p>
 </tr>
 <tr>
 <td><code>release</code></td>
-<td>The chart is installed with the settings</td>
+<td>The chart is installed with the settings; a chart from this checkout also when it changed</td>
 </tr>
 <tr>
 <td><code>realm-theme</code></td>
@@ -7680,7 +7709,7 @@ newer, <code>az</code> (logged in), <code>dig</code>, <code>curl</code> and <cod
 </tr>
 <tr>
 <td><code>CHART_VERSION</code></td>
-<td>The published chart version to install</td>
+<td>The published chart version to install; ignored when <code>CHART=helm</code></td>
 </tr>
 <tr>
 <td><code>CLUSTER_ISSUER</code></td>
@@ -7722,6 +7751,13 @@ certificates and the site.</p>
 <p>Let's Encrypt limits failed validations per host name. The script checks the
 records against a public resolver and installs nothing until every name
 points at the public IP, so Let's Encrypt never sees a failed challenge.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">A chart from this checkout is upgraded when its templates change</p>
+<p>With <code>CHART=helm</code> the version number stays the same while the templates
+change, so the <code>release</code> step also compares what an upgrade would deploy (a
+server-side dry run) with the installed release. Run <code>helm dep update helm</code>
+first, or the comparison uses the old copies of the component charts.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">The <code>realm-theme</code> step needs a chart with the theme</p>

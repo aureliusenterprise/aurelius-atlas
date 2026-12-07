@@ -21,7 +21,7 @@ Each step reads the cluster first and changes it only when something is missing 
 | `http-edge` | A port-80 Gateway for Let's Encrypt challenges and the redirect to https |
 | `issuer` | Your Let's Encrypt ClusterIssuer validates over HTTP-01 through that Gateway |
 | `dns` | Every browser host name resolves publicly to the public IP |
-| `release` | The chart is installed with the settings |
+| `release` | The chart is installed with the settings; a chart from this checkout also when it changed |
 | `realm-theme` | The live realm names the Aurelius theme and offers English and Dutch |
 | `verify` | Both browser certificates are issued and the site and the issuer answer over trusted HTTPS |
 
@@ -44,7 +44,7 @@ cp helm/environments/aks.env.example helm/environments/aks.env
 | `KUBE_CONTEXT` | Your kubectl context; the script never switches your current one |
 | `AKS_RESOURCE_GROUP`, `AKS_CLUSTER` | Where the cluster lives in Azure |
 | `DOMAIN` | The final domain; `auth.` and `observability.` are added to it |
-| `CHART_VERSION` | The published chart version to install |
+| `CHART_VERSION` | The published chart version to install; ignored when `CHART=helm` |
 | `CLUSTER_ISSUER` | The name of your Let's Encrypt ClusterIssuer |
 | `DHI_USER`, `DHI_TOKEN` | A Docker Hub username and access token, for the hardened base images |
 | `GHCR_USER`, `GHCR_TOKEN` | A GitHub username and classic token with `read:packages` |
@@ -78,6 +78,12 @@ The first `apply` stops at the `dns` step and prints the public IP. Create an A 
 > **Why the script stops at DNS**
 >
 > Let's Encrypt limits failed validations per host name. The script checks the records against a public resolver and installs nothing until every name points at the public IP, so Let's Encrypt never sees a failed challenge.
+
+> [!NOTE]
+>
+> **A chart from this checkout is upgraded when its templates change**
+>
+> With `CHART=helm` the version number stays the same while the templates change, so the `release` step also compares what an upgrade would deploy (a server-side dry run) with the installed release. Run `helm dep update helm` first, or the comparison uses the old copies of the component charts.
 
 > [!NOTE]
 >
