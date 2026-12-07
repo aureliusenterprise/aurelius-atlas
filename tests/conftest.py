@@ -162,8 +162,8 @@ SCANNER_CLIENT_IDS = (
     "aurelius-atlas-db-scanner",
 )
 
-# The committed third-party digests (CHT-93, DD-278): the eight distinct dhi.io
-# pins the chart values carry. Chart suites assert their own renders against
+# The committed third-party digests (CHT-93, DD-278): the distinct dhi.io pins
+# the chart values carry. Chart suites assert their own renders against
 # this map; ``tools/images/chart_digests.py --check`` is the registry-side
 # twin, and the umbrella guard (CHT-97) knows these repos as the legal
 # digest-pinned set. Keep in sync with the values files — the drift guard
@@ -179,7 +179,16 @@ PINNED = {
     "dhi.io/loki": "sha256:4e7325c57c492c02e8944b22cf0c80299a49d657eced3ed9f56853a01f622a41",
     "dhi.io/tempo": "sha256:e6355af759ed371adca5b1fc76303b9eb7db3da15739ba76def54a3f336734c8",
     "dhi.io/grafana": "sha256:bebca1e1793beba44a742bd43812fecb4414d72d8cb25369287da8d52d4964be",
+    # 10.21 (CHT-161): the operator door's oauth2-proxy, digest verified
+    # against tag 7-debian13 on atlas-dev (2026-12-19). Default-off host
+    # (DEFAULT_OFF_PINNED) — the stock render carries no door.
+    "dhi.io/oauth2-proxy": "sha256:147355c05e3631bba0f524fac47d0e74280e51f93a9d1c1dbed0b0848c7dbbf7",
 }
+
+# The pins a stock render does not carry (CHT-97's other half): each rides a
+# default-off value, so the stock stack renders no image for it and its edge
+# scenario test asserts the rendered digest instead.
+DEFAULT_OFF_PINNED = {"dhi.io/oauth2-proxy"}
 
 
 def pinned_ref(repository: str) -> str:

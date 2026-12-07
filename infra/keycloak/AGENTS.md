@@ -72,6 +72,13 @@ project; workspace-wide rules live in the root `AGENTS.md`.
   the CA; server cert via the install-copy startup pattern).
 - Realms/clients/test users live in `import/master.json`; edit there rather
   than mutating the running container (changes are lost on recreate otherwise).
+    - The master realm ships brute force on (CHT-171, DD-983: 5 failures, a
+      900-second first wait up to 3600, no permanent lockout). The operator
+      door (10.21) fronts the console with a company identity, but the
+      master password stays the credential the door does not replace, so the
+      realm keeps its own rate limiter. Re-import never overwrites a live
+      realm (IGNORE_EXISTING) — the values apply to fresh installs; the
+      atlas-dev prototype was patched through the admin REST.
     - `import/master.json` declares the dev identities: `aurelius-writer` and
       `aurelius-reader`, so the authorization model is declarative — the Atlas
       server's roles (`atlas-read`, `-write`, `-types`, `-admin` on the
@@ -230,10 +237,19 @@ pg_hba ConfigMap, the `/tmp` tmpfs). The JVM trusts the cluster CA through the
 mounted issuer `ca.crt` — the dev truststore workaround is never rendered.
 Remember the
 issuer pin (runbook): Keycloak fixes its realm issuer at first boot, so the
-chart's `global.domain`/issuer URL is immutable for a volume. 10.6 adds the
+chart's `global.domain`/issuer URL is immutable for a volume. 10.21 adds the
+console-host pair (CHT-170, DD-982): while `global.hosts.admin.enabled` and
+the resolved `hostnameAdmin` (value → `global.hosts.admin.host` →
+`admin.<domain>`) differs from the sign-in host, the StatefulSet renders
+`KC_HOSTNAME` as the full issuer URL and `KC_HOSTNAME_ADMIN` as the admin
+URL — Keycloak 26.7 requires the URL form once the admin host is set, and
+the issuer keeps reading the sign-in host. Disabled, the env renders the
+bare host as always. 10.6 adds the
 ingress allows (CHT-62/63): 8443 from the credential-holding pods (server,
 the aux APIs, the collector, both pullers; Grafana joins in 10.8 for its
-login's token exchange and JWKS fetch, CHT-86) plus jgroups 7800 self, and the
+login's token exchange and JWKS fetch, CHT-86; the umbrella's operator-door
+pods join in 10.21 behind `peers.operatorDoor`, CHT-170) plus jgroups 7800
+self, and the
 bundled Postgres' 5432 from Keycloak and its puller only. The management
 port 9000 stays rule-free at the defaults (kubelet-exempt, CHT-71); with
 telemetry on, the puller's scrape joins the rule and the Service (DD-664).

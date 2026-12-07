@@ -29,6 +29,12 @@ trust issuer (DD-286) — the same root every in-cluster leaf chains to.
 {{- if and .Values.global.hosts.mcp.enabled $mcp.enabled -}}
 {{- $hosts = append $hosts (include "aurelius-atlas.mcpHost" .) -}}
 {{- end -}}
+{{- if eq (include "aurelius-atlas.doorEnabled" .) "true" -}}
+{{/* The operator console host rides the shared browser leaf (10.21, CHT-165,
+DD-976): the door terminates it, so no issuer pin or Service-name SAN is
+involved and one ACME order serves the browser names together. */}}
+{{- $hosts = append $hosts (include "aurelius-atlas.adminHost" .) -}}
+{{- end -}}
 {{- if $hosts }}
 apiVersion: cert-manager.io/v1
 kind: Certificate

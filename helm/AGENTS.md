@@ -87,7 +87,8 @@ cert-manager's ConfigMap injection does not work at the tested version, and
 the CA bytes do not exist at template time. The
 browser leaf
 `atlas-edge-tls` covers
-the app/dashboard/o11y hosts (CHT-135); the keycloak listener reuses
+the app/dashboard/o11y hosts (CHT-135; the admin host joins it while the
+operator door is on, CHT-165); the keycloak listener reuses
 `<release>-keycloak-tls` (the keycloak chart owns that Certificate — never
 re-issue another name for the same hostname, SAN duplication is not free),
 or `<release>-keycloak-edge-tls` when an edge issuer is set (below; the
@@ -161,16 +162,48 @@ carries the helpers its templates use, following the same naming convention
 shared library — a library chart is a component with no runtime, which is the
 abstraction this tree rejects.
 
+## The operator door (CHT-161..170, 10.21)
+
+`global.hosts.admin.enabled` (default off, ADR 075's R10) renders one
+oauth2-proxy pod (`deployment-operator-door.yaml`, two containers:
+`observability-door` :4180 → Grafana, `console-door` :4181 → Keycloak) and
+retargets the edge through it: the admin listener answers from the console
+door, the o11y listener's backend becomes the observability door, and the
+auth listener's HTTPRoute gains `/admin` + `/oauth2` prefix rules before its
+catch-all (DD-977 — the one exception to DD-285's coarse rule; the door is
+the path router for those two prefixes). One helper,
+`aurelius-atlas.doorEnabled`, gates every consumer (workload, Secret,
+listener, SAN, route split, edge-peer retarget, door policies, keycloak
+peer), so a half-door render cannot exist. The credential Secret
+(`<release>-operator-door`) brings its own `client-secret` (an identity
+provider app lives outside the cluster — the render `fail`s without it) and
+generates/preserves the `cookie-secret` (DD-980). Both containers mount the
+`<release>-backend-ca` ConfigMap and pass `--provider-ca-file` +
+`--use-system-trust-store=true`, which trusts the private serving CA and the
+public IdP at once (DD-979). The door's two netpol legs ride 10.19's egress
+contract: the Grafana dial gets its companion allow and the IdP's token
+exchange gets the CHT-159 public-443 shape (DD-981). The keycloak chart
+answers with `KC_HOSTNAME_ADMIN` + the full-URL `KC_HOSTNAME` pair while
+`global.hosts.admin.enabled` (DD-982 — the issuer keeps reading the sign-in
+host; verified on Keycloak 26.7), and its 8443 allow admits the door pods
+behind `networkPolicy.peers.operatorDoor`. With health checks on, the door
+Service carries one chart-made `/ping` policy and the per-listener loop
+skips door-backed backends (DD-978). Runbook §0 names the prerequisites: a
+public DNS record for the admin host and the identity-provider registration.
+
 ## Image digests and chart signing (CHT-92..97)
 
 Every image block in every `values.yaml` carries a `digest` field and every
 image helper branches on it: `<base>@<digest>` when set, `<base>:<tag>`
-otherwise — the digest always wins (CHT-92). The nine third-party dhi.io
+Otherwise — the digest always wins (CHT-92). The ten third-party dhi.io
 pins carry **committed digests** (CHT-93): bump `tag` and `digest` together,
 or `uv run python tools/images/chart_digests.py --check` (weekly workflow +
 dispatchable refresh PR, CHT-96) fails CI's drift job. A new pin needs its
 digest in the values file and in `conftest.PINNED` (the umbrella guard,
-CHT-97, classifies every rendered image against that map). **Aurelius images
+CHT-97, classifies every rendered image against that map). A pin whose
+workload is default-off joins `conftest.DEFAULT_OFF_PINNED` too — the stock
+render carries no image for it, and its edge scenario test asserts the
+digest instead (10.21's `dhi.io/oauth2-proxy`).
 stay tag-referenced** — their `digest: ""` is a deliberate non-pin (DD-278:
 own tags are written only by the signed publish chain, and the published
 chart version is immutable and cosign-signed), so keep those fields empty;

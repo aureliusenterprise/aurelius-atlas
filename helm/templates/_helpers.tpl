@@ -63,6 +63,32 @@ The helper function names stay atlasHost/keycloakHost/grafanaHost/mcpHost
 {{- default (printf "mcp.%s" (include "aurelius-atlas.domain" .)) .Values.global.hosts.mcp.host -}}
 {{- end -}}
 
+{{- define "aurelius-atlas.adminHost" -}}
+{{- default (printf "admin.%s" (include "aurelius-atlas.domain" .)) .Values.global.hosts.admin.host -}}
+{{- end -}}
+
+{{/*
+The operator door's Service name (10.21, CHT-161). The door is umbrella-owned
+like the edge itself, so it takes the release prefix directly (the CHT-13
+join's other half: `<release>-operator-door`, same rule the component charts
+follow for their own names).
+*/}}
+{{- define "aurelius-atlas.doorService" -}}
+{{- printf "%s-operator-door" .Release.Name -}}
+{{- end -}}
+
+{{/*
+The operator door's one gate (10.21): the admin host asked for, the identity
+it guards (Keycloak) installed, and an edge to answer on. Every consumer —
+the workload and its Secret, the listener entry and its SAN, the auth path
+split, the edge retargets, the door's own policies and health check — reads
+this, so a half-door render cannot exist.
+*/}}
+{{- define "aurelius-atlas.doorEnabled" -}}
+{{- $kc := index .Values "atlas-keycloak" | default dict -}}
+{{- and .Values.global.hosts.admin.enabled $kc.enabled .Values.global.gateway.enabled -}}
+{{- end -}}
+
 {{/*
 The Secret carrying the trust root (key: ca.crt) the components pin by file
 (DD-286). Explicit value wins; cert-manager's self-signed issuer names its CA
@@ -128,6 +154,7 @@ backend speaks TLS and gets the BackendTLSPolicy trust pin (CHT-30).
 {{- end -}}
 {{- define "aurelius-atlas.edge.listeners" -}}
 {{- $l := list -}}
+{{- $door := eq (include "aurelius-atlas.doorEnabled" .) "true" -}}
 {{- $webapp := index .Values "atlas-webapp" | default dict -}}
 {{- $keycloak := index .Values "atlas-keycloak" | default dict -}}
 {{- $server := index .Values "atlas-server" | default dict -}}
@@ -145,10 +172,24 @@ backend speaks TLS and gets the BackendTLSPolicy trust pin (CHT-30).
 {{- $l = append $l (dict "name" "dashboard" "host" (include "aurelius-atlas.dashboardHost" .) "secret" (printf "%s-edge-tls" .Release.Name) "backend" $srv "port" (int .Values.global.hosts.dashboard.port) "tlsBackend" true) -}}
 {{- end -}}
 {{- if and .Values.global.hosts.o11y.enabled $obs.enabled -}}
+{{- if $door -}}
+{{/* The door fronts Grafana (10.21, CHT-164): the listener answers from the
+observability door's port, and the door's own /ping is the readiness answer
+(DD-978 — the HealthCheckPolicy for the door Service rides the door
+template, not this loop). */}}
+{{- $l = append $l (dict "name" "o11y" "host" (include "aurelius-atlas.grafanaHost" .) "secret" (printf "%s-edge-tls" .Release.Name) "backend" (include "aurelius-atlas.doorService" .) "port" (int .Values.operatorDoor.ports.observability) "tlsBackend" false) -}}
+{{- else -}}
 {{- $l = append $l (dict "name" "o11y" "host" (include "aurelius-atlas.grafanaHost" .) "secret" (printf "%s-edge-tls" .Release.Name) "backend" (include "aurelius-atlas.componentService" (dict "name" "atlas-observability-grafana" "release" .Release.Name "override" .Values.global.hosts.o11y.service)) "port" (int .Values.global.hosts.o11y.port) "tlsBackend" false) -}}
+{{- end -}}
 {{- end -}}
 {{- if and .Values.global.hosts.mcp.enabled $mcp.enabled -}}
 {{- $l = append $l (dict "name" "mcp" "host" (include "aurelius-atlas.mcpHost" .) "secret" (printf "%s-edge-tls" .Release.Name) "backend" (include "aurelius-atlas.componentService" (dict "name" "atlas-mcp" "release" .Release.Name "override" .Values.global.hosts.mcp.service)) "port" (int .Values.global.hosts.mcp.port) "tlsBackend" true) -}}
+{{- end -}}
+{{- if and $door $keycloak.enabled -}}
+{{/* The operator console host (10.21, CHT-162, ADR 075's R10): the console
+door answers it over plaintext HTTP — no BackendTLSPolicy hop — and the
+shared browser leaf carries its SAN (DD-976). */}}
+{{- $l = append $l (dict "name" "admin" "host" (include "aurelius-atlas.adminHost" .) "secret" (printf "%s-edge-tls" .Release.Name) "backend" (include "aurelius-atlas.doorService" .) "port" (int .Values.operatorDoor.ports.console) "tlsBackend" false) -}}
 {{- end -}}
 {{- toJson $l -}}
 {{- end -}}

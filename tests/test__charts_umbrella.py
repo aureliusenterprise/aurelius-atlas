@@ -15,6 +15,7 @@ from typing import Any
 import pytest
 import yaml
 from conftest import (
+    DEFAULT_OFF_PINNED,
     OTEL_CLIENT_IDS,
     PINNED,
     SCANNER_CLIENT_IDS,
@@ -771,7 +772,8 @@ def test__every_image_is_tagged_aurelius_or_pinned_third_party(umbrella_docs: li
         repo, digest = match.groups()
         assert PINNED.get(repo) == f"sha256:{digest}", f"digest does not match the committed pin: {image}"
         seen_repos.add(repo)
-    assert seen_repos == set(PINNED), f"the stack stopped rendering: {set(PINNED) - seen_repos}"
+    missing = set(PINNED) - DEFAULT_OFF_PINNED - seen_repos
+    assert not missing, f"the stack stopped rendering: {missing}"
 
 
 @pytest.mark.covers(rules=["CHT-94"])

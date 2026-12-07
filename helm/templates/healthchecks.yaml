@@ -18,7 +18,14 @@ LB declares a backend healthy exactly when its own pod is.
 {{- if and .Values.global.gateway.enabled .Values.global.gateway.healthCheck.enabled -}}
 {{- $ns := include "aurelius-atlas.namespace" . -}}
 {{- $hc := .Values.global.gateway.healthCheck -}}
+{{- $doorService := include "aurelius-atlas.doorService" . -}}
 {{- range $l := fromJsonArray (include "aurelius-atlas.edge.listeners" .) }}
+{{- if eq (index $l "backend") $doorService -}}
+{{/* The operator door carries both edge legs behind one Service (10.21,
+DD-978): its own /ping check rides the door template, and a per-listener
+check here would render the same policy twice for one pod. */}}
+{{- continue -}}
+{{- end }}
 {{- $path := index $hc.paths (index $l "name") | required (printf "global.gateway.healthCheck.paths.%s is required (the health path for the %s listener)" (index $l "name") (index $l "name")) }}
 ---
 apiVersion: networking.gke.io/v1

@@ -226,6 +226,18 @@ global:
             # TLS port (matches atlas-mcp.service.port; BackendTLSPolicy).
             service: ""
             port: 21005
+        admin:
+            # The operator console door (10.21, ADR 075's R10). Enabling it
+            # renders the operatorDoor workload and retargets the edge: the
+            # admin host answers from the console door, the o11y host answers
+            # from the observability door, and the sign-in host's /admin and
+            # /oauth2 paths ride the door too. Off by default, so a stock
+            # install renders no door (DD-984).
+            enabled: false
+            # "" defaults to admin.<domain> (ADR 069's label rule). A public
+            # DNS record for it and an identity provider registration are
+            # runbook prerequisites (DD-984).
+            host: ""
 
 # Shared runtime credentials (DD-287). The umbrella generates what is empty,
 # preserves generated values across upgrades (lookup), and writes one Secret
@@ -300,6 +312,15 @@ secrets:
         # Demo account passwords the realm import fills (${DEV_USER_*}).
         writerPassword: ""
         readerPassword: ""
+    operatorDoor:
+        # The door's OIDC client secret (10.21, DD-980) → Secret
+        # <release>-operator-door, key client-secret. The identity provider's
+        # app registration (a runbook prerequisite) mints it; the chart
+        # cannot. Required while global.hosts.admin.enabled. The cookie
+        # secret (the session signer) is generated and preserved (DD-980);
+        # override it here to pin one.
+        clientSecret: ""
+        cookieSecret: ""
 
 # Network segmentation (CHT-60/61, DD-271/DD-272). The umbrella renders the
 # namespace-wide default-deny and the gateway's ingress allows (one per
@@ -337,6 +358,54 @@ networkPolicy:
         # destination here and records the caller and the destination in
         # a new DD (DD-968).
         allowExternal: []
+
+# The operator door (10.21, ADR 075's R10, DD-975..DD-984): one oauth2-proxy
+# pod guarding the two operator surfaces — the observability host and the
+# Keycloak admin console — with a company identity ahead of any vendored
+# login. Rendered while global.hosts.admin.enabled. The identity provider
+# (an Entra ID app registration with one redirect URI per host, and the
+# operator group) is a runbook prerequisite the chart cannot create (DD-984).
+operatorDoor:
+    image:
+        # Digest-pinned (CHT-93) like every third-party image; the tag bump
+        # and digest move together (CHT-96).
+        repository: dhi.io/oauth2-proxy
+        tag: "7-debian13"
+        digest: sha256:147355c05e3631bba0f524fac47d0e74280e51f93a9d1c1dbed0b0848c7dbbf7
+    # The proxy's own ports (container and Service alike, CHT-161).
+    ports:
+        observability: 4180
+        console: 4181
+    replicaCount: 1
+    resources:
+        requests:
+            cpu: 10m
+            memory: 32Mi
+        limits:
+            memory: 128Mi
+    # The identity source (DD-984). provider=entra-id pins the tenant; the
+    # group gate reads the id_token's `groups` claim (object ids — create the
+    # app with groupMembershipClaims=SecurityGroup). A deployment on another
+    # OIDC provider sets provider/issuerUrl and its own group values.
+    provider: entra-id
+    issuerUrl: ""
+    tenant: ""
+    clientId: ""
+    allowedGroups: []
+    emailDomains: []
+    # "" takes the provider's default; entra-id needs User.Read for the
+    # overage claim (a member of >200 groups resolves groups via Graph).
+    scope: "openid profile email User.Read"
+    # Session cookie lifetime; re-auth happens silently through SSO.
+    cookieExpire: 8h
+    # The public egress the door's token exchange dials (DD-981): TCP 443 to
+    # everywhere but these (the CHT-159 shape).
+    egress:
+        except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+            - 169.254.0.0/16
 
 # ─── Component charts ───────────────────────────────────────────────────────
 # Key = chart name; `enabled` gates the subchart, everything else passes

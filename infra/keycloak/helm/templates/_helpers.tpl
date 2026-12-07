@@ -159,6 +159,31 @@ not here.
 {{- end -}}
 {{- end -}}
 
+{{/*
+The operator console hostname the admin pair pins (10.21, CHT-170, DD-982).
+Precedence: hostnameAdmin value, then global.hosts.admin.host, then
+admin.<domain> — the umbrella's rule, mirrored. Empty when no domain exists
+either (a bare render), which switches the pair off. The issuer never reads
+this: the admin host moves the console's URLs, not the tokens.
+*/}}
+{{- define "atlas-keycloak.adminHost" -}}
+{{- if .Values.hostnameAdmin -}}
+{{- .Values.hostnameAdmin -}}
+{{- else if .Values.global.hosts.admin.host -}}
+{{- .Values.global.hosts.admin.host -}}
+{{- else if .Values.global.domain -}}
+{{- printf "admin.%s" .Values.global.domain -}}
+{{- end -}}
+{{- end -}}
+
+{{/* The admin pair's one gate (CHT-170): the umbrella asked for the console
+host and it is not the sign-in host — setting both to the same name would
+only restyle KC_HOSTNAME into URL form for nothing. */}}
+{{- define "atlas-keycloak.adminPairEnabled" -}}
+{{- $admin := include "atlas-keycloak.adminHost" . -}}
+{{- and .Values.global.hosts.admin.enabled $admin (ne $admin (include "atlas-keycloak.host" .)) -}}
+{{- end -}}
+
 {{/* The issuer root Keycloak must embed in tokens (CHT-16). Keycloak builds
 it from KC_HOSTNAME + the proxy scheme; the umbrella's issuer.url must equal
 https://<host> — validate.yaml guards it. */}}

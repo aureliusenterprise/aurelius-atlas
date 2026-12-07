@@ -34,6 +34,13 @@ joins too.
     (dict "name" "atlas-observability" "override" $np.peers.observability "component" "grafana")
     (dict "name" (include "atlas-keycloak.siblingService" (dict "name" "atlas-elasticsearch-metrics-puller" "release" $release "override" $np.peers.elasticsearchPuller)) "override" "")
 -}}
+{{- if eq (include "atlas-keycloak.adminPairEnabled" .) "true" }}
+{{/* The operator door's console dial (10.21, CHT-170): the umbrella's door
+pods upstream Keycloak's 8443 on the admin host's paths — the same public
+name the browser's token exchange uses (DD-265's split-horizon), so the
+door joins the mint allow while the admin pair is on. */}}
+{{- $mint = append $mint (dict "name" "aurelius-atlas" "component" "operator-door" "override" $np.peers.operatorDoor) -}}
+{{- end }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

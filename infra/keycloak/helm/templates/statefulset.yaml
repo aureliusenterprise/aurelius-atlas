@@ -151,8 +151,19 @@ spec:
                               secretKeyRef:
                                   name: {{ include "atlas-keycloak.dbSecretName" . }}
                                   key: password
+                        {{- if eq (include "atlas-keycloak.adminPairEnabled" .) "true" }}
+                        {{/* The console moves to the door-guarded host (10.21, CHT-170,
+                        DD-982): Keycloak 26.7 requires KC_HOSTNAME as a full URL once
+                        KC_HOSTNAME_ADMIN is set, and the issuer keeps reading the
+                        sign-in host — the admin name carries console URLs only. */}}
+                        - name: KC_HOSTNAME
+                          value: {{ include "atlas-keycloak.issuerUrl" . | quote }}
+                        - name: KC_HOSTNAME_ADMIN
+                          value: {{ printf "https://%s" (include "atlas-keycloak.adminHost" .) | quote }}
+                        {{- else }}
                         - name: KC_HOSTNAME
                           value: {{ include "atlas-keycloak.host" . | quote }}
+                        {{- end }}
                         - name: KC_PROXY_HEADERS
                           value: xforwarded
                         - name: KC_HTTP_ENABLED

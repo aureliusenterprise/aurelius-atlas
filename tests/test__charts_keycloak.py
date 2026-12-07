@@ -226,6 +226,25 @@ def test__realm_configmap_byte_copies_the_dev_import() -> None:
     assert asset == dev_import
 
 
+@pytest.mark.covers(rules=["CHT-171"])
+def test__master_realm_locks_brute_force() -> None:
+    """The master realm rate-limits its own console logins (10.21, DD-983).
+
+    The operator door checks a company identity, but the master password is
+    the one credential the door does not replace, so the vendored surface
+    keeps its own lockout: five failures, long escalating waits, no
+    permanent lockout. Re-import does not overwrite a live realm
+    (IGNORE_EXISTING) — this is the fresh-install contract.
+    """
+    asset = _dev_asset()
+    assert asset["bruteForceProtected"] is True
+    assert asset["failureFactor"] == 5
+    assert asset["waitIncrementSeconds"] == 900
+    assert asset["maxFailureWaitSeconds"] == 3600
+    assert asset["minimumQuickLoginWaitSeconds"] == 300
+    assert asset["permanentLockout"] is False
+
+
 @pytest.mark.covers(rules=["CHT-16"])
 def test__realm_mounts_at_import_dir_with_placeholder_flag(kc_docs: list[dict[str, Any]]) -> None:
     """The realm mounts at the import dir and Keycloak resolves the placeholders.
@@ -1873,3 +1892,92 @@ def test__rendered_account_logo_leads_to_the_language_folder() -> None:
     assert f'"logoUrl": "${{properties.logoUrl!""}}{LOGO_BY_LOCALE}",' in template
     properties = _theme_file(docs, "account/theme.properties").decode()
     assert "logoUrl=https://atlas.example/" in properties.splitlines()
+
+
+@pytest.mark.covers(rules=["CHT-170"])
+def test__admin_host_moves_the_console_urls_not_the_issuer() -> None:
+    """The admin pair (10.21, DD-982): full-URL KC_HOSTNAME plus KC_HOSTNAME_ADMIN.
+
+    Keycloak 26.7 requires KC_HOSTNAME as a URL once KC_HOSTNAME_ADMIN is
+    set (proved live on atlas-dev); the issuer keeps reading the sign-in
+    host, so only the console's absolute URLs move. Off by default the env
+    renders the bare host exactly as before; an admin host equal to the
+    sign-in host is not a pair (the gate refuses it); the hostnameAdmin
+    value wins over the global host, which wins over admin.<domain>. The
+    8443 allow admits the door pods only while the pair is on (CHT-170).
+    """
+
+    def hostname_envs(sets: tuple[str, ...]) -> dict[str, str]:
+        docs = helm_render(KC_CHART, sets=sets)
+        envs = env_map(container(find(docs, "StatefulSet", "atlas-keycloak"), "keycloak"))
+        return {k: env_value(envs, k) for k in ("KC_HOSTNAME", "KC_HOSTNAME_ADMIN") if k in envs}
+
+    # Default off: the bare host, no admin env (byte-identical to every stock render).
+    assert hostname_envs(("global.domain=atlas.example",)) == {"KC_HOSTNAME": "auth.atlas.example"}
+
+    pair = hostname_envs(("global.domain=atlas.example", "global.hosts.admin.enabled=true"))
+    assert pair == {
+        "KC_HOSTNAME": "https://auth.atlas.example",
+        "KC_HOSTNAME_ADMIN": "https://admin.atlas.example",
+    }
+
+    # The global host override, then the chart value above it.
+    assert (
+        hostname_envs(
+            (
+                "global.domain=atlas.example",
+                "global.hosts.admin.enabled=true",
+                "global.hosts.admin.host=console.example",
+            ),
+        )["KC_HOSTNAME_ADMIN"]
+        == "https://console.example"
+    )
+    pair_sets = hostname_envs(
+        ("global.domain=atlas.example", "global.hosts.admin.enabled=true", "hostnameAdmin=console.example"),
+    )
+    assert pair_sets["KC_HOSTNAME_ADMIN"] == "https://console.example"
+
+    # The issuer follows the sign-in host: the pair's KC_HOSTNAME above is
+    # the issuer root, and only the admin env names the console host.
+    issuer = helm_render(KC_CHART, sets=("global.domain=atlas.example", "global.hosts.admin.enabled=true"))
+    ss_text = json.dumps(find(issuer, "StatefulSet", "atlas-keycloak"))
+    assert "admin.atlas.example" in ss_text  # the admin env, not the issuer
+
+    # An admin host equal to the sign-in host is no pair.
+    same = hostname_envs(
+        (
+            "global.domain=atlas.example",
+            "global.hosts.admin.enabled=true",
+            "hostname=console.example",
+            "hostnameAdmin=console.example",
+        ),
+    )
+    assert same == {"KC_HOSTNAME": "console.example"}
+
+    # The 8443 allow admits the door pods only while the pair is on.
+    def mint_has_door(sets: tuple[str, ...]) -> bool:
+        docs = helm_render(KC_CHART, sets=sets)
+        netpol = find(docs, "NetworkPolicy", "atlas-keycloak-ingress")
+        return any(
+            f["podSelector"]["matchLabels"].get("app.kubernetes.io/component") == "operator-door"
+            for f in netpol["spec"]["ingress"][0]["from"]
+        )
+
+    assert mint_has_door(("global.domain=atlas.example", "global.hosts.admin.enabled=true"))
+    assert not mint_has_door(("global.domain=atlas.example",))
+    # The rename key renames the peer (CHT-160's pattern).
+    docs = helm_render(
+        KC_CHART,
+        sets=(
+            "global.domain=atlas.example",
+            "global.hosts.admin.enabled=true",
+            "networkPolicy.peers.operatorDoor=proxy",
+        ),
+    )
+    netpol = find(docs, "NetworkPolicy", "atlas-keycloak-ingress")
+    door = [
+        f
+        for f in netpol["spec"]["ingress"][0]["from"]
+        if f["podSelector"]["matchLabels"].get("app.kubernetes.io/component") == "operator-door"
+    ]
+    assert door[0]["podSelector"]["matchLabels"]["app.kubernetes.io/name"] == "proxy"

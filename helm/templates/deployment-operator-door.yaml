@@ -1,0 +1,193 @@
+{{/*
+The operator door (10.21, CHT-161, DD-975/DD-979/DD-984): one oauth2-proxy
+pod guarding the two operator surfaces — Grafana (port 4180) and Keycloak's
+admin console (4181) — with a company identity ahead of any vendored login
+(ADR 075's R10). Two containers, one pod: they share the credential Secret
+and the trust mount, and the edge reaches both through one Service.
+
+The flag set is what the atlas-dev prototype proved (CHT-166, DD-984): the
+entra-id provider pinned to the tenant, the group gate by object id, the
+email-domain allow-list, S256 PKCE, --reverse-proxy behind the Gateway, and
+--pass-basic-auth=false so the upstream sees a session, not a forged
+Authorization header. --provider-ca-file plus --use-system-trust-store=true
+makes one pod trust the private serving certificates (the console door dials
+Keycloak's TLS listener) and the public IdP at once (DD-979). The upstreams
+ride the chart's own service-name joins, so a renamed backend renames the
+door's dial too.
+*/}}
+{{- if and .Values.global.hosts.admin.enabled (not (eq (include "aurelius-atlas.doorEnabled" .) "true")) -}}
+{{- $kc := index .Values "atlas-keycloak" | default dict -}}
+{{- if and $kc.enabled (not .Values.global.gateway.enabled) -}}
+{{- fail "global.hosts.admin.enabled answers only through the edge (CHT-166): the door guards the browser path, so enable global.gateway.enabled or drop the admin host" -}}
+{{- end -}}
+{{- end -}}
+{{- if eq (include "aurelius-atlas.doorEnabled" .) "true" -}}
+{{- $ns := include "aurelius-atlas.namespace" . -}}
+{{- $door := .Values.operatorDoor -}}
+{{- $ca := printf "%s-backend-ca" .Release.Name -}}
+{{- $caBundle := or .Values.global.trust.createIssuer .Values.global.trust.caBundle -}}
+{{- if not $caBundle -}}
+{{- fail "global.hosts.admin.enabled needs the backend-CA ConfigMap the Bundle writes (global.trust.createIssuer or global.trust.caBundle, CHT-168) — the console door dials Keycloak's private-CA listener" -}}
+{{- end -}}
+{{- $issuer := required "operatorDoor.issuerUrl is required while global.hosts.admin.enabled (the identity provider's OIDC root, DD-984)" $door.issuerUrl -}}
+{{- $_ := required "operatorDoor.clientId is required while global.hosts.admin.enabled (the identity provider's app registration, DD-984)" $door.clientId -}}
+{{- $groups := required "operatorDoor.allowedGroups is required while global.hosts.admin.enabled (the operator group gate, ADR 075 R10)" $door.allowedGroups -}}
+{{- $grafana := include "aurelius-atlas.componentService" (dict "name" "atlas-observability-grafana" "release" .Release.Name "override" .Values.global.hosts.o11y.service) -}}
+{{- $keycloak := include "aurelius-atlas.componentService" (dict "name" "atlas-keycloak" "release" .Release.Name "override" .Values.global.hosts.auth.service) -}}
+{{- $base := list
+    (printf "--provider=%s" $door.provider)
+    (printf "--oidc-issuer-url=%s" $issuer)
+    (printf "--client-id=%s" $door.clientId)
+    "--client-secret-file=/etc/oauth2/client-secret"
+    "--cookie-secret-file=/etc/oauth2/cookie-secret"
+    (printf "--cookie-expire=%s" $door.cookieExpire)
+    (printf "--scope=%s" $door.scope)
+    "--code-challenge-method=S256"
+    "--provider-ca-file=/etc/oauth2-ca/ca.crt"
+    "--use-system-trust-store=true"
+    "--reverse-proxy=true"
+    "--skip-provider-button=true"
+    "--pass-basic-auth=false"
+-}}
+{{- with $door.tenant -}}
+{{- $base = append $base (printf "--entra-id-allowed-tenant=%s" .) -}}
+{{- end -}}
+{{- range $groups }}
+{{- $base = append $base (printf "--allowed-group=%s" .) -}}
+{{- end -}}
+{{- range $door.emailDomains }}
+{{- $base = append $base (printf "--email-domain=%s" .) -}}
+{{- end -}}
+{{- $doors := list
+    (dict "name" "observability-door" "port" (int $door.ports.observability) "upstream" (printf "http://%s:%d" $grafana (int .Values.global.hosts.o11y.port)))
+    (dict "name" "console-door" "port" (int $door.ports.console) "upstream" (printf "https://%s:%d" $keycloak (int .Values.global.hosts.auth.port)))
+-}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: {{ include "aurelius-atlas.doorService" . }}
+    namespace: {{ $ns }}
+    labels:
+        {{- include "aurelius-atlas.labels" . | nindent 8 }}
+        app.kubernetes.io/component: operator-door
+spec:
+    replicas: {{ int $door.replicaCount }}
+    selector:
+        matchLabels:
+            app.kubernetes.io/name: aurelius-atlas
+            app.kubernetes.io/instance: {{ .Release.Name | quote }}
+            app.kubernetes.io/component: operator-door
+    template:
+        metadata:
+            labels:
+                {{- include "aurelius-atlas.labels" . | nindent 16 }}
+                app.kubernetes.io/component: operator-door
+        spec:
+            automountServiceAccountToken: false
+            {{- with .Values.global.image.pullSecrets }}
+            imagePullSecrets:
+                {{- toYaml . | nindent 16 }}
+            {{- end }}
+            securityContext:
+                runAsNonRoot: true
+                seccompProfile:
+                    type: RuntimeDefault
+            volumes:
+                -   name: credentials
+                    secret:
+                        secretName: {{ include "aurelius-atlas.doorService" . }}
+                -   name: backend-ca
+                    configMap:
+                        name: {{ $ca }}
+            containers:
+                {{- range $d := $doors }}
+                -   name: {{ $d.name }}
+                    image: {{ printf "%s@%s" $door.image.repository $door.image.digest | quote }}
+                    imagePullPolicy: IfNotPresent
+                    args:
+                        {{- range $base }}
+                        - {{ . | quote }}
+                        {{- end }}
+                        - {{ printf "--upstream=%s" $d.upstream | quote }}
+                        - {{ printf "--http-address=0.0.0.0:%d" $d.port | quote }}
+                    ports:
+                        -   name: http
+                            containerPort: {{ $d.port }}
+                            protocol: TCP
+                    securityContext:
+                        allowPrivilegeEscalation: false
+                        capabilities:
+                            drop:
+                                - ALL
+                        readOnlyRootFilesystem: true
+                    volumeMounts:
+                        -   name: credentials
+                            mountPath: /etc/oauth2
+                            readOnly: true
+                        -   name: backend-ca
+                            mountPath: /etc/oauth2-ca
+                            readOnly: true
+                    readinessProbe:
+                        httpGet:
+                            path: /ping
+                            port: {{ $d.port }}
+                    livenessProbe:
+                        httpGet:
+                            path: /ping
+                            port: {{ $d.port }}
+                    resources:
+                        {{- toYaml $door.resources | nindent 24 }}
+                {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+    name: {{ include "aurelius-atlas.doorService" . }}
+    namespace: {{ $ns }}
+    labels:
+        {{- include "aurelius-atlas.labels" . | nindent 8 }}
+        app.kubernetes.io/component: operator-door
+spec:
+    type: ClusterIP
+    selector:
+        app.kubernetes.io/name: aurelius-atlas
+        app.kubernetes.io/instance: {{ .Release.Name | quote }}
+        app.kubernetes.io/component: operator-door
+    ports:
+        -   name: observability
+            port: {{ int $door.ports.observability }}
+            protocol: TCP
+            targetPort: {{ int $door.ports.observability }}
+        -   name: console
+            port: {{ int $door.ports.console }}
+            protocol: TCP
+            targetPort: {{ int $door.ports.console }}
+{{- if .Values.global.gateway.healthCheck.enabled }}
+{{/* One HTTP check for the door Service (10.21, DD-978): /ping is the
+proxy's own unauthenticated readiness answer, and with no fixed port each
+container answers on its own. The per-listener loop skips this backend. */}}
+---
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+    name: {{ include "aurelius-atlas.doorService" . }}
+    namespace: {{ $ns }}
+    labels:
+        {{- include "aurelius-atlas.labels" . | nindent 8 }}
+        app.kubernetes.io/component: operator-door
+spec:
+    targetRef:
+        group: ""
+        kind: Service
+        name: {{ include "aurelius-atlas.doorService" . }}
+    default:
+        checkIntervalSec: {{ int .Values.global.gateway.healthCheck.checkIntervalSec }}
+        timeoutSec: {{ int .Values.global.gateway.healthCheck.timeoutSec }}
+        healthyThreshold: {{ int .Values.global.gateway.healthCheck.healthyThreshold }}
+        unhealthyThreshold: {{ int .Values.global.gateway.healthCheck.unhealthyThreshold }}
+        config:
+            type: HTTP
+            httpHealthCheck:
+                requestPath: /ping
+{{- end }}
+{{- end }}
