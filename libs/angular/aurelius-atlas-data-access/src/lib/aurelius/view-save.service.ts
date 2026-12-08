@@ -45,7 +45,7 @@ export class ViewSaveService {
  */
 export function viewConflictFrom(error: HttpErrorResponse): ViewConflict | null {
     const body = error.error as Partial<ViewConflict> | null;
-    if (error.status !== 409 || body == null || body.errorCode !== "ENTITY_VERSION_CONFLICT" || body.view == null) {
+    if (error.status !== 409 || body?.errorCode !== "ENTITY_VERSION_CONFLICT" || body.view == null) {
         return null;
     }
     return { errorCode: body.errorCode, view: body.view };

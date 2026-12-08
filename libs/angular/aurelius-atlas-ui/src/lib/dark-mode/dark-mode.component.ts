@@ -8,7 +8,6 @@ import { DarkModeService } from "./dark-mode.service";
     selector: "aurelius-atlas-ui-dark-mode",
     imports: [FontAwesomeModule],
     templateUrl: "./dark-mode.component.html",
-    styleUrl: "./dark-mode.component.scss",
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DarkMode {

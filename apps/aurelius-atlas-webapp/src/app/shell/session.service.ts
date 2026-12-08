@@ -54,7 +54,16 @@ export class Session {
         if (tenant !== undefined) {
             rememberTenant(tenant);
         }
-        // Keycloak's account console and sign-in speak the webapp's language (SHC-10, DD-665).
+        this.syncAccountLanguage();
+    }
+
+    /**
+     * Keycloak's account console and sign-in speak the webapp's language
+     * (SHC-10, DD-665). Best-effort and awaited by nobody: the account save
+     * rides on after the session is up, and a failure changes nothing here —
+     * which is why the constructor only kicks it off.
+     */
+    private syncAccountLanguage(): void {
         void inject(AccountLanguage).save();
     }
 }
