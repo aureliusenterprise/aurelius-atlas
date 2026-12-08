@@ -17,7 +17,7 @@ from aurelius_atlas_dsl.generated.AtlasDSLLexer import AtlasDSLLexer
 from aurelius_atlas_dsl.generated.AtlasDSLParser import AtlasDSLParser
 from aurelius_atlas_dsl.tree_builder import build_query
 
-_JAVA_INT = re.compile(r"[+-]?[0-9]+")
+_JAVA_INT = re.compile(r"[+-]?\d+", re.ASCII)
 _INT_MIN = -(2**31)
 _INT_MAX = 2**31 - 1
 

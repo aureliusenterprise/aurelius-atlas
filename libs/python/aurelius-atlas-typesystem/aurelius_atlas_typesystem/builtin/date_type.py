@@ -11,7 +11,7 @@ from aurelius_atlas_typesystem.java import is_number, long_value, parse_long
 
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 _MILLISECOND = timedelta(milliseconds=1)
-_SERIALIZED_DATE = re.compile(r"([0-9]+)-([0-9]+)-([0-9]+)T([0-9]+):([0-9]+):([0-9]+)\.([0-9]+)Z")
+_SERIALIZED_DATE = re.compile(r"(\d+)-(\d+)-(\d+)T(\d+):(\d+):(\d+)\.(\d+)Z", re.ASCII)
 """``yyyy-MM-dd'T'HH:mm:ss.SSS'Z'`` as a lenient ``SimpleDateFormat`` reads it: any number of digits per field."""
 _MONTHS = 12
 
