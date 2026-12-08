@@ -454,32 +454,57 @@ class FakeClient:
         nearest = _nearest(self._index_of(index), knn)
         hits = []
         for document_id, (source, seq_no) in self._index_of(index).items():
-            matched = (knn is None or query is not None) and _matches(source, query, document_id)
-            score = (_score(source, query) if matched else 0.0) + nearest.get(document_id, 0.0)
-            values = [
-                score if field == "_score" else _sort_value(source, field, document_id, options)
-                for field, options in order
-            ]
-            if not (matched or document_id in nearest) or (
-                search_after is not None and _compare(values, search_after, order) <= 0
-            ):
-                continue
-            hit: dict[str, Any] = {"_id": document_id, "_source": source, "_score": score}
-            if seq_no_primary_term:
-                hit |= {"_seq_no": seq_no, "_primary_term": self.primary_term}
-            if sort:
-                hit["sort"] = values
-            hits.append(hit)
+            hit = self._search_hit(
+                document_id,
+                source,
+                seq_no,
+                query,
+                knn,
+                order,
+                sort=sort,
+                search_after=search_after,
+                nearest=nearest,
+                seq_no_primary_term=seq_no_primary_term,
+            )
+            if hit is not None:
+                hits.append(hit)
         if sort:
             hits.sort(key=cmp_to_key(lambda a, b: _compare(a["sort"], b["sort"], order)))
         response: dict[str, Any] = {"hits": {"total": {"value": len(hits)}, "hits": hits[from_ : from_ + size]}}
         if aggs:
-            sources = [hit["_source"] for hit in hits]
-            response["aggregations"] = {
-                name: _composite(sources, spec["composite"]) if "composite" in spec else _terms(sources, spec["terms"])
-                for name, spec in aggs.items()
-            }
+            response["aggregations"] = _aggregations([hit["_source"] for hit in hits], aggs)
         return response
+
+    def _search_hit(  # noqa: PLR0913, PLR0917 - the search inputs of one document
+        self,
+        document_id: str,
+        source: dict[str, Any],
+        seq_no: int,
+        query: dict[str, Any] | None,
+        knn: dict[str, Any] | None,
+        order: list[Any],
+        *,
+        sort: list[Any] | None,
+        search_after: list[Any] | None,
+        nearest: dict[str, float],
+        seq_no_primary_term: bool,
+    ) -> dict[str, Any] | None:
+        """One document's search hit, or None when it matches neither the query nor the nearest neighbours."""
+        matched = (knn is None or query is not None) and _matches(source, query, document_id)
+        score = (_score(source, query) if matched else 0.0) + nearest.get(document_id, 0.0)
+        values = [
+            score if field == "_score" else _sort_value(source, field, document_id, options) for field, options in order
+        ]
+        if not (matched or document_id in nearest) or (
+            search_after is not None and _compare(values, search_after, order) <= 0
+        ):
+            return None
+        hit: dict[str, Any] = {"_id": document_id, "_source": source, "_score": score}
+        if seq_no_primary_term:
+            hit |= {"_seq_no": seq_no, "_primary_term": self.primary_term}
+        if sort:
+            hit["sort"] = values
+        return hit
 
     async def reindex(
         self, *, source: dict[str, Any], dest: dict[str, Any], refresh: bool | None = None, **_options: object
@@ -623,6 +648,14 @@ def _text_score(source: dict[str, Any], options: dict[str, Any]) -> float:
     return score
 
 
+def _aggregations(sources: list[dict[str, Any]], aggs: dict[str, Any]) -> dict[str, Any]:
+    """The ``terms`` and ``composite`` aggregations of the matched sources."""
+    return {
+        name: _composite(sources, spec["composite"]) if "composite" in spec else _terms(sources, spec["terms"])
+        for name, spec in aggs.items()
+    }
+
+
 def _terms(sources: list[dict[str, Any]], options: dict[str, Any]) -> dict[str, Any]:
     """A ``terms`` aggregation, by count then key, or as ``order`` says (``_count`` or ``_key``, ``asc`` or
     ``desc``, one or a list): a ``.text`` sub-field's lowercased words, else the values, ``missing`` for a source
@@ -631,22 +664,44 @@ def _terms(sources: list[dict[str, Any]], options: dict[str, Any]) -> dict[str, 
     field: str = options["field"]
     text = field.endswith(".text")
     include = re.compile(options["include"]) if "include" in options else None
+    ordered = _order_terms(list(_term_counts(sources, options, text=text, include=include).items()), options)
+    ordered = ordered[: options.get("size", 10)]
+    return {"buckets": [{"key": key, "doc_count": count} for key, count in ordered]}
+
+
+def _term_counts(
+    sources: list[dict[str, Any]], options: dict[str, Any], *, text: bool, include: re.Pattern[str] | None
+) -> dict[Any, int]:
+    """How often each term of a ``terms`` aggregation's field occurs, ``missing`` for a source without a value
+    and only terms fully matched by ``include``.
+    """  # noqa: D205 - one sentence
     counts: dict[Any, int] = {}
     for source in sources:
-        held = _held(source, field.removesuffix(".text") if text else field)
-        if not held and "missing" in options:
-            held = [options["missing"]]
-        terms = {word for value in held for word in words(str(value))} if text else set(held)
-        for term in terms:
+        for term in _document_terms(source, options["field"], text=text, options=options):
             if include is None or include.fullmatch(str(term)):
                 counts[term] = counts.get(term, 0) + 1
+    return counts
+
+
+def _document_terms(source: dict[str, Any], field: str, *, text: bool, options: dict[str, Any]) -> set[Any]:
+    """The terms one source contributes: a ``.text`` sub-field's lowercased words, else its values, ``missing``
+    when it holds none.
+    """  # noqa: D205 - one sentence
+    held = _held(source, field.removesuffix(".text") if text else field)
+    if not held and "missing" in options:
+        held = [options["missing"]]
+    return {word for value in held for word in words(str(value))} if text else set(held)
+
+
+def _order_terms(ordered: list[tuple[Any, int]], options: dict[str, Any]) -> list[tuple[Any, int]]:
+    """The term counts sorted by each ``order`` clause, a ``_count``/``_key`` and ``asc``/``desc`` pair, one or
+    a list, applied in reverse so the first clause wins.
+    """  # noqa: D205 - one sentence
     order = options.get("order", [{"_count": "desc"}, {"_key": "asc"}])
-    ordered = list(counts.items())
     for clause in reversed(order if isinstance(order, list) else [order]):
         ((by, direction),) = clause.items()
         ordered.sort(key=lambda item, by=by: item[0] if by == "_key" else item[1], reverse=direction == "desc")
-    ordered = ordered[: options.get("size", 10)]
-    return {"buckets": [{"key": key, "doc_count": count} for key, count in ordered]}
+    return ordered
 
 
 def _composite(sources: list[dict[str, Any]], options: dict[str, Any]) -> dict[str, Any]:
