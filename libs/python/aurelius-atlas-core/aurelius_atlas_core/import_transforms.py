@@ -235,7 +235,7 @@ async def _shape_classifications(
 ) -> None:
     """Each ``addClassification`` filtered by the export's items, its type created when missing (ITR-03)."""
     filters = list(request.items_to_export) if request is not None else []
-    for attributes in list(transforms.transforms.values()):
+    for attributes in transforms.transforms.values():
         for attribute_transforms in attributes.values():
             for transform in attribute_transforms:
                 if isinstance(transform, AddClassification):
@@ -246,6 +246,7 @@ async def _shape_classifications(
 def _shape_sub_types(transforms: ImportTransforms, typedef_store: TypedefStore) -> None:
     """Each type's transforms given to its sub types (ITR-04)."""
     registry = typedef_store.registry
+    # The list() is needed: add_parent_transforms_to_sub_types adds keys to transforms.transforms.
     for type_name in list(transforms.transforms):
         entity_type = registry.entity_type(type_name)
         if entity_type is not None:
