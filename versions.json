@@ -30,6 +30,11 @@
     "aliases": []
   },
   {
+    "version": "fix-sonar-wp6-s6353",
+    "title": "fix-sonar-wp6-s6353",
+    "aliases": []
+  },
+  {
     "version": "fix-sonar-wp2-blockers",
     "title": "fix-sonar-wp2-blockers",
     "aliases": []
