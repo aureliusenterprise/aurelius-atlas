@@ -55,11 +55,6 @@
     "aliases": []
   },
   {
-    "version": "fix-sonar-wp2-blockers",
-    "title": "fix-sonar-wp2-blockers",
-    "aliases": []
-  },
-  {
     "version": "fix-sonar-wp1-certifi",
     "title": "fix-sonar-wp1-certifi",
     "aliases": []
