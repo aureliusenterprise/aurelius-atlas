@@ -190,11 +190,6 @@
     "aliases": []
   },
   {
-    "version": "chore-sonar-shared-binding",
-    "title": "chore-sonar-shared-binding",
-    "aliases": []
-  },
-  {
     "version": "chore-remove-template-example-stack",
     "title": "chore-remove-template-example-stack",
     "aliases": []
