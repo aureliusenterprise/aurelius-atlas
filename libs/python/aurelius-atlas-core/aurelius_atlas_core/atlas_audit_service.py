@@ -59,7 +59,7 @@ class AtlasAuditEntryDTO:
         return [AtlasEntity(type_name=AUDIT_ENTRY_TYPE, guid=obj.guid, attributes=attributes)]
 
     def unique_attributes(self, obj: AtlasAuditEntry) -> dict[str, Any]:  # noqa: ARG002 - the protocol's
-        """None: an entry is found by its GUID."""
+        """None: an entry is found by its GUID, so obj is unused."""
         return {}
 
 
