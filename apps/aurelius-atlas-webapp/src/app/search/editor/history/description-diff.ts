@@ -95,50 +95,70 @@ function diffTokens(before: readonly Token[], after: readonly Token[]): ProsePar
     let i = 0;
     let j = 0;
 
-    /** Append a part, joined onto the previous one when they are the same kind. */
-    const push = (part: ProsePart): void => {
-        const last = parts.at(-1);
-        if (last !== undefined && last.kind === part.kind && last.kind !== "folded" && part.kind !== "folded") {
-            last.text += part.text;
-            return;
-        }
-        parts.push(part);
-    };
-
     while (i < before.length || j < after.length) {
-        if (i < before.length && j < after.length && wordOf(before[i]) === wordOf(after[j])) {
-            push({ kind: "kept", text: before[i].text });
+        if (sharesWord(before, after, i, j)) {
+            appendPart(parts, { kind: "kept", text: before[i].text });
             i += 1;
             j += 1;
             continue;
         }
         // One changed stretch: walk it to its end so its words print as one
         // removed part and one added part instead of one part per word.
-        let removed = "";
-        let added = "";
-        while (
-            (i < before.length || j < after.length) &&
-            !(i < before.length && j < after.length && wordOf(before[i]) === wordOf(after[j]))
-        ) {
-            const dropBefore =
-                j >= after.length || (i < before.length && common[(i + 1) * width + j] >= common[i * width + (j + 1)]);
-            if (dropBefore) {
-                removed += before[i].text;
-                i += 1;
-            } else {
-                added += after[j].text;
-                j += 1;
-            }
+        const stretch = takeStretch(before, after, common, width, i, j);
+        if (stretch.removed !== "") {
+            appendPart(parts, { kind: "removed", text: stretch.removed });
         }
-        if (removed !== "") {
-            push({ kind: "removed", text: removed });
+        if (stretch.added !== "") {
+            appendPart(parts, { kind: "added", text: stretch.added });
         }
-        if (added !== "") {
-            push({ kind: "added", text: added });
-        }
+        i = stretch.i;
+        j = stretch.j;
     }
 
     return parts;
+}
+
+/** Append a part, joined onto the previous one when they are the same kind. */
+function appendPart(parts: ProsePart[], part: ProsePart): void {
+    const last = parts.at(-1);
+    if (last !== undefined && last.kind === part.kind && last.kind !== "folded" && part.kind !== "folded") {
+        last.text += part.text;
+        return;
+    }
+    parts.push(part);
+}
+
+/** Whether the two tokens at the two cursors carry the same word, which is what
+ * ends a changed stretch and what keeps a walk on the kept path. */
+function sharesWord(before: readonly Token[], after: readonly Token[], i: number, j: number): boolean {
+    return i < before.length && j < after.length && wordOf(before[i]) === wordOf(after[j]);
+}
+
+/** Walk one changed stretch from the two cursors to its end, answering the words
+ * dropped from each side and the cursors where the stretch stops. The LCS table
+ * tells which side to drop: the one whose next row shares fewer words. */
+function takeStretch(
+    before: readonly Token[],
+    after: readonly Token[],
+    common: Uint16Array,
+    width: number,
+    i: number,
+    j: number,
+): { removed: string; added: string; i: number; j: number } {
+    let removed = "";
+    let added = "";
+    while ((i < before.length || j < after.length) && !sharesWord(before, after, i, j)) {
+        const dropBefore =
+            j >= after.length || (i < before.length && common[(i + 1) * width + j] >= common[i * width + (j + 1)]);
+        if (dropBefore) {
+            removed += before[i].text;
+            i += 1;
+        } else {
+            added += after[j].text;
+            j += 1;
+        }
+    }
+    return { removed, added, i, j };
 }
 
 /** The longest-common-subsequence table of two token lists, by word. The cell
