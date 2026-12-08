@@ -99,6 +99,7 @@ nav:
           - Secrets Management: contributor-guide/secrets-management.md
           - Operations Ownership: contributor-guide/operations-ownership.md
           - Version Control: contributor-guide/version-control.md
+          - SonarQube Remediation Plan: contributor-guide/sonarqube-remediation-plan.md
     - API Reference:
           - api-reference/index.md
           - Apps:
