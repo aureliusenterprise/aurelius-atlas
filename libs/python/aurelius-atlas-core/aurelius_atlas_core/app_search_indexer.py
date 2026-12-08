@@ -23,6 +23,7 @@ from aurelius_atlas_core.app_search_document import (
     PARENTS,
     RELATION_FIELDS,
     ROLE_FIELDS,
+    UNDERIVED_RELATIONSHIPS,
     document_name,
     has_document,
     identity,
@@ -61,7 +62,10 @@ class _Catalogue:
         self._entities.update((entity.guid, entity) for entity in entities)
 
     async def load(self, guids: Sequence[str]) -> None:
-        """Read the entities not read yet, and the relationships of those read; one request for each."""
+        """Read the entities not read yet, and the relationships of those read; one request for each.
+
+        An edge of a type in ``UNDERIVED_RELATIONSHIPS`` is left out, so no derivation walks it (EUS-09).
+        """
         missing = [guid for guid in dict.fromkeys(guids) if guid not in self._entities]
         if missing:
             found = await self._documents.get(missing)
@@ -80,6 +84,7 @@ class _Catalogue:
                 if guid in linked
                 and isinstance(relationship := linked[guid][0], StoredRelationship)
                 and relationship.state is RelationshipStatus.ACTIVE
+                and relationship.type_name not in UNDERIVED_RELATIONSHIPS
             ]
 
     def entity(self, guid: str) -> StoredEntity | None:
