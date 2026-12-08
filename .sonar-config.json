@@ -1,0 +1,166 @@
+{
+    "projects": [
+        {
+            "organization": "aureliusenterprise",
+            "path": "apps/aurelius-atlas-data2model",
+            "projectKey": "aureliusenterprise_aurelius-atlas-data2model",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "apps/aurelius-atlas-db-scanner",
+            "projectKey": "aureliusenterprise_aurelius-atlas-db-scanner",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "apps/aurelius-atlas-kafka-scanner",
+            "projectKey": "aureliusenterprise_aurelius-atlas-kafka-scanner",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "apps/aurelius-atlas-lineage-model",
+            "projectKey": "aureliusenterprise_aurelius-atlas-lineage-model",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "apps/aurelius-atlas-mcp",
+            "projectKey": "aureliusenterprise_aurelius-atlas-mcp",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "apps/aurelius-atlas-quality-scanner",
+            "projectKey": "aureliusenterprise_aurelius-atlas-quality-scanner",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "apps/aurelius-atlas-server",
+            "projectKey": "aureliusenterprise_aurelius-atlas-server",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "apps/aurelius-atlas-validate-entity",
+            "projectKey": "aureliusenterprise_aurelius-atlas-validate-entity",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "apps/aurelius-atlas-webapp",
+            "projectKey": "aureliusenterprise_aurelius-atlas-webapp",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "libs/angular/aurelius-atlas-data-access",
+            "projectKey": "aureliusenterprise_aurelius-atlas-data-access",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "libs/angular/aurelius-atlas-observability",
+            "projectKey": "aureliusenterprise_aurelius-atlas-observability",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "libs/angular/aurelius-atlas-ui",
+            "projectKey": "aureliusenterprise_aurelius-atlas-ui",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "libs/python/aurelius-atlas-auth",
+            "projectKey": "aureliusenterprise_aurelius-atlas-auth",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "libs/python/aurelius-atlas-core",
+            "projectKey": "aureliusenterprise_aurelius-atlas-core",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "libs/python/aurelius-atlas-data2model-client",
+            "projectKey": "aureliusenterprise_aurelius-atlas-data2model-client",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "libs/python/aurelius-atlas-dsl",
+            "projectKey": "aureliusenterprise_aurelius-atlas-dsl",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "libs/python/aurelius-atlas-lineage-model-client",
+            "projectKey": "aureliusenterprise_aurelius-atlas-lineage-model-client",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "libs/python/aurelius-atlas-model",
+            "projectKey": "aureliusenterprise_aurelius-atlas-model",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "libs/python/aurelius-atlas-otel",
+            "projectKey": "aureliusenterprise_aurelius-atlas-otel",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "libs/python/aurelius-atlas-parity",
+            "projectKey": "aureliusenterprise_aurelius-atlas-parity",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "libs/python/aurelius-atlas-quality",
+            "projectKey": "aureliusenterprise_aurelius-atlas-quality",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "libs/python/aurelius-atlas-server-client",
+            "projectKey": "aureliusenterprise_aurelius-atlas-server-client",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "libs/python/aurelius-atlas-store-es",
+            "projectKey": "aureliusenterprise_aurelius-atlas-store-es",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "libs/python/aurelius-atlas-trace",
+            "projectKey": "aureliusenterprise_aurelius-atlas-trace",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "libs/python/aurelius-atlas-typesystem",
+            "projectKey": "aureliusenterprise_aurelius-atlas-typesystem",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "libs/python/aurelius-atlas-validate-entity-client",
+            "projectKey": "aureliusenterprise_aurelius-atlas-validate-entity-client",
+            "region": "eu"
+        },
+        {
+            "organization": "aureliusenterprise",
+            "path": "libs/styles/aurelius-atlas-brand",
+            "projectKey": "aureliusenterprise_aurelius-atlas-brand",
+            "region": "eu"
+        }
+    ]
+}
