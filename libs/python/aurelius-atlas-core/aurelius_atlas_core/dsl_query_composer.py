@@ -539,33 +539,43 @@ class DslQueryComposer:
     def _select(self, select: SelectClauseComposer) -> None:
         """``process``: what each item reads, a move to referred entities, and Atlas's checks (DSP-01 to DSP-04)."""
         for index, item in enumerate(select.items):
-            info = self._resolve(item)
-            qualified_name = self._qualified_name(info)
-            if not qualified_name:
-                self.errors.append(UNABLE_TO_FIND_QUALIFIED_NAME.format(name=info.attribute_name))
-                continue
-            if select.is_aggregator_with_argument(index) and not info.is_primitive:
-                self._error(AtlasErrorCode.INVALID_DSL_SELECT_INVALID_AGG, qualified_name)
+            if not self._select_item(index, item, select):
                 return
-            if item != select.labels[index]:
-                self._add_alias(select.labels[index], qualified_name)
-            if select.aggregators[index] is not Aggregator.NONE:
-                select.attributes[index] = info.attribute
-                continue
-            if not info.is_primitive and info.attribute is None and info.raw in self._aliases:
-                select.is_select_noop = True
-                return
-            if info.attribute is not None and not info.is_primitive:
-                self._hop(info.attribute)
-                select.introduced_types += 1
-                select.is_select_noop = len([part for part in info.raw.split(".") if part]) == 1
-            else:
-                select.attributes[index] = info.attribute
-                select.primitive.add(index)
         if select.has_multiple_referred_types:
             self._error(AtlasErrorCode.INVALID_DSL_SELECT_REFERRED_ATTR, str(select.introduced_types))
         if select.has_mixed_attributes:
             self._error(AtlasErrorCode.INVALID_DSL_SELECT_ATTR_MIXING)
+
+    def _select_item(self, index: int, item: str, select: SelectClauseComposer) -> bool:
+        """One ``process`` item: read it, alias it, hop it; False when the select stops here (DSP-01 to DSP-04)."""
+        info = self._resolve(item)
+        qualified_name = self._qualified_name(info)
+        if not qualified_name:
+            self.errors.append(UNABLE_TO_FIND_QUALIFIED_NAME.format(name=info.attribute_name))
+            return True
+        if select.is_aggregator_with_argument(index) and not info.is_primitive:
+            self._error(AtlasErrorCode.INVALID_DSL_SELECT_INVALID_AGG, qualified_name)
+            return False
+        if item != select.labels[index]:
+            self._add_alias(select.labels[index], qualified_name)
+        if select.aggregators[index] is not Aggregator.NONE:
+            select.attributes[index] = info.attribute
+            return True
+        if not info.is_primitive and info.attribute is None and info.raw in self._aliases:
+            select.is_select_noop = True
+            return False
+        if info.attribute is not None and not info.is_primitive:
+            self._hop(info.attribute)
+            select.introduced_types += 1
+            select.is_select_noop = len([part for part in info.raw.split(".") if part]) == 1
+        else:
+            self._select_primitive(index, info, select)
+        return True
+
+    def _select_primitive(self, index: int, info: _Info, select: SelectClauseComposer) -> None:
+        """A primitive (or untyped) select item: read its attribute (DSP-01)."""
+        select.attributes[index] = info.attribute
+        select.primitive.add(index)
 
     def _qualified_name(self, info: _Info) -> str | None:
         """``Info.qualifiedName``: an attribute's, else for one name an alias's type or an aggregate's keyword."""

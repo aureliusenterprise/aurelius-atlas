@@ -111,25 +111,24 @@ class AtlasAuditReductionService:
         if not custom_types:
             default_actions -= custom_actions
         if criteria.audit_sweepout_enabled:
-            sweep_types = _unique(criteria.sweepout_entity_types)
-            sweep_actions = _valid_actions(AtlasAuditAgingType.SWEEP, _unique(criteria.sweepout_action_types))
-            if sweep_types or sweep_actions:
-                found.append(_criteria(AtlasAuditAgingType.SWEEP, 0, 0, sweep_types, sweep_actions, create, subtypes))
-            else:
-                LOGGER.error("Sweepout of audits is skipped: neither entity types nor action types are configured")
+            sweep, sweep_types, sweep_actions = _sweep_criteria(
+                criteria, create_events_ageout_allowed=create, subtypes_included=subtypes
+            )
+            if sweep is not None:
+                found.append(sweep)
             excluded |= sweep_types
             custom_types -= sweep_types
             if not sweep_types:
                 default_actions -= sweep_actions
                 custom_actions -= sweep_actions
-        if (custom_ttl > 0 or custom_count > 0) and (custom_types or custom_actions):
-            found.append(
-                _criteria(
-                    AtlasAuditAgingType.CUSTOM, custom_ttl, custom_count, custom_types, custom_actions, create, subtypes
-                )
-            )
-        elif custom_ttl > 0 or custom_count > 0 or custom_types or custom_actions:
-            LOGGER.error("Custom audit aging is skipped: it needs a TTL or a count, and entity or action types")
+        found += _custom_criteria(
+            custom_ttl,
+            custom_count,
+            custom_types,
+            custom_actions,
+            create_events_ageout_allowed=create,
+            subtypes_included=subtypes,
+        )
         if criteria.default_ageout_enabled:
             found += _default(default_ttl, default_count, excluded, default_actions, criteria)
         return found
@@ -207,6 +206,50 @@ def _criteria(  # noqa: PLR0913, PLR0917 - getAgeoutCriteriaMap's arguments
         CREATE_EVENTS_AGEOUT_ALLOWED_KEY: create_events_ageout_allowed,
         AUDIT_AGING_SUBTYPES_INCLUDED_KEY: subtypes_included,
     }
+
+
+def _sweep_criteria(
+    criteria: AuditReductionCriteria, *, create_events_ageout_allowed: bool, subtypes_included: bool
+) -> tuple[dict[str, Any] | None, set[str], set[str]]:
+    """The sweepout aging's task parameters with its types and actions; None when neither is configured (AGE-02)."""
+    sweep_types = _unique(criteria.sweepout_entity_types)
+    sweep_actions = _valid_actions(AtlasAuditAgingType.SWEEP, _unique(criteria.sweepout_action_types))
+    if not sweep_types and not sweep_actions:
+        LOGGER.error("Sweepout of audits is skipped: neither entity types nor action types are configured")
+        return None, sweep_types, sweep_actions
+    sweep = _criteria(
+        AtlasAuditAgingType.SWEEP, 0, 0, sweep_types, sweep_actions, create_events_ageout_allowed, subtypes_included
+    )
+    return sweep, sweep_types, sweep_actions
+
+
+def _custom_criteria(  # noqa: PLR0913 - an aging's ttl, count, types and actions
+    ttl: int,
+    count: int,
+    entity_types: set[str],
+    actions: set[str],
+    *,
+    create_events_ageout_allowed: bool,
+    subtypes_included: bool,
+) -> list[dict[str, Any]]:
+    """The custom aging, skipped and logged when it lacks a TTL or count, or types and actions (AGE-02)."""
+    has_ttl_or_count = ttl > 0 or count > 0
+    has_types = bool(entity_types or actions)
+    if has_ttl_or_count and has_types:
+        return [
+            _criteria(
+                AtlasAuditAgingType.CUSTOM,
+                ttl,
+                count,
+                entity_types,
+                actions,
+                create_events_ageout_allowed,
+                subtypes_included,
+            )
+        ]
+    if has_ttl_or_count or has_types:
+        LOGGER.error("Custom audit aging is skipped: it needs a TTL or a count, and entity or action types")
+    return []
 
 
 def _default(
