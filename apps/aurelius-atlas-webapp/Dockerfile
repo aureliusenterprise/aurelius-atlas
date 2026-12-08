@@ -47,16 +47,19 @@ RUN NGINX_VER=$(nginx -v 2>&1 | sed 's|.*/||') \
     && test -d "/usr/src/nginx-$NGINX_VER" \
     && ln -sfn "/usr/src/nginx-$NGINX_VER" /usr/src/nginx-src
 WORKDIR /usr/src/nginx-src
-# Run the real entrypoint, `auto/configure`, not the top-level `./configure`.
-# The dhi-pushed nginx-stable-mod-dev kit ships the tree with auto/configure
-# but without the one-line `./configure` wrapper (the re-pushed 1.30.8-r0 kit
-# dropped it; 1.30.6's kit carried it). auto/configure reads its own tree by
-# relative path (. auto/options), and the wrapper only did
-# `exec sh auto/configure "$@"` from this same dir — so running it directly is
-# byte-identical and survives either kit layout.
-RUN ARGS=$(nginx -V 2>&1 | grep '^configure arguments:' \
+# Run whichever configure script the kit ships. The dhi-pushed
+# nginx-stable-mod-dev kit has flipped between two layouts of the same
+# script: the repository tree's `auto/configure` (the 1.30.8-r0 kit, without
+# the top-level wrapper) and the release tarball's top-level `./configure`
+# (1.30.6's kit, and again 1.30.7-r6, without `auto/configure`). Both read
+# the tree by relative path (. auto/options) from this dir, so either one
+# configures the same build; a kit carrying neither fails loudly here.
+RUN CONFIGURE=$(for script in auto/configure configure; do \
+    [ -f "$script" ] && echo "$script" && break; done) \
+    && test -n "$CONFIGURE" \
+    && ARGS=$(nginx -V 2>&1 | grep '^configure arguments:' \
     | sed -e 's/^configure arguments: //' -e 's/--add-dynamic-module=[^ ]*//g') \
-    && eval sh auto/configure "$ARGS" --with-compat
+    && eval sh "$CONFIGURE" "$ARGS" --with-compat
 
 # nginx-otel v0.1.2 (latest release): pinned by tag, built against system
 # gRPC/protobuf (NGX_OTEL_GRPC=package — the from-source fetch is 40+ min);
