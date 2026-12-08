@@ -216,7 +216,11 @@ class DslQueryComposer:
 
     def _combined(self) -> Filter | None:
         filters = self._filters
-        return filters[0] if len(filters) == 1 else Group(Condition.AND, tuple(filters)) if filters else None
+        if len(filters) == 1:
+            return filters[0]
+        if filters:
+            return Group(Condition.AND, tuple(filters))
+        return None
 
     def _hop(self, attribute: AtlasAttribute) -> None:
         """``introduceType``: from the entities found so far to those the attribute refers to (DSP-06)."""

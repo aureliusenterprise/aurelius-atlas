@@ -278,7 +278,12 @@ def _reference_items(type_: ArrayType | MapType, value: object) -> list[object]:
     element = resolved(type_.element_type if isinstance(type_, ArrayType) else type_.value_type)
     if element.category is not TypeCategory.OBJECT_ID_TYPE:
         return []
-    items = value.values() if isinstance(value, dict) else value if isinstance(value, list) else []
+    if isinstance(value, dict):
+        items = value.values()
+    elif isinstance(value, list):
+        items = value
+    else:
+        items = []
     return [item for item in items if item is not None]
 
 

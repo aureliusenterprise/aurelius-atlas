@@ -82,7 +82,12 @@ def _roots(workspace: Path, members: list[str], excluded: set[str]) -> list[Path
 
 def _spec_dirs(workspace: Path, value: object) -> tuple[Path, ...]:
     """The ``specs`` setting: one directory, or a list of directories, resolved against the workspace."""
-    items = [value] if isinstance(value, str) else value if isinstance(value, list) else []
+    if isinstance(value, str):
+        items = [value]
+    elif isinstance(value, list):
+        items = value
+    else:
+        items = []
     if not items or not all(isinstance(item, str) for item in items):
         raise TypeError(BAD_SPECS_ERROR)
     return tuple(workspace / item for item in items)

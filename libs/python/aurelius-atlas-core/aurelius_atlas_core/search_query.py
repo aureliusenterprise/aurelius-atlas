@@ -229,7 +229,12 @@ def _test_value(criterion: Criterion, value: Any) -> bool:  # noqa: ANN401 - the
 
 def _any_item(test: Test, value: Any, expected: Any) -> bool:  # noqa: ANN401 - a field's value
     """``ANY_OF``, ``MATCHES``, ``REGEX`` and ``WORD_REGEX``: of a value, or of any element of an array."""
-    items = value if isinstance(value, list) else [] if value is None else [value]
+    if isinstance(value, list):
+        items = value
+    elif value is None:
+        items = []
+    else:
+        items = [value]
     if test is Test.ANY_OF:
         return any(item in expected for item in items)
     strings = [item for item in items if isinstance(item, str)]

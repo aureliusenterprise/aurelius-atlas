@@ -290,7 +290,12 @@ def _soft_referenced_guid(item: object) -> str | None:
 
 def _owned_reference_guids(attribute: AtlasAttribute, value: object) -> list[str]:
     """The GUIDs one owned reference attribute value names: single, array or map, soft ones parsed (EDL-05)."""
-    items = list(value.values()) if isinstance(value, dict) else value if isinstance(value, list) else [value]
+    if isinstance(value, dict):
+        items = list(value.values())
+    elif isinstance(value, list):
+        items = value
+    else:
+        items = [value]
     guids: list[str] = []
     for item in items:
         if item is None:

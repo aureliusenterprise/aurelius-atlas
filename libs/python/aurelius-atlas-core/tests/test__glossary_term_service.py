@@ -251,7 +251,8 @@ async def test__an_update_adds_changes_and_removes_relations(service: GlossarySe
     assert [(h.term_guid, h.status) for h in checking.see_also or []] == [
         (savings.guid, AtlasTermRelationshipStatus.DRAFT)
     ]
-    (checking.see_also or [])[0].description = "changed"
+    see_also = checking.see_also or []
+    see_also[0].description = "changed"
     checking = await service.update_term(checking)
     assert [h.description for h in checking.see_also or []] == ["changed"]
     checking.synonyms = [related(savings.guid)]
@@ -276,7 +277,8 @@ async def test__an_update_changes_and_removes_categorizations(service: GlossaryS
     term = await service.create_term(new_term("t", bank.guid))
     term.categories = [AtlasTermCategorizationHeader(category_guid=first.guid)]
     term = await service.update_term(term)
-    (term.categories or [])[0].description = "now described"
+    categories = term.categories or []
+    categories[0].description = "now described"
     term.categories = [*(term.categories or []), AtlasTermCategorizationHeader(category_guid=second.guid)]
     term = await service.update_term(term)
     found = {h.category_guid: h.description for h in term.categories or []}

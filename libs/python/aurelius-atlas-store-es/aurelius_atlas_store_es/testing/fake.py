@@ -804,7 +804,11 @@ def _sort_value(source: dict[str, Any], field: str, document_id: str, options: d
     held = _held(source, field)
     missing = options.get("missing")
     if not held:
-        return document_id if missing == "_id" else None if missing in (None, "_last", "_first") else missing
+        if missing == "_id":
+            return document_id
+        if missing in (None, "_last", "_first"):
+            return None
+        return missing
     return max(held) if options.get("order") == "desc" else min(held)
 
 

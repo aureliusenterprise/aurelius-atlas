@@ -298,7 +298,12 @@ def _plainly_owned(attribute: AtlasAttribute) -> bool:
 
 def _guids(value: object) -> list[str]:
     """The GUIDs a stored reference value names: a single one, an array's elements or a map's values."""
-    items = list(value.values()) if isinstance(value, Mapping) else value if isinstance(value, list) else [value]
+    if isinstance(value, Mapping):
+        items = list(value.values())
+    elif isinstance(value, list):
+        items = value
+    else:
+        items = [value]
     return [str(item) for item in items if item is not None]
 
 
