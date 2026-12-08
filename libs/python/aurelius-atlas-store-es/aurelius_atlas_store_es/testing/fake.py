@@ -16,6 +16,9 @@ from aurelius_atlas_store_es.text_analysis import QUERY_WORD, term_matches, word
 
 NODE = NodeConfig("https", "localhost", 9200)
 
+TEXT_SUFFIX = ".text"
+"""The sub-field name whose values a query reads word by word, as a real index maps it."""
+
 
 def response_meta(status: int) -> ApiResponseMeta:
     """Response metadata as the transport attaches it to an ``ApiError``."""
@@ -621,8 +624,8 @@ def _field_matches(source: dict[str, Any], kind: str, field: str, operand: Any) 
 def _regexp(source: dict[str, Any], field: str, options: dict[str, Any]) -> bool:
     """A ``regexp``: a value, or for a ``.text`` sub-field a lower-cased word of one, matching whole."""
     pattern = re.compile(options["value"], re.IGNORECASE if options.get("case_insensitive") else 0)
-    if field.endswith(".text"):
-        values = [word for value in _held(source, field.removesuffix(".text")) for word in words(str(value))]
+    if field.endswith(TEXT_SUFFIX):
+        values = [word for value in _held(source, field.removesuffix(TEXT_SUFFIX)) for word in words(str(value))]
     else:
         values = [value for value in _held(source, field) if isinstance(value, str)]
     return any(pattern.fullmatch(value) is not None for value in values)
@@ -663,7 +666,7 @@ def _text_score(source: dict[str, Any], options: dict[str, Any]) -> float:
     score = 0.0
     for spec in options["fields"]:
         name, _, boost = spec.partition("^")
-        held = {word for value in _held(source, name.removesuffix(".text")) for word in words(str(value))}
+        held = {word for value in _held(source, name.removesuffix(TEXT_SUFFIX)) for word in words(str(value))}
         if any(term_matches(term, held) for term in terms):
             score += float(boost or 1)
     return score
@@ -683,7 +686,7 @@ def _terms(sources: list[dict[str, Any]], options: dict[str, Any]) -> dict[str, 
     without one; ``include`` a regular expression the whole term matches.
     """  # noqa: D205 - one sentence
     field: str = options["field"]
-    text = field.endswith(".text")
+    text = field.endswith(TEXT_SUFFIX)
     include = re.compile(options["include"]) if "include" in options else None
     ordered = _order_terms(list(_term_counts(sources, options, text=text, include=include).items()), options)
     ordered = ordered[: options.get("size", 10)]
@@ -708,7 +711,7 @@ def _document_terms(source: dict[str, Any], field: str, *, text: bool, options: 
     """The terms one source contributes: a ``.text`` sub-field's lowercased words, else its values, ``missing``
     when it holds none.
     """  # noqa: D205 - one sentence
-    held = _held(source, field.removesuffix(".text") if text else field)
+    held = _held(source, field.removesuffix(TEXT_SUFFIX) if text else field)
     if not held and "missing" in options:
         held = [options["missing"]]
     return {word for value in held for word in words(str(value))} if text else set(held)
