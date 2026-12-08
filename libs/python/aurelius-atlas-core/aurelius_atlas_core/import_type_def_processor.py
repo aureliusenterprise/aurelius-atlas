@@ -6,6 +6,7 @@ The types the registry lacks are created; to those it has, the attributes and en
 from aurelius_atlas_model.errors import AtlasError, AtlasErrorCode
 from aurelius_atlas_model.impexp import AtlasImportResult
 from aurelius_atlas_model.typedef import (
+    AtlasAttributeDef,
     AtlasBaseTypeDef,
     AtlasEnumDef,
     AtlasStructDef,
@@ -78,15 +79,26 @@ class ImportTypeDefProcessor:
             AtlasError: ``INVALID_IMPORT_ATTRIBUTE_TYPE_CHANGED`` for an attribute of another type.
         """
         if isinstance(existing, AtlasEnumDef) and isinstance(incoming, AtlasEnumDef):
-            known = {element.value for element in existing.element_defs or []}
-            added = [element for element in incoming.element_defs or [] if element.value not in known]
-            return (
-                existing.model_copy(update={"element_defs": [*(existing.element_defs or []), *added]})
-                if added
-                else None
-            )
+            return self._extended_enum(existing, incoming)
         if not isinstance(existing, AtlasStructDef) or not isinstance(incoming, AtlasStructDef):
             return None
+        added = self._added_attributes(existing, incoming)
+        if not added:
+            return None
+        return existing.model_copy(update={"attribute_defs": [*(existing.attribute_defs or []), *added]})
+
+    def _extended_enum(self, existing: AtlasEnumDef, incoming: AtlasEnumDef) -> AtlasEnumDef | None:
+        """The existing enum with the elements the incoming one adds, or None when it adds none (ITD-04)."""
+        known = {element.value for element in existing.element_defs or []}
+        added = [element for element in incoming.element_defs or [] if element.value not in known]
+        return existing.model_copy(update={"element_defs": [*(existing.element_defs or []), *added]}) if added else None
+
+    def _added_attributes(self, existing: AtlasStructDef, incoming: AtlasStructDef) -> list[AtlasAttributeDef]:
+        """The attributes the incoming struct definition adds to the existing one (ITD-04).
+
+        Raises:
+            AtlasError: ``INVALID_IMPORT_ATTRIBUTE_TYPE_CHANGED`` for an attribute of another type.
+        """
         current = {attribute.name: attribute for attribute in existing.attribute_defs or []}
         added = []
         for attribute in incoming.attribute_defs or []:
@@ -102,9 +114,7 @@ class ImportTypeDefProcessor:
                     found.type_name,
                     attribute.type_name,
                 )
-        if not added:
-            return None
-        return existing.model_copy(update={"attribute_defs": [*(existing.attribute_defs or []), *added]})
+        return added
 
     def _legacy_end(self, type_name: str, attribute_name: str) -> bool:
         """``findRelationshipWithLegacyRelationshipEnd``: a relationship type's legacy end is the attribute."""

@@ -233,26 +233,9 @@ class MetricsService:
         registry = self._store.registry
         readable = filter_types_def(self._authorizer, types_def_of(self._readable_typedefs()))
         entity_names = [str(typedef.name) for typedef in readable.entity_defs or []]
-        active: dict[str, int] = {}
-        deleted: dict[str, int] = {}
-        shell: dict[str, int] = {}
-        for found in await self._store.type_counts():
-            if found.state == ACTIVE:
-                active[found.type_name] = active.get(found.type_name, 0) + found.count
-            elif found.state == DELETED:
-                deleted[found.type_name] = deleted.get(found.type_name, 0) + found.count
-            if found.incomplete:
-                shell[found.type_name] = shell.get(found.type_name, 0) + found.count
-        active, deleted, shell = (_counted(counts, entity_names) for counts in (active, deleted, shell))
+        active, deleted, shell = await self._state_counts(entity_names)
         unused = sum(1 for name in entity_names if name not in active and name not in deleted)
-        with_sub_types: tuple[dict[str, int], ...] = ({}, {}, {})
-        for name in entity_names:
-            entity_type = registry.entity_type(name)
-            names = entity_type.type_and_all_sub_types if entity_type is not None else [name]
-            for counts, found in zip((active, deleted, shell), with_sub_types, strict=True):
-                count = sum(counts.get(sub_type, 0) for sub_type in names)
-                if count > 0:
-                    found[name] = count
+        with_sub_types = self._with_sub_type_counts(active, deleted, shell, entity_names)
         classifications = await self._store.classification_type_counts()
         tagged = {
             str(typedef.name): classifications[str(typedef.name)]
@@ -278,6 +261,38 @@ class MetricsService:
         metrics.add_metric(SYSTEM, METRIC_OS, system_info())
         metrics.add_metric(SYSTEM, METRIC_RUNTIME, runtime_info())
         return metrics
+
+    async def _state_counts(self, entity_names: list[str]) -> tuple[dict[str, int], dict[str, int], dict[str, int]]:
+        """The entities per entity type by state, and as shells, restricted to the readable types (MET-02)."""
+        active: dict[str, int] = {}
+        deleted: dict[str, int] = {}
+        shell: dict[str, int] = {}
+        for found in await self._store.type_counts():
+            if found.state == ACTIVE:
+                active[found.type_name] = active.get(found.type_name, 0) + found.count
+            elif found.state == DELETED:
+                deleted[found.type_name] = deleted.get(found.type_name, 0) + found.count
+            if found.incomplete:
+                shell[found.type_name] = shell.get(found.type_name, 0) + found.count
+        return (
+            _counted(active, entity_names),
+            _counted(deleted, entity_names),
+            _counted(shell, entity_names),
+        )
+
+    def _with_sub_type_counts(
+        self, active: dict[str, int], deleted: dict[str, int], shell: dict[str, int], entity_names: list[str]
+    ) -> tuple[dict[str, int], ...]:
+        """Each type's counts as itself and all its sub types, zero counts left out (MET-02)."""
+        with_sub_types: tuple[dict[str, int], ...] = ({}, {}, {})
+        for name in entity_names:
+            entity_type = self._store.registry.entity_type(name)
+            names = entity_type.type_and_all_sub_types if entity_type is not None else [name]
+            for counts, found in zip((active, deleted, shell), with_sub_types, strict=True):
+                count = sum(counts.get(sub_type, 0) for sub_type in names)
+                if count > 0:
+                    found[name] = count
+        return with_sub_types
 
     def _readable_typedefs(self) -> list[AtlasEntityDef | AtlasClassificationDef]:
         """``getTypesDef``: the entity definitions not directly under ``__internal``, and the classification ones."""
