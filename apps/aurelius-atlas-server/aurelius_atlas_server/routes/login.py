@@ -56,7 +56,7 @@ async def login(request: Request) -> Response:
             return PlainTextResponse(SIGN_IN_FAILED, status_code=401)
         except AtlasError as refused:  # no tenant to act in: the session is not kept (TEN-07)
             sessions.remove(session.id)
-            response = await atlas_error_handler(request, refused)
+            response = atlas_error_handler(request, refused)
             response.delete_cookie(SESSION_COOKIE, path="/", secure=True, httponly=True, samesite="lax")
             return response
         session = sessions.renew(session)
