@@ -27,6 +27,7 @@
 - [Operations Ownership](<https://aureliusenterprise.github.io/fix-sonar-wp4-s7503/contributor-guide/operations-ownership/index.md>)
 - [Releasing](<https://aureliusenterprise.github.io/fix-sonar-wp4-s7503/contributor-guide/releasing/index.md>)
 - [Secrets Management](<https://aureliusenterprise.github.io/fix-sonar-wp4-s7503/contributor-guide/secrets-management/index.md>)
+- [SonarQube Remediation Plan](<https://aureliusenterprise.github.io/fix-sonar-wp4-s7503/contributor-guide/sonarqube-remediation-plan/index.md>)
 - [Testing](<https://aureliusenterprise.github.io/fix-sonar-wp4-s7503/contributor-guide/testing/index.md>)
 - [TLS Certificates](<https://aureliusenterprise.github.io/fix-sonar-wp4-s7503/contributor-guide/tls-certificates/index.md>)
 - [User Documentation Plan](<https://aureliusenterprise.github.io/fix-sonar-wp4-s7503/contributor-guide/user-documentation-plan/index.md>)
