@@ -34,23 +34,29 @@ class VertexExtractor:
 
     async def connected_fetch(self, entity: AtlasEntity, context: ExportContext) -> None:
         """``connectedFetch``: out and in from an entity not reached yet, else the way it was reached, a process out."""
+        for direction in self._directions_of(entity, context):
+            for guid, is_process in await self._neighbours(str(entity.guid), direction):
+                self._take(context, guid, direction, is_process=is_process)
+
+    def _directions_of(self, entity: AtlasEntity, context: ExportContext) -> list[TraversalDirection]:
+        """The ways to walk an entity's edges: both when not reached yet, the way it was else, out for a process."""
         direction = context.guid_direction.get(str(entity.guid))
         if direction is None or direction is TraversalDirection.UNKNOWN:
-            directions = [TraversalDirection.OUTWARD, TraversalDirection.INWARD]
-        else:
-            entity_type = self._store.registry.entity_type(entity.type_name)
-            is_process = entity_type is not None and PROCESS in entity_type.all_super_types
-            directions = [TraversalDirection.OUTWARD if is_process else direction]
-        for direction in directions:
-            for guid, is_process in await self._neighbours(str(entity.guid), direction):
-                if context.skip_lineage and is_process:
-                    continue
-                current = context.guid_direction.get(guid)
-                if current is None:
-                    context.add_to_be_processed(is_process, guid, direction)
-                elif current is TraversalDirection.OUTWARD and direction is TraversalDirection.INWARD:
-                    context.guids_processed.discard(guid)
-                    context.add_to_be_processed(is_process, guid, direction)
+            return [TraversalDirection.OUTWARD, TraversalDirection.INWARD]
+        entity_type = self._store.registry.entity_type(entity.type_name)
+        is_process = entity_type is not None and PROCESS in entity_type.all_super_types
+        return [TraversalDirection.OUTWARD if is_process else direction]
+
+    def _take(self, context: ExportContext, guid: str, direction: TraversalDirection, *, is_process: bool) -> None:
+        """Take one neighbour of a ``connectedFetch``: queue a new one, re-queue an in one already reached out."""
+        if context.skip_lineage and is_process:
+            return
+        current = context.guid_direction.get(guid)
+        if current is None:
+            context.add_to_be_processed(is_process, guid, direction)
+        elif current is TraversalDirection.OUTWARD and direction is TraversalDirection.INWARD:
+            context.guids_processed.discard(guid)
+            context.add_to_be_processed(is_process, guid, direction)
 
     async def _neighbours(self, guid: str, direction: TraversalDirection) -> list[tuple[str, bool]]:
         """The entities at the other end of the entity's edges this way, once each, and whether each is a process."""

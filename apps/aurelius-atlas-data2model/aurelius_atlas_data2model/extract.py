@@ -230,6 +230,23 @@ def _view_edge_ids(
     return ids or None
 
 
+def _reverses_ranking(edge: _Edge) -> bool:
+    """Whether the layout inversion ranks this edge against its direction (DV-68).
+
+    Writes and specializations rank against their direction.
+    """
+    if edge.type not in _INVERTED_TAGS:
+        return False
+    return edge.type == "ar3_Specialization" or edge.attributes.get("accessType") == "Write"
+
+
+def _ranking_edges(node_ids: list[str], edges: list[_Edge]) -> list[tuple[str, str]]:
+    """The ranking pairs: an inverted edge flips, and both ends must be view nodes (DV-68)."""
+    ids = set(node_ids)
+    pairs = [(edge.target, edge.source) if _reverses_ranking(edge) else (edge.source, edge.target) for edge in edges]
+    return [(source, target) for source, target in pairs if source in ids and target in ids]
+
+
 def _ranks(node_ids: list[str], edges: list[_Edge]) -> dict[str, int]:
     """Each node's rank: the longest path from an edge source, cycles bounded (DV-68).
 
@@ -237,19 +254,9 @@ def _ranks(node_ids: list[str], edges: list[_Edge]) -> dict[str, int]:
     applied (``_prepare_model``) applies to the ranking edges here: writes and
     specializations rank against their direction.
     """
-
-    def ranking_edges() -> list[tuple[str, str]]:
-        pairs = []
-        for edge in edges:
-            inverted = edge.type in _INVERTED_TAGS and (
-                edge.type == "ar3_Specialization" or edge.attributes.get("accessType") == "Write"
-            )
-            pairs.append((edge.target, edge.source) if inverted else (edge.source, edge.target))
-        return [(source, target) for source, target in pairs if source in set(node_ids) and target in set(node_ids)]
-
     rank = dict.fromkeys(node_ids, 0)
     incoming: dict[str, list[str]] = defaultdict(list)
-    for source, target in ranking_edges():
+    for source, target in _ranking_edges(node_ids, edges):
         incoming[target].append(source)
     for _ in range(len(node_ids) + 1):
         changed = False

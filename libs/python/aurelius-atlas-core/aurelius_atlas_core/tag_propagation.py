@@ -231,17 +231,36 @@ class TagPropagation:
                 continue
             labels = set(entity_type.tag_propagation_edges)
             for relationship in await self._relationships_of(current):
-                if relationship.label not in labels or not _propagates_away(relationship, current):
-                    continue
-                if exclude is not None and relationship.guid == exclude:
-                    continue
-                if classification is not None and classification in (relationship.blocked_classification_guids or []):
-                    continue
-                other = relationship.end1_guid if relationship.end2_guid == current else relationship.end2_guid
-                if other not in visited and other not in reached:
+                other = self._impacted_neighbor(
+                    relationship, current, labels, exclude=exclude, classification=classification
+                )
+                if other is not None and other not in visited and other not in reached:
                     reached[other] = None
                     queue.append(other)
         return list(reached)
+
+    def _impacted_neighbor(
+        self,
+        relationship: StoredRelationship,
+        current: str,
+        labels: set[str | None],
+        *,
+        exclude: str | None,
+        classification: str | None,
+    ) -> str | None:
+        """The entity ``relationship`` reaches from ``current``, or ``None`` when it propagates nothing.
+
+        A relationship is followed when it carries a tag propagation label of the entity's type and
+        propagates away from ``current`` (PRO-01), is not the ``exclude``d one, and does not block
+        ``classification``.
+        """
+        if relationship.label not in labels or not _propagates_away(relationship, current):
+            return None
+        if exclude is not None and relationship.guid == exclude:
+            return None
+        if classification is not None and classification in (relationship.blocked_classification_guids or []):
+            return None
+        return relationship.end1_guid if relationship.end2_guid == current else relationship.end2_guid
 
     async def add(self, classification: StoredClassification, guids: Iterable[str]) -> list[str]:
         """``addTagPropagation``: the entities that list the classification now; others are skipped (PRO-02)."""
