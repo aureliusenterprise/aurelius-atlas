@@ -69,6 +69,9 @@ export const LEGACY_PROPERTY_BLACKLIST: ReadonlySet<string> = new Set([
     "systems",
     "visualizations",
     "ruleDescription",
+    // 18.9 (EUS-08): the data entity's usage ends, drawn as card sections.
+    "usedBy",
+    "uses",
 ]);
 
 /** One candidate link of a `guid`-bearing array (a collapsed relationship end). */

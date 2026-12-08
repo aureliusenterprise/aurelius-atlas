@@ -1809,6 +1809,11 @@ The technical data governance model consists of the following types of entities:
         <target>Gebruik</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.usage</note>
       </trans-unit>
+      <trans-unit id="search.components.editor.attribute.usedBy" datatype="html">
+        <source>Used By</source>
+        <target>Gebruikt door</target>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.usedBy</note>
+      </trans-unit>
       <trans-unit id="search.components.editor.attribute.userDescription" datatype="html">
         <source>User Description</source>
         <target>Gebruikersomschrijving</target>
@@ -1823,6 +1828,11 @@ The technical data governance model consists of the following types of entities:
         <source>User Profile</source>
         <target>Gebruikersprofiel</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.userProfile</note>
+      </trans-unit>
+      <trans-unit id="search.components.editor.attribute.uses" datatype="html">
+        <source>Uses</source>
+        <target>Gebruikt</target>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.uses</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.validValues" datatype="html">
         <source>Valid Values</source>
@@ -3331,6 +3341,16 @@ The technical data governance model consists of the following types of entities:
         <source>Unavailable</source>
         <target>Niet van toepassing</target>
         <note priority="1" from="description">Aurelius dictionary key: search.details.entity.unavailable</note>
+      </trans-unit>
+      <trans-unit id="search.details.entity.usedBy" datatype="html">
+        <source>Used By</source>
+        <target>Gebruikt door</target>
+        <note priority="1" from="description">Aurelius dictionary key: search.details.entity.usedBy</note>
+      </trans-unit>
+      <trans-unit id="search.details.entity.uses" datatype="html">
+        <source>Uses</source>
+        <target>Gebruikt</target>
+        <note priority="1" from="description">Aurelius dictionary key: search.details.entity.uses</note>
       </trans-unit>
       <trans-unit id="search.details.field.attributesCards.title" datatype="html">
         <source>Data Attributes</source>

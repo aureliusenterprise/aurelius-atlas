@@ -327,9 +327,11 @@
                     "uiParameters": "UI-parameters",
                     "uniqueName": "Unieke naam",
                     "usage": "Gebruik",
+                    "usedBy": "Gebruikt door",
                     "userDescription": "Gebruikersomschrijving",
                     "userName": "Gebruikersnaam",
                     "userProfile": "Gebruikersprofiel",
+                    "uses": "Gebruikt",
                     "validValues": "Geldige waarden",
                     "validValuesFor": "Geldige waarden voor",
                     "verdict": "Oordeel"
@@ -728,7 +730,9 @@
                 "governanceQualityRules": "Governance Kwaliteitsregels",
                 "people": "Personen",
                 "properties": "Eigenschappen",
-                "unavailable": "Niet van toepassing"
+                "unavailable": "Niet van toepassing",
+                "usedBy": "Gebruikt door",
+                "uses": "Gebruikt"
             },
             "field": {
                 "attributesCards": {

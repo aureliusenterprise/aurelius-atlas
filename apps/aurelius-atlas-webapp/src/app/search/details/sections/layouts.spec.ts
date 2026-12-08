@@ -98,6 +98,9 @@ describe("Section config (DET-16)", () => {
         expect(shape("m4i_data_entity")).toEqual([
             ["related-attributes", ["attributes"]],
             ["related-entities", ["childEntity"]],
+            // EUS-08 (18.9): the usage ends, after the children.
+            ["uses-entities", ["uses"]],
+            ["used-by-entities", ["usedBy"]],
             score,
             box,
         ]);
@@ -165,6 +168,8 @@ describe("Section config (DET-16)", () => {
         expect(facetShape("m4i_data_entity")).toEqual([
             ["related-attributes", roles],
             ["related-entities", roles],
+            ["uses-entities", roles],
+            ["used-by-entities", roles],
             scoreFacets,
             govFacets,
         ]);
@@ -540,7 +545,7 @@ describe("Section config (DET-16)", () => {
             ["m4i_system", "Processes"],
             ["m4i_field", "Child Fields"],
             ["m4i_data_attribute", "Fields"],
-            ["m4i_data_entity", "Child Entities"],
+            ["m4i_data_entity", "Used By"],
             ["m4i_data_domain", "Data Entities"],
         ];
         for (const [name, follows] of scoreLayouts) {
@@ -616,7 +621,7 @@ describe("Section config (DET-16)", () => {
             ["m4i_system", ["related-collections", "related-systems"]],
             ["m4i_field", ["related-fields"]],
             ["m4i_data_attribute", ["related-fields"]],
-            ["m4i_data_entity", ["related-attributes", "related-entities"]],
+            ["m4i_data_entity", ["related-attributes", "related-entities", "uses-entities", "used-by-entities"]],
             ["m4i_data_domain", ["related-entities"]],
         ];
         const marked = Object.entries(LAYOUTS).flatMap(([name, layout]) =>
