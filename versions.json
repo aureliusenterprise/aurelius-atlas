@@ -30,6 +30,11 @@
     "aliases": []
   },
   {
+    "version": "fix-sonar-wp7-small-rules",
+    "title": "fix-sonar-wp7-small-rules",
+    "aliases": []
+  },
+  {
     "version": "fix-sonar-wp6-s6353",
     "title": "fix-sonar-wp6-s6353",
     "aliases": []
