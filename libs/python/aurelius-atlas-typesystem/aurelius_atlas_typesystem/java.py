@@ -30,8 +30,8 @@ FLOAT_MAX = struct.unpack("<f", b"\xff\xff\x7f\x7f")[0]
 DOUBLE_MAX = 1.7976931348623157e308
 """``Double.MAX_VALUE``."""
 
-_INTEGER_TEXT = re.compile(r"[+-]?[0-9]+")
-_BIG_DECIMAL_TEXT = re.compile(r"[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?")
+_INTEGER_TEXT = re.compile(r"[+-]?\d+", re.ASCII)
+_BIG_DECIMAL_TEXT = re.compile(r"[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?", re.ASCII)
 _DOUBLE_TEXT = re.compile(
     r"[+-]?(NaN|Infinity|(([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?)|"
     r"(0[xX]([0-9a-fA-F]+\.?[0-9a-fA-F]*|\.[0-9a-fA-F]+)[pP][+-]?[0-9]+))[fFdD]?"
@@ -186,7 +186,7 @@ SHORT_ZONE_IDS = {
 """Java's legacy three-letter time zone ids that the tz database lacks, and the zones Java maps them to
 (``ZoneId.SHORT_IDS``)."""
 
-_CUSTOM_ZONE = re.compile(r"GMT([+-])([0-9]{1,2})(?::([0-9]{2}))?|GMT([+-])([0-9]{3,4})")
+_CUSTOM_ZONE = re.compile(r"GMT([+-])(\d{1,2})(?::(\d{2}))?|GMT([+-])(\d{3,4})", re.ASCII)
 _MAX_OFFSET_HOURS = 23
 _MAX_OFFSET_MINUTES = 59
 
