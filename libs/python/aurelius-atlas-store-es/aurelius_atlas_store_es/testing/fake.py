@@ -52,7 +52,7 @@ class FakeCluster:
     def __init__(self, client: FakeClient) -> None:
         self._client = client
 
-    async def health(self) -> dict[str, Any]:
+    async def health(self) -> dict[str, Any]:  # NOSONAR - async in the client
         """Answer like ``GET _cluster/health``, or raise the configured error."""
         if self._client.health_error is not None:
             raise self._client.health_error
@@ -65,11 +65,11 @@ class FakeIndices:
     def __init__(self, client: FakeClient) -> None:
         self._client = client
 
-    async def exists_alias(self, *, name: str) -> bool:
+    async def exists_alias(self, *, name: str) -> bool:  # NOSONAR - async in the client
         """Whether ``name`` is an alias of a created index."""
         return name in self._client.aliases
 
-    async def create(
+    async def create(  # NOSONAR - async in the client
         self,
         *,
         index: str,
@@ -101,23 +101,28 @@ class FakeIndices:
         for alias in aliases or {}:
             self._client.aliases[alias] = index
 
-    async def put_mapping(self, *, index: str, **_mapping: object) -> dict[str, Any]:
+    async def put_mapping(self, *, index: str, **_mapping: object) -> dict[str, Any]:  # NOSONAR - async in the client
         """Count the call; the fake keeps no mappings."""
         self._client.mapping_updates.append(index)
         return {"acknowledged": True}
 
-    async def put_settings(self, *, index: str, settings: dict[str, Any]) -> dict[str, Any]:
+    async def put_settings(  # NOSONAR - async in the client
+        self,
+        *,
+        index: str,
+        settings: dict[str, Any],
+    ) -> dict[str, Any]:
         """Count the call and merge the settings into the index behind ``index``."""
         self._client.settings_updates.append(index)
         self._client.index_settings.setdefault(self._client.aliases.get(index, index), {}).update(settings)
         return {"acknowledged": True}
 
-    async def refresh(self, *, index: str) -> dict[str, Any]:
+    async def refresh(self, *, index: str) -> dict[str, Any]:  # NOSONAR - async in the client
         """Count the call; the fake's documents are always visible."""
         self._client.refreshes.append(index)
         return {"_shards": {"failed": 0}}
 
-    async def get(self, *, index: str, **_options: object) -> FakeResponse:
+    async def get(self, *, index: str, **_options: object) -> FakeResponse:  # NOSONAR - async in the client
         """The created indices matching ``index`` (comma-separated, wildcards, or an alias), by name, with their
         aliases and the settings and mappings they were created with.
         """  # noqa: D205 - one sentence
@@ -133,7 +138,7 @@ class FakeIndices:
             }
         )
 
-    async def update_aliases(self, *, actions: list[dict[str, Any]]) -> dict[str, Any]:
+    async def update_aliases(self, *, actions: list[dict[str, Any]]) -> dict[str, Any]:  # NOSONAR - async in the client
         """Apply ``remove`` and ``add`` actions in order, as one change."""
         for action in actions:
             ((kind, target),) = action.items()
@@ -143,7 +148,7 @@ class FakeIndices:
                 self._client.aliases[target["alias"]] = target["index"]
         return {"acknowledged": True}
 
-    async def delete(self, *, index: str) -> dict[str, Any]:
+    async def delete(self, *, index: str) -> dict[str, Any]:  # NOSONAR - async in the client
         """Delete the named indices, their documents, settings and aliases; Elasticsearch refuses wildcards here."""
         for name in index.split(","):
             if "*" in name or name not in self._client.documents:
@@ -158,7 +163,12 @@ class FakeSnapshot:
     def __init__(self, client: FakeClient) -> None:
         self._client = client
 
-    async def create_repository(self, *, name: str, repository: dict[str, Any]) -> dict[str, Any]:
+    async def create_repository(  # NOSONAR - async in the client
+        self,
+        *,
+        name: str,
+        repository: dict[str, Any],
+    ) -> dict[str, Any]:
         """Register ``name``; it keeps the snapshots it already holds."""
         self._client.repositories[name] = repository
         self._client.snapshots.setdefault(name, {})
@@ -169,7 +179,13 @@ class FakeSnapshot:
             raise _not_found()
         return self._client.snapshots[repository]
 
-    async def get(self, *, repository: str, snapshot: str, **_options: object) -> dict[str, Any]:
+    async def get(  # NOSONAR - async in the client
+        self,
+        *,
+        repository: str,
+        snapshot: str,
+        **_options: object,
+    ) -> dict[str, Any]:
         """Answer like ``GET _snapshot/repository/snapshot``, ``_all`` in the order they were taken."""
         held = self._held(repository)
         if snapshot != "_all" and snapshot not in held:
@@ -177,7 +193,7 @@ class FakeSnapshot:
         names = list(held) if snapshot == "_all" else [snapshot]
         return {"snapshots": [held[name]["info"] for name in names]}
 
-    async def restore(
+    async def restore(  # NOSONAR - async in the client
         self,
         *,
         repository: str,
@@ -209,18 +225,18 @@ class FakeSlm:
     def __init__(self, client: FakeClient) -> None:
         self._client = client
 
-    async def put_lifecycle(self, *, policy_id: str, **policy: Any) -> dict[str, Any]:  # noqa: ANN401 - the policy's body
+    async def put_lifecycle(self, *, policy_id: str, **policy: Any) -> dict[str, Any]:  # noqa: ANN401 - the policy's body  # NOSONAR - async in the client
         """Store the policy; its run history stays."""
         self._client.policies[policy_id] = {**self._client.policies.get(policy_id, {}), "policy": policy}
         return {"acknowledged": True}
 
-    async def get_lifecycle(self, *, policy_id: str) -> dict[str, Any]:
+    async def get_lifecycle(self, *, policy_id: str) -> dict[str, Any]:  # NOSONAR - async in the client
         """Answer like ``GET _slm/policy/policy_id``."""
         if policy_id not in self._client.policies:
             raise _not_found()
         return {policy_id: self._client.policies[policy_id]}
 
-    async def execute_lifecycle(self, *, policy_id: str) -> dict[str, Any]:
+    async def execute_lifecycle(self, *, policy_id: str) -> dict[str, Any]:  # NOSONAR - async in the client
         """Take a snapshot of the policy's indices now, or record the configured failure."""
         policy = self._client.policies[policy_id]
         repository = policy["policy"]["repository"]
@@ -323,7 +339,7 @@ class FakeClient:
         if refresh is not None:
             self.write_refreshes.append((index, refresh))
 
-    async def get(self, *, index: str, id: str, source: bool = True) -> dict[str, Any]:  # noqa: A002 - Elasticsearch's name
+    async def get(self, *, index: str, id: str, source: bool = True) -> dict[str, Any]:  # noqa: A002 - Elasticsearch's name  # NOSONAR - async in the client
         """Answer like ``GET index/_doc/id``, raising ``NotFoundError`` for a missing document."""
         stored = self._index_of(index).get(id)
         if stored is None:
@@ -334,7 +350,7 @@ class FakeClient:
             response["_source"] = document
         return response
 
-    async def index(  # noqa: PLR0913 - Elasticsearch's keyword arguments
+    async def index(  # noqa: PLR0913 - Elasticsearch's keyword arguments  # NOSONAR - async in the client
         self,
         *,
         index: str,
@@ -404,7 +420,7 @@ class FakeClient:
                 items.append({kind: {"_id": action["_id"], "status": 404}})
         return {"errors": any(next(iter(item.values()))["status"] >= 300 for item in items), "items": items}  # noqa: PLR2004
 
-    async def delete(
+    async def delete(  # NOSONAR - async in the client
         self,
         *,
         index: str,
@@ -425,7 +441,7 @@ class FakeClient:
         del documents[id]
         return {"_id": id, "result": "deleted"}
 
-    async def search(  # noqa: PLR0913 - Elasticsearch's keyword arguments
+    async def search(  # noqa: PLR0913 - Elasticsearch's keyword arguments  # NOSONAR - async in the client
         self,
         *,
         index: str,
@@ -492,17 +508,22 @@ class FakeClient:
             copied += 1
         return {"total": copied, "created": copied, "failures": []}
 
-    async def count(self, *, index: str, query: dict[str, Any] | None = None) -> dict[str, Any]:
+    async def count(  # NOSONAR - async in the client
+        self,
+        *,
+        index: str,
+        query: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         """Answer like ``_count`` for a ``match_all`` or ``term`` query."""
         return {"count": sum(1 for source, _ in self._index_of(index).values() if _matches(source, query))}
 
-    async def info(self) -> dict[str, Any]:
+    async def info(self) -> dict[str, Any]:  # NOSONAR - async in the client
         """Answer like ``GET /``, or raise the configured error."""
         if self.info_error is not None:
             raise self.info_error
         return {"cluster_name": self.cluster_name, "version": {"number": self.version}}
 
-    async def close(self) -> None:
+    async def close(self) -> None:  # NOSONAR - async in the client
         """Count the call."""
         self.close_calls += 1
 
