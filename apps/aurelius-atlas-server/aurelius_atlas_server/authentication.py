@@ -281,7 +281,7 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
                 tenancy=tenancy,
             )
         except AtlasError as refused:  # no tenant to act in: refused before any route (TEN-07)
-            return await atlas_error_handler(request, refused)
+            return atlas_error_handler(request, refused)
         request.state.user, request.state.tenant = user, user.tenant
         await open_request_stores(request, tenancy)
         return await call_next(request)
