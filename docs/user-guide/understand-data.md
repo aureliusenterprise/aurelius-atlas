@@ -53,8 +53,11 @@ layout, and an unknown type gets the plain shape: description and properties.
 The dataset page shows **Fields**, **Child Datasets**, the **Lineage Model** box, **Producers**,
 **Consumers**, a **Data Quality** score box, **Governance Quality Rules**, and **Properties**. A
 field page shows **Data Attributes**, **Child Fields**, a **Data Quality** score box, **Data Quality
-Rules**, **Governance Quality Rules**, and **Properties**. Each box is searchable and filterable in
-the same way the results screen is, and each counts up in the stats bar above it.
+Rules**, **Governance Quality Rules**, and **Properties**. A data entity page shows **Data
+Attributes**, **Child Entities**, **Uses**, **Used By**, a **Data Quality** score box, **Governance
+Quality Rules**, and **Properties**. **Uses** lists the data entities this one uses, and **Used By**
+lists the data entities that use it. Each box is searchable and filterable in the same way the
+results screen is, and each counts up in the stats bar above it.
 
 Follow any card to leave this page for the record it names. That is the normal way to walk a
 catalogue: dataset to field, field to rule, record to person.
