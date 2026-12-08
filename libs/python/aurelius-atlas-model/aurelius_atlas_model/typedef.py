@@ -357,7 +357,7 @@ class AtlasBaseTypeDef(AtlasModel):
 
     @computed_field(description="The kind of this type definition, fixed by its type: never read from input.")
     @property
-    def category(self) -> TypeCategory:
+    def category(self) -> TypeCategory:  # NOSONAR
         """The kind of this type definition, fixed by its class; never read from input (TDM-04)."""
         return self.CATEGORY
 
