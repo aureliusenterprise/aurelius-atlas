@@ -95,6 +95,11 @@
     "aliases": []
   },
   {
+    "version": "docs-sonarqube-remediation-plan",
+    "title": "docs-sonarqube-remediation-plan",
+    "aliases": []
+  },
+  {
     "version": "docs-adr-075-address-split-by-code-origin",
     "title": "docs-adr-075-address-split-by-code-origin",
     "aliases": []
