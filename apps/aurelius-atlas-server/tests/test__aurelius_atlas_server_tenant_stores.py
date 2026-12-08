@@ -137,8 +137,9 @@ async def test__the_request_store_set_follows_its_tenant(served: tuple[FastAPI, 
     assert stores(request(None)) is stores(request("operators")) is opened[INDEX_PREFIX]
     assert stores(request("acme")) is opened[f"{INDEX_PREFIX}-tenant-acme"]
     assert stores(request("acme")).documents is not stores(request("globex")).documents
+    initech_request = request("initech")
     with pytest.raises(AtlasError, match="no store set is open for tenant initech") as refused:
-        stores(request("initech"))
+        stores(initech_request)
     assert refused.value.code is AtlasErrorCode.INTERNAL_ERROR
 
 

@@ -71,8 +71,10 @@ async def test__semantic_search_sends_no_mode_check_of_its_own(recorder: Recorde
     """An unknown mode is the server's BAD_REQUEST, not the client's (CL-12, CAV-02)."""
     recorder.answer(400, {"errorCode": "ATLAS-400-00-001", "errorMessage": "mode must be one of semantic, hybrid"})
 
+    client = _client(recorder)
+    asked = SemanticSearchParameters(query="x", mode="fuzzy")
     with pytest.raises(AtlasClientError) as raised:
-        await _client(recorder).aurelius.semantic_search(SemanticSearchParameters(query="x", mode="fuzzy"))
+        await client.aurelius.semantic_search(asked)
 
     assert raised.value.status_code == 400
     assert raised.value.info is not None

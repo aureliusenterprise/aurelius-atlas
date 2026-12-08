@@ -113,8 +113,9 @@ async def test__a_snapshot_still_running_is_waited_for_and_a_failed_one_raises()
         sleeps.append(seconds)
 
     fake.snapshot.get = get
+    client = es(fake)
     with pytest.raises(SnapshotError, match="ended FAILED"):
-        await take_snapshot(es(fake), sleep=sleep)
+        await take_snapshot(client, sleep=sleep)
     assert sleeps == [1.0, 1.0]
 
 
@@ -154,8 +155,9 @@ async def test__a_restore_into_a_store_that_holds_the_indices_needs_replace() ->
     await fake.index(index="catalogue-entities", id="lost", document={"name": "lost"})
     await fake.indices.create(index="catalogue-new-000001", aliases={"catalogue-new": {}})
 
+    client = es(fake)
     with pytest.raises(SnapshotError, match="already holds catalogue-audits-000001"):
-        await restore(es(fake), indices=POLICY_INDICES, location="aurelius-atlas", snapshot=first)
+        await restore(client, indices=POLICY_INDICES, location="aurelius-atlas", snapshot=first)
     result = await restore(es(fake), indices=POLICY_INDICES, location="aurelius-atlas", snapshot=first, replace=True)
 
     assert result.deleted == ("catalogue-audits-000001", "catalogue-entities-000001", "catalogue-new-000001")
@@ -168,8 +170,9 @@ async def test__a_restore_needs_a_successful_snapshot_and_every_shard() -> None:
     """An empty repository has nothing to restore; a failed shard fails the restore."""
     fake = FakeClient()
 
+    client = es(fake)
     with pytest.raises(SnapshotError, match="no successful snapshot"):
-        await restore(es(fake), indices=POLICY_INDICES, location="aurelius-atlas")
+        await restore(client, indices=POLICY_INDICES, location="aurelius-atlas")
 
     await catalogue(fake)
     await prepare_snapshots(es(fake), SnapshotPolicy(indices=POLICY_INDICES))
@@ -179,5 +182,6 @@ async def test__a_restore_needs_a_successful_snapshot_and_every_shard() -> None:
         return {"snapshot": {"indices": [], "shards": {"total": 2, "failed": 1}}}
 
     fake.snapshot.restore = partly
+    client = es(fake)
     with pytest.raises(SnapshotError, match="failed for 1 of 2 shards"):
-        await restore(es(fake), indices=POLICY_INDICES, location="aurelius-atlas", snapshot=name, replace=True)
+        await restore(client, indices=POLICY_INDICES, location="aurelius-atlas", snapshot=name, replace=True)

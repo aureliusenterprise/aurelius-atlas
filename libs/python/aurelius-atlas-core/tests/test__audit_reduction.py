@@ -150,8 +150,9 @@ def test__the_criteria_make_a_sweep_a_custom_and_a_default_aging() -> None:
     )
     default = by_type(aging.build_ageout_criteria(partial))["DEFAULT"]
     assert "ENTITY_UPDATE" not in default["actionTypes"]  # a custom aging of no TTL or count is skipped
+    broken_kind = partial.model_copy(update={"custom_ageout_action_types": "NOPE"})
     with pytest.raises(AtlasError) as raised:
-        aging.build_ageout_criteria(partial.model_copy(update={"custom_ageout_action_types": "NOPE"}))
+        aging.build_ageout_criteria(broken_kind)
     assert raised.value.message.endswith("EntityAuditActionV2.NOPE")
 
     configured = service(
@@ -263,6 +264,9 @@ async def test__a_pending_aging_task_ages_out_the_audits_and_goes() -> None:
     assert await store.list_tasks() == []
     for broken in (StoredTask(guid="t1", type=queued.type or ""), StoredTask(guid="t2", type="x", parameters={"a": 1})):
         await store.write([], [], [], [TaskChange(broken)])
+        rows = await store.get_tasks([broken.guid])
+        row = rows[broken.guid][1]
+        runner = AuditReductionTask(store, audits)
         with pytest.raises(ValueError, match="Unable to process task"):
-            await AuditReductionTask(store, audits).run(broken, (await store.get_tasks([broken.guid]))[broken.guid][1])
+            await runner.run(broken, row)
     assert AtlasErrorCode.PENDING_TASKS_ALREADY_IN_PROGRESS.message(2) == "There are already 2 pending tasks in queue"

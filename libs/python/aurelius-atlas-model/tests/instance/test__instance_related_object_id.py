@@ -95,5 +95,6 @@ def test__a_related_object_id_made_from_a_map_reads_the_relationship_in_java_s_o
     assert (from_struct.relationship_guid, from_struct.relationship_type) == ("7", "s")
     assert from_struct.relationship_attributes == AtlasStruct(type_name="s", attributes={"typeName": "s", "a": 1})
     assert (both.relationship_type, both.relationship_status) == ("t", RelationshipStatus.DELETED)
+    gone = AtlasRelatedObjectId(guid=None)
     with pytest.raises(ValueError, match="'GONE' is not a valid RelationshipStatus"):
-        AtlasRelatedObjectId(guid=None).read_map({"relationshipStatus": "GONE"})
+        gone.read_map({"relationshipStatus": "GONE"})

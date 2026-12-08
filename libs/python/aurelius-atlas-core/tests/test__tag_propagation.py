@@ -288,8 +288,10 @@ async def test__a_propagation_that_cannot_be_written_writes_nothing(
     await chain(store)
     documents.fail[GUIDS["c"]] = "error"
 
+    classifications = EntityClassifications(store)
+    pii = tag()
     with pytest.raises(AtlasError):
-        await EntityClassifications(store).add_classifications(GUIDS["a"], [tag()])
+        await classifications.add_classifications(GUIDS["a"], [pii])
 
     assert (await names(store, "a"), await names(store, "b")) == ([], [])
 

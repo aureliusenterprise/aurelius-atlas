@@ -114,8 +114,10 @@ async def test__a_rejected_query_raises_with_the_status_and_the_error_body(recor
     """The DV-72/DV-73 400, with the Atlas-shaped body in the error (CL-04)."""
     recorder.answer(400, ERROR_BODY)
 
+    client = _client(recorder)
+    sideways = cast("Direction", "SIDEWAYS")
     with pytest.raises(LineageModelClientError) as raised:
-        await _client(recorder).get(E_1, direction=cast("Direction", "SIDEWAYS"))  # the DV-72 query, through the client
+        await client.get(E_1, direction=sideways)  # the DV-72 query, through the client
 
     assert raised.value.status_code == 400
     assert raised.value.error_code == "ATLAS-400-00-029"
@@ -127,8 +129,9 @@ async def test__a_server_outage_answer_carries_the_status_and_the_fields(recorde
     """The app's 502 with the Atlas body (DV-80): the status and fields, in the error (CL-04)."""
     recorder.answer(502, ERROR_BODY)
 
+    client = _client(recorder)
     with pytest.raises(LineageModelClientError) as raised:
-        await _client(recorder).get(E_1)
+        await client.get(E_1)
 
     assert raised.value.status_code == 502
     assert raised.value.error_code == "ATLAS-400-00-029"
@@ -139,8 +142,9 @@ async def test__an_unreachable_service_propagates_httpxs_own_error(recorder: Rec
     """A refused socket stays httpx's: the client maps nothing (CL-05)."""
     recorder.handler = lambda _request: (_ for _ in ()).throw(httpx.ConnectError("refused"))
 
+    client = _client(recorder)
     with pytest.raises(httpx.ConnectError):
-        await _client(recorder).get(E_1)
+        await client.get(E_1)
 
 
 # ---------------------------------------------------------------------------
@@ -153,8 +157,9 @@ async def test__a_200_with_a_body_of_the_wrong_shape_is_the_contract_failing(rec
     """A success that is not the contract: the model rejects the body, pydantic's error travels (CL-08)."""
     recorder.answer(200, {"nope": True})
 
+    client = _client(recorder)
     with pytest.raises(ValidationError):
-        await _client(recorder).get(E_1)
+        await client.get(E_1)
 
 
 @pytest.mark.covers("aurelius_atlas_lineage_model_client.client.LineageModelClient.get", rules=["CL-08"])
@@ -162,8 +167,9 @@ async def test__a_200_of_plain_text_is_the_contract_failing(recorder: Recorder) 
     """A 200 that is not JSON: the client parses through its model and never swallows (CL-08)."""
     recorder.answer(200, text="I am not a lineage model")
 
+    client = _client(recorder)
     with pytest.raises(ValidationError):
-        await _client(recorder).get(E_1)
+        await client.get(E_1)
 
 
 @pytest.mark.covers("aurelius_atlas_lineage_model_client.client.LineageModelClient.get", rules=["CL-05"])
@@ -180,8 +186,9 @@ async def test__a_timeout_propagates_as_httpxs_own_error(recorder: Recorder) -> 
 
     recorder.handler = handler
 
+    client = _client(recorder)
     with pytest.raises(httpx.TimeoutException):
-        await _client(recorder).get(E_1)
+        await client.get(E_1)
 
 
 @pytest.mark.covers("aurelius_atlas_lineage_model_client.client.LineageModelClient.get", rules=["CL-03"])
@@ -196,8 +203,9 @@ async def test__a_token_source_that_raises_travels_out_unsent(recorder: Recorder
         raise RuntimeError(broken)
 
     http = httpx.AsyncClient(base_url="https://lineage-model.test", transport=recorder.transport())
+    client = LineageModelClient(http, token_source)
     with pytest.raises(RuntimeError, match="credential store"):
-        await LineageModelClient(http, token_source).get(E_1)
+        await client.get(E_1)
     await http.aclose()
 
     assert recorder.requests == []  # no bearer, no request

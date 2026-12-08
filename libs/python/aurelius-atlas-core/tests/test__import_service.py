@@ -230,6 +230,7 @@ async def test__a_file_is_imported_only_from_the_import_folder(
         ("export.zip", None, "invalid parameters: export.zip: file not found"),
         ("missing.zip", folder, "invalid parameters: missing.zip: file not found"),
     ):
+        body = request(name)
         with pytest.raises(AtlasError) as raised:
-            await service.run_file(request(name), where, "u", "h", "ip")
+            await service.run_file(body, where, "u", "h", "ip")
         assert raised.value.message == message

@@ -548,8 +548,9 @@ async def test__a_failed_write_commits_nothing(store: TypedefStore, document: Me
     """The registry commits only after the document was written."""
     document.fail_next_write = OSError("disk full")
 
+    definition = types(AtlasEntityDef(name="t"))
     with pytest.raises(OSError, match="disk full"):
-        await store.create_types_def(types(AtlasEntityDef(name="t")))
+        await store.create_types_def(definition)
 
     assert store.registry.entity_type("t") is None
     assert document.json is None
