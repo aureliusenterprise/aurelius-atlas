@@ -1,7 +1,7 @@
 # 7.64 The entity editor moves from the drawer to a modal
 
-- **Status:** in progress
-- **Pull request:** —
+- **Status:** in review
+- **Pull request:** #541
 - **Records:** DD-985 (the modal's `backdropDismiss` input, UIC-45), DD-986 (the
   modal's subhead and footer slots and its `size` input, UIC-46), DD-987 (the
   editor's shell becomes the ui-lib modal, amending DD-322's supporting reason).
