@@ -25,5 +25,5 @@ class DependentToken:
         object.__setattr__(self, "attribute_name", parts[-1])
 
     def eval(self, entity: AtlasEntity) -> str:  # noqa: ARG002 - Atlas does not follow the path
-        """``TEMP``, as Atlas 2.4.0 answers."""
+        """``TEMP``, as Atlas 2.4.0 answers; entity is never followed."""
         return DEPENDENT_TOKEN_TEXT

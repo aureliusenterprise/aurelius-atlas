@@ -614,7 +614,12 @@ def _sort_key(entity: StoredEntity, name: str, *, largest: bool = False) -> tupl
     """  # noqa: D205 - one sentence
     value = (entity.search or {}).get(name)
     if isinstance(value, list):
-        value = (max(value) if largest else min(value)) if value else None
+        if not value:
+            value = None
+        elif largest:
+            value = max(value)
+        else:
+            value = min(value)
     return (1, "") if value is None else (0, value)
 
 

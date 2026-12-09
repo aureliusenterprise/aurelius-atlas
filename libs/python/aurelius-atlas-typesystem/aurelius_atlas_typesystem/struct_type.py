@@ -65,9 +65,11 @@ class StructType(AtlasType):
         return self.all_attributes.get(name) or self._system_attribute(name) or self._business_attribute(name)
 
     def _system_attribute(self, name: str) -> AtlasAttribute | None:  # noqa: ARG002 - structs have none
+        """None: a struct has no system attribute, whatever name is given."""
         return None
 
     def _business_attribute(self, name: str) -> AtlasAttribute | None:  # noqa: ARG002 - structs have none
+        """None: a struct has no business attribute, whatever name is given."""
         return None
 
     def attribute_type(self, name: str | None) -> AtlasType | None:

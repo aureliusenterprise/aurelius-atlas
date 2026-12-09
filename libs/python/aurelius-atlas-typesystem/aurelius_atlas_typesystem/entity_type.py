@@ -289,8 +289,8 @@ class EntityType(HierarchyType):
 
     def _write_back(self) -> None:
         """Write the derived fields into the definition, as Java's phase 3 does (THY-04, THY-11, THY-12)."""
-        append = _option_json(self.entity_def.get_option(OPTION_APPEND_RELATIONSHIPS_ON_PARTIAL_UPDATE))
-        appended = {str(name) for name in append} if isinstance(append, list) else set()
+        append = self.entity_def.get_option(OPTION_APPEND_RELATIONSHIPS_ON_PARTIAL_UPDATE)
+        appended = {str(name) for name in _option_list(append)}
         relationship_defs: list[AtlasRelationshipAttributeDef] = []
         for by_relationship in self.relationship_attributes.values():
             for relationship, attribute in by_relationship.items():
@@ -541,6 +541,12 @@ ENTITY_ROOT: EntityType = _RootEntityType()
 def _option_json(value: str | None) -> object:
     """``AtlasType.fromJson`` of an option: None for a missing, blank or malformed value."""
     return None if value is None or not value.strip() else parse_json(value)
+
+
+def _option_list(value: str | None) -> list[Any]:
+    """``_option_json`` of an option that holds a JSON array: its items, or none."""
+    parsed = _option_json(value)
+    return parsed if isinstance(parsed, list) else []
 
 
 def _holds_references(type_: AtlasType) -> bool:

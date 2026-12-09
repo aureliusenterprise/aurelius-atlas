@@ -225,7 +225,12 @@ def _type_name(obj: GlossaryObject) -> str:
 def _related(entity: AtlasEntity, name: str) -> list[AtlasRelatedObjectId]:
     """The entity's relationship attribute as related object ids, one or many."""
     value = entity.get_relationship_attribute(name)
-    items = value if isinstance(value, list) else [] if value is None else [value]
+    if isinstance(value, list):
+        items = value
+    elif value is None:
+        items = []
+    else:
+        items = [value]
     return [
         item if isinstance(item, AtlasRelatedObjectId) else AtlasRelatedObjectId.model_validate(item) for item in items
     ]

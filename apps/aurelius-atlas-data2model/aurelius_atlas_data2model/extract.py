@@ -34,6 +34,15 @@ RANK_SPACING = 320
 _INVERTED_TAGS = frozenset({"ar3_Access", "ar3_Specialization"})
 """The relationship tags whose direction the legacy layouts inverted (``_prepare_model``)."""
 
+IDENTIFIER_KEY = "@identifier"
+"""The Archimate JSON key naming an element, relationship or view (``to_JSON``)."""
+
+XSI_TYPE_KEY = "@xsi_type"
+"""The Archimate JSON key naming an entry's type (``to_JSON``)."""
+
+XML_LANG_KEY = "@xml_lang"
+"""The Archimate JSON key carrying a name's language (``to_JSON``)."""
+
 
 @dataclass(frozen=True)
 class _Node:
@@ -312,33 +321,33 @@ def _view_diagram(
         junction = node.type in {"ar3_Junction", "ar3_AndJunction", "ar3_OrJunction"}
         ar3_nodes.append(
             {
-                "@identifier": f"{view_id}-{node.id}--{index}",
+                IDENTIFIER_KEY: f"{view_id}-{node.id}--{index}",
                 "@x": x,
                 "@y": y,
                 "@w": 14 if junction else NODE_WIDTH,
                 "@h": 14 if junction else NODE_HEIGHT,
                 "@elementRef": node.id,
-                "@xsi_type": "ar3_Element",
+                XSI_TYPE_KEY: "ar3_Element",
             }
         )
-    placement = {node["@elementRef"]: node["@identifier"] for node in ar3_nodes}
+    placement = {node["@elementRef"]: node[IDENTIFIER_KEY] for node in ar3_nodes}
     ar3_connections = []
     for index, edge in enumerate(edges):
         ar3_connections.append(
             {
-                "@identifier": f"{view_id}-{edge.id}--{index}",
+                IDENTIFIER_KEY: f"{view_id}-{edge.id}--{index}",
                 "@source": placement[edge.source],
                 "@target": placement[edge.target],
                 "@relationshipRef": edge.id,
-                "@xsi_type": "ar3_Relationship",
+                XSI_TYPE_KEY: "ar3_Relationship",
             }
         )
     return {
-        "@identifier": view_id,
-        "@xsi_type": "ar3_Diagram",
+        IDENTIFIER_KEY: view_id,
+        XSI_TYPE_KEY: "ar3_Diagram",
         "ar3_node": ar3_nodes,
         "ar3_connection": ar3_connections,
-        "ar3_name": [{"@xml_lang": "en", "value": str(name)}],
+        "ar3_name": [{XML_LANG_KEY: "en", "value": str(name)}],
     }
 
 
@@ -471,20 +480,20 @@ def _view_select_edges(edges: list[_Edge], selected: list[str] | None, nodes: li
 def _ar3_element(node: _Node) -> dict[str, Any]:
     """One ``ar3_element`` (``to_JSON.format_element``)."""
     return {
-        "@identifier": node.id,
-        "@xsi_type": node.type,
-        "ar3_name": [{"@xml_lang": "en", "value": str(node.name)}],
+        IDENTIFIER_KEY: node.id,
+        XSI_TYPE_KEY: node.type,
+        "ar3_name": [{XML_LANG_KEY: "en", "value": str(node.name)}],
     }
 
 
 def _ar3_relationship(edge: _Edge) -> dict[str, Any]:
     """One ``ar3_relationship`` (``to_JSON.format_relationship``), type attributes included."""
     result: dict[str, Any] = {
-        "@identifier": edge.id,
+        IDENTIFIER_KEY: edge.id,
         "@target": edge.target,
         "@source": edge.source,
-        "@xsi_type": edge.type,
-        "ar3_name": [{"@xml_lang": "en", "value": ""}],
+        XSI_TYPE_KEY: edge.type,
+        "ar3_name": [{XML_LANG_KEY: "en", "value": ""}],
     }
     result |= {f"@{key}": value for key, value in edge.attributes.items()}
     return result
@@ -502,9 +511,9 @@ def _ar3_organizations(organizations: list[dict[str, Any]]) -> list[dict[str, An
 
     def folder_at(parent: dict[str, Any], label: str) -> dict[str, Any]:
         for item in parent["ar3_item"]:
-            if item.get("ar3_label") == [{"@xml_lang": "en", "value": str(label)}]:
+            if item.get("ar3_label") == [{XML_LANG_KEY: "en", "value": str(label)}]:
                 return item
-        item: dict[str, Any] = {"ar3_label": [{"@xml_lang": "en", "value": str(label)}], "ar3_item": []}
+        item: dict[str, Any] = {"ar3_label": [{XML_LANG_KEY: "en", "value": str(label)}], "ar3_item": []}
         parent["ar3_item"].append(item)
         return item
 
@@ -525,8 +534,8 @@ def _ar3_model(
     """The ``ar3_model`` document (``to_JSON``), the shape the webapp's parser reads (DTM-09)."""
     return {
         "ar3_model": {
-            "@identifier": MODEL_NAME,
-            "ar3_name": [{"@xml_lang": "en", "value": MODEL_NAME}],
+            IDENTIFIER_KEY: MODEL_NAME,
+            "ar3_name": [{XML_LANG_KEY: "en", "value": MODEL_NAME}],
             "ar3_elements": {"ar3_element": [_ar3_element(node) for node in nodes]},
             "ar3_relationships": {"ar3_relationship": [_ar3_relationship(edge) for edge in edges]},
             "ar3_views": {"ar3_diagrams": {"ar3_view": diagrams}},

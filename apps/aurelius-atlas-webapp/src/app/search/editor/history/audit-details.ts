@@ -159,7 +159,7 @@ export function parseAuditState(event: EntityAuditEventV2): AuditStateParse {
     }
 
     const body = event.details?.slice(event.details.indexOf("{"));
-    if (!body || body[0] !== "{") {
+    if (!body?.startsWith("{")) {
         return { status: "none" };
     }
 

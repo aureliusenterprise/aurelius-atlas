@@ -25,9 +25,11 @@ const bulmaRenderers = {
         return `<figure class="image"${title}><img src="${token.href}" alt="${token.text}"></figure>`;
     },
     table(this: RendererThis, token: Tokens.Table): string {
-        const head = token.header.map((cell) => `<th>${this.parser.parseInline(cell.tokens)}</th>`).join("");
+        const cell = (tag: string, tokens: Tokens.TableCell["tokens"]): string =>
+            `<${tag}>${this.parser.parseInline(tokens)}</${tag}>`;
+        const head = token.header.map((item) => cell("th", item.tokens)).join("");
         const body = token.rows
-            .map((row) => `<tr>${row.map((cell) => `<td>${this.parser.parseInline(cell.tokens)}</td>`).join("")}</tr>`)
+            .map((row) => `<tr>${row.map((item) => cell("td", item.tokens)).join("")}</tr>`)
             .join("");
         return `<div class="table-container"><table class="table is-striped is-hoverable is-fullwidth"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
     },

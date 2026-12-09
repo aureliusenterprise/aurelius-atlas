@@ -93,10 +93,10 @@
                        `gap: 0.75rem`, so two children of the anchor become two
                        flex items and the word space widens to 12px.
                      - the gap between the label and the name is an explicit
-                       `&nbsp;` because Angular's default whitespace mode drops
-                       a whitespace-only node that holds a newline, which glues
-                       the two words together. The legacy names that seam with
-                       its own `<span>&nbsp;</span>`. -->
+                       non-breaking space because Angular's default whitespace
+                       mode drops a whitespace-only node that holds a newline,
+                       which glues the two words together. The legacy names that
+                       seam with its own span holding the same entity. -->
                 <span>
                     <span i18n="@@shell.header.welcome">Logged in as</span>
                     <span>&nbsp;</span>

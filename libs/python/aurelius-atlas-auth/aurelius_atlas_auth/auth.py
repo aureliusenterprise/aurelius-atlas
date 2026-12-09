@@ -353,14 +353,10 @@ def _token_roles(claims: dict, *, client_id: str) -> set[str]:
     match claims.get("realm_access"):
         case {"roles": list() as realm_roles}:
             roles.update(r for r in realm_roles if isinstance(r, str))
-        case _:
-            pass
     if client_id and isinstance(resource_access := claims.get("resource_access"), dict):
         match resource_access.get(client_id):
             case {"roles": list() as client_roles}:
                 roles.update(r for r in client_roles if isinstance(r, str))
-            case _:
-                pass
     return roles
 
 

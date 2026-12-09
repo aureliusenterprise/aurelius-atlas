@@ -157,7 +157,7 @@ export function viewProperties(view: EntityView, shownDescription: string | null
         // DD-732): a stored derived pair answers `{guid, name}` with neither `typeName` nor
         // `status`, and those pairs (LAS-05, keyed by the end's type) are the card's, not the
         // entity's — the Atlas GET's merge never saw them.
-        if (entities.length > 0 && entities.some((end) => end.typeName != null || end.status != null)) {
+        if (entities.some((end) => end.typeName != null || end.status != null)) {
             links[section.attribute] = entities.map((end) => ({ guid: end.guid, name: end.name ?? undefined }));
         }
     }

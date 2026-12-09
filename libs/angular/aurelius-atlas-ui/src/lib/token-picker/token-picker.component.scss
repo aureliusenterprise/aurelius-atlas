@@ -82,18 +82,14 @@
     overflow-y: auto;
 }
 
-/* The rows clear the 24px WCAG target-size floor (DD-336). */
-.aurelius-token-box .dropdown-item {
-    min-height: 2.5rem;
-}
-
 /* A row is a div, not a button (DD-714), and Bulma's item states are written
    for `a.dropdown-item, button.dropdown-item`, so they never match it. The
    item's own box and its hover, pressed and `is-active` paints are restated
    here through Bulma's own custom properties — the same declarations, with no
    colour of our own — so a row looks and feels like every other dropdown item
-   in the product. */
+   in the product. The rows clear the 24px WCAG target-size floor (DD-336). */
 .aurelius-token-box .dropdown-item {
+    min-height: 2.5rem;
     background-color: hsl(
         var(--bulma-dropdown-item-h),
         var(--bulma-dropdown-item-s),

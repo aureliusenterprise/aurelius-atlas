@@ -162,7 +162,7 @@ class ViewEdgeRule(_Rule):
     rule: str = Field(description="The id of the relation rule whose rows fill the view.")
 
 
-# DTM-06; DTM-07.
+# See DTM-06 and DTM-07.
 class ViewRule(_Rule):
     """A view rule (legacy ``ViewDefinition``): one diagram per layout match."""
 

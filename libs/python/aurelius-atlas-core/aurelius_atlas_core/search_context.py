@@ -4,7 +4,6 @@ Atlas's ``SearchContext`` with its ``MarkerUtil`` (SRC-03, SRC-04, SRC-08, CSR-0
 """
 
 import base64
-import binascii
 import hashlib
 from collections.abc import Iterator
 from enum import StrEnum
@@ -290,6 +289,6 @@ def decode_marker(parameters: SearchParameters) -> int:
         hashed, offset = base64.b64decode(str(parameters.marker), validate=True).decode().split(MARKER_DELIMITER)
         if int(hashed) == _hash(parameters) and int(offset) >= 0:
             return int(offset)
-    except ValueError, binascii.Error, UnicodeDecodeError:
+    except ValueError:  # covers binascii.Error and UnicodeDecodeError
         pass
     raise AtlasError(AtlasErrorCode.BAD_REQUEST, INVALID_MARKER)

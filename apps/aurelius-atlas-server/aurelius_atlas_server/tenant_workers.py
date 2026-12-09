@@ -118,6 +118,7 @@ class WorkerFactory:
 
     async def stop(self) -> None:
         """Stop every store set's workers: the server stops (WPT-02)."""
+        # The list() is needed: the loop pops from self.running as it goes.
         for prefix in list(self.running):
             await self.running.pop(prefix).stop()
 

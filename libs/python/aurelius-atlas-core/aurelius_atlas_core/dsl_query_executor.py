@@ -8,7 +8,7 @@ Atlas's translation cache is not ported.
 
 from collections.abc import Iterable
 from dataclasses import replace
-from typing import Any
+from typing import Any, cast
 
 from aurelius_atlas_dsl.atlas_dsl import QueryMetadata, parse
 from aurelius_atlas_model.discovery import AtlasQueryType, AtlasSearchResult, AttributeSearchResult, Condition
@@ -107,7 +107,10 @@ class DslQueryExecutor:
             for stored in sources:
                 referred.update(await self._referred(stored, step.attribute_name))
             restriction = _guids_criterion(GUID_FIELD, referred)
-        return replace(plan.search, filter=await self._resolved(_and(plan.search.filter, restriction)))
+        return cast(
+            "SearchQuery",
+            replace(plan.search, filter=await self._resolved(_and(plan.search.filter, restriction))),
+        )
 
     async def _grouped(self, plan: DslPlan, search: SearchQuery, result: AtlasSearchResult) -> AtlasSearchResult:
         """``groupby``: the groups' rows, Atlas's sublist of them, or the entities of every group (DSP-05)."""
@@ -137,9 +140,12 @@ class DslQueryExecutor:
         if node is None:
             return None
         if isinstance(node, Group):
-            return Group(
-                node.condition, tuple([found for child in node.criteria if (found := await self._resolved(child))])
-            )
+            resolved = []
+            for child in node.criteria:
+                found = await self._resolved(child)
+                if found:
+                    resolved.append(found)
+            return Group(node.condition, tuple(resolved))
         if isinstance(node.value, Referring):
             return _guids_criterion(GUID_FIELD, await self._referring(node.value))
         if isinstance(node.value, Classified):
@@ -218,13 +224,12 @@ def _guids_criterion(field: str, guids: set[str]) -> Criterion:
 
 def _guids(value: Any) -> Iterable[str]:  # noqa: ANN401 - an attribute value as Atlas answers it
     """The GUIDs of an object id, a related object id, or an array or map of them."""
-    items = (
-        value.values()
-        if isinstance(value, dict) and "guid" not in value
-        else value
-        if isinstance(value, list)
-        else [value]
-    )
+    if isinstance(value, dict) and "guid" not in value:
+        items = value.values()
+    elif isinstance(value, list):
+        items = value
+    else:
+        items = [value]
     for item in items:
         guid = item.get("guid") if isinstance(item, dict) else getattr(item, "guid", None)
         if isinstance(guid, str):

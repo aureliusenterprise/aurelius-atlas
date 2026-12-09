@@ -10,7 +10,6 @@ let nextAccordionId = 0;
     selector: "aurelius-atlas-ui-accordion",
     imports: [CommonModule, FontAwesomeModule],
     templateUrl: "./accordion.component.html",
-    styleUrl: "./accordion.component.scss",
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Accordion {

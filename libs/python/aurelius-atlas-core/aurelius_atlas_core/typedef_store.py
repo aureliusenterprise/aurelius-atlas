@@ -731,9 +731,9 @@ class _Update:
     patching: str | None = None
 
     def run(self, types_def: AtlasTypesDef) -> AtlasTypesDef:
-        return types_def_of(self._update(typedef) for typedef in _all(types_def))
+        return types_def_of(self._updated(typedef) for typedef in _all(types_def))
 
-    def _update(self, typedef: AtlasBaseTypeDef) -> AtlasBaseTypeDef:
+    def _updated(self, typedef: AtlasBaseTypeDef) -> AtlasBaseTypeDef:
         _validate_name(typedef)
         by_guid = bool(typedef.guid and typedef.guid.strip())
         current = self.stored.find(typedef.category, typedef.guid, typedef.name)
@@ -873,7 +873,7 @@ def _check_applicable_entity_types(typedef: AtlasBusinessMetadataDef, current: A
     for attribute in typedef.attribute_defs:
         existing = current.get_attribute(attribute.name)
         before = _name_set(existing.get_option(ATTR_OPTION_APPLICABLE_ENTITY_TYPES)) if existing else None
-        if before is not None and not before <= (
+        if before is not None and not before.issubset(
             _name_set(attribute.get_option(ATTR_OPTION_APPLICABLE_ENTITY_TYPES)) or set()
         ):
             raise AtlasError(

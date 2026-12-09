@@ -121,7 +121,7 @@ function diffTokens(before: readonly Token[], after: readonly Token[]): ProsePar
 /** Append a part, joined onto the previous one when they are the same kind. */
 function appendPart(parts: ProsePart[], part: ProsePart): void {
     const last = parts.at(-1);
-    if (last !== undefined && last.kind === part.kind && last.kind !== "folded" && part.kind !== "folded") {
+    if (last?.kind === part.kind && last.kind !== "folded" && part.kind !== "folded") {
         last.text += part.text;
         return;
     }
@@ -192,9 +192,11 @@ function foldRuns(parts: readonly ProsePart[]): readonly ProsePart[] {
         }
         const pieces = part.text.split(/(\s+)/).filter((piece) => piece !== "");
         const edge = KEEP_WORDS * 2 - 1;
-        out.push({ kind: "kept", text: pieces.slice(0, edge).join("") });
-        out.push({ kind: "folded", words: words - KEEP_WORDS * 2, text: pieces.slice(edge, -edge).join("") });
-        out.push({ kind: "kept", text: pieces.slice(-edge).join("") });
+        out.push(
+            { kind: "kept", text: pieces.slice(0, edge).join("") },
+            { kind: "folded", words: words - KEEP_WORDS * 2, text: pieces.slice(edge, -edge).join("") },
+            { kind: "kept", text: pieces.slice(-edge).join("") },
+        );
     }
 
     return out;
