@@ -8001,13 +8001,12 @@ no single pull request crosses the limit.</p>
 <h3 id="wp-1-the-certifi-vulnerability-3-criticals">WP-1: the certifi vulnerability (3 criticals)<a class="headerlink" href="#wp-1-the-certifi-vulnerability-3-criticals" title="Permanent link">&para;</a></h3>
 <p>Three images (data2model, lineage-model, validate-entity) ship <code>certifi</code> 2026.7.22, which carries the
 advisory GHSA-6q48-6c7w-9gw2: the bundle includes emSign root certificates whose intermediate keys leaked.
-The patched release is 2026.10.18.</p>
-<p>The fix is a rebuild, not a code change. The lockfile <code>uv.lock</code> already pins certifi 2026.10.23, which is
-newer than 2026.10.18. Each image builds its virtual environment with
-<code>pip install --only-binary :all: --target=./ ./*.whl</code> inside the Dockerfile, so a stale base layer or an old
-transitive pin can leave the old copy in place. Rebuild the three images and make sure that the scan reads
-the fresh one. If the old version survives the rebuild, add a certifi floor to the app constraints and run
-<code>uv lock --upgrade-package certifi</code>.</p>
+The patched release is 2026.10.19.</p>
+<p>The lockfile <code>uv.lock</code> already pins certifi 2026.10.23, yet the image never reads it. Each image builds its
+virtual environment with <code>pip install --only-binary :all: --target=./ ./*.whl</code> inside the Dockerfile, and
+that step resolves dependencies from the wheel's <code>Requires-Dist</code> metadata. The fix is to declare
+<code>certifi&gt;=2026.10.19</code> in each app's <code>dependencies</code>, so the built wheel carries the patched pin and the
+<code>--target</code> install becomes deterministic.</p>
 <h3 id="wp-2-the-blocker-issues-5">WP-2: the BLOCKER issues (5)<a class="headerlink" href="#wp-2-the-blocker-issues-5" title="Permanent link">&para;</a></h3>
 <p>Four are quick; one needs a decision.</p>
 <table>

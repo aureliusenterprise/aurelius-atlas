@@ -8611,9 +8611,16 @@ checks a PR must pass:</p>
 <tr>
 <td>7.64</td>
 <td>Entity editor moves from the drawer to a modal</td>
-<td>the routed editor panel swaps the ui-lib drawer for the modal's card anatomy: dismissal is the head's X or Escape, and the editor passes <code>backdropDismiss</code> false so a stray background click never discards the draft (UIC-45, DD-985); the modal grows the drawer's subhead and foot slots and a <code>wide</code> (44rem) size, so the tab pair, the commit pair and the form's width carry over unchanged (UIC-46, DD-986)</td>
+<td>the routed editor panel swaps the ui-lib drawer for the modal's card anatomy: dismissal is the head's X or Escape, and the editor passes <code>backdropDismiss</code> false so a stray background click never discards the draft (UIC-45, DD-985); the modal grows the drawer's subhead and foot slots and a <code>wide</code> (44rem) size, so the tab pair, the commit pair and the form's width carry over unchanged (UIC-46, DD-986); the editor leaves the shared drawer outlet for its own editor outlet, so the URL names the modal (DD-996)</td>
 <td>– (Aurelius chrome: the legacy editor is a full-screen route and Atlas 2.4.0 edits inline on the details page, so the shell is neither port (ADR 046, ADR 053)</td>
 <td>in review</td>
+</tr>
+<tr>
+<td>7.65</td>
+<td>Editor fields gain their sections and a two-column grid</td>
+<td>the form groups controls under three headings — "General information" (the type field and the plain attributes), "Classification" (the tag box alone) and "Relationships" (the pickers) (EDT-39: the split follows the details screen, DD-988); fields sit on a two-column grid — markdown, multi-value and boolean take the full row, text, number, date and enum half, one column below 40rem (EDT-40, DD-989) — the prose field sorts last (DD-990), a lone picker spans the row (DD-991), and the pickers pair on the grid (DD-992), rows and headings sit at Bulma's field rhythm (DD-993), and a banner keeps its words beside its icon (DD-994), the card grows to half the viewport (DD-995)</td>
+<td>– (Aurelius chrome: the legacy editor is one flat field list, so the grouping is neither port (ADR 046, ADR 053)</td>
+<td>in progress</td>
 </tr>
 <tr>
 <td>8.0</td>
