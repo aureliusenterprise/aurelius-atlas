@@ -95,7 +95,9 @@ def _aggregate(aggregator: Aggregator, found: Sequence[StoredEntity], attribute:
 def _compare(left: object, right: object) -> int:
     """``VertexPropertyComparator``: no value least; values of one kind by their order; of two kinds equal."""
     if left is None or right is None:
-        return 0 if left is right else -1 if left is None else 1
+        if left is right:
+            return 0
+        return -1 if left is None else 1
     if isinstance(left, str) and isinstance(right, str):
         return (left > right) - (left < right)
     if _is_number(left) and _is_number(right) and _kind(left) == _kind(right):

@@ -16,7 +16,7 @@ from aurelius_atlas_typesystem.edge_direction import EdgeDirection
 from aurelius_atlas_typesystem.entity_type import EntityType
 from aurelius_atlas_typesystem.map_type import MapType
 
-from aurelius_atlas_core.entity_documents import VersionedEntity
+from aurelius_atlas_core.entity_documents import VersionedClassification, VersionedEntity
 from aurelius_atlas_core.entity_retriever import SOFT_REFERENCE_SEPARATOR
 from aurelius_atlas_core.entity_store import ClassificationChange, EntityChange, RelationshipChange, TaskChange
 from aurelius_atlas_core.graph_helper import collection_elements, edge_for_label
@@ -109,14 +109,13 @@ class DeleteHandler:
                 classification = instance.classification
                 if classification.remove_propagations_on_entity_delete is not False:
                     await propagation.withdraw(classification, found.entity.guid)
-                if found.entity.guid not in removed:
-                    deleted = classification.model_copy(update={"entity_status": EntityStatus.DELETED})
-                    change = ClassificationChange(deleted, instance.version)
-                elif [g for g in await propagation.listed_by(classification) if g not in removed]:
-                    purged = classification.model_copy(update={"entity_status": EntityStatus.PURGED})
-                    change = ClassificationChange(purged, instance.version)
-                else:
-                    change = ClassificationChange(classification, instance.version, remove=True)
+                change = await _classification_change(
+                    classification,
+                    instance,
+                    removed=removed,
+                    kept=found.entity.guid not in removed,
+                    propagation=propagation,
+                )
                 deletion.classification_changes.append(change)
 
     async def _relationships(self, deletion: Deletion, propagation: TagPropagation) -> None:
@@ -220,29 +219,92 @@ class DeleteHandler:
     def _unset(self, guid: str, attribute: AtlasAttribute, attributes: dict[str, object], deleted: set[str]) -> None:
         """``deleteEdgeBetweenVertices``: a hard delete drops the reference; a mandatory one fails (EDL-07)."""
         name, value = attribute.qualified_name, attributes.get(attribute.qualified_name)
-        definition, type_ = attribute.attribute_def, attribute.attribute_type
+        type_ = attribute.attribute_type
         problem = {"name": name, "guid": guid, "label": attribute.relationship_edge_label}
         if type_.category is TypeCategory.OBJECT_ID_TYPE and value in deleted:
-            if not definition.is_optional:
-                raise AtlasError.of_message(AtlasErrorCode.INTERNAL_ERROR, UNSET_REQUIRED.format(**problem))
-            if not self.soft:
-                attributes.pop(name, None)
+            self._unset_object_id(attribute, attributes, name, problem)
         elif isinstance(type_, ArrayType) and isinstance(value, list) and deleted & set(map(str, value)):
-            if not definition.is_optional and len(value) <= definition.values_min_count:
-                raise AtlasError.of_message(AtlasErrorCode.INTERNAL_ERROR, REMOVE_ARRAY_ELEMENT.format(**problem))
-            if not self.soft:
-                attributes[name] = [item for item in value if str(item) not in deleted]
+            self._unset_array(attribute, attributes, name, value, deleted, problem)
         elif isinstance(type_, MapType) and isinstance(value, dict) and deleted & set(map(str, value.values())):
-            if not definition.is_optional and len(value) <= definition.values_min_count:
-                raise AtlasError.of_message(AtlasErrorCode.INTERNAL_ERROR, REMOVE_MAP_ENTRY.format(**problem))
-            if not self.soft:
-                attributes[name] = {key: item for key, item in value.items() if str(item) not in deleted}
+            self._unset_map(attribute, attributes, name, value, deleted, problem)
+
+    def _require_removable(self, attribute: AtlasAttribute, problem: dict[str, str], count: int, message: str) -> None:
+        """A mandatory collection may not drop below its minimum count (EDL-07)."""
+        definition = attribute.attribute_def
+        if not definition.is_optional and count <= definition.values_min_count:
+            raise AtlasError.of_message(AtlasErrorCode.INTERNAL_ERROR, message.format(**problem))
+
+    def _unset_object_id(
+        self,
+        attribute: AtlasAttribute,
+        attributes: dict[str, object],
+        name: str,
+        problem: dict[str, str],
+    ) -> None:
+        """A single object-id reference: required ones fail, a hard delete drops it (EDL-07)."""
+        if not attribute.attribute_def.is_optional:
+            raise AtlasError.of_message(AtlasErrorCode.INTERNAL_ERROR, UNSET_REQUIRED.format(**problem))
+        if not self.soft:
+            attributes.pop(name, None)
+
+    def _unset_array(  # noqa: PLR0913, PLR0917
+        self,
+        attribute: AtlasAttribute,
+        attributes: dict[str, object],
+        name: str,
+        value: list[object],
+        deleted: set[str],
+        problem: dict[str, str],
+    ) -> None:
+        """An array reference: drop the deleted items, or fail a mandatory one at its minimum (EDL-07)."""
+        self._require_removable(attribute, problem, len(value), REMOVE_ARRAY_ELEMENT)
+        if not self.soft:
+            attributes[name] = [item for item in value if str(item) not in deleted]
+
+    def _unset_map(  # noqa: PLR0913, PLR0917
+        self,
+        attribute: AtlasAttribute,
+        attributes: dict[str, object],
+        name: str,
+        value: dict[str, object],
+        deleted: set[str],
+        problem: dict[str, str],
+    ) -> None:
+        """A map reference: drop entries whose value was deleted, or fail a mandatory one at its minimum (EDL-07)."""
+        self._require_removable(attribute, problem, len(value), REMOVE_MAP_ENTRY)
+        if not self.soft:
+            attributes[name] = {key: item for key, item in value.items() if str(item) not in deleted}
 
     def _entity_type(self, stored: StoredEntity) -> EntityType:
         entity_type = self.store.registry.entity_type(stored.type_name)
         if entity_type is None:
             raise AtlasError(AtlasErrorCode.TYPE_NAME_INVALID, TypeCategory.ENTITY.value, stored.type_name)
         return entity_type
+
+
+def _soft_referenced_guid(item: object) -> str | None:
+    """The GUID part of a soft reference value ``entityGuid<separator>guid``, else None (EDL-05)."""
+    parts = [part for part in str(item).split(SOFT_REFERENCE_SEPARATOR) if part]
+    return parts[1] if len(parts) > 1 else None
+
+
+def _owned_reference_guids(attribute: AtlasAttribute, value: object) -> list[str]:
+    """The GUIDs one owned reference attribute value names: single, array or map, soft ones parsed (EDL-05)."""
+    if isinstance(value, dict):
+        items = list(value.values())
+    elif isinstance(value, list):
+        items = value
+    else:
+        items = [value]
+    guids: list[str] = []
+    for item in items:
+        if item is None:
+            continue
+        if not attribute.attribute_def.is_soft_referenced():
+            guids.append(str(item))
+        elif (guid := _soft_referenced_guid(item)) is not None:
+            guids.append(guid)
+    return guids
 
 
 def owned_guids(stored: StoredEntity, entity_type: EntityType) -> list[str]:
@@ -254,18 +316,30 @@ def owned_guids(stored: StoredEntity, entity_type: EntityType) -> list[str]:
     for attribute in entity_type.owned_ref_attributes:
         if attribute.relationship_name is not None:
             continue
-        value = stored.attributes.get(attribute.qualified_name)
-        items = list(value.values()) if isinstance(value, dict) else value if isinstance(value, list) else [value]
-        for item in items:
-            if item is None:
-                continue
-            if attribute.attribute_def.is_soft_referenced():
-                parts = [part for part in str(item).split(SOFT_REFERENCE_SEPARATOR) if part]
-                if len(parts) > 1:
-                    guids.append(parts[1])
-            else:
-                guids.append(str(item))
+        guids += _owned_reference_guids(attribute, stored.attributes.get(attribute.qualified_name))
     return guids
+
+
+async def _classification_change(
+    classification: StoredClassification,
+    instance: VersionedClassification,
+    *,
+    removed: set[str],
+    kept: bool,
+    propagation: TagPropagation,
+) -> ClassificationChange:
+    """The change for an attached classification of a deleted entity (CLS-11, PRO-07).
+
+    A kept entity's classification is ``DELETED``; a removed one's goes with it unless other entities still
+    list it, which keeps it ``PURGED``.
+    """
+    if kept:
+        deleted = classification.model_copy(update={"entity_status": EntityStatus.DELETED})
+        return ClassificationChange(deleted, instance.version)
+    if [guid for guid in await propagation.listed_by(classification) if guid not in removed]:
+        purged = classification.model_copy(update={"entity_status": EntityStatus.PURGED})
+        return ClassificationChange(purged, instance.version)
+    return ClassificationChange(classification, instance.version, remove=True)
 
 
 def _merge_propagation(deletion: Deletion, propagation: TagPropagation) -> None:

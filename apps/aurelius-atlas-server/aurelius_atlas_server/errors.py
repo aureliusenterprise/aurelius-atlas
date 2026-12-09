@@ -31,7 +31,7 @@ class AtlasJSONResponse(JSONResponse):
         return codec.dumps(content)
 
 
-async def atlas_error_handler(_request: Request, error: Exception) -> AtlasJSONResponse:
+def atlas_error_handler(_request: Request, error: Exception) -> AtlasJSONResponse:
     """Answer an ``AtlasError`` with its status and ``{"errorCode", "errorMessage"[, "errorCause"]}`` (SRV-04).
 
     A server error (5xx) keeps Atlas's two-field shape and adds the trace id of the request as

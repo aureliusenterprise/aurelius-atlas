@@ -2,7 +2,7 @@ import { HttpClient, HttpHeaders, HttpParams } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
 import { map, Observable } from "rxjs";
 import { API_BASE_URL } from "../api-config";
-import type { EntityAuditEventV2 } from "./atlas-audit";
+import type { EntityAuditActionV2, EntityAuditEventV2 } from "./atlas-audit";
 import type {
     AtlasClassification,
     AtlasClassifications,
@@ -21,7 +21,7 @@ import type { AtlasEntityHeader, AtlasEntityHeaders } from "./atlas-search";
  * choices, not defaults (CLE-10, the twin's own deviation from `_present`).
  */
 export type EntityAuditQuery = {
-    auditAction?: EntityAuditEventV2["action"];
+    auditAction?: EntityAuditActionV2 | null;
     startKey?: string;
     count?: number;
     offset?: number;
@@ -219,7 +219,7 @@ export class AtlasEntitiesService {
      * @param query the audit paging, sorting, and action filter
      */
     getAuditEvents(guid: string, query: EntityAuditQuery = {}): Observable<EntityAuditEventV2[]> {
-        const given: Record<string, unknown> = {
+        const given: Record<string, string | number | null | undefined> = {
             auditAction: query.auditAction,
             startKey: query.startKey,
             count: query.count,

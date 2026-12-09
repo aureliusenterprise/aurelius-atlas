@@ -64,8 +64,9 @@ async def test__elasticsearch_store_closes_its_client_when_the_body_raises(
     """Leaving ``async with`` by an exception still closes the client."""
     message = "boom"
 
+    store = ElasticsearchStore(settings)
     with pytest.raises(RuntimeError, match=message):
-        async with ElasticsearchStore(settings):
+        async with store:
             raise RuntimeError(message)
 
     assert fake_client().close_calls == 1
@@ -154,8 +155,9 @@ async def test__elasticsearch_store_does_not_log_the_password(
     async with ElasticsearchStore(settings) as store:
         await store.health()
     fake_client().info_error = TransportConnectionError("connection refused")
+    store = ElasticsearchStore(settings)
     with pytest.raises(StoreUnavailableError):
-        await ElasticsearchStore(settings).open()
+        await store.open()
 
     assert caplog.records
     assert password not in caplog.text

@@ -77,7 +77,7 @@
 /* The read-only dimension (EDT-25): the kind's own, the static type text's
    shape (EDT-04's edit-mode type line), not a control. */
 .aurelius-quality-dimension-value {
-    word-break: break-word;
+    overflow-wrap: break-word;
 }
 
 /* The kind's description line (EDT-31): the kind control's own help line,

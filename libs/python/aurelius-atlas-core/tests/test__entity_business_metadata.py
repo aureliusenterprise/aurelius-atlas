@@ -355,8 +355,9 @@ async def test__business_attributes_are_imported_from_a_file(
         }
     ]
     assert await read(store, guid) == {"bm": {"s": "hello", "n": 1, "ns": [1, 3], "es": ["A"]}}
+    attrs = service(store, audits)
     with pytest.raises(AtlasError) as blank:
-        await service(store, audits).bulk_create_or_update_business_attributes(" ", CSV)
+        await attrs.bulk_create_or_update_business_attributes(" ", CSV)
     assert blank.value.code is AtlasErrorCode.FILE_NAME_NOT_FOUND
 
 
@@ -382,6 +383,7 @@ async def test__a_basic_search_filters_and_answers_business_attributes(
 
     assert [(header["guid"], header["attributes"].get("bm.s")) for header in typed["entities"]] == [(guid, "x")]
     assert [header["guid"] for header in every["entities"]] == [guid]
+    unknown_filter = search("t", attributes=["bm.zz"])
     with pytest.raises(AtlasError) as unknown:
-        await service.search_with_parameters(search("t", attributes=["bm.zz"]))
+        await service.search_with_parameters(unknown_filter)
     assert unknown.value.code is AtlasErrorCode.UNKNOWN_ATTRIBUTE

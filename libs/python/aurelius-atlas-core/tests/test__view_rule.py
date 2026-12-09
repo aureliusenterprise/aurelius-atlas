@@ -122,8 +122,9 @@ async def test__every_bad_request_refuses_with_its_one_message(body: object, mes
     """The door's refusals in the door's shape, one message per problem (VDR-14, AVR-13's pattern)."""
     documents = HeldDocuments([])
 
+    engine = ViewRuleEngine(documents)  # type: ignore[arg-type]
     with pytest.raises(AtlasError) as raised:
-        await ViewRuleEngine(documents).verdicts(body)  # type: ignore[arg-type]
+        await engine.verdicts(body)
 
     assert raised.value.code is AtlasErrorCode.VIEW_REFUSED
     assert raised.value.messages == [message]

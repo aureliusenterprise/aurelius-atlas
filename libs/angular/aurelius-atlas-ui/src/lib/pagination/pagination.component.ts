@@ -8,7 +8,6 @@ import { nextInstanceId } from "../next-instance-id";
     selector: "aurelius-atlas-ui-pagination",
     imports: [CommonModule],
     templateUrl: "./pagination.component.html",
-    styleUrls: ["./pagination.component.scss"],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Pagination {

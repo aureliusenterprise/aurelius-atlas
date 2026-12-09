@@ -21,9 +21,9 @@ from aurelius_atlas_server.errors import (
         (ValueError("disk full"), {"errorCode": "ATLAS-500-00-001", "errorMessage": "Internal server error x"}),
     ],
 )
-async def test__error_handler_answers_with_the_atlas_body(cause: Exception | None, body: dict[str, str]) -> None:
+def test__error_handler_answers_with_the_atlas_body(cause: Exception | None, body: dict[str, str]) -> None:
     """The status comes from the error code; a 5xx body has no cause, and no span means no requestId."""
-    response = await atlas_error_handler(
+    response = atlas_error_handler(
         None,  # pyright: ignore[reportArgumentType] - the request is not used
         AtlasError(AtlasErrorCode.INTERNAL_ERROR, "x", cause=cause),
     )
@@ -34,9 +34,9 @@ async def test__error_handler_answers_with_the_atlas_body(cause: Exception | Non
 
 
 @pytest.mark.covers("aurelius_atlas_server.errors.atlas_error_handler", rules=["SRV-04", "SRV-07"])
-async def test__client_errors_echo_the_cause_as_atlas_does() -> None:
+def test__client_errors_echo_the_cause_as_atlas_does() -> None:
     """A 4xx cause is the request's own defect: Atlas echoes it, Aurelius keeps the field (SRV-04)."""
-    response = await atlas_error_handler(
+    response = atlas_error_handler(
         None,  # pyright: ignore[reportArgumentType] - the request is not used
         AtlasError(AtlasErrorCode.INVALID_PARAMETERS, "name", cause=ValueError("name is required")),
     )

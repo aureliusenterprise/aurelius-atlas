@@ -69,13 +69,16 @@ class StartEntityFetchByExportRequest:
                 continue
             for entity in entities:
                 stored = entity.attributes.get(attribute.qualified_name)
-                if test is None:
-                    matched = stored is not None and stored == value
-                else:
-                    matched = isinstance(stored, str) and isinstance(value, str) and _safely(test, stored, value)
-                if matched:
+                if _value_matches(test, stored, value):
                     found[entity.guid] = None
         return list(found)
+
+
+def _value_matches(test: Callable[[str, str], bool] | None, stored: object, given: object) -> bool:
+    """Whether a stored attribute value matches a unique attribute value, by equality or the match type's test."""
+    if test is None:
+        return stored is not None and stored == given
+    return isinstance(stored, str) and isinstance(given, str) and _safely(test, stored, given)
 
 
 def _safely(test: Callable[[str, str], bool], stored: str, given: str) -> bool:

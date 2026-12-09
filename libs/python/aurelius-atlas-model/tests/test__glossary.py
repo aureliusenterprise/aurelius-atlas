@@ -129,7 +129,8 @@ def test__a_term_takes_partial_updates_and_compares_as_atlas() -> None:
         assigned_entities=[AtlasRelatedObjectId(guid="e")],
     )
     two = one.model_copy(deep=True)
-    (two.categories or [])[0].display_text = None
+    categories = two.categories or []
+    categories[0].display_text = None
     assert one.same_as(two)
     two.synonyms = [AtlasRelatedTermHeader(term_guid="other")]
     assert not one.same_as(two)

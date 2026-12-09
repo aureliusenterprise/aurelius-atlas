@@ -64,22 +64,35 @@ export function peopleRowsOfSections(sections: readonly EntityRelation[] | undef
 export function sectionEnds(sections: readonly EntityRelation[] | undefined, keys: readonly string[]): SectionEnd[] {
     const seen = new Map<string, SectionEnd>();
     for (const key of keys) {
-        for (const relation of sections ?? []) {
-            if (relation.attribute !== key) continue;
-            for (const end of relation.entities ?? []) {
-                if (end.status !== undefined && end.status !== null && end.status !== "ACTIVE") {
-                    continue; // EDT-15: a DELETED end seeds and counts nothing
-                }
-                if (typeof end.guid !== "string" || end.guid === "") {
-                    continue;
-                }
-                if (!seen.has(end.guid)) {
-                    seen.set(end.guid, end); // the legacy deduplicate: the first wins
-                }
+        for (const end of endsUnderKey(sections, key)) {
+            if (!seen.has(end.guid)) {
+                seen.set(end.guid, end); // the legacy deduplicate: the first wins
             }
         }
     }
     return [...seen.values()];
+}
+
+/** The held ends of the view's ``sections`` under one relationship attribute name, in order. */
+function endsUnderKey(sections: readonly EntityRelation[] | undefined, key: string): SectionEnd[] {
+    const held: SectionEnd[] = [];
+    for (const relation of sections ?? []) {
+        if (relation.attribute !== key) continue;
+        for (const end of relation.entities ?? []) {
+            if (isHeldEnd(end)) {
+                held.push(end);
+            }
+        }
+    }
+    return held;
+}
+
+/** Whether the EDT-15 rule lets one end count: an ACTIVE edge carrying a guid. */
+function isHeldEnd(end: SectionEnd): boolean {
+    if (end.status !== undefined && end.status !== null && end.status !== "ACTIVE") {
+        return false; // EDT-15: a DELETED end seeds and counts nothing
+    }
+    return typeof end.guid === "string" && end.guid !== "";
 }
 
 /** An end's own label: its display text, else its name, else nothing. */

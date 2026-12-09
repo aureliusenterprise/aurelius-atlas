@@ -16,6 +16,9 @@ from aurelius_atlas_store_es.text_analysis import QUERY_WORD, term_matches, word
 
 NODE = NodeConfig("https", "localhost", 9200)
 
+TEXT_SUFFIX = ".text"
+"""The sub-field name whose values a query reads word by word, as a real index maps it."""
+
 
 def response_meta(status: int) -> ApiResponseMeta:
     """Response metadata as the transport attaches it to an ``ApiError``."""
@@ -52,7 +55,7 @@ class FakeCluster:
     def __init__(self, client: FakeClient) -> None:
         self._client = client
 
-    async def health(self) -> dict[str, Any]:
+    async def health(self) -> dict[str, Any]:  # NOSONAR - async in the client
         """Answer like ``GET _cluster/health``, or raise the configured error."""
         if self._client.health_error is not None:
             raise self._client.health_error
@@ -65,11 +68,11 @@ class FakeIndices:
     def __init__(self, client: FakeClient) -> None:
         self._client = client
 
-    async def exists_alias(self, *, name: str) -> bool:
+    async def exists_alias(self, *, name: str) -> bool:  # NOSONAR - async in the client
         """Whether ``name`` is an alias of a created index."""
         return name in self._client.aliases
 
-    async def create(
+    async def create(  # NOSONAR - async in the client
         self,
         *,
         index: str,
@@ -101,23 +104,28 @@ class FakeIndices:
         for alias in aliases or {}:
             self._client.aliases[alias] = index
 
-    async def put_mapping(self, *, index: str, **_mapping: object) -> dict[str, Any]:
+    async def put_mapping(self, *, index: str, **_mapping: object) -> dict[str, Any]:  # NOSONAR - async in the client
         """Count the call; the fake keeps no mappings."""
         self._client.mapping_updates.append(index)
         return {"acknowledged": True}
 
-    async def put_settings(self, *, index: str, settings: dict[str, Any]) -> dict[str, Any]:
+    async def put_settings(  # NOSONAR - async in the client
+        self,
+        *,
+        index: str,
+        settings: dict[str, Any],
+    ) -> dict[str, Any]:
         """Count the call and merge the settings into the index behind ``index``."""
         self._client.settings_updates.append(index)
         self._client.index_settings.setdefault(self._client.aliases.get(index, index), {}).update(settings)
         return {"acknowledged": True}
 
-    async def refresh(self, *, index: str) -> dict[str, Any]:
+    async def refresh(self, *, index: str) -> dict[str, Any]:  # NOSONAR - async in the client
         """Count the call; the fake's documents are always visible."""
         self._client.refreshes.append(index)
         return {"_shards": {"failed": 0}}
 
-    async def get(self, *, index: str, **_options: object) -> FakeResponse:
+    async def get(self, *, index: str, **_options: object) -> FakeResponse:  # NOSONAR - async in the client
         """The created indices matching ``index`` (comma-separated, wildcards, or an alias), by name, with their
         aliases and the settings and mappings they were created with.
         """  # noqa: D205 - one sentence
@@ -133,7 +141,7 @@ class FakeIndices:
             }
         )
 
-    async def update_aliases(self, *, actions: list[dict[str, Any]]) -> dict[str, Any]:
+    async def update_aliases(self, *, actions: list[dict[str, Any]]) -> dict[str, Any]:  # NOSONAR - async in the client
         """Apply ``remove`` and ``add`` actions in order, as one change."""
         for action in actions:
             ((kind, target),) = action.items()
@@ -143,7 +151,7 @@ class FakeIndices:
                 self._client.aliases[target["alias"]] = target["index"]
         return {"acknowledged": True}
 
-    async def delete(self, *, index: str) -> dict[str, Any]:
+    async def delete(self, *, index: str) -> dict[str, Any]:  # NOSONAR - async in the client
         """Delete the named indices, their documents, settings and aliases; Elasticsearch refuses wildcards here."""
         for name in index.split(","):
             if "*" in name or name not in self._client.documents:
@@ -158,7 +166,12 @@ class FakeSnapshot:
     def __init__(self, client: FakeClient) -> None:
         self._client = client
 
-    async def create_repository(self, *, name: str, repository: dict[str, Any]) -> dict[str, Any]:
+    async def create_repository(  # NOSONAR - async in the client
+        self,
+        *,
+        name: str,
+        repository: dict[str, Any],
+    ) -> dict[str, Any]:
         """Register ``name``; it keeps the snapshots it already holds."""
         self._client.repositories[name] = repository
         self._client.snapshots.setdefault(name, {})
@@ -169,7 +182,13 @@ class FakeSnapshot:
             raise _not_found()
         return self._client.snapshots[repository]
 
-    async def get(self, *, repository: str, snapshot: str, **_options: object) -> dict[str, Any]:
+    async def get(  # NOSONAR - async in the client
+        self,
+        *,
+        repository: str,
+        snapshot: str,
+        **_options: object,
+    ) -> dict[str, Any]:
         """Answer like ``GET _snapshot/repository/snapshot``, ``_all`` in the order they were taken."""
         held = self._held(repository)
         if snapshot != "_all" and snapshot not in held:
@@ -177,7 +196,7 @@ class FakeSnapshot:
         names = list(held) if snapshot == "_all" else [snapshot]
         return {"snapshots": [held[name]["info"] for name in names]}
 
-    async def restore(
+    async def restore(  # NOSONAR - async in the client
         self,
         *,
         repository: str,
@@ -209,18 +228,18 @@ class FakeSlm:
     def __init__(self, client: FakeClient) -> None:
         self._client = client
 
-    async def put_lifecycle(self, *, policy_id: str, **policy: Any) -> dict[str, Any]:  # noqa: ANN401 - the policy's body
+    async def put_lifecycle(self, *, policy_id: str, **policy: Any) -> dict[str, Any]:  # noqa: ANN401 - the policy's body  # NOSONAR - async in the client
         """Store the policy; its run history stays."""
         self._client.policies[policy_id] = {**self._client.policies.get(policy_id, {}), "policy": policy}
         return {"acknowledged": True}
 
-    async def get_lifecycle(self, *, policy_id: str) -> dict[str, Any]:
+    async def get_lifecycle(self, *, policy_id: str) -> dict[str, Any]:  # NOSONAR - async in the client
         """Answer like ``GET _slm/policy/policy_id``."""
         if policy_id not in self._client.policies:
             raise _not_found()
         return {policy_id: self._client.policies[policy_id]}
 
-    async def execute_lifecycle(self, *, policy_id: str) -> dict[str, Any]:
+    async def execute_lifecycle(self, *, policy_id: str) -> dict[str, Any]:  # NOSONAR - async in the client
         """Take a snapshot of the policy's indices now, or record the configured failure."""
         policy = self._client.policies[policy_id]
         repository = policy["policy"]["repository"]
@@ -323,7 +342,7 @@ class FakeClient:
         if refresh is not None:
             self.write_refreshes.append((index, refresh))
 
-    async def get(self, *, index: str, id: str, source: bool = True) -> dict[str, Any]:  # noqa: A002 - Elasticsearch's name
+    async def get(self, *, index: str, id: str, source: bool = True) -> dict[str, Any]:  # noqa: A002 - Elasticsearch's name  # NOSONAR - async in the client
         """Answer like ``GET index/_doc/id``, raising ``NotFoundError`` for a missing document."""
         stored = self._index_of(index).get(id)
         if stored is None:
@@ -334,7 +353,7 @@ class FakeClient:
             response["_source"] = document
         return response
 
-    async def index(  # noqa: PLR0913 - Elasticsearch's keyword arguments
+    async def index(  # noqa: PLR0913 - Elasticsearch's keyword arguments  # NOSONAR - async in the client
         self,
         *,
         index: str,
@@ -404,7 +423,7 @@ class FakeClient:
                 items.append({kind: {"_id": action["_id"], "status": 404}})
         return {"errors": any(next(iter(item.values()))["status"] >= 300 for item in items), "items": items}  # noqa: PLR2004
 
-    async def delete(
+    async def delete(  # NOSONAR - async in the client
         self,
         *,
         index: str,
@@ -425,7 +444,7 @@ class FakeClient:
         del documents[id]
         return {"_id": id, "result": "deleted"}
 
-    async def search(  # noqa: PLR0913 - Elasticsearch's keyword arguments
+    async def search(  # noqa: PLR0913 - Elasticsearch's keyword arguments  # NOSONAR - async in the client
         self,
         *,
         index: str,
@@ -454,32 +473,57 @@ class FakeClient:
         nearest = _nearest(self._index_of(index), knn)
         hits = []
         for document_id, (source, seq_no) in self._index_of(index).items():
-            matched = (knn is None or query is not None) and _matches(source, query, document_id)
-            score = (_score(source, query) if matched else 0.0) + nearest.get(document_id, 0.0)
-            values = [
-                score if field == "_score" else _sort_value(source, field, document_id, options)
-                for field, options in order
-            ]
-            if not (matched or document_id in nearest) or (
-                search_after is not None and _compare(values, search_after, order) <= 0
-            ):
-                continue
-            hit: dict[str, Any] = {"_id": document_id, "_source": source, "_score": score}
-            if seq_no_primary_term:
-                hit |= {"_seq_no": seq_no, "_primary_term": self.primary_term}
-            if sort:
-                hit["sort"] = values
-            hits.append(hit)
+            hit = self._search_hit(
+                document_id,
+                source,
+                seq_no,
+                query,
+                knn,
+                order,
+                sort=sort,
+                search_after=search_after,
+                nearest=nearest,
+                seq_no_primary_term=seq_no_primary_term,
+            )
+            if hit is not None:
+                hits.append(hit)
         if sort:
             hits.sort(key=cmp_to_key(lambda a, b: _compare(a["sort"], b["sort"], order)))
         response: dict[str, Any] = {"hits": {"total": {"value": len(hits)}, "hits": hits[from_ : from_ + size]}}
         if aggs:
-            sources = [hit["_source"] for hit in hits]
-            response["aggregations"] = {
-                name: _composite(sources, spec["composite"]) if "composite" in spec else _terms(sources, spec["terms"])
-                for name, spec in aggs.items()
-            }
+            response["aggregations"] = _aggregations([hit["_source"] for hit in hits], aggs)
         return response
+
+    def _search_hit(  # noqa: PLR0913, PLR0917 - the search inputs of one document
+        self,
+        document_id: str,
+        source: dict[str, Any],
+        seq_no: int,
+        query: dict[str, Any] | None,
+        knn: dict[str, Any] | None,
+        order: list[Any],
+        *,
+        sort: list[Any] | None,
+        search_after: list[Any] | None,
+        nearest: dict[str, float],
+        seq_no_primary_term: bool,
+    ) -> dict[str, Any] | None:
+        """One document's search hit, or None when it matches neither the query nor the nearest neighbours."""
+        matched = (knn is None or query is not None) and _matches(source, query, document_id)
+        score = (_score(source, query) if matched else 0.0) + nearest.get(document_id, 0.0)
+        values = [
+            score if field == "_score" else _sort_value(source, field, document_id, options) for field, options in order
+        ]
+        if not (matched or document_id in nearest) or (
+            search_after is not None and _compare(values, search_after, order) <= 0
+        ):
+            return None
+        hit: dict[str, Any] = {"_id": document_id, "_source": source, "_score": score}
+        if seq_no_primary_term:
+            hit |= {"_seq_no": seq_no, "_primary_term": self.primary_term}
+        if sort:
+            hit["sort"] = values
+        return hit
 
     async def reindex(
         self, *, source: dict[str, Any], dest: dict[str, Any], refresh: bool | None = None, **_options: object
@@ -492,17 +536,22 @@ class FakeClient:
             copied += 1
         return {"total": copied, "created": copied, "failures": []}
 
-    async def count(self, *, index: str, query: dict[str, Any] | None = None) -> dict[str, Any]:
+    async def count(  # NOSONAR - async in the client
+        self,
+        *,
+        index: str,
+        query: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         """Answer like ``_count`` for a ``match_all`` or ``term`` query."""
         return {"count": sum(1 for source, _ in self._index_of(index).values() if _matches(source, query))}
 
-    async def info(self) -> dict[str, Any]:
+    async def info(self) -> dict[str, Any]:  # NOSONAR - async in the client
         """Answer like ``GET /``, or raise the configured error."""
         if self.info_error is not None:
             raise self.info_error
         return {"cluster_name": self.cluster_name, "version": {"number": self.version}}
 
-    async def close(self) -> None:
+    async def close(self) -> None:  # NOSONAR - async in the client
         """Count the call."""
         self.close_calls += 1
 
@@ -575,8 +624,8 @@ def _field_matches(source: dict[str, Any], kind: str, field: str, operand: Any) 
 def _regexp(source: dict[str, Any], field: str, options: dict[str, Any]) -> bool:
     """A ``regexp``: a value, or for a ``.text`` sub-field a lower-cased word of one, matching whole."""
     pattern = re.compile(options["value"], re.IGNORECASE if options.get("case_insensitive") else 0)
-    if field.endswith(".text"):
-        values = [word for value in _held(source, field.removesuffix(".text")) for word in words(str(value))]
+    if field.endswith(TEXT_SUFFIX):
+        values = [word for value in _held(source, field.removesuffix(TEXT_SUFFIX)) for word in words(str(value))]
     else:
         values = [value for value in _held(source, field) if isinstance(value, str)]
     return any(pattern.fullmatch(value) is not None for value in values)
@@ -617,10 +666,18 @@ def _text_score(source: dict[str, Any], options: dict[str, Any]) -> float:
     score = 0.0
     for spec in options["fields"]:
         name, _, boost = spec.partition("^")
-        held = {word for value in _held(source, name.removesuffix(".text")) for word in words(str(value))}
+        held = {word for value in _held(source, name.removesuffix(TEXT_SUFFIX)) for word in words(str(value))}
         if any(term_matches(term, held) for term in terms):
             score += float(boost or 1)
     return score
+
+
+def _aggregations(sources: list[dict[str, Any]], aggs: dict[str, Any]) -> dict[str, Any]:
+    """The ``terms`` and ``composite`` aggregations of the matched sources."""
+    return {
+        name: _composite(sources, spec["composite"]) if "composite" in spec else _terms(sources, spec["terms"])
+        for name, spec in aggs.items()
+    }
 
 
 def _terms(sources: list[dict[str, Any]], options: dict[str, Any]) -> dict[str, Any]:
@@ -629,24 +686,46 @@ def _terms(sources: list[dict[str, Any]], options: dict[str, Any]) -> dict[str, 
     without one; ``include`` a regular expression the whole term matches.
     """  # noqa: D205 - one sentence
     field: str = options["field"]
-    text = field.endswith(".text")
+    text = field.endswith(TEXT_SUFFIX)
     include = re.compile(options["include"]) if "include" in options else None
+    ordered = _order_terms(list(_term_counts(sources, options, text=text, include=include).items()), options)
+    ordered = ordered[: options.get("size", 10)]
+    return {"buckets": [{"key": key, "doc_count": count} for key, count in ordered]}
+
+
+def _term_counts(
+    sources: list[dict[str, Any]], options: dict[str, Any], *, text: bool, include: re.Pattern[str] | None
+) -> dict[Any, int]:
+    """How often each term of a ``terms`` aggregation's field occurs, ``missing`` for a source without a value
+    and only terms fully matched by ``include``.
+    """  # noqa: D205 - one sentence
     counts: dict[Any, int] = {}
     for source in sources:
-        held = _held(source, field.removesuffix(".text") if text else field)
-        if not held and "missing" in options:
-            held = [options["missing"]]
-        terms = {word for value in held for word in words(str(value))} if text else set(held)
-        for term in terms:
+        for term in _document_terms(source, options["field"], text=text, options=options):
             if include is None or include.fullmatch(str(term)):
                 counts[term] = counts.get(term, 0) + 1
+    return counts
+
+
+def _document_terms(source: dict[str, Any], field: str, *, text: bool, options: dict[str, Any]) -> set[Any]:
+    """The terms one source contributes: a ``.text`` sub-field's lowercased words, else its values, ``missing``
+    when it holds none.
+    """  # noqa: D205 - one sentence
+    held = _held(source, field.removesuffix(TEXT_SUFFIX) if text else field)
+    if not held and "missing" in options:
+        held = [options["missing"]]
+    return {word for value in held for word in words(str(value))} if text else set(held)
+
+
+def _order_terms(ordered: list[tuple[Any, int]], options: dict[str, Any]) -> list[tuple[Any, int]]:
+    """The term counts sorted by each ``order`` clause, a ``_count``/``_key`` and ``asc``/``desc`` pair, one or
+    a list, applied in reverse so the first clause wins.
+    """  # noqa: D205 - one sentence
     order = options.get("order", [{"_count": "desc"}, {"_key": "asc"}])
-    ordered = list(counts.items())
     for clause in reversed(order if isinstance(order, list) else [order]):
         ((by, direction),) = clause.items()
         ordered.sort(key=lambda item, by=by: item[0] if by == "_key" else item[1], reverse=direction == "desc")
-    ordered = ordered[: options.get("size", 10)]
-    return {"buckets": [{"key": key, "doc_count": count} for key, count in ordered]}
+    return ordered
 
 
 def _composite(sources: list[dict[str, Any]], options: dict[str, Any]) -> dict[str, Any]:
@@ -725,7 +804,11 @@ def _sort_value(source: dict[str, Any], field: str, document_id: str, options: d
     held = _held(source, field)
     missing = options.get("missing")
     if not held:
-        return document_id if missing == "_id" else None if missing in (None, "_last", "_first") else missing
+        if missing == "_id":
+            return document_id
+        if missing in (None, "_last", "_first"):
+            return None
+        return missing
     return max(held) if options.get("order") == "desc" else min(held)
 
 

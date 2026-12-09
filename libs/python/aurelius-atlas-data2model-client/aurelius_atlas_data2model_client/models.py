@@ -162,7 +162,7 @@ class ViewEdgeRule(_Rule):
     rule: str = Field(description="The id of the relation rule whose rows fill the view.")
 
 
-# DTM-06; DTM-07.
+# See DTM-06 and DTM-07.
 class ViewRule(_Rule):
     """A view rule (legacy ``ViewDefinition``): one diagram per layout match."""
 
@@ -217,6 +217,28 @@ class ViewRule(_Rule):
     )
 
 
+def _check_relation_references(relations: list[RelationRule], element_ids: set[str]) -> None:
+    """Raise for a relation whose source or target names no element rule (DTM-11)."""
+    for relation in relations:
+        for side, ref in (("source", relation.source), ("target", relation.target)):
+            if ref not in element_ids:
+                msg = UNKNOWN_ELEMENT_RULE_ERROR.format(rule=relation.id, side=side, ref=ref)
+                raise ValueError(msg)
+
+
+def _check_view_references(views: list[ViewRule], element_ids: set[str], relation_ids: set[str]) -> None:
+    """Raise for a view node or edge whose rule names no element or relation rule (DTM-11)."""
+    for view in views:
+        for node in view.view_nodes:
+            if node.rule not in element_ids:
+                msg = UNKNOWN_VIEW_NODE_RULE_ERROR.format(rule=view.id, ref=node.rule)
+                raise ValueError(msg)
+        for edge in view.view_edges:
+            if edge.rule not in relation_ids:
+                msg = UNKNOWN_VIEW_EDGE_RULE_ERROR.format(rule=view.id, ref=edge.rule)
+                raise ValueError(msg)
+
+
 # DTM-03.
 class RulesDef(_Rule):
     """The ``rules`` body: elements, relations, views, in rule order."""
@@ -236,20 +258,8 @@ class RulesDef(_Rule):
         """
         element_ids = {rule.id for rule in self.elements}
         relation_ids = {rule.id for rule in self.relations}
-        for relation in self.relations:
-            for side, ref in (("source", relation.source), ("target", relation.target)):
-                if ref not in element_ids:
-                    msg = UNKNOWN_ELEMENT_RULE_ERROR.format(rule=relation.id, side=side, ref=ref)
-                    raise ValueError(msg)
-        for view in self.views:
-            for node in view.view_nodes:
-                if node.rule not in element_ids:
-                    msg = UNKNOWN_VIEW_NODE_RULE_ERROR.format(rule=view.id, ref=node.rule)
-                    raise ValueError(msg)
-            for edge in view.view_edges:
-                if edge.rule not in relation_ids:
-                    msg = UNKNOWN_VIEW_EDGE_RULE_ERROR.format(rule=view.id, ref=edge.rule)
-                    raise ValueError(msg)
+        _check_relation_references(self.relations, element_ids)
+        _check_view_references(self.views, element_ids, relation_ids)
         return self
 
 

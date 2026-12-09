@@ -105,8 +105,9 @@ async def test__the_dsl_search_raises_the_length_answer(recorder: Recorder) -> N
     """
     recorder.answer(400, ERROR_BODY)
 
+    client = _client(recorder)
     with pytest.raises(AtlasClientError) as raised:
-        await _client(recorder).search.search_using_dsl(query="x" * 10_000)
+        await client.search.search_using_dsl(query="x" * 10_000)
 
     assert raised.value.status_code == 400
     assert len(_params(recorder.sent())["query"]) == 10_000

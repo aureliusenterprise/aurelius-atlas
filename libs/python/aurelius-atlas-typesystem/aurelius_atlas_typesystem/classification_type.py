@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from aurelius_atlas_typesystem.entity_type import EntityType
     from aurelius_atlas_typesystem.registry import TypeRegistry
 
-_TIME_BOUNDARY = re.compile(r"\s*([0-9]+)/\s*([0-9]+)/\s*([0-9]+) \s*([0-9]+):\s*([0-9]+):\s*([0-9]+)")
+_TIME_BOUNDARY = re.compile(r"\s*(\d+)/\s*(\d+)/\s*(\d+) \s*(\d+):\s*(\d+):\s*(\d+)", re.ASCII)
 """``TimeBoundary.TIME_FORMAT``, ``yyyy/MM/dd HH:mm:ss``, as a strict ``SimpleDateFormat`` reads it."""
 
 

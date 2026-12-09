@@ -129,9 +129,11 @@ async def test__a_unique_value_is_held_once_per_type(store: EntityStore, documen
     """``PER_TYPE_UNIQUE``: another table may not take ``t``, a view may; nothing is written on a clash."""
     await store.write([EntityChange(new(store, qualifiedName="t"))])
     clash = new(store, qualifiedName="t")
+    other = new(store, qualifiedName="other")
+    changes = [EntityChange(clash), EntityChange(other)]
 
     with pytest.raises(UniqueValueTakenError, match=r"unique value ref\.qualifiedName=t of type table") as raised:
-        await store.write([EntityChange(clash), EntityChange(new(store, qualifiedName="other"))])
+        await store.write(changes)
     await store.write([EntityChange(new(store, "view", qualifiedName="t"))])
 
     assert raised.value.key == UniqueKey("table", "ref.qualifiedName", "t")
@@ -143,8 +145,10 @@ async def test__a_unique_value_is_held_once_per_type(store: EntityStore, documen
 @pytest.mark.covers(f"{S}.write", rules=["ENS-05"])
 async def test__two_entities_of_one_write_may_not_share_a_value(store: EntityStore) -> None:
     """The second reservation of one value in a write meets the first."""
+    first, second = new(store, qualifiedName="t"), new(store, qualifiedName="t")
+    changes = [EntityChange(first), EntityChange(second)]
     with pytest.raises(UniqueValueTakenError):
-        await store.write([EntityChange(new(store, qualifiedName="t")), EntityChange(new(store, qualifiedName="t"))])
+        await store.write(changes)
 
 
 @pytest.mark.covers(f"{S}.write", f"{S}.find_by_unique_attributes", rules=["ENS-05", "ENS-06"])
@@ -198,11 +202,14 @@ async def test__every_committed_write_wakes_the_write_listeners_and_a_refused_on
     await store.write([EntityChange(table)])
     found = await store.get(table.guid)
     assert found is not None
-    await store.write([EntityChange(found.entity.touched(now=2, user=None), found.version)])
+    touched = found.entity.touched(now=2, user=None)
+    change = EntityChange(touched, found.version)
+    await store.write([change])
     assert woken == ["a", "b", "a", "b"]
 
+    conflict = EntityChange(found.entity, found.version)
     with pytest.raises(EntityVersionConflictError):
-        await store.write([EntityChange(found.entity, found.version)])
+        await store.write([conflict])
     assert woken == ["a", "b", "a", "b"]
 
 
@@ -215,10 +222,13 @@ async def test__a_stale_read_fails_before_anything_is_written(store: EntityStore
     assert found is not None
     await store.write([EntityChange(found.entity.touched(now=2, user=None), found.version)])
 
+    stale_change = EntityChange(found.entity, found.version)
     with pytest.raises(EntityVersionConflictError, match=table.guid):
-        await store.write([EntityChange(found.entity, found.version)])
+        await store.write([stale_change])
+    fresh = new(store)
+    never_written = EntityChange(fresh, found.version)
     with pytest.raises(EntityVersionConflictError):
-        await store.write([EntityChange(new(store), found.version)])
+        await store.write([never_written])
 
 
 @pytest.mark.covers(f"{S}.write", rules=["ENS-07", "ENS-08"])
@@ -235,8 +245,9 @@ async def test__a_failing_entity_undoes_the_whole_write(
     changed = found.entity.model_copy(update={"attributes": {"ref.qualifiedName": "t2", "table.size": 2}})
     documents.fail[failing.guid] = failure
 
+    changes = [EntityChange(added), EntityChange(changed, found.version), EntityChange(failing)]
     with pytest.raises(error):
-        await store.write([EntityChange(added), EntityChange(changed, found.version), EntityChange(failing)])
+        await store.write(changes)
 
     restored = await store.get(table.guid)
     assert restored is not None
@@ -259,9 +270,10 @@ async def test__a_write_past_its_lease_gives_up(
 
     documents.reserve = slow_reserve  # type: ignore[method-assign]
     table = new(store, qualifiedName="t")
+    expired = EntityChange(table)
 
     with pytest.raises(EntityWriteError, match="longer than its lease"):
-        await store.write([EntityChange(table)])
+        await store.write([expired])
 
     assert await store.get(table.guid) is None
     assert documents.unique_values == {}
@@ -271,8 +283,10 @@ async def test__a_write_past_its_lease_gives_up(
 @pytest.mark.covers(f"{S}.write", rules=["ENS-07"])
 async def test__an_entity_of_an_unknown_type_is_not_written(store: EntityStore) -> None:
     """The type registry must know the entity's type."""
+    unknown = StoredEntity(guid="g", type_name="nope")
+    change = EntityChange(unknown)
     with pytest.raises(EntityWriteError, match="nope is not an entity type"):
-        await store.write([EntityChange(StoredEntity(guid="g", type_name="nope"))])
+        await store.write([change])
 
 
 @pytest.mark.covers(f"{S}.recover", rules=["ENS-07"])
@@ -287,9 +301,10 @@ async def test__recovery_undoes_a_write_cut_short(
     added = new(store, qualifiedName="added")
     changed = found.entity.model_copy(update={"attributes": {"ref.qualifiedName": "t2"}})
     documents.crash_after_write = True
+    crash_changes = [EntityChange(added), EntityChange(changed, found.version)]
 
     with pytest.raises(SimulatedCrashError):
-        await store.write([EntityChange(added), EntityChange(changed, found.version)])
+        await store.write(crash_changes)
     assert await store.recover() == 0
     clock.now += LEASE_MILLISECONDS / 1000 + 1
     assert await store.recover() == 1
@@ -309,8 +324,9 @@ async def test__recovery_leaves_entities_a_later_write_changed(
     """An entity no longer carrying the write's id was written again since, and is kept."""
     table = new(store, qualifiedName="t")
     documents.crash_after_write = True
+    crash_change = EntityChange(table)
     with pytest.raises(SimulatedCrashError):
-        await store.write([EntityChange(table)])
+        await store.write([crash_change])
     found = await store.get(table.guid)
     assert found is not None
     later = found.entity.model_copy(update={"write_id": "later"})

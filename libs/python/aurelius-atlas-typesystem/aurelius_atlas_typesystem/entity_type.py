@@ -55,6 +55,40 @@ DYN_ATTRIBUTE_PREFIX = "dynAttribute:"
 """The entity type option naming a dynamic attribute: ``dynAttribute:<name>``, its value the template."""
 
 
+def _relationship_item(value: StructValue, attribute_name: str) -> tuple[bool, object]:
+    """Whether ``value`` holds ``attribute_name``, and its value (EVL-09).
+
+    An entity's ``relationshipAttributes``; a map at its top level, as Java's map overload does.
+    """
+    if isinstance(value, AtlasEntity):
+        if not value.has_relationship_attribute(attribute_name):
+            return False, None
+        return True, value.get_relationship_attribute(attribute_name)
+    if isinstance(value, AtlasStruct) or attribute_name not in value:
+        return False, None
+    return True, value[attribute_name]
+
+
+def _set_relationship_value(value: StructValue, attribute_name: str, normalized: object) -> None:
+    """Write a normalised relationship attribute value back (EVL-09)."""
+    if isinstance(value, AtlasEntity):
+        value.set_relationship_attribute(attribute_name, normalized)
+    elif not isinstance(value, AtlasStruct):
+        value[attribute_name] = normalized
+
+
+def _mutual_exclusion_groups(attribute: AtlasAttribute) -> list[str]:
+    """The mutual-exclusion group names of a relationship attribute (PME-03, DV-183)."""
+    groups: list[str] = []
+    for constraint in attribute.attribute_def.constraints or []:
+        if not constraint.is_constraint_type(CONSTRAINT_TYPE_MUTUAL_EXCLUSION):
+            continue
+        group = constraint.get_param(CONSTRAINT_PARAM_GROUP)
+        if isinstance(group, str) and group.strip():
+            groups.append(group.strip())
+    return groups
+
+
 def entity_types_and_all_sub_types(names: list[str], registry: TypeRegistry) -> list[str]:
     """The entity types named and all their sub types (``getEntityTypesAndAllSubTypes``, THY-07).
 
@@ -128,12 +162,8 @@ class EntityType(HierarchyType):
         groups: dict[str, set[str]] = {}
         for name, by_relationship in self.relationship_attributes.items():
             for attribute in by_relationship.values():
-                for constraint in attribute.attribute_def.constraints or []:
-                    if not constraint.is_constraint_type(CONSTRAINT_TYPE_MUTUAL_EXCLUSION):
-                        continue
-                    group = constraint.get_param(CONSTRAINT_PARAM_GROUP)
-                    if isinstance(group, str) and group.strip():
-                        groups.setdefault(group.strip(), set()).add(name)
+                for group in _mutual_exclusion_groups(attribute):
+                    groups.setdefault(group, set()).add(name)
         return {group: frozenset(names) for group, names in groups.items() if len(names) > 1}
 
     def _resolve_references(self, registry: TypeRegistry) -> None:
@@ -259,8 +289,8 @@ class EntityType(HierarchyType):
 
     def _write_back(self) -> None:
         """Write the derived fields into the definition, as Java's phase 3 does (THY-04, THY-11, THY-12)."""
-        append = _option_json(self.entity_def.get_option(OPTION_APPEND_RELATIONSHIPS_ON_PARTIAL_UPDATE))
-        appended = {str(name) for name in append} if isinstance(append, list) else set()
+        append = self.entity_def.get_option(OPTION_APPEND_RELATIONSHIPS_ON_PARTIAL_UPDATE)
+        appended = {str(name) for name in _option_list(append)}
         relationship_defs: list[AtlasRelationshipAttributeDef] = []
         for by_relationship in self.relationship_attributes.values():
             for relationship, attribute in by_relationship.items():
@@ -363,23 +393,15 @@ class EntityType(HierarchyType):
         An entity's ``relationshipAttributes``; a map at its top level, as Java's map overload does.
         """
         for attribute_name in self.relationship_attributes:
-            if isinstance(value, AtlasEntity):
-                if not value.has_relationship_attribute(attribute_name):
-                    continue
-                item = value.get_relationship_attribute(attribute_name)
-            elif isinstance(value, AtlasStruct) or attribute_name not in value:
+            found, item = _relationship_item(value, attribute_name)
+            if not found:
                 continue
-            else:
-                item = value[attribute_name]
             attribute = self.relationship_attribute(attribute_name, relationship_type_of(item))
             if attribute is None or not _holds_references(attribute.attribute_type):  # pragma: no cover
                 continue  # every relationship attribute holds references; Java checks anyway
             held = attribute.attribute_type
             normalized = held.get_normalized_value_for_update(item) if for_update else held.get_normalized_value(item)
-            if isinstance(value, AtlasEntity):
-                value.set_relationship_attribute(attribute_name, normalized)
-            else:
-                value[attribute_name] = normalized
+            _set_relationship_value(value, attribute_name, normalized)
 
     def _relationship_values(self, value: object) -> Mapping[str, Any] | None:
         """The relationship attribute values of an entity or a map (empty for a map without them, DV-13)."""
@@ -430,6 +452,11 @@ class EntityType(HierarchyType):
         return valid
 
 
+def _named_template_token(name: str) -> TemplateToken:
+    """The token for a brace name: ``{a.b}`` a dependent token, ``{name}`` an attribute (EWR-03)."""
+    return DependentToken(name) if "." in name else AttributeToken(name)
+
+
 def template_split(template: str) -> list[TemplateToken]:
     """``templateSplit``: constants outside braces, ``{name}`` an attribute, ``{a.b}`` a dependent token (EWR-03).
 
@@ -447,8 +474,7 @@ def template_split(template: str) -> list[TemplateToken]:
         elif char == "}" and in_name:
             in_name = False
             if text:
-                name = "".join(text)
-                tokens.append(DependentToken(name) if "." in name else AttributeToken(name))
+                tokens.append(_named_template_token("".join(text)))
                 text.clear()
         else:
             text.append(char)
@@ -515,6 +541,12 @@ ENTITY_ROOT: EntityType = _RootEntityType()
 def _option_json(value: str | None) -> object:
     """``AtlasType.fromJson`` of an option: None for a missing, blank or malformed value."""
     return None if value is None or not value.strip() else parse_json(value)
+
+
+def _option_list(value: str | None) -> list[Any]:
+    """``_option_json`` of an option that holds a JSON array: its items, or none."""
+    parsed = _option_json(value)
+    return parsed if isinstance(parsed, list) else []
 
 
 def _holds_references(type_: AtlasType) -> bool:

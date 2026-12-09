@@ -163,8 +163,9 @@ async def test__elasticsearch_store_open_rejects_an_untrusted_certificate(
     other_ca = tmp_path / "other-ca.pem"
     trustme.CA().cert_pem.write_to_path(other_ca)
 
+    store = ElasticsearchStore(with_changes(es_settings, ca_certs=other_ca))
     with pytest.raises(StoreUnavailableError):
-        await ElasticsearchStore(with_changes(es_settings, ca_certs=other_ca)).open()
+        await store.open()
 
 
 @pytest.mark.covers(
@@ -176,8 +177,9 @@ async def test__elasticsearch_store_open_reports_an_unreachable_server(es_settin
     """Nothing listening is unavailable on open and down on health, never a crash."""
     settings = with_changes(es_settings, hosts=["https://localhost:1"], request_timeout=2)
 
+    store = ElasticsearchStore(settings)
     with pytest.raises(StoreUnavailableError, match="unreachable"):
-        await ElasticsearchStore(settings).open()
+        await store.open()
 
     client = AsyncElasticsearch(hosts=settings.host_urls, ca_certs=str(settings.ca_certs_path), request_timeout=2)
     try:

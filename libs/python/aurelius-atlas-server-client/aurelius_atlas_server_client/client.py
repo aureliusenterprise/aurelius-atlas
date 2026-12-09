@@ -269,7 +269,7 @@ class _Api:
     http: httpx.AsyncClient
     token: TokenSource
 
-    async def request(  # noqa: PLR0913 - the shared transport's parameters, one method for every route's shape
+    async def request(  # noqa: PLR0913  # the shared transport's parameters, one method for every route's shape
         self,
         method: str,
         path: str,

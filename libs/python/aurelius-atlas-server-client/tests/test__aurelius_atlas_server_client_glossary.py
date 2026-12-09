@@ -533,8 +533,9 @@ async def test__a_failed_glossary_read_raises_the_library_error(recorder: Record
     """A non-2xx answer is an ``AtlasClientError`` with the status and the Atlas error body (CL-04)."""
     recorder.answer(404, ERROR_BODY)
 
+    client = _client(recorder)
     with pytest.raises(AtlasClientError) as raised:
-        await _client(recorder).glossary.glossary(G_LOAN)
+        await client.glossary.glossary(G_LOAN)
 
     assert raised.value.status_code == 404
     assert raised.value.info is not None
@@ -546,5 +547,7 @@ async def test__an_unreachable_server_propagates_httpxs_own_error(recorder: Reco
     """The client maps nothing: a transport failure is ``httpx``'s (CL-05, DV-80)."""
     recorder.handler = lambda _request: (_ for _ in ()).throw(httpx.ConnectError("refused"))
 
+    client = _client(recorder)
+    new_glossary = _glossary()
     with pytest.raises(httpx.ConnectError):
-        await _client(recorder).glossary.create_glossary(_glossary())
+        await client.glossary.create_glossary(new_glossary)

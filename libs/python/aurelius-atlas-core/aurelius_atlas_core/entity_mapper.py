@@ -142,7 +142,7 @@ class EntityMapper:
         elif mapped is not _KEEP:
             target[name] = mapped
 
-    def _attribute(self, attribute: AtlasAttribute, value: object, current: object, operation: EntityOperation) -> Any:  # noqa: ANN401, PLR0911 - one case per kind; as Java's switch
+    def _attribute(self, attribute: AtlasAttribute, value: object, current: object, operation: EntityOperation) -> Any:  # noqa: ANN401 - one case per kind; as Java's switch
         """``mapAttribute`` and ``mapToVertexByTypeCategory``: the value to store, or ``_KEEP``."""
         type_ = attribute.attribute_type
         category = type_.category
@@ -155,17 +155,21 @@ class EntityMapper:
         if category is TypeCategory.STRUCT and isinstance(type_, StructType):
             return self._struct(type_, value, current, operation)
         if category is TypeCategory.OBJECT_ID_TYPE:
-            if attribute.attribute_def.is_soft_referenced():
-                return self._soft_reference(value)
-            guid = None if value is None else self._resolve(value)
-            if current is None and guid is not None and guid not in self.touched:
-                self.touched.append(guid)
-            return guid
+            return self._object_id(attribute, value, current)
         if isinstance(type_, ArrayType):
             return self._array(attribute, type_, value, current, operation)
         if isinstance(type_, MapType):
             return self._map(attribute, type_, value, current, operation)
         raise AtlasError(AtlasErrorCode.TYPE_CATEGORY_INVALID, category.value)  # pragma: no cover - no other kind
+
+    def _object_id(self, attribute: AtlasAttribute, value: object, current: object) -> Any:  # noqa: ANN401 - an object id value
+        """The object id to store for a reference attribute, its entity touched when new (EWR-10)."""
+        if attribute.attribute_def.is_soft_referenced():
+            return self._soft_reference(value)
+        guid = None if value is None else self._resolve(value)
+        if current is None and guid is not None and guid not in self.touched:
+            self.touched.append(guid)
+        return guid
 
     def _struct(self, type_: StructType, value: object, current: object, operation: EntityOperation) -> Any:  # noqa: ANN401 - a stored struct
         """``mapStructValue``: a stored struct takes the given attributes; a null value leaves it (EWR-10)."""
@@ -294,7 +298,12 @@ def _plainly_owned(attribute: AtlasAttribute) -> bool:
 
 def _guids(value: object) -> list[str]:
     """The GUIDs a stored reference value names: a single one, an array's elements or a map's values."""
-    items = list(value.values()) if isinstance(value, Mapping) else value if isinstance(value, list) else [value]
+    if isinstance(value, Mapping):
+        items = list(value.values())
+    elif isinstance(value, list):
+        items = value
+    else:
+        items = [value]
     return [str(item) for item in items if item is not None]
 
 

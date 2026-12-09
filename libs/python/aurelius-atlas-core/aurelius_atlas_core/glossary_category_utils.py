@@ -10,6 +10,7 @@ from collections.abc import Iterable
 from aurelius_atlas_model.errors import AtlasError, AtlasErrorCode
 from aurelius_atlas_model.glossary import (
     AtlasGlossaryCategory,
+    AtlasGlossaryHeader,
     AtlasRelatedCategoryHeader,
     AtlasRelatedTermHeader,
 )
@@ -59,18 +60,24 @@ class GlossaryCategoryUtils(GlossaryUtils):
                 raise AtlasError(AtlasErrorCode.INVALID_NEW_ANCHOR_GUID)
             await self._create(CATEGORY_ANCHOR, updated.anchor.glossary_guid, stored.guid)
         elif op is RelationshipOperation.UPDATE and updated.anchor is not None:
-            if stored.anchor is not None and stored.anchor.same_as(updated.anchor):
-                return
-            if updated.anchor.glossary_guid is None:
-                raise AtlasError(AtlasErrorCode.INVALID_NEW_ANCHOR_GUID)
-            if stored.anchor is not None:
-                await self._delete(stored.anchor.relation_guid)
-            glossary = await self._data_access.load(glossary_skeleton(updated.anchor.glossary_guid))
-            stored.qualified_name = f"{stored.name}@{glossary.qualified_name}"
-            await self._create(CATEGORY_ANCHOR, updated.anchor.glossary_guid, stored.guid)
-            await self._update_children(stored, stored.children_categories or [], impacted, parent_removed=False)
+            await self._anchor_replaced(stored, updated.anchor, impacted)
         elif op is RelationshipOperation.DELETE and stored.anchor is not None:
             await self._delete(stored.anchor.relation_guid)
+
+    async def _anchor_replaced(
+        self, stored: AtlasGlossaryCategory, anchor: AtlasGlossaryHeader, impacted: Impacted
+    ) -> None:
+        """The anchor of an update: the old link gone, the new one made, the children renamed (GCT-03)."""
+        if stored.anchor is not None and stored.anchor.same_as(anchor):
+            return
+        if anchor.glossary_guid is None:
+            raise AtlasError(AtlasErrorCode.INVALID_NEW_ANCHOR_GUID)
+        if stored.anchor is not None:
+            await self._delete(stored.anchor.relation_guid)
+        glossary = await self._data_access.load(glossary_skeleton(anchor.glossary_guid))
+        stored.qualified_name = f"{stored.name}@{glossary.qualified_name}"
+        await self._create(CATEGORY_ANCHOR, anchor.glossary_guid, stored.guid)
+        await self._update_children(stored, stored.children_categories or [], impacted, parent_removed=False)
 
     async def _parent(
         self,
@@ -85,22 +92,39 @@ class GlossaryCategoryUtils(GlossaryUtils):
             if new is not None:
                 await self._new_parent(stored, new, impacted)
         elif op is RelationshipOperation.UPDATE:
-            if _key(new) == _key(existing):
-                return
-            if existing is None and new is not None:
-                await self._new_parent(stored, new, impacted)
-            elif new is None and existing is not None:
-                await self._parent_removed(stored, updated, existing, impacted)
-            elif new is not None and existing is not None:
-                if existing.category_guid == new.category_guid:
-                    found = await self._relationships.get_by_id(str(existing.relation_guid))
-                    found.set_attribute("description", new.description)
-                    await self._relationships.update(found)
-                else:
-                    await self._delete(existing.relation_guid)
-                    await self._create(CATEGORY_HIERARCHY, new.category_guid, stored.guid, description=new.description)
+            await self._parent_updated(stored, updated, new, existing, impacted)
         elif existing is not None:
             await self._parent_removed(stored, updated, existing, impacted)
+
+    async def _parent_updated(
+        self,
+        stored: AtlasGlossaryCategory,
+        updated: AtlasGlossaryCategory,
+        new: AtlasRelatedCategoryHeader | None,
+        existing: AtlasRelatedCategoryHeader | None,
+        impacted: Impacted,
+    ) -> None:
+        """The parent of an update: added, removed, re-pointed, or only its description changed (GCT-04)."""
+        if _key(new) == _key(existing):
+            return
+        if existing is None and new is not None:
+            await self._new_parent(stored, new, impacted)
+        elif new is None and existing is not None:
+            await self._parent_removed(stored, updated, existing, impacted)
+        elif new is not None and existing is not None:
+            await self._parent_repointed(stored, new, existing)
+
+    async def _parent_repointed(
+        self, stored: AtlasGlossaryCategory, new: AtlasRelatedCategoryHeader, existing: AtlasRelatedCategoryHeader
+    ) -> None:
+        """Same parent: the link's description follows; another parent: the link moves (GCT-04)."""
+        if existing.category_guid == new.category_guid:
+            found = await self._relationships.get_by_id(str(existing.relation_guid))
+            found.set_attribute("description", new.description)
+            await self._relationships.update(found)
+        else:
+            await self._delete(existing.relation_guid)
+            await self._create(CATEGORY_HIERARCHY, new.category_guid, stored.guid, description=new.description)
 
     async def _new_parent(
         self, stored: AtlasGlossaryCategory, parent: AtlasRelatedCategoryHeader, impacted: Impacted

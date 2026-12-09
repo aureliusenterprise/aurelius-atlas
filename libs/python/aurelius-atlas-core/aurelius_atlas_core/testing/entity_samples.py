@@ -16,6 +16,8 @@ from aurelius_atlas_core.stored_entity import StoredEntity
 
 OWNED = [{"type": "ownedRef"}]
 SOFT = {"isSoftReference": "true"}
+S_COLUMN_ARRAY = "array<s_column>"
+"""The column-array type name the sample table reuses for its several column lists."""
 
 
 def _attribute(name: str, type_name: str, **more: Any) -> dict[str, Any]:  # noqa: ANN401 - typedef JSON
@@ -63,10 +65,10 @@ SAMPLE_TYPES: dict[str, Any] = {
                 _attribute("sizes", "array<int>", cardinality="LIST"),
                 _attribute("props", "map<string,string>"),
                 _attribute("db", "s_database"),
-                _attribute("columns", "array<s_column>", cardinality="LIST", constraints=OWNED),
+                _attribute("columns", S_COLUMN_ARRAY, cardinality="LIST", constraints=OWNED),
                 _attribute("byName", "map<string,s_column>", constraints=OWNED),
                 _attribute("primary", "s_column", options=SOFT),
-                _attribute("spare", "array<s_column>", cardinality="LIST", options=SOFT, constraints=OWNED),
+                _attribute("spare", S_COLUMN_ARRAY, cardinality="LIST", options=SOFT, constraints=OWNED),
             ],
         },
     ],
@@ -97,7 +99,7 @@ WRITE_TYPES: dict[str, Any] = {
                 _attribute("label", "string", defaultValue="none"),
                 _attribute("tags", "array<string>", cardinality="SET", options=APPEND),
                 _attribute("notes", "map<string,string>", options=APPEND),
-                _attribute("peers", "array<s_column>", cardinality="SET"),
+                _attribute("peers", S_COLUMN_ARRAY, cardinality="SET"),
                 _attribute("holder", "s_database"),
             ],
         },
@@ -130,8 +132,8 @@ RELATIONSHIP_TYPES: dict[str, Any] = {
             "options": {"appendRelationshipsOnPartialUpdate": '["friends"]'},
             "attributeDefs": [
                 _attribute("keeper", "s_database"),
-                _attribute("members", "array<s_column>", cardinality="SET", options=APPEND),
-                _attribute("owns", "array<s_column>", cardinality="SET", options=APPEND, constraints=OWNED),
+                _attribute("members", S_COLUMN_ARRAY, cardinality="SET", options=APPEND),
+                _attribute("owns", S_COLUMN_ARRAY, cardinality="SET", options=APPEND, constraints=OWNED),
                 _attribute("lead", "r_tag", constraints=[{"type": "inverseRef", "params": {"attribute": "follower"}}]),
             ],
         },
