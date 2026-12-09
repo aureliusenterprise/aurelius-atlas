@@ -50,7 +50,7 @@ describe("EntityEditor field controls (EDT-03, EDT-20)", () => {
             "Curated variant calls.",
         );
         // The drawer title is the edit title (EDT-11's bridge strings).
-        expect(normalize(compiled.querySelector(".aurelius-drawer-title")?.textContent)).toBe("Edit entity");
+        expect(normalize(compiled.querySelector(".modal-card-title")?.textContent)).toBe("Edit entity");
     });
 
     it("the description rides the markdown field: tabs, label seat, raw save (EDT-20)", () => {

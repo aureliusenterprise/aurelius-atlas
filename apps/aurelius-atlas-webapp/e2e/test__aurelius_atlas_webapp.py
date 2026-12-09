@@ -1926,7 +1926,7 @@ def _open_editor_from_details(page: Page, root_url: str, guid: str) -> None:
     expect(pencil).to_be_visible()  # the writer holds atlas-write (EDT-09)
     pencil.click()
 
-    expect(page.locator(".aurelius-drawer")).to_be_visible()
+    expect(page.locator(".aurelius-modal")).to_be_visible()
     expect(page).to_have_url(re.compile(r"\(drawer:edit"))
 
 
@@ -1992,7 +1992,7 @@ def test__the_editor_edits_a_seeded_entity(authenticated: Page, root_url: str, u
     try:
         _open_editor_from_details(authenticated, root_url, guid)
 
-        drawer = authenticated.locator(".aurelius-drawer")
+        drawer = authenticated.locator(".aurelius-modal")
         expect(drawer).to_contain_text("Edit entity")
         expect(authenticated.locator("#editor-name")).to_have_value(name)
         expect(authenticated.locator("textarea#editor-description")).to_have_value("The first description.")
@@ -2004,7 +2004,7 @@ def test__the_editor_edits_a_seeded_entity(authenticated: Page, root_url: str, u
         # saved entity (EDT-06's navigation + DD-327's tick): the new text
         # shows without a page reload (URL identity proves no reload).
         expect(authenticated).to_have_url(re.compile(rf"/en-US/search/details/{guid}$"))
-        expect(authenticated.locator(".aurelius-drawer")).to_have_count(0)
+        expect(authenticated.locator(".aurelius-modal")).to_have_count(0)
         expect(authenticated.locator(".aurelius-details-description")).to_have_text("The edited description.")
     finally:
         _delete_entity(authenticated, root_url, user_token, guid)
@@ -2048,7 +2048,7 @@ def test__the_editor_deletes_an_entity(authenticated: Page, root_url: str, user_
         authenticated.mouse.up()
 
         expect(authenticated).to_have_url(re.compile(r"\(drawer:edit"))
-        expect(authenticated.locator(".aurelius-drawer")).to_be_visible()
+        expect(authenticated.locator(".aurelius-modal")).to_be_visible()
 
         # Nothing is deleted: the store still reads the entity ACTIVE.
         still = authenticated.request.get(
@@ -2067,7 +2067,7 @@ def test__the_editor_deletes_an_entity(authenticated: Page, root_url: str, user_
         authenticated.mouse.up()
 
         expect(authenticated).to_have_url(re.compile(r"/en-US/search/browse$"), timeout=15_000)
-        expect(authenticated.locator(".aurelius-drawer")).to_have_count(0)
+        expect(authenticated.locator(".aurelius-modal")).to_have_count(0)
         expect(authenticated.locator("#browse-placeholder")).to_be_visible()
 
         _wait_entity_read(
@@ -2186,7 +2186,7 @@ def test__the_editor_restores_a_changed_attribute_from_history(
 
         # The drawer keeps its place and its field answers the old name after
         # the restore's re-read (HST-11, DD-822).
-        expect(authenticated.locator(".aurelius-drawer")).to_be_visible()
+        expect(authenticated.locator(".aurelius-modal")).to_be_visible()
         expect(authenticated.locator("#editor-name")).to_have_value(name)
 
         # And the store agrees — the door took the bytes (DD-950's fix):
@@ -2291,7 +2291,7 @@ def test__the_editor_previews_markdown_it_saves(authenticated: Page, root_url: s
     try:
         _open_editor_from_details(authenticated, root_url, guid)
 
-        drawer = authenticated.locator(".aurelius-drawer")
+        drawer = authenticated.locator(".aurelius-modal")
         area = authenticated.locator("textarea#editor-description")
         area.fill("# The saved heading")
 
@@ -2306,7 +2306,7 @@ def test__the_editor_previews_markdown_it_saves(authenticated: Page, root_url: s
         drawer.locator("button.aurelius-editor-save").click()
 
         expect(authenticated).to_have_url(re.compile(rf"/en-US/search/details/{guid}$"))
-        expect(authenticated.locator(".aurelius-drawer")).to_have_count(0)
+        expect(authenticated.locator(".aurelius-modal")).to_have_count(0)
         # The details box renders the saved source through the same block:
         # the heading there is the drawer's preview, one renderer (DD-321).
         expect(authenticated.locator(".aurelius-details-description h1.title")).to_have_text("The saved heading")
@@ -2345,7 +2345,7 @@ def test__the_editor_tags_an_entity(authenticated: Page, root_url: str, fresh_us
     try:
         _open_editor_from_details(authenticated, root_url, guid)
 
-        drawer = authenticated.locator(".aurelius-drawer")
+        drawer = authenticated.locator(".aurelius-modal")
         expect(drawer.locator(".aurelius-editor-tag")).to_have_count(0)
 
         box = authenticated.locator("input.aurelius-editor-classification-input")
@@ -2614,7 +2614,7 @@ def test__the_editor_creates_an_entity(authenticated: Page, root_url: str, user_
     expect(plus).to_be_visible()  # the writer holds atlas-write (EDT-09)
     plus.click()
 
-    drawer = authenticated.locator(".aurelius-drawer")
+    drawer = authenticated.locator(".aurelius-modal")
     expect(drawer).to_contain_text("Create new entity")
 
     authenticated.locator(".aurelius-editor-picker select").select_option(label="Dataset")
@@ -2664,7 +2664,7 @@ def test__the_editor_links_a_relationship(authenticated: Page, root_url: str, us
 
     try:
         _open_editor_from_details(authenticated, root_url, ds_guid)
-        drawer = authenticated.locator(".aurelius-drawer")
+        drawer = authenticated.locator(".aurelius-modal")
         block = drawer.locator('.aurelius-editor-relationship[data-field="inputToProcesses"]')
 
         # Type the process's name; the picker's debounced prefix-search finds
@@ -2770,7 +2770,7 @@ def test__the_editor_unlinks_a_relationship(authenticated: Page, root_url: str, 
 
     try:
         _open_editor_from_details(authenticated, root_url, ds_guid)
-        drawer = authenticated.locator(".aurelius-drawer")
+        drawer = authenticated.locator(".aurelius-modal")
         block = drawer.locator('.aurelius-editor-relationship[data-field="inputToProcesses"]')
         expect(block.locator(".aurelius-token-chip")).to_have_count(1)
 
@@ -2855,7 +2855,7 @@ def test__the_editor_requires_a_mandatory_relationship(authenticated: Page, root
     try:
         _goto_app(authenticated, urljoin(root_url, f"/en-US/search/browse(drawer:create/{holder_type})"))
 
-        drawer = authenticated.locator(".aurelius-drawer")
+        drawer = authenticated.locator(".aurelius-modal")
         block = drawer.locator('.aurelius-editor-relationship[data-field="volume"]')
         # No catalogue key: the raw name (EDT-33), and no target-type bracket (EDT-34, DD-724).
         expect(block.locator("p.label")).to_contain_text("volume")
@@ -2940,7 +2940,7 @@ def test__the_editor_re_edits_from_the_stored_view_after_a_conflict(
 
     try:
         _open_editor_from_details(authenticated, root_url, guid)
-        drawer = authenticated.locator(".aurelius-drawer")
+        drawer = authenticated.locator(".aurelius-modal")
         # The drawer's read has landed: the form carries the seeded name.
         expect(authenticated.locator("#editor-name")).to_have_value(name)
 
@@ -2973,7 +2973,7 @@ def test__the_editor_re_edits_from_the_stored_view_after_a_conflict(
         # drawer closes and the details screen shows both writes.
         drawer.locator("button.aurelius-editor-save").click()
         expect(authenticated).to_have_url(re.compile(rf"/en-US/search/details/{guid}$"))
-        expect(authenticated.locator(".aurelius-drawer")).to_have_count(0)
+        expect(authenticated.locator(".aurelius-modal")).to_have_count(0)
         expect(authenticated.locator("h1.aurelius-details-title")).to_have_text(kept)
         expect(authenticated.locator(".aurelius-details-description")).to_have_text("ops-after-conflict")
     finally:
@@ -3016,7 +3016,7 @@ def test__the_editor_keeps_the_draft_when_the_name_is_taken(
         authenticated.locator("button.aurelius-create-entity").click()
         authenticated.locator(".aurelius-editor-picker select").select_option(label="Dataset")
         authenticated.locator("#editor-name").fill(draft_name)
-        drawer = authenticated.locator(".aurelius-drawer")
+        drawer = authenticated.locator(".aurelius-modal")
         drawer.locator("button.aurelius-editor-save").click()
 
         # The create is refused (AVW-06): the drawer stays open on the create
@@ -3027,10 +3027,9 @@ def test__the_editor_keeps_the_draft_when_the_name_is_taken(
         expect(authenticated.locator(".aurelius-badge-dot")).to_have_count(1)  # the bell marks the alert unread
 
         # The line itself, in the alerts feed: the bell's drawer names the
-        # refusal. The kept drawer rides the scrim that covers the navbar, so
-        # it goes first (16.5a's idiom) — pressed on a field, because the
-        # drawer listens for Escape on its panel and a failed Save leaves the
-        # focus on the body, where the keydown would die.
+        # refusal. The kept editor rides the scrim that covers the navbar, so
+        # it goes first (16.5a's idiom) — the editor modal is a native dialog,
+        # so Escape dismisses it from wherever the focus sits (7.64, DD-985).
         authenticated.locator("#editor-name").press("Escape")
         authenticated.locator('a.navbar-item[aria-label="Alerts"]').click()
         expect(authenticated.locator(".aurelius-alert-message")).to_have_text(
@@ -3132,7 +3131,7 @@ def test__the_editor_shows_the_governance_banner(authenticated: Page, root_url: 
 
     try:
         _open_editor_from_details(authenticated, root_url, guid)
-        drawer = authenticated.locator(".aurelius-drawer")
+        drawer = authenticated.locator(".aurelius-modal")
 
         # The open round renders the lines without any edit (EDT-23's trigger),
         # each under its own control (EDT-24's keying), icon by the verdict.
@@ -3539,7 +3538,7 @@ def test__an_aborted_validation_leaves_the_drawer_usable(authenticated: Page, ro
     authenticated.route("**/validate-entity/", lambda route: route.abort())
     try:
         _open_editor_from_details(authenticated, root_url, guid)
-        drawer = authenticated.locator(".aurelius-drawer")
+        drawer = authenticated.locator(".aurelius-modal")
         expect(authenticated.locator("#editor-name")).to_have_value(name)
 
         # No lines, no alert: the aborted call renders nothing and says

@@ -37,19 +37,40 @@
             aria-hidden="true"
             (click)="onBackdropClick()"
         ></button>
-        <div [class]="_isCard ? 'modal-card' : 'modal-content'">
+        <div
+            [class.modal-card]="_isCard"
+            [class.modal-content]="!_isCard"
+            [class.is-wide]="_isCard && size() === 'wide'"
+        >
             @if (_isCard) {
                 <header class="modal-card-head">
                     <h2 [id]="headingId" class="modal-card-title">{{ _title }}</h2>
                     <button type="button" class="delete" [attr.aria-label]="ariaLabel()" (click)="dismiss()"></button>
                 </header>
+                <!--
+                    The subhead slot (DD-986): content carrying the
+                    `modal-subhead` attribute sits below the head and above
+                    the body — a full-width strip the scrolling body cannot
+                    push away (the editor's Entity/History tabs, the
+                    drawer's anatomy, DD-180).
+                -->
+                <ng-content select="[modal-subhead]"></ng-content>
             }
             <div [class.modal-card-body]="_isCard">
                 <ng-content select="[modal-content]"></ng-content>
                 <ng-content></ng-content>
             </div>
             @if (_isCard) {
+                <!--
+                    The foot (DD-986): content carrying the `modal-footer`
+                    attribute joins the bar's commit actions (the editor's
+                    Save / Delete, the drawer's UIC-25 rule), so they never
+                    scroll away. The bar hides when it carries nothing (the
+                    drawer's `:empty` rule) — a card without footer labels
+                    or projected content shows no bar.
+                -->
                 <footer class="modal-card-foot">
+                    <ng-content select="[modal-footer]"></ng-content>
                     @if (confirmLabel()) {
                         <button
                             type="button"

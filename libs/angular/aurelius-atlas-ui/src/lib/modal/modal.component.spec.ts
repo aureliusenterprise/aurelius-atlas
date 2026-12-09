@@ -1,3 +1,4 @@
+import { Component, ViewChild } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { Modal } from "./modal.component";
@@ -35,6 +36,20 @@ describe("Modal", () => {
         fixture.detectChanges();
 
         expect(fixture.nativeElement.querySelector(".modal-content")).toBeTruthy();
+        expect(fixture.nativeElement.querySelector(".modal-card")).toBeNull();
+    });
+
+    it("ignores the wide size and the scrim control in the plain anatomy (UIC-45, UIC-46)", () => {
+        fixture.componentRef.setInput("size", "wide");
+        fixture.componentRef.setInput("backdropDismiss", false);
+        component.open();
+        fixture.detectChanges();
+
+        // The plain anatomy has no card to widen and never dismissed on the
+        // scrim, so both inputs are inert there — its callers managed the
+        // close before the inputs existed and still do (the scrim-click test
+        // below and MODAL-ESC-001 pin the dismissal paths).
+        expect(fixture.nativeElement.querySelector(".modal-content").classList.contains("is-wide")).toBe(false);
         expect(fixture.nativeElement.querySelector(".modal-card")).toBeNull();
     });
 
@@ -155,6 +170,75 @@ describe("Modal", () => {
             expect(cancels).toHaveLength(1);
             expect(component.active()).toBe(false);
         });
+
+        it("keeps the card open against a scrim click when the caller keeps it (UIC-45, DD-985)", () => {
+            const cancels: void[] = [];
+            component.cancelRequested.subscribe(() => cancels.push(undefined));
+            fixture.componentRef.setInput("backdropDismiss", false);
+            fixture.detectChanges();
+
+            (fixture.nativeElement.querySelector(".modal-background") as HTMLElement).click();
+
+            // The scrim stays painted; the click asks for nothing. The X
+            // and Escape paths above stay open — the block is the pointer
+            // accident, not a deliberate dismissal.
+            expect(cancels).toHaveLength(0);
+            expect(component.active()).toBe(true);
+        });
+
+        it("sizes the card wide on request, narrow by default (UIC-46, DD-986)", () => {
+            component.open();
+            fixture.detectChanges();
+            const card = fixture.nativeElement.querySelector(".modal-card") as HTMLElement;
+
+            // The narrow default is Bulma's own sizing — no class of the
+            // component's own (40rem lives in the global sheet).
+            expect(card.classList.contains("is-wide")).toBe(false);
+
+            fixture.componentRef.setInput("size", "wide");
+            fixture.detectChanges();
+
+            // jsdom resolves no layout, so the declared width comes back as
+            // written — the number is what the rule states (DD-986).
+            expect(card.classList.contains("is-wide")).toBe(true);
+            expect(getComputedStyle(card).width).toBe("44rem");
+            expect(getComputedStyle(card).maxWidth).toBe("min(44rem, 100vw - 2.5rem)");
+        });
+
+        it("projects modal-subhead content below the head and modal-footer content into the foot (UIC-46, DD-986)", () => {
+            const hosted = TestBed.createComponent(CardSlotHostComponent);
+            hosted.detectChanges();
+            hosted.componentInstance.modal.open();
+            hosted.detectChanges();
+
+            const root = hosted.nativeElement as HTMLElement;
+            const card = root.querySelector(".modal-card");
+            // The subhead sits between the head and the body; the projected
+            // footer joins the bar's own buttons in DOM order.
+            expect([...card!.children].map((child) => child.classList[0])).toEqual([
+                "modal-card-head",
+                "aurelius-hosted-subhead",
+                "modal-card-body",
+                "modal-card-foot",
+            ]);
+            const foot = card!.querySelector(".modal-card-foot");
+            expect(foot?.querySelector(".aurelius-hosted-foot")).toBeTruthy();
+            expect(foot?.querySelectorAll(".button")).toHaveLength(2); // confirm + cancel stay
+        });
+
+        it("leaves the foot bar empty when no labels or content arrive (UIC-46, DD-986)", () => {
+            // The bar's own hiding is CSS (the drawer's `:empty` rule,
+            // asserted by the editor's History-tab spec on the live shell);
+            // here: the bar carries nothing to print.
+            fixture.componentRef.setInput("confirmLabel", undefined);
+            fixture.componentRef.setInput("cancelLabel", undefined);
+            component.open();
+            fixture.detectChanges();
+
+            const foot = fixture.nativeElement.querySelector(".modal-card-foot");
+            expect(foot).toBeTruthy();
+            expect(foot.children).toHaveLength(0);
+        });
     });
 
     it("restores focus to the opener when the layer closes (UIC-40)", () => {
@@ -228,3 +312,18 @@ describe("Modal", () => {
         expect(dialog.hasAttribute("aria-labelledby")).toBe(false);
     });
 });
+
+/** A card-anatomy modal with content in the two projected slots (DD-986). */
+@Component({
+    imports: [Modal],
+    template: `
+        <aurelius-atlas-ui-modal #modal title="Edit entity" confirmLabel="Save" cancelLabel="Close">
+            <div class="aurelius-hosted-subhead" modal-subhead>tabs</div>
+            <p>the form</p>
+            <div class="aurelius-hosted-foot" modal-footer>the commit pair</div>
+        </aurelius-atlas-ui-modal>
+    `,
+})
+class CardSlotHostComponent {
+    @ViewChild("modal") modal!: Modal;
+}

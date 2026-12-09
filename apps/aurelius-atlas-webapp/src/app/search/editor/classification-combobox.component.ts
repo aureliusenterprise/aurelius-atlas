@@ -206,11 +206,15 @@ export class ClassificationCombobox {
     }
 
     /** Escape inside the box (EDT-05, DD-335): close the panel, keep the
-     * drawer open — the panel is the innermost layer, like a menu. */
+     * editor open — the panel is the innermost layer, like a menu. The
+     * preventDefault is load-bearing since 7.64: the editor rides a native
+     * top-layer <dialog>, whose Escape dismissal (the `cancel` event) is
+     * only suppressed when the keydown is cancelled. */
     protected onSuggestionEscape(event: Event): void {
         if (!this.dropdownShown()) {
             return;
         }
+        event.preventDefault();
         event.stopPropagation();
         this.suggestionsOpen.set(false);
     }

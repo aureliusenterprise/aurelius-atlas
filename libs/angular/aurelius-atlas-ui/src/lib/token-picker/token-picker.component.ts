@@ -195,11 +195,15 @@ export class TokenPicker {
         this.focused.set(false);
     }
 
-    /** Escape inside the box (DD-335): close the panel only, keep the text. */
+    /** Escape inside the box (DD-335): close the panel only, keep the text.
+     * The preventDefault matters inside a native top-layer <dialog> (the
+     * 7.64 editor modal): its Escape dismissal fires unless the keydown is
+     * cancelled; in the drawers it is inert. */
     protected onEscape(event: Event): void {
         if (!this.panelShown()) {
             return;
         }
+        event.preventDefault();
         event.stopPropagation();
         this.panelOpen.set(false);
     }

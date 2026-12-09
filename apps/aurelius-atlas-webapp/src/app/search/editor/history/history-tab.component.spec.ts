@@ -44,7 +44,7 @@ describe("EntityEditor history tab (HST-01..HST-09)", () => {
 
         // The pair sits in the drawer's subhead slot (DD-180), so a long form
         // cannot scroll it away (HST-01).
-        const tabs = compiled.querySelector<HTMLElement>("nav[drawer-subhead].tabs")!;
+        const tabs = compiled.querySelector<HTMLElement>("nav[modal-subhead].tabs")!;
         expect(tabs.getAttribute("role")).toBe("tablist");
         expect(
             [...tabs.querySelectorAll<HTMLButtonElement>("button[role='tab']")].map((tab) =>
@@ -58,7 +58,7 @@ describe("EntityEditor history tab (HST-01..HST-09)", () => {
         const { fixture, compiled, httpMock } = setup({ create: true });
         arriveTypeDefs(fixture, httpMock);
 
-        expect(compiled.querySelector("nav[drawer-subhead]")).toBeNull();
+        expect(compiled.querySelector("nav[modal-subhead]")).toBeNull();
         expect(compiled.querySelector("#editor-entity-tab")).toBeNull();
         expect(compiled.querySelector("#editor-history-tab")).toBeNull();
         expect(compiled.querySelector("button.aurelius-editor-save")).toBeTruthy();
@@ -423,7 +423,7 @@ describe("EntityEditor history tab (HST-01..HST-09)", () => {
         expect(alerts.alerts()[0]?.severity).toBe("error");
         expect(compiled.querySelectorAll(".aurelius-editor-audit").length).toBe(0);
         // The drawer stays open (EDT-08's posture).
-        expect(fixture.nativeElement.querySelector("dialog.aurelius-drawer-panel")).toBeTruthy();
+        expect(fixture.nativeElement.querySelector("dialog.aurelius-modal")).toBeTruthy();
     });
 
     it("the foot holds Save and Delete on the Entity tab and hides on History (HST-07)", () => {
@@ -439,7 +439,7 @@ describe("EntityEditor history tab (HST-01..HST-09)", () => {
         // The foot holds nothing in History, which hides it (the drawer's
         // empty-foot rule, HST-07 — the legacy's footer rule).
         expect(compiled.querySelector(".aurelius-editor-foot")).toBeNull();
-        expect(compiled.querySelector(".aurelius-drawer-foot")?.children.length).toBe(0);
+        expect(compiled.querySelector(".modal-card-foot")?.children.length).toBe(0);
         // The form stayed mounted behind the hidden pane (HST-02, DD-352).
         expect(compiled.querySelector("#editor-entity-pane")?.hasAttribute("hidden")).toBe(true);
         expect(compiled.querySelector<HTMLInputElement>("#editor-name")?.value).toBe("genomic_variants");
@@ -1428,7 +1428,7 @@ describe("EntityEditor history attribute restore (HST-11)", () => {
             'Name set back to "first"',
         );
         expect(auditChangePane(auditRows(compiled)[0])).not.toBeNull();
-        expect(compiled.querySelector("dialog.aurelius-drawer-panel")).toBeTruthy();
+        expect(compiled.querySelector("dialog.aurelius-modal")).toBeTruthy();
         expect(navigate).not.toHaveBeenCalled();
         expect(add).not.toHaveBeenCalled();
         // The trail refreshes in place on the same tab (HST-19, DD-958): the
@@ -1465,7 +1465,7 @@ describe("EntityEditor history attribute restore (HST-11)", () => {
         );
         expect(compiled.querySelector<HTMLInputElement>("#editor-name")?.value).toBe("typed by hand");
         expect(auditChangePane(auditRows(compiled)[0])).not.toBeNull();
-        expect(compiled.querySelector("dialog.aurelius-drawer-panel")).toBeTruthy();
+        expect(compiled.querySelector("dialog.aurelius-modal")).toBeTruthy();
         expect(navigate).not.toHaveBeenCalled();
         const again = auditChangePane(auditRows(compiled)[0])!.querySelectorAll<HTMLButtonElement>(
             ".aurelius-editor-restore",

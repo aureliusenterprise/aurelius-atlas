@@ -1,5 +1,5 @@
 /**
- * The entity editor drawer (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-11):
+ * The entity editor modal (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-11):
  * the routed panel's own wiring on the view doors (16.5c). The specs ride the
  * details screen's idiom: a fake `ActivatedRoute` (paramMap + snapshot data
  * carry the mode, DD-355), the real http client through HttpTestingController,
@@ -96,7 +96,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         flushValidation(httpMock); // the open round the visible form fires (EDT-23)
     });
 
-    it("alerts and keeps the empty drawer on a failed view read (EDT-02, VDE-01)", () => {
+    it("alerts and keeps the empty modal on a failed view read (EDT-02, VDE-01)", () => {
         const { fixture, httpMock } = setup({ guid: "missing" });
         arriveTypeDefs(fixture, httpMock);
 
@@ -104,19 +104,33 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         fixture.detectChanges();
 
         expect(TestBed.inject(AlertsStore).hasAlerts()).toBe(true);
-        // The drawer stays open (EDT-02): the panel is still rendered.
-        expect(fixture.nativeElement.querySelector("dialog.aurelius-drawer-panel")).toBeTruthy();
+        // The modal stays open (EDT-02): the panel is still rendered.
+        expect(fixture.nativeElement.querySelector("dialog.aurelius-modal")).toBeTruthy();
     });
 
-    it("opens in the wide drawer (UIC-43, DD-712)", () => {
+    it("opens in the wide modal (UIC-46, DD-986)", () => {
         const { fixture } = setup();
 
         // The editor is the product's data-entry surface, so it asks the
-        // drawer for the wide panel — a form with roomy rows gets more of a
-        // large screen (7.31). The settings and alerts drawers keep narrow.
-        expect(fixture.nativeElement.querySelector("dialog.aurelius-drawer-panel").classList.contains("is-wide")).toBe(
-            true,
-        );
+        // modal for the wide card — the width the drawer's wide panel
+        // carried (7.31, UIC-43), so the form does not reflow (7.64). The
+        // info modals keep the narrow default.
+        expect(fixture.nativeElement.querySelector(".modal-card").classList.contains("is-wide")).toBe(true);
+    });
+
+    it("keeps the open editor against a backdrop click (UIC-45, DD-985, EDT-01)", () => {
+        const { fixture, compiled } = setup();
+        const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
+
+        // The scrim is a control the caller switched off: the editor passes
+        // `backdropDismiss` false, so a stray click on the dim background
+        // cannot discard the draft. The two deliberate dismissals, the head's
+        // X and Escape, are pinned by their own specs below (EDT-01).
+        compiled.querySelector<HTMLButtonElement>("dialog.aurelius-modal .modal-background")!.click();
+        fixture.detectChanges();
+
+        expect(compiled.querySelector("dialog.aurelius-modal")).toBeTruthy();
+        expect(navigate).not.toHaveBeenCalled();
     });
 
     it("seeds the tag box from the view's own classification names (EDT-05, VDE-03)", () => {
@@ -592,7 +606,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         httpMock.verify();
     });
 
-    it("keeps the same drawer across the first type pick (EDT-04, DD-330, DD-355)", async () => {
+    it("keeps the same modal across the first type pick (EDT-04, DD-330, DD-355)", async () => {
         // The symptom this pins: the drawer replayed its slide-in when the
         // first type arrived, because `create` and `create/:type` were two
         // configs and the router rebuilt the component across them. This
@@ -633,7 +647,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
 
         // The bare create route: the picker alone, no form (DD-330).
         expect(compiled.querySelector("form")).toBeNull();
-        const panel = compiled.querySelector(".aurelius-drawer-panel");
+        const panel = compiled.querySelector(".modal-card");
         expect(panel).toBeTruthy();
 
         // The first pick, through the router — the typed segment arrives.
@@ -645,7 +659,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
 
         // The same panel element survived (a rebuild would be a new node,
         // and the drawer would replay its slide-in), now showing the form.
-        expect(compiled.querySelector(".aurelius-drawer-panel")).toBe(panel);
+        expect(compiled.querySelector(".modal-card")).toBe(panel);
         expect(compiled.querySelector("form")).toBeTruthy();
         flushValidation(http); // the open round the visible form fires (EDT-23)
         http.verify();
@@ -980,7 +994,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         expect(compiled.querySelector(".aurelius-editor-notification")).toBeNull();
         expect(add).not.toHaveBeenCalled();
         expect(navigate).not.toHaveBeenCalled();
-        expect(compiled.querySelector("dialog.aurelius-drawer-panel")).toBeTruthy();
+        expect(compiled.querySelector("dialog.aurelius-modal")).toBeTruthy();
         expect(compiled.querySelector<HTMLInputElement>("#editor-name")?.value).toBe("renamed_variants"); // kept
         // The untouched control answers the stored value (VDE-07): the re-seed
         // ran against the seed the old view gave. The prose textarea is the
@@ -1003,7 +1017,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         expect(navigate).toHaveBeenCalledWith([{ outlets: { primary: ["search", "details", "7a1b"], drawer: null } }]);
     });
 
-    it("a name-taken create answers one line and keeps the drawer (VDE-08, DD-591)", () => {
+    it("a name-taken create answers one line and keeps the modal (VDE-08, DD-591)", () => {
         const { fixture, compiled, httpMock } = setup({ create: true, createType: "DataSet" });
         arriveTypeDefs(fixture, httpMock, "DataSet");
         const add = vi.spyOn(TestBed.inject(AlertsStore), "add");
@@ -1033,7 +1047,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         });
         expect(compiled.querySelector(".aurelius-editor-conflict")).toBeNull();
         expect(navigate).not.toHaveBeenCalled();
-        expect(compiled.querySelector("dialog.aurelius-drawer-panel")).toBeTruthy();
+        expect(compiled.querySelector("dialog.aurelius-modal")).toBeTruthy();
         expect(compiled.querySelector<HTMLInputElement>("#editor-name")?.value).toBe("already_there");
     });
 
@@ -1099,7 +1113,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         expect(normalize(compiled.querySelector(".aurelius-editor-outcome")?.textContent ?? "")).toBe("");
     });
 
-    it("a refused save adds one alert and keeps the drawer (EDT-08, VDE-09)", () => {
+    it("a refused save adds one alert and keeps the modal (EDT-08, VDE-09)", () => {
         const { fixture, compiled, httpMock } = setup();
         arrive(fixture, httpMock);
         const add = vi.spyOn(TestBed.inject(AlertsStore), "add");
@@ -1123,7 +1137,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
             message: "Saving the entity",
         });
         expect(navigate).not.toHaveBeenCalled();
-        expect(fixture.nativeElement.querySelector("dialog.aurelius-drawer-panel")).toBeTruthy();
+        expect(fixture.nativeElement.querySelector("dialog.aurelius-modal")).toBeTruthy();
         // The edits survive the refusal (EDT-08): the form still holds the entity.
         expect(compiled.querySelector<HTMLInputElement>("#editor-name")?.value).toBe("genomic_variants");
     });
@@ -1176,17 +1190,11 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         arrive(fixture, httpMock);
 
         const head = [
-            ...compiled.querySelectorAll<HTMLButtonElement>(
-                "dialog.aurelius-drawer-panel .aurelius-drawer-head button",
-            ),
+            ...compiled.querySelectorAll<HTMLButtonElement>("dialog.aurelius-modal .modal-card-head button"),
         ].map((button) => normalize(button.textContent) || button.getAttribute("aria-label"));
         expect(head).toEqual(["Close"]); // the drawer's own X — Save left the head
 
-        const foot = [
-            ...compiled.querySelectorAll<HTMLButtonElement>(
-                "dialog.aurelius-drawer-panel .aurelius-drawer-foot button",
-            ),
-        ];
+        const foot = [...compiled.querySelectorAll<HTMLButtonElement>("dialog.aurelius-modal .modal-card-foot button")];
         expect(foot.map((button) => normalize(button.textContent))).toEqual(["Delete", "Save"]);
         expect(compiled.querySelector(".aurelius-editor-foot")).toBeTruthy();
         // The pair rides Bulma's own group container (DD-350): it carries
@@ -1261,10 +1269,10 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
 
         httpMock.expectNone((req) => req.url.startsWith(ATLAS_ENTITY_URL) && req.method === "DELETE");
         expect(navigate).not.toHaveBeenCalled();
-        expect(compiled.querySelector(".aurelius-drawer-panel")).toBeTruthy();
+        expect(compiled.querySelector(".modal-card")).toBeTruthy();
     });
 
-    it("a refused delete alerts and keeps the drawer (EDT-19, EDT-08's shape)", () => {
+    it("a refused delete alerts and keeps the modal (EDT-19, EDT-08's shape)", () => {
         const { fixture, compiled, httpMock } = setup();
         arrive(fixture, httpMock);
         const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
@@ -1279,7 +1287,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
 
         expect(TestBed.inject(AlertsStore).hasAlerts()).toBe(true);
         expect(navigate).not.toHaveBeenCalled();
-        expect(compiled.querySelector("dialog.aurelius-drawer-panel")).toBeTruthy();
+        expect(compiled.querySelector("dialog.aurelius-modal")).toBeTruthy();
     });
 
     it("dismissal navigates the drawer outlet away (EDT-01)", () => {
@@ -1287,13 +1295,29 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         arrive(fixture, httpMock);
         const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
 
-        compiled.querySelector<HTMLButtonElement>(".aurelius-drawer-head button.delete")!.click();
+        compiled.querySelector<HTMLButtonElement>(".modal-card-head .delete")!.click();
         fixture.detectChanges();
 
         expect(navigate).toHaveBeenCalledWith([{ outlets: { drawer: null } }]);
     });
 
-    it("a restore from History leaves the drawer open and refreshes the trail (HST-19, DD-822, DD-958)", () => {
+    it("Escape dismisses through the dialog's cancel event (EDT-01, UIC-40)", () => {
+        const { fixture, compiled, httpMock } = setup();
+        arrive(fixture, httpMock);
+        const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
+
+        // The native <dialog> fires `cancel` on Escape; the modal's card
+        // anatomy forwards it through cancelRequested, which the editor binds
+        // to close(). The X above and this are the two deliberate dismissals;
+        // the scrim click between them is the accident that stays inert.
+        const dialog = compiled.querySelector("dialog.aurelius-modal") as HTMLDialogElement;
+        dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
+        fixture.detectChanges();
+
+        expect(navigate).toHaveBeenCalledWith([{ outlets: { drawer: null } }]);
+    });
+
+    it("a restore from History leaves the modal open and refreshes the trail (HST-19, DD-822, DD-958)", () => {
         const { fixture, compiled, httpMock } = setup();
         arrive(fixture, httpMock);
         const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
@@ -1341,23 +1365,21 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
             'Name set back to "first"',
         );
         expect(compiled.querySelectorAll(".aurelius-editor-audit")).toHaveLength(3);
-        expect(compiled.querySelector("dialog.aurelius-drawer-panel")).toBeTruthy();
+        expect(compiled.querySelector("dialog.aurelius-modal")).toBeTruthy();
         expect(compiled.querySelector("#editor-history-pane")?.hasAttribute("hidden")).toBe(false);
         expect(navigate).not.toHaveBeenCalled();
         httpMock.verify();
     });
 
-    it("the drawer titles are the bridge strings per mode (EDT-01, EDT-11)", () => {
+    it("the modal titles are the bridge strings per mode (EDT-01, EDT-11)", () => {
         const edit = setup();
         arrive(edit.fixture, edit.httpMock);
-        expect(normalize(edit.compiled.querySelector(".aurelius-drawer-title")?.textContent)).toBe("Edit entity");
+        expect(normalize(edit.compiled.querySelector(".modal-card-title")?.textContent)).toBe("Edit entity");
 
         TestBed.resetTestingModule();
         const create = setup({ create: true });
         arriveTypeDefs(create.fixture, create.httpMock);
-        expect(normalize(create.compiled.querySelector(".aurelius-drawer-title")?.textContent)).toBe(
-            "Create new entity",
-        );
+        expect(normalize(create.compiled.querySelector(".modal-card-title")?.textContent)).toBe("Create new entity");
     });
 
     // The governance banner (EDT-23/EDT-24, DD-446, VDE-11): it keeps the
@@ -1408,7 +1430,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         vi.useRealTimers();
     });
 
-    it("a failed validation renders no lines, alerts nothing, and keeps the drawer usable (EDT-23)", () => {
+    it("a failed validation renders no lines, alerts nothing, and keeps the modal usable (EDT-23)", () => {
         const { fixture, compiled, httpMock } = setup();
         arriveSlices(fixture, httpMock, false);
         httpMock.expectOne((request) => request.url.startsWith(VIEW_URL)).flush(ANSWER);
@@ -1423,7 +1445,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         // The quiet swallow (DD-446): no lines, no alert, the drawer intact.
         expect(compiled.querySelectorAll("[data-gov-line]")).toHaveLength(0);
         expect(TestBed.inject(AlertsStore).hasAlerts()).toBe(false);
-        expect(compiled.querySelector("dialog.aurelius-drawer-panel")).toBeTruthy();
+        expect(compiled.querySelector("dialog.aurelius-modal")).toBeTruthy();
 
         // And the form still saves (the drawer stays usable).
         compiled.querySelector<HTMLButtonElement>("button.aurelius-editor-save")!.click();

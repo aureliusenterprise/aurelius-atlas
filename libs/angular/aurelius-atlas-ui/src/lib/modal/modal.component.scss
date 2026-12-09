@@ -66,3 +66,40 @@
         overscroll-behavior: contain;
     }
 }
+
+/*
+ * The card's own surface (DD-986): Bulma paints only the head, body and
+ * foot, and expects the card to hold nothing but those three — so a card
+ * that carries a bare child between them (the `modal-subhead` strip, the
+ * editor's Entity/History tabs) leaves that band transparent and the scrim
+ * shows through it. Bulma's own `.modal-card` is `overflow: hidden`, so the
+ * box was already the clip; giving it the same surface the head and body
+ * paint (the drawer panel carried its own, DD-162) fills every bare child
+ * without moving a pixel. The token is Bulma's, not the component's (UIC-03).
+ */
+.aurelius-modal .modal-card {
+    background-color: var(--bulma-scheme-main);
+}
+
+/*
+ * The wide card (UIC-46, DD-986): the entity editor's width, carried over
+ * from the drawer panel it left (44rem, UIC-43/DD-712), so the form does
+ * not reflow between the two shells. Bulma sizes the card to the 40rem
+ * `--bulma-modal-content-width`; this replaces only the width, and the
+ * cap keeps a narrow viewport whole — the pair Bulma's own 1.25rem mobile
+ * margins leave as room.
+ */
+.modal-card.is-wide {
+    max-width: min(44rem, calc(100vw - 2.5rem));
+    width: 44rem;
+}
+
+/*
+ * The foot bar hides when it carries nothing — no confirm/cancel label and
+ * nothing projected into `modal-footer` (the drawer's empty-foot rule,
+ * UIC-25): the entity editor's History tab shows no commit pair (HST-07),
+ * and a bare bar would read as an empty stripe under the form.
+ */
+.modal-card-foot:empty {
+    display: none;
+}

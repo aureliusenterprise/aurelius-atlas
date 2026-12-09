@@ -222,18 +222,24 @@ describe("TokenPicker (UIC-44, DD-713)", () => {
         expect(rowsOf(compiled)[1].classList.contains("is-active")).toBe(true);
     });
 
-    it("Escape closes the panel and keeps the text (DD-335)", () => {
+    it("Escape closes the panel, keeps the text, and cancels the key (DD-335, DD-985)", () => {
         const { fixture, compiled } = setup();
         fixture.componentRef.setInput("text", "load");
         const input = focusInput(compiled);
         fixture.detectChanges();
 
-        input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        // cancelable: true, or jsdom ignores preventDefault and the pin below
+        // would prove nothing (the platform's own Escape keydown is cancelable).
+        const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+        input.dispatchEvent(escape);
         fixture.detectChanges();
 
         expect(compiled.querySelector(".aurelius-token-box")?.classList.contains("is-active")).toBe(false);
         expect(input.getAttribute("aria-expanded")).toBe("false");
         expect(input.value).toBe("load");
+        // The key is cancelled, or the native dialog the entity editor now
+        // rides would take the Escape as its own dismissal (7.64, DD-985).
+        expect(escape.defaultPrevented).toBe(true);
     });
 
     it("returns the highlight to the first row when the rows change (DD-336)", () => {
