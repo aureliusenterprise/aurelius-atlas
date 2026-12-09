@@ -62,8 +62,9 @@ async def test__the_client_posts_passages_and_answers_the_vectors_in_the_texts_o
 async def test__the_client_refuses_another_count_or_other_dimensions(dimensions: int, extra: int, reason: str) -> None:
     """One vector per text, each of the configured dimensions, or the round fails."""
     async with httpx.AsyncClient(transport=embedder([], dimensions=dimensions, extra=extra)) as http:
+        client = EmbeddingClient(URL, MODEL, 3, http=http)
         with pytest.raises(EmbeddingError, match=reason):
-            await EmbeddingClient(URL, MODEL, 3, http=http).embed(["a"])
+            await client.embed(["a"])
 
 
 @pytest.mark.covers(f"{C}.embed", rules=["VEC-09"])
@@ -71,8 +72,9 @@ async def test__a_refusal_of_the_embedder_fails_the_call() -> None:
     """An HTTP error is raised, for the worker to log."""
     transport = httpx.MockTransport(lambda _request: httpx.Response(503, json={"error": {"message": "loading"}}))
     async with httpx.AsyncClient(transport=transport) as http:
+        client = EmbeddingClient(URL, MODEL, 3, http=http)
         with pytest.raises(httpx.HTTPStatusError):
-            await EmbeddingClient(URL, MODEL, 3, http=http).embed(["a"])
+            await client.embed(["a"])
 
 
 @pytest.mark.covers("aurelius_atlas_server.embedding.embedding_http", rules=["VEC-08"])

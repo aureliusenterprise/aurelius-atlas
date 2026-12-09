@@ -103,5 +103,5 @@ class GlossaryUtils:
             await self._relationships.delete_by_id(guid, DeleteType.HARD)
 
     async def _delete_all(self, guids: Iterable[str | None]) -> None:
-        for guid in list(guids):
+        for guid in guids:
             await self._delete(guid)

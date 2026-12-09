@@ -181,8 +181,9 @@ async def test__a_search_error_raises_with_the_status_and_the_atlas_body(recorde
     """A 400 (sortBy without typeName, QSR-01) raises ``AtlasClientError`` with the server's error body (CL-04)."""
     recorder.answer(400, ERROR_BODY)
 
+    client = _client(recorder)
     with pytest.raises(AtlasClientError) as raised:
-        await _client(recorder).search.quick_search_using_query(sort_by="name")
+        await client.search.quick_search_using_query(sort_by="name")
 
     assert raised.value.status_code == 400
     assert raised.value.info is not None
@@ -197,8 +198,10 @@ async def test__an_unreachable_server_propagates_as_httpx_error(recorder: Record
     """A transport failure is httpx's own error, not an ``AtlasClientError`` — the app maps it (CL-05)."""
     recorder.handler = lambda _request: (_ for _ in ()).throw(httpx.ConnectError("refused"))
 
+    client = _client(recorder)
+    params = SearchParameters(query="*")
     with pytest.raises(httpx.ConnectError):
-        await _client(recorder).search.search_with_parameters(SearchParameters(query="*"))
+        await client.search.search_with_parameters(params)
 
 
 def test__the_parameters_serialise_as_the_server_reads_them() -> None:

@@ -272,6 +272,15 @@ _ALL = es_clauses.match_all()
 _NONE = es_clauses.match_none()
 
 
+def _grouped_clause(key: str, nested: list[dict[str, Any]]) -> dict[str, Any]:
+    """The clause for a filter list under ``all``, ``any`` or ``none`` (ASE-06)."""
+    if key == "all":
+        return es_clauses.filter_(nested)
+    if key == "any":
+        return es_clauses.should(nested) if nested else _NONE
+    return es_clauses.must_not(nested)
+
+
 def filter_clauses(node: object, errors: Errors, what: str) -> dict[str, Any]:
     """A filter object: its fields and its ``all``, ``any`` and ``none`` lists, joined as ``all`` (ASE-06)."""
     if not isinstance(node, dict):
@@ -284,12 +293,7 @@ def filter_clauses(node: object, errors: Errors, what: str) -> dict[str, Any]:
                 errors.add(f"{what} {key} must be a list of filters")
                 continue
             nested = [filter_clauses(item, errors, what) for item in value]
-            if key == "all":
-                clauses.append(es_clauses.filter_(nested))
-            elif key == "any":
-                clauses.append(es_clauses.should(nested) if nested else _NONE)
-            else:
-                clauses.append(es_clauses.must_not(nested))
+            clauses.append(_grouped_clause(key, nested))
         elif (engine_field := known(key, errors, what)) is not None:
             clauses.append(field_filter(key, engine_field, value, errors))
     return es_clauses.filter_(clauses)

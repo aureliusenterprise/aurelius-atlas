@@ -401,6 +401,11 @@ describe("EntityEditor history tab (HST-01..HST-09)", () => {
         openEntityTab(compiled, fixture);
         openHistoryTab(compiled, fixture);
         fixture.detectChanges();
+
+        // The page in flight never lands, so the trail still holds only the
+        // first page's hundred rows. A broken guard would have re-opened the
+        // trail on the switch and cleared it, listing none.
+        expect(compiled.querySelectorAll(".aurelius-editor-audit").length).toBe(100);
         httpMock.expectNone(AUDIT_BASE);
     });
 
@@ -728,6 +733,11 @@ describe("EntityEditor history change details (HST-10)", () => {
         auditToggle(auditRows(compiled)[1]).click();
         fixture.detectChanges();
 
+        // Both rows really opened: their change lists are in the DOM from the
+        // bodies the trail already carries — no read stood behind them
+        // (AUD-06). The expectNone below proves the "asks for nothing".
+        expect(auditChangePane(auditRows(compiled)[0])).toBeTruthy();
+        expect(auditChangePane(auditRows(compiled)[1])).toBeTruthy();
         httpMock.expectNone(AUDIT_URL);
         httpMock.verify();
     });

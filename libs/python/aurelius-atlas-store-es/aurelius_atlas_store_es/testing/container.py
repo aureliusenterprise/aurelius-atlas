@@ -34,6 +34,9 @@ STARTUP_TIMEOUT_SECONDS = 180.0
 
 _CONFIG_DIR = "/usr/share/elasticsearch/config"
 
+_ES_CONFIG_FILE = "elasticsearch.yml"
+"""The node's settings file, written to the work dir and mounted into ``_CONFIG_DIR``."""
+
 SNAPSHOTS_DIR = "/usr/share/elasticsearch/snapshots"
 """The node's ``path.repo``, as in ``infra/elasticsearch``: a snapshot repository's location is below it."""
 
@@ -86,11 +89,11 @@ def _write_material(work_dir: Path) -> Path:
     ca.cert_pem.write_to_path(ca_file)
     server.cert_chain_pems[0].write_to_path(tls_dir / "server.pem")
     server.private_key_pem.write_to_path(tls_dir / "server-key.pem")
-    (work_dir / "elasticsearch.yml").write_text(_ELASTICSEARCH_YML)
+    (work_dir / _ES_CONFIG_FILE).write_text(_ELASTICSEARCH_YML)
 
     for path in (work_dir, tls_dir):
         path.chmod(0o755)
-    for path in (*tls_dir.iterdir(), ca_file, work_dir / "elasticsearch.yml"):
+    for path in (*tls_dir.iterdir(), ca_file, work_dir / _ES_CONFIG_FILE):
         path.chmod(0o644)
 
     return ca_file
@@ -111,7 +114,7 @@ def _wait_until_healthy(settings: StoreSettings, timeout: float) -> None:
             with urllib.request.urlopen(request, context=context, timeout=5) as response:  # noqa: S310
                 if json.load(response).get("status") in HEALTHY_CLUSTER_STATUSES:
                     return
-        except OSError, urllib.error.URLError, ValueError:
+        except OSError, ValueError:  # urllib.error.URLError is an OSError
             pass
         time.sleep(1)
 
@@ -151,7 +154,7 @@ def elasticsearch_container(
             .with_env("ELASTIC_PASSWORD", password)
             .with_env("ES_JAVA_OPTS", f"-Xms{heap} -Xmx{heap} -javaagent:/agent/coredump-noop.jar")
             .with_volume_mapping(str(_AGENT_JAR), "/agent/coredump-noop.jar", "ro")
-            .with_volume_mapping(str(work_dir / "elasticsearch.yml"), f"{_CONFIG_DIR}/elasticsearch.yml", "ro")
+            .with_volume_mapping(str(work_dir / _ES_CONFIG_FILE), f"{_CONFIG_DIR}/{_ES_CONFIG_FILE}", "ro")
             .with_volume_mapping(str(work_dir / "tls"), f"{_CONFIG_DIR}/tls", "ro")
             .with_exposed_ports(9200)
         )

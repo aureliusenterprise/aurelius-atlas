@@ -241,7 +241,11 @@ def document_name(entity: StoredEntity) -> str | None:
 
 def source_type(type_name: str) -> str:
     """``Technical``, ``Business`` or ``""``, by the type (LAS-03)."""
-    return "Technical" if type_name in TECHNICAL else "Business" if type_name in BUSINESS else ""
+    if type_name in TECHNICAL:
+        return "Technical"
+    if type_name in BUSINESS:
+        return "Business"
+    return ""
 
 
 def source_hash(entity: StoredEntity) -> str:

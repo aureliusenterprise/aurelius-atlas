@@ -447,8 +447,9 @@ async def test__an_index_of_other_dimensions_stops_the_start() -> None:
     client = FakeClient()
     await ElasticsearchEntityDocuments(cast("AsyncElasticsearch", client), embedding_dimensions=384).prepare()
 
+    mismatched = ElasticsearchEntityDocuments(cast("AsyncElasticsearch", client), embedding_dimensions=768)
     with pytest.raises(EmbeddingDimensionsError, match=r"384 dimensions.*configured for 768"):
-        await ElasticsearchEntityDocuments(cast("AsyncElasticsearch", client), embedding_dimensions=768).prepare()
+        await mismatched.prepare()
 
 
 @pytest.mark.covers("aurelius_atlas_core.entity_retriever.EntityRetriever.entity_with_ext_info", rules=["VEC-10"])

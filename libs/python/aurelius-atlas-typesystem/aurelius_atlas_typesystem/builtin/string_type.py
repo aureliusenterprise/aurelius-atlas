@@ -18,7 +18,6 @@ class StringType(BuiltInType):
 
     def create_optional_default_value(self) -> None:
         """Null: an optional string attribute has no default."""
-        return
 
     def is_valid_value(self, value: object) -> bool:  # noqa: ARG002 - every value is a string value
         """Always."""

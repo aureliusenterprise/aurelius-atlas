@@ -86,7 +86,7 @@ type TypeUsage = Callable[[str], Awaitable[bool]]
 LOGGER = logging.getLogger(__name__)
 
 
-async def never_in_use(_type_name: str) -> bool:
+async def never_in_use(_type_name: str) -> bool:  # NOSONAR - the TypeUsage seam awaits it
     """The type usage until the entity store exists (2.2): no type is in use (DD-030)."""
     return False
 
@@ -149,6 +149,19 @@ def _without_derived(typedef: AtlasBaseTypeDef) -> AtlasBaseTypeDef:
     return typedef.model_copy(update=update, deep=True) if update else typedef
 
 
+def _drop_attribute_owned_refs(attribute: AtlasAttributeDef, entity_names: set[str | None]) -> None:
+    """Remove the attribute's ``ownedRef`` constraint when it refers to no entity type (TDS-12)."""
+    owned = [c for c in attribute.constraints or [] if c.is_constraint_type(CONSTRAINT_TYPE_OWNED_REF)]
+    if owned and not entity_names & set(referenced_type_names(attribute.type_name)):
+        attribute.constraints = [c for c in attribute.constraints or [] if c not in owned]
+
+
+def _drop_owned_refs(struct: AtlasStructDef, entity_names: set[str | None]) -> None:
+    """Remove the ``ownedRef`` constraint of each attribute of a struct that refers to no entity type (TDS-12)."""
+    for attribute in struct.attribute_defs:
+        _drop_attribute_owned_refs(attribute, entity_names)
+
+
 def rectify(types_def: AtlasTypesDef) -> AtlasTypesDef:
     """Repair what older stores allowed, as ``rectifyTypeErrorsIfAny`` does on load (TDS-12).
 
@@ -162,10 +175,7 @@ def rectify(types_def: AtlasTypesDef) -> AtlasTypesDef:
         names: set[str | None] = set()
         for typedef in _of_kind(result, kind):
             if isinstance(typedef, AtlasStructDef):
-                for attribute in typedef.attribute_defs:
-                    owned = [c for c in attribute.constraints or [] if c.is_constraint_type(CONSTRAINT_TYPE_OWNED_REF)]
-                    if owned and not entity_names & set(referenced_type_names(attribute.type_name)):
-                        attribute.constraints = [c for c in attribute.constraints or [] if c not in owned]
+                _drop_owned_refs(typedef, entity_names)
             if typedef.name not in names:
                 names.add(typedef.name)
                 kept.append(typedef)
@@ -397,7 +407,7 @@ class TypedefStore:
             AtlasError: A definition is invalid, exists already or refers to an unknown type.
         """
 
-        async def apply(transient: TransientTypeRegistry) -> _Outcome[AtlasTypesDef]:
+        async def apply(transient: TransientTypeRegistry) -> _Outcome[AtlasTypesDef]:  # NOSONAR - _change awaits it
             _add_resolving(transient, types_def)
             stored = self._stored.copy()
             created = _Creation(transient, stored, self._now(), user).run(types_def)
@@ -418,7 +428,7 @@ class TypedefStore:
             AtlasError: A definition is not found, or changes what may not change.
         """
 
-        async def apply(transient: TransientTypeRegistry) -> _Outcome[AtlasTypesDef]:
+        async def apply(transient: TransientTypeRegistry) -> _Outcome[AtlasTypesDef]:  # NOSONAR - _change awaits it
             stored = self._stored.copy()
             return _Outcome(self._update(transient, stored, types_def, user), stored)
 
@@ -460,7 +470,7 @@ class TypedefStore:
             AtlasError: A definition is invalid or refers to an unknown type.
         """
 
-        async def apply(transient: TransientTypeRegistry) -> _Outcome[ChangedTypeDefs]:
+        async def apply(transient: TransientTypeRegistry) -> _Outcome[ChangedTypeDefs]:  # NOSONAR - _change awaits it
             to_create = types_to_create(types_def, self.registry)
             to_update = types_to_update(types_def, self.registry, check_type_version=check_type_version)
             if to_create.is_empty() and to_update.is_empty():
@@ -490,7 +500,9 @@ class TypedefStore:
         """
         patched: list[AtlasBaseTypeDef] = []
 
-        async def apply(transient: TransientTypeRegistry) -> _Outcome[PatchStatus | None]:
+        async def apply(  # NOSONAR - _change awaits it
+            transient: TransientTypeRegistry,
+        ) -> _Outcome[PatchStatus | None]:
             patched.clear()
             recorded = self._stored.patches.get(str(patch.id)) if patch.id else None
             if recorded is not None and recorded.status in _DONE:
@@ -719,9 +731,9 @@ class _Update:
     patching: str | None = None
 
     def run(self, types_def: AtlasTypesDef) -> AtlasTypesDef:
-        return types_def_of(self._update(typedef) for typedef in _all(types_def))
+        return types_def_of(self._updated(typedef) for typedef in _all(types_def))
 
-    def _update(self, typedef: AtlasBaseTypeDef) -> AtlasBaseTypeDef:
+    def _updated(self, typedef: AtlasBaseTypeDef) -> AtlasBaseTypeDef:
         _validate_name(typedef)
         by_guid = bool(typedef.guid and typedef.guid.strip())
         current = self.stored.find(typedef.category, typedef.guid, typedef.name)
@@ -735,19 +747,7 @@ class _Update:
             if by_guid:
                 raise AtlasError(AtlasErrorCode.TYPE_GUID_NOT_FOUND, typedef.guid)
             raise AtlasError(AtlasErrorCode.TYPE_NAME_NOT_FOUND, typedef.name)
-        skipped: set[str] = set()
-        if isinstance(typedef, AtlasEnumDef):
-            _check_enum(typedef)
-        else:
-            if isinstance(typedef, AtlasRelationshipDef) and isinstance(current, AtlasRelationshipDef):
-                _check_relationship_update(typedef, current, patching=self.patching is not None)
-            if isinstance(typedef, AtlasBusinessMetadataDef) and isinstance(current, AtlasBusinessMetadataDef):
-                _check_applicable_entity_types(typedef, current)
-            skipped = self._check_struct_update(typedef, current)
-            if isinstance(typedef, AtlasClassificationDef | AtlasEntityDef):
-                _check_super_types(typedef, current)
-            if isinstance(typedef, AtlasClassificationDef) and isinstance(current, AtlasClassificationDef):
-                _check_entity_types_update(typedef, current, self.stored)
+        skipped = self._update_checks(typedef, current)
         stamp_updated(typedef, current, self.now, self.user)
         if skipped and isinstance(typedef, AtlasStructDef):
             typedef = typedef.model_copy(
@@ -757,6 +757,23 @@ class _Update:
         del self.stored.by_name[str(current.name)]
         self.stored.by_name[str(result.name)] = result
         return result
+
+    def _update_checks(self, typedef: AtlasBaseTypeDef, current: AtlasBaseTypeDef) -> set[str]:
+        """The checks of an update, per kind; the struct attributes that are a legacy end and not stored (TDS-08)."""
+        skipped: set[str] = set()
+        if isinstance(typedef, AtlasEnumDef):
+            _check_enum(typedef)
+            return skipped
+        if isinstance(typedef, AtlasRelationshipDef) and isinstance(current, AtlasRelationshipDef):
+            _check_relationship_update(typedef, current, patching=self.patching is not None)
+        if isinstance(typedef, AtlasBusinessMetadataDef) and isinstance(current, AtlasBusinessMetadataDef):
+            _check_applicable_entity_types(typedef, current)
+        skipped = self._check_struct_update(typedef, current)
+        if isinstance(typedef, AtlasClassificationDef | AtlasEntityDef):
+            _check_super_types(typedef, current)
+        if isinstance(typedef, AtlasClassificationDef) and isinstance(current, AtlasClassificationDef):
+            _check_entity_types_update(typedef, current, self.stored)
+        return skipped
 
     def _check_struct_update(self, typedef: AtlasBaseTypeDef, current: AtlasBaseTypeDef) -> set[str]:
         """``updateVertexPreUpdate``: no attribute removed or retyped, no mandatory one added (TDS-08).
@@ -856,7 +873,7 @@ def _check_applicable_entity_types(typedef: AtlasBusinessMetadataDef, current: A
     for attribute in typedef.attribute_defs:
         existing = current.get_attribute(attribute.name)
         before = _name_set(existing.get_option(ATTR_OPTION_APPLICABLE_ENTITY_TYPES)) if existing else None
-        if before is not None and not before <= (
+        if before is not None and not before.issubset(
             _name_set(attribute.get_option(ATTR_OPTION_APPLICABLE_ENTITY_TYPES)) or set()
         ):
             raise AtlasError(

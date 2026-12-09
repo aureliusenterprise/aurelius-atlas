@@ -39,6 +39,31 @@ class BusinessAttribute(AtlasAttribute):
         self.valid_pattern = valid_pattern
 
 
+def _applicable_entity_types(attribute: AtlasAttribute, registry: TypeRegistry) -> list[EntityType]:
+    """The entity types a business attribute applies to, or ``TYPE_NAME_NOT_FOUND`` (THY-12)."""
+    applicable: list[EntityType] = []
+    for entity_name in attribute.option_set(ATTR_OPTION_APPLICABLE_ENTITY_TYPES) or []:
+        entity_type = registry.entity_type(entity_name)
+        if entity_type is None:
+            raise AtlasError(AtlasErrorCode.TYPE_NAME_NOT_FOUND, entity_name)
+        applicable.append(entity_type)
+    return applicable
+
+
+def _business_attribute(attribute: AtlasAttribute, held: object, applicable: list[EntityType]) -> BusinessAttribute:
+    """The resolved business attribute: a string one needs its max length (THY-12)."""
+    if isinstance(held, BuiltInType) and held.type_name == ATLAS_TYPE_STRING:
+        max_length = attribute.option_int(ATTR_MAX_STRING_LENGTH)
+        if max_length is None:
+            raise AtlasError(
+                AtlasErrorCode.MISSING_MANDATORY_ATTRIBUTE,
+                attribute.attribute_def.name,
+                f"options.{ATTR_MAX_STRING_LENGTH}",
+            )
+        return BusinessAttribute(attribute, applicable, max_length, attribute.option_string(ATTR_VALID_PATTERN))
+    return BusinessAttribute(attribute, applicable)
+
+
 class BusinessMetadataType(StructType):
     """A business metadata type: its attributes and the entity types they apply to (THY-12)."""
 
@@ -63,25 +88,8 @@ class BusinessMetadataType(StructType):
             held = contained_type(attribute.attribute_type)
             if isinstance(held, StructType):
                 raise AtlasError(AtlasErrorCode.BUSINESS_METADATA_DEF_ATTRIBUTE_TYPE_INVALID, self.type_name, name)
-            applicable: list[EntityType] = []
-            for entity_name in attribute.option_set(ATTR_OPTION_APPLICABLE_ENTITY_TYPES) or []:
-                entity_type = registry.entity_type(entity_name)
-                if entity_type is None:
-                    raise AtlasError(AtlasErrorCode.TYPE_NAME_NOT_FOUND, entity_name)
-                applicable.append(entity_type)
-            if isinstance(held, BuiltInType) and held.type_name == ATLAS_TYPE_STRING:
-                max_length = attribute.option_int(ATTR_MAX_STRING_LENGTH)
-                if max_length is None:
-                    raise AtlasError(
-                        AtlasErrorCode.MISSING_MANDATORY_ATTRIBUTE,
-                        attribute.attribute_def.name,
-                        f"options.{ATTR_MAX_STRING_LENGTH}",
-                    )
-                business_attributes[name] = BusinessAttribute(
-                    attribute, applicable, max_length, attribute.option_string(ATTR_VALID_PATTERN)
-                )
-            else:
-                business_attributes[name] = BusinessAttribute(attribute, applicable)
+            applicable = _applicable_entity_types(attribute, registry)
+            business_attributes[name] = _business_attribute(attribute, held, applicable)
         self.all_attributes = business_attributes
 
     def _resolve_references_phase2(self, registry: TypeRegistry) -> None:

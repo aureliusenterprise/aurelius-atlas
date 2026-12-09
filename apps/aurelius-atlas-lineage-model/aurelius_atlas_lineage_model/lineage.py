@@ -70,6 +70,9 @@ def flatten_relations(info: LineageInfo) -> list[dict[str, Any]]:
     return rows
 
 
+TYPE_NAME_KEY = "Type name"
+"""The mapping key each element rule of ``LINEAGE_RULES`` fills with the endpoint's type."""
+
 LINEAGE_RULES: dict[str, Any] = {
     "elements": [
         {
@@ -83,7 +86,7 @@ LINEAGE_RULES: dict[str, Any] = {
             "concept_name_prefix": None,
             "concept_label_key": None,
             "concept_label_prefix": None,
-            "mapping": [{"key": "Type name", "value": "from_entity_type"}],
+            "mapping": [{"key": TYPE_NAME_KEY, "value": "from_entity_type"}],
             "include": True,
             "type": "element",
         },
@@ -98,7 +101,7 @@ LINEAGE_RULES: dict[str, Any] = {
             "concept_name_prefix": None,
             "concept_label_key": None,
             "concept_label_prefix": None,
-            "mapping": [{"key": "Type name", "value": "to_process_type"}],
+            "mapping": [{"key": TYPE_NAME_KEY, "value": "to_process_type"}],
             "include": True,
             "type": "element",
         },
@@ -113,7 +116,7 @@ LINEAGE_RULES: dict[str, Any] = {
             "concept_name_prefix": None,
             "concept_label_key": None,
             "concept_label_prefix": None,
-            "mapping": [{"key": "Type name", "value": "from_process_type"}],
+            "mapping": [{"key": TYPE_NAME_KEY, "value": "from_process_type"}],
             "include": True,
             "type": "element",
         },
@@ -128,7 +131,7 @@ LINEAGE_RULES: dict[str, Any] = {
             "concept_name_prefix": None,
             "concept_label_key": None,
             "concept_label_prefix": None,
-            "mapping": [{"key": "Type name", "value": "to_entity_type"}],
+            "mapping": [{"key": TYPE_NAME_KEY, "value": "to_entity_type"}],
             "include": True,
             "type": "element",
         },

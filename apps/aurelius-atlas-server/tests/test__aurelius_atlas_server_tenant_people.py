@@ -421,8 +421,9 @@ async def test__user_add_takes_the_person_s_password_from_the_file(
     refused before she is made.
     """  # noqa: D205 - one sentence
     await command("add", "acme")
+    empty_file = passwords_file(tmp_path, {})
     with pytest.raises(ProvisioningError, match="names no password for jane"):
-        await command("user", "acme", "add", "jane", "--passwords-from", passwords_file(tmp_path, {}))
+        await command("user", "acme", "add", "jane", "--passwords-from", empty_file)
     assert not any(u["username"] == "jane" for u in keycloak.users.values())
 
     path = passwords_file(tmp_path, {"jane": "Jane-Given-Pass-4="})
@@ -459,7 +460,8 @@ async def test__a_file_that_is_not_an_object_of_passwords_is_refused_without_its
 async def test__passwords_go_with_add_alone(command: Command, tmp_path: Path) -> None:
     """``user remove`` makes no one, so it refuses ``--passwords-from``; a missing file is refused too."""
     await command("add", "acme")
+    empty_file = passwords_file(tmp_path, {})
     with pytest.raises(ProvisioningError, match="--passwords-from goes with add"):
-        await command("user", "acme", "remove", "acme_atlas", "--passwords-from", passwords_file(tmp_path, {}))
+        await command("user", "acme", "remove", "acme_atlas", "--passwords-from", empty_file)
     with pytest.raises(ProvisioningError, match="not a readable JSON file"):
         await command("add", "acme", "--passwords-from", str(tmp_path / "missing.json"))

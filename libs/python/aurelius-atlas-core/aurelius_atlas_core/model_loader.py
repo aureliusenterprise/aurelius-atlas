@@ -357,30 +357,45 @@ def update_attribute_metadata(patch: TypedefPatch, registry: TypeRegistry) -> Pa
     return _applied(patch, typedef)
 
 
+def _set_search_weight(attribute: AtlasAttributeDef, value: object) -> None:
+    """Set ``searchWeight`` on an attribute (MDL-13)."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        message = f"searchWeight {value!r} of {attribute.name} is not a number"
+        raise PatchDataError(message)
+    weight = int(value)
+    if weight != -1 and not _MIN_SEARCH_WEIGHT <= weight <= _MAX_SEARCH_WEIGHT:
+        message = f"Invalid search weight '{weight}' was provided for property {attribute.name}."
+        raise PatchDataError(message)
+    attribute.search_weight = weight
+
+
+def _set_index_type(attribute: AtlasAttributeDef, value: object) -> None:
+    """Set ``indexType`` on an attribute (MDL-13)."""
+    if not isinstance(value, str):
+        message = f"indexType {value!r} of {attribute.name} is not a string"
+        raise PatchDataError(message)
+    if value:
+        try:
+            attribute.index_type = IndexType(value)
+        except ValueError as error:
+            message = f"Value {value} provided for the attribute indexType is not valid."
+            raise PatchDataError(message) from error
+
+
+_ATTRIBUTE_METADATA_SETTERS: dict[str, Callable[[AtlasAttributeDef, object], None]] = {
+    "searchweight": _set_search_weight,
+    "indextype": _set_index_type,
+}
+"""The attribute metadata keys of ``UPDATE_ATTRIBUTE_METADATA`` and the setter for each (MDL-13)."""
+
+
 def _update_attribute_metadata(attribute: AtlasAttributeDef, params: dict[str, Any]) -> None:
     for key, value in params.items():
-        if key.lower() == "searchweight":
-            if isinstance(value, bool) or not isinstance(value, int | float):
-                message = f"searchWeight {value!r} of {attribute.name} is not a number"
-                raise PatchDataError(message)
-            weight = int(value)
-            if weight != -1 and not _MIN_SEARCH_WEIGHT <= weight <= _MAX_SEARCH_WEIGHT:
-                message = f"Invalid search weight '{weight}' was provided for property {attribute.name}."
-                raise PatchDataError(message)
-            attribute.search_weight = weight
-        elif key.lower() == "indextype":
-            if not isinstance(value, str):
-                message = f"indexType {value!r} of {attribute.name} is not a string"
-                raise PatchDataError(message)
-            if value:
-                try:
-                    attribute.index_type = IndexType(value)
-                except ValueError as error:
-                    message = f"Value {value} provided for the attribute indexType is not valid."
-                    raise PatchDataError(message) from error
-        else:
+        setter = _ATTRIBUTE_METADATA_SETTERS.get(key.lower())
+        if setter is None:
             message = f"Received unknown property {key} for attribute {attribute.name}"
             raise PatchDataError(message)
+        setter(attribute, value)
 
 
 def add_super_types(patch: TypedefPatch, registry: TypeRegistry) -> PatchChange:

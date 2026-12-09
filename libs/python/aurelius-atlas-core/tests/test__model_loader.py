@@ -637,8 +637,9 @@ async def test__a_patch_without_its_data_is_a_runtime_error(store: TypedefStore)
     """Java dereferences ``attributeDefs`` without a check: a ``NullPointerException``, not an Atlas error."""
     await store.create_types_def(types_def_of([entity()]))
 
+    no_data = patch("ADD_ATTRIBUTE")
     with pytest.raises(PatchDataError, match="attributeDefs"):
-        add_attribute(patch("ADD_ATTRIBUTE"), store.registry)
+        add_attribute(no_data, store.registry)
 
 
 @pytest.mark.covers("aurelius_atlas_core.model_loader.add_mandatory_attribute", rules=["MDL-10"])
@@ -697,8 +698,9 @@ async def test__add_mandatory_attribute_skips_and_fails_as_atlas_does(store: Typ
     assert skipped is PatchStatus.SKIPPED
     assert unknown.code is AtlasErrorCode.TYPE_NAME_NOT_FOUND
     assert on_relationship.params == ("ADD_MANDATORY_ATTRIBUTE", "AtlasRelationshipDef")
+    bad_target = patch("ADD_MANDATORY_ATTRIBUTE", "e", attributeDefs=[mandatory])
     with pytest.raises(PatchDataError):
-        add_mandatory_attribute(patch("ADD_MANDATORY_ATTRIBUTE", "e", attributeDefs=[mandatory]), store.registry)
+        add_mandatory_attribute(bad_target, store.registry)
 
 
 async def legacy_store(store: TypedefStore, *, legacy1: bool = True, legacy2: bool = False) -> None:
@@ -769,13 +771,11 @@ async def test__remove_legacy_ref_attributes_fails_and_ends_unknown_as_atlas_doe
     )
     assert other_kind is PatchStatus.UNKNOWN
     assert stored(store, "a", AtlasEntityDef).type_version == "1.0"
+    wrong_category = patch(
+        "REMOVE_LEGACY_REF_ATTRIBUTES", "r", params={"relationshipLabel": "x", "relationshipCategory": "NOPE"}
+    )
     with pytest.raises(PatchDataError):
-        remove_legacy_ref_attributes(
-            patch(
-                "REMOVE_LEGACY_REF_ATTRIBUTES", "r", params={"relationshipLabel": "x", "relationshipCategory": "NOPE"}
-            ),
-            store.registry,
-        )
+        remove_legacy_ref_attributes(wrong_category, store.registry)
 
 
 @pytest.mark.covers(rules=["MDL-06", "MDL-11"])
@@ -783,8 +783,9 @@ async def test__a_legacy_end_without_its_attribute_is_a_runtime_error(store: Typ
     """``end1Type.getAttribute(...)`` is null, and its qualified name a ``NullPointerException``."""
     await store.create_types_def(types_def_of([entity("a"), entity("b"), relationship(legacy1=True)]))
 
+    missing_end = patch("REMOVE_LEGACY_REF_ATTRIBUTES", "r")
     with pytest.raises(PatchDataError, match=r"a\.toB"):
-        remove_legacy_ref_attributes(patch("REMOVE_LEGACY_REF_ATTRIBUTES", "r"), store.registry)
+        remove_legacy_ref_attributes(missing_end, store.registry)
 
 
 @pytest.mark.covers(rules=["MDL-11"])
@@ -913,8 +914,9 @@ async def test__invalid_attribute_metadata_is_a_runtime_error(
     """``Error encountered in updating Model attribute``: a ``RuntimeException``, which ends the patch file."""
     await store.create_types_def(types_def_of([entity("t", attr("a"))]))
 
+    bad_metadata = patch("UPDATE_ATTRIBUTE_METADATA", attributeName="a", params=params)
     with pytest.raises(PatchDataError):
-        update_attribute_metadata(patch("UPDATE_ATTRIBUTE_METADATA", attributeName="a", params=params), store.registry)
+        update_attribute_metadata(bad_metadata, store.registry)
 
 
 @pytest.mark.covers(rules=["MDL-13"])

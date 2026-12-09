@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from aurelius_atlas_model.instance import AtlasEntity, AtlasRelatedObjectId
 from aurelius_atlas_typesystem.registry import TypeRegistry
 
-from aurelius_atlas_core.entities_extractor import TraversalDirection
+from aurelius_atlas_core.entities_extractor import ExtractStrategy, TraversalDirection
 
 if TYPE_CHECKING:
     from aurelius_atlas_core.export_service import ExportContext
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 PROCESS = "Process"
 
 
-class RelationshipAttributesExtractor:
+class RelationshipAttributesExtractor(ExtractStrategy):
     """``RelationshipAttributesExtractor`` with the types of ``registry``."""
 
     def __init__(self, registry: TypeRegistry) -> None:

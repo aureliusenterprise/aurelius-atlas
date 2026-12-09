@@ -7,9 +7,9 @@ The static methods of Atlas's class; its ``Info``, a name resolved against the a
 import re
 
 _QUOTED_IDENTIFIER = {
-    "`": re.compile(r"`(\w[\w\d.\s]*)`", re.ASCII),
-    "'": re.compile(r"'(\w[\w\d.\s]*)'", re.ASCII),
-    '"': re.compile(r'"(\w[\w\d.\s]*)"', re.ASCII),
+    "`": re.compile(r"`(\w[\w.\s]*)`", re.ASCII),
+    "'": re.compile(r"'(\w[\w.\s]*)'", re.ASCII),
+    '"': re.compile(r'"(\w[\w.\s]*)"', re.ASCII),
 }
 _ESCAPE_CHARACTERS = frozenset("@#&~/")
 _QUOTES = str.maketrans("", "", "\"'`")

@@ -329,8 +329,9 @@ def test__a_user_acts_in_the_one_provisioned_organization_their_token_names() ->
     for alias in ("Acme", "-acme", "acme_corp", "a" * 64, "acme.corp", ""):
         assert not TENANCY.is_provisioned(alias)
     assert Tenancy(tenants=frozenset({"a" * 63, "0-x"})).is_provisioned("a" * 63)
+    acme_tenancy = Tenancy(tenants=frozenset({"Acme"}))
     with pytest.raises(AtlasError):
-        tenant_of({"organization": ["Acme"]}, Tenancy(tenants=frozenset({"Acme"})), "ann")
+        tenant_of({"organization": ["Acme"]}, acme_tenancy, "ann")
 
 
 @pytest.mark.covers(f"{TN}.tenant_roles", f"{A}.user_of", rules=["TEN-05"])

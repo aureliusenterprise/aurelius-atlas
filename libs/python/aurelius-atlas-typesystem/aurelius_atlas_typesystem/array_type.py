@@ -107,9 +107,10 @@ class ArrayType(AtlasType):
     def _is_valid(self, value: object, valid: Callable[[object], bool]) -> bool:
         if value is None:
             return True
-        if not _is_collection(value):
+        elements = _collection_of(value)
+        if elements is None:
             return False
-        return self._valid_count(len(value)) and all(valid(element) for element in value)
+        return self._valid_count(len(elements)) and all(valid(element) for element in elements)
 
     def _normalized(self, value: object, normalize: Callable[[object], Any]) -> list[Any] | None:
         if isinstance(value, str):
@@ -150,9 +151,18 @@ class ArrayType(AtlasType):
         self.element_type = registry.get_type(self.element_type_name)
 
 
-def _is_collection(value: object) -> TypeGuard[list[Any] | tuple[Any, ...] | set[Any] | frozenset[Any]]:
+type _Collection = list[Any] | tuple[Any, ...] | set[Any] | frozenset[Any]
+"""The Python forms of a Java ``List``, ``Set`` or array."""
+
+
+def _is_collection(value: object) -> TypeGuard[_Collection]:
     """A Java ``List``, ``Set`` or array: a list, set or tuple."""
     return isinstance(value, list | tuple | set | frozenset)
+
+
+def _collection_of(value: object) -> _Collection | None:
+    """``_is_collection``'s answer as a value: the collection, or None when ``value`` is not one."""
+    return value if _is_collection(value) else None
 
 
 def _elements_of(value: object) -> list[Any] | None:

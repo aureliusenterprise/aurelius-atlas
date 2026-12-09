@@ -239,10 +239,7 @@ class StoredEntity(AtlasModel):
             if type_.category is TypeCategory.OBJECT_ID_TYPE:
                 guids[str(value)] = None
             elif isinstance(type_, ArrayType | MapType):
-                element = resolved(type_.element_type if isinstance(type_, ArrayType) else type_.value_type)
-                items = value.values() if isinstance(value, dict) else value if isinstance(value, list) else []
-                if element.category is TypeCategory.OBJECT_ID_TYPE:
-                    guids.update((str(item), None) for item in items if item is not None)
+                guids.update((str(item), None) for item in _reference_items(type_, value))
         return list(guids)
 
     def to_entity(self, entity_type: EntityType) -> AtlasEntity:
@@ -274,6 +271,20 @@ class StoredEntity(AtlasModel):
             attributes=attributes,
             pending_tasks=self.pending_tasks,
         )
+
+
+def _reference_items(type_: ArrayType | MapType, value: object) -> list[object]:
+    """The object ids held in an array or map value, empty when it holds none (EDL-10, DD-057)."""
+    element = resolved(type_.element_type if isinstance(type_, ArrayType) else type_.value_type)
+    if element.category is not TypeCategory.OBJECT_ID_TYPE:
+        return []
+    if isinstance(value, dict):
+        items = value.values()
+    elif isinstance(value, list):
+        items = value
+    else:
+        items = []
+    return [item for item in items if item is not None]
 
 
 def stored_attributes(attributes: dict[str, Any], entity_type: EntityType) -> dict[str, Any]:
