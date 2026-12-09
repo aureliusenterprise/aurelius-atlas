@@ -5,6 +5,12 @@
   backdrop never dismisses (DD-985) — a stray click cannot discard the draft.
   The foot bar carries Save and Delete (EDT-10, EDT-19), no Cancel.
 
+  Since 7.65 the fields ride three named sections (EDT-39, DD-988): "General
+  information" (the type field and the plain attributes), "Classification"
+  (the tag box, apart from the pickers), and "Relationships" (the pickers).
+  The plain fields sit on a two-column grid inside their section, with the
+  wide kinds taking the full row (EDT-40, DD-989).
+
   i18n ids are the catalogue bridge keys (EDT-11, DD-128 bridge). Strings
   bound into component inputs live in TypeScript as $localize (BRW-02), so
   only plain text carries markers here — descriptions are comments, never
@@ -136,154 +142,207 @@
          missed. Empty text, empty announcement. -->
         <output class="help aurelius-editor-loading">{{ loadingText() }}</output>
 
-        <!-- The type field above the form (EDT-04, DD-330, DD-873): create
-         mode's picker over the shipped entity typedefs, edit mode's static
-         badge. Both moved out of the editor shell; the chosen type still rides the
-         route, so re-picking switches the type and re-seeds the form. -->
-        <aurelius-atlas-webapp-type-field
-            [picker]="isCreate"
-            [pickerTypes]="state.pickerTypes()"
-            [typeName]="routeType()"
-            [badge]="typeBadge()"
-            (picked)="pickType($event)"
-        />
-        @if (formVisible()) {
-            <!-- The field set (EDT-03): one control per editable attribute, in the
-             resolved order. Each control binds through [formField] (DD-354);
-             the signal form owns validity and is not itself bound. -->
-            <form class="aurelius-editor-form" novalidate>
-                <!-- The conflict line (VDE-07, DD-610): a Save that lost the version
-                 race re-edits from the stored view, and this one line says the
-                 entity changed since the modal opened. It is not an alert and
-                 not an error page (DD-591): the edits stayed, the tag box and
-                 pickers re-seeded around them, and a second Save rides the
-                 stored version. -->
-                @if (conflictShown()) {
-                    <output class="help is-warning aurelius-editor-conflict">{{ conflictLine }}</output>
-                }
-                <!-- The required-fields notification (EDT-07): shown at the top of
-                 the form when a Save was attempted and the form is invalid —
-                 never below the fold of a long form. Its delete (Bulma's
-                 notification anatomy) dismisses it until the next Save (DD-331). -->
-                @if (notificationShown()) {
-                    <div class="notification is-warning is-light aurelius-editor-notification" role="alert">
-                        <button
-                            type="button"
-                            class="delete"
-                            [attr.aria-label]="closeLabel"
-                            (click)="dismissNotification()"
-                        ></button>
-                        {{ notificationLine }}
-                    </div>
-                }
-                <!-- The quality rule form (EDT-25, DD-477): for a vocabulary
-                 rule, the served vocabulary's kind form replaces the generic
-                 attribute list (EDT-27: the save stays the editor's, the
-                 notification's place the child's). A legacy rule (no kind)
-                 and every other type keep the field set below (EDT-29). -->
-                @if (qualityMode()) {
-                    <aurelius-atlas-webapp-quality-fields
-                        [entity]="state.entity()"
-                        [mode]="state.mode()"
-                        [saveAttempted]="saveAttempted()"
-                        [notificationDismissed]="notificationDismissed()"
-                        [loadingLabel]="loadingLine"
-                        (dismissed)="dismissNotification()"
-                    ></aurelius-atlas-webapp-quality-fields>
-                }
-                <!-- The plain attribute fields (EDT-03, EDT-07, EDT-20): the
-                 field kinds, their required stars, error lines, and banner
-                 lines moved out with the loop at 7.49 (DD-875). The form tree,
-                 its values, and the Save-attempted state behind the error
-                 decision stay the editor's; the field renderer is fed them
-                 and answers the enum pick and the multi-row delete back here.
-                 Quality mode renders none (EDT-25), and a type with no plain
-                 attributes mounts nothing — the relationship picker keeps the
-                 adjacency it has today. -->
-                @if (!qualityMode() && fields().length > 0) {
-                    <aurelius-atlas-webapp-entity-fields
-                        [fields]="fields()"
-                        [form]="form()"
-                        [values]="values()"
-                        [errorFor]="showError"
-                        [verdictsFor]="validationItems"
-                        [nameRequired]="nameRequired"
-                        [deleteLabel]="deleteLabel"
-                        (enumPicked)="enumPicked($event.field, $event.row)"
-                        (multiDelete)="removeMultiRow($event.field, $event.index)"
-                    ></aurelius-atlas-webapp-entity-fields>
-                }
-
-                <!-- The relationship pickers (EDT-13..EDT-17, DD-338/DD-339/DD-341):
-                 one per relationship attribute of the definition and its
-                 supertypes, after the plain attributes and before the
-                 classification box. Each is the classification box's anatomy
-                 around the attribute search; the chips carry the target
-                 entity's type as their lead (the term chip's pattern, DD-341).
-                 Quality mode renders the rule's `fields` end only (EDT-25):
-                 the derived typedefs also carry the inherited lineage ends,
-                 which the rule form does not edit. -->
-                @for (field of renderedRelationshipFields(); track field.name) {
-                    <div
-                        class="field aurelius-editor-field aurelius-editor-relationship"
-                        [attr.data-field]="field.name"
-                    >
-                        <p class="label" [id]="'editor-relationship-' + field.name + '-label'">
-                            {{ field.label }}
-                            @if (field.required) {
-                                <!-- FORM-REQ-001: the picker's label is a <p>,
-                                 so the star gets the same hidden treatment
-                                 and the words join the combobox's name. -->
-                                <span class="has-text-danger" aria-hidden="true">*</span>
-                                <span class="is-sr-only" i18n="@@search.components.editor.attribute.requiredMark"
-                                    >(required)</span
-                                >
-                            }
-                        </p>
-                        <div class="control">
-                            <aurelius-atlas-webapp-entity-relationship-input
-                                [field]="field"
-                                [editedGuid]="state.entity()?.guid ?? ''"
-                                [invalid]="relationshipErrorShown(field)"
-                                [disabled]="relationshipBlocked(field)"
-                                [label]="field.label"
-                                [deleteLabel]="deleteLabel"
-                                [selected]="picksOf(field)"
-                                (changed)="pickRelationship(field, $event)"
-                            ></aurelius-atlas-webapp-entity-relationship-input>
-                        </div>
-                        @if (relationshipErrorShown(field)) {
-                            <!-- FORM-ERR-002: the picker's input names this line
-                             while the error shows. -->
-                            <p
-                                class="help is-danger aurelius-editor-error"
-                                [id]="'editor-relationship-' + field.name + '-error'"
-                            >
-                                {{ nameRequired }}
-                            </p>
-                        }
-                        <!-- The governance banner lines under the picker, the same
-                         rule as the plain controls (EDT-24, DD-874). -->
-                        <aurelius-atlas-webapp-governance-lines
-                            [verdicts]="validationItems(field.name)"
-                        ></aurelius-atlas-webapp-governance-lines>
-                    </div>
-                }
-
-                <!-- The classification box (EDT-05, DD-335, DD-336) is its own
-                 component since WFE-03 (DD-804): the editor hands it the
-                 applicable names and the chosen ones, and the store keeps
-                 the set the door's body carries (VDE-03). -->
-                <aurelius-atlas-webapp-classification-combobox
-                    [suggestions]="suggestions()"
-                    [chosen]="state.chosen()"
-                    [tooltips]="classificationTooltips()"
-                    [deleteLabel]="deleteLabel"
-                    (added)="state.addClassification($event)"
-                    (removed)="state.removeClassification($event)"
+        <!-- The field set (EDT-03) on its sections (EDT-39, DD-988): the three
+         named groups, in reading order. The type field (EDT-04) and the
+         plain attributes ride "General information", the tag box rides
+         "Classification" alone, and the pickers ride "Relationships". The
+         tag box does NOT ride the relationships with the pickers: a
+         classification marks the entity, a relationship edges to another
+         one, and the details screen keeps them apart the same way (VDR-05)
+         — the mockup's grouping, declined (DD-988). The conflict and
+         notification lines stay above every section (EDT-07, DD-331: never
+         below the fold). The form element is mounted for the pane's whole
+         life — the type field above it must survive the loading and the
+         create-mode type switch, when the section bodies below it are not
+         yet shown (the guard moved inward from the form with the sections). -->
+        <form class="aurelius-editor-form" novalidate>
+            <!-- The conflict line (VDE-07, DD-610): a Save that lost the version
+             race re-edits from the stored view, and this one line says the
+             entity changed since the modal opened. It is not an alert and
+             not an error page (DD-591): the edits stayed, the tag box and
+             pickers re-seeded around them, and a second Save rides the
+             stored version. -->
+            @if (conflictShown()) {
+                <output class="help is-warning aurelius-editor-conflict">{{ conflictLine }}</output>
+            }
+            <!-- The required-fields notification (EDT-07): shown at the top of
+             the form when a Save was attempted and the form is invalid —
+             never below the fold of a long form. Its delete (Bulma's
+             notification anatomy) dismisses it until the next Save (DD-331). -->
+            @if (notificationShown()) {
+                <div class="notification is-warning is-light aurelius-editor-notification" role="alert">
+                    <button
+                        type="button"
+                        class="delete"
+                        [attr.aria-label]="closeLabel"
+                        (click)="dismissNotification()"
+                    ></button>
+                    {{ notificationLine }}
+                </div>
+            }
+            <section class="aurelius-editor-section aurelius-editor-grid" data-section="general">
+                <h3 class="title is-5 aurelius-editor-section-title" i18n="@@search.components.editor.sections.general">
+                    General information
+                </h3>
+                <!-- The type field of the general section (EDT-04, DD-330, DD-873):
+                 create mode's picker over the shipped entity typedefs, edit
+                 mode's static badge. Both moved out of the editor shell; the
+                 chosen type still rides the route, so re-picking switches the
+                 type and re-seeds the form. It renders outside the
+                 formVisible guard below — the picker is how a create chooses
+                 its type at all, and it must not unmount mid-switch (a
+                 re-pick rides it, DD-330). -->
+                <aurelius-atlas-webapp-type-field
+                    [class.aurelius-editor-type-full]="typeFieldFullRow()"
+                    [picker]="isCreate"
+                    [pickerTypes]="state.pickerTypes()"
+                    [typeName]="routeType()"
+                    [badge]="typeBadge()"
+                    (picked)="pickType($event)"
                 />
-            </form>
-        }
+                @if (formVisible()) {
+                    <!-- The quality rule form (EDT-25, DD-477): for a vocabulary
+                     rule, the served vocabulary's kind form replaces the generic
+                     attribute list (EDT-27: the save stays the editor's, the
+                     notification's place the child's). A legacy rule (no kind)
+                     and every other type keep the field set below (EDT-29). -->
+                    @if (qualityMode()) {
+                        <aurelius-atlas-webapp-quality-fields
+                            [entity]="state.entity()"
+                            [mode]="state.mode()"
+                            [saveAttempted]="saveAttempted()"
+                            [notificationDismissed]="notificationDismissed()"
+                            [loadingLabel]="loadingLine"
+                            (dismissed)="dismissNotification()"
+                        ></aurelius-atlas-webapp-quality-fields>
+                    }
+                    <!-- The plain attribute fields (EDT-03, EDT-07, EDT-20): the
+                     field kinds, their required stars, error lines, and banner
+                     lines moved out with the loop at 7.49 (DD-875). The form tree,
+                     its values, and the Save-attempted state behind the error
+                     decision stay the editor's; the field renderer is fed them
+                     and answers the enum pick and the multi-row delete back here.
+                     Quality mode renders none (EDT-25), and a type with no plain
+                     attributes mounts nothing. The renderer lays its fields on
+                     the section's two-column grid (EDT-40, DD-989). -->
+                    @if (!qualityMode() && fields().length > 0) {
+                        <aurelius-atlas-webapp-entity-fields
+                            [fields]="fields()"
+                            [form]="form()"
+                            [values]="values()"
+                            [errorFor]="showError"
+                            [verdictsFor]="validationItems"
+                            [nameRequired]="nameRequired"
+                            [deleteLabel]="deleteLabel"
+                            (enumPicked)="enumPicked($event.field, $event.row)"
+                            (multiDelete)="removeMultiRow($event.field, $event.index)"
+                        ></aurelius-atlas-webapp-entity-fields>
+                    }
+                }
+            </section>
+            @if (formVisible()) {
+                <section class="aurelius-editor-section" data-section="classification">
+                    <h3
+                        id="editor-classification-section-label"
+                        class="title is-5 aurelius-editor-section-title"
+                        i18n="@@search.components.editor.sections.classification"
+                    >
+                        Classification
+                    </h3>
+                    <!-- The classification box (EDT-05, DD-335, DD-336) is its own
+                     component since WFE-03 (DD-804): the editor hands it the
+                     applicable names and the chosen ones, and the store keeps
+                     the set the door's body carries (VDE-03). It rides its own
+                     section, apart from the pickers (DD-988). The heading names
+                     the combobox (the box drops its own label through
+                     `externalLabelId`, so "Classifications" is not printed
+                     twice under the heading). -->
+                    <aurelius-atlas-webapp-classification-combobox
+                        [externalLabelId]="'editor-classification-section-label'"
+                        [suggestions]="suggestions()"
+                        [chosen]="state.chosen()"
+                        [tooltips]="classificationTooltips()"
+                        [deleteLabel]="deleteLabel"
+                        (added)="state.addClassification($event)"
+                        (removed)="state.removeClassification($event)"
+                    />
+                </section>
+                @if (renderedRelationshipFields().length > 0) {
+                    <section class="aurelius-editor-section aurelius-editor-grid" data-section="relationships">
+                        <h3
+                            class="title is-5 aurelius-editor-section-title"
+                            i18n="@@search.components.editor.sections.relationships"
+                        >
+                            Relationships
+                        </h3>
+                        <!-- The relationship pickers (EDT-13..EDT-17, DD-338/DD-339/DD-341):
+                         one per relationship attribute of the definition and its
+                         supertypes, under their own heading. Each is the
+                         classification box's anatomy around the attribute search;
+                         the chips carry the target entity's type as their lead
+                         (the term chip's pattern, DD-341). Quality mode renders
+                         the rule's `fields` end only (EDT-25): the derived
+                         typedefs also carry the inherited lineage ends, which the
+                         rule form does not edit. Since 7.65 the section rides the
+                         same two-column grid as the general one (EDT-40, DD-992):
+                         each picker takes one column and pairs with its neighbour
+                         in the resolver's order; its suggestion panel (Bulma's
+                         `is-up` menu, the width of its box, DD-335) opens over the
+                         row above at that column's width, the mockup's shape. A
+                         lone second-row picker stays a half column — the mockup
+                         draws it so. -->
+                        @for (field of renderedRelationshipFields(); track field.name) {
+                            <div
+                                class="field aurelius-editor-field aurelius-editor-relationship"
+                                [attr.data-field]="field.name"
+                            >
+                                <p class="label" [id]="'editor-relationship-' + field.name + '-label'">
+                                    {{ field.label }}
+                                    @if (field.required) {
+                                        <!-- FORM-REQ-001: the picker's label is a <p>,
+                                         so the star gets the same hidden treatment
+                                         and the words join the combobox's name. -->
+                                        <span class="has-text-danger" aria-hidden="true">*</span>
+                                        <span
+                                            class="is-sr-only"
+                                            i18n="@@search.components.editor.attribute.requiredMark"
+                                            >(required)</span
+                                        >
+                                    }
+                                </p>
+                                <div class="control">
+                                    <aurelius-atlas-webapp-entity-relationship-input
+                                        [field]="field"
+                                        [editedGuid]="state.entity()?.guid ?? ''"
+                                        [invalid]="relationshipErrorShown(field)"
+                                        [disabled]="relationshipBlocked(field)"
+                                        [label]="field.label"
+                                        [deleteLabel]="deleteLabel"
+                                        [selected]="picksOf(field)"
+                                        (changed)="pickRelationship(field, $event)"
+                                    ></aurelius-atlas-webapp-entity-relationship-input>
+                                </div>
+                                @if (relationshipErrorShown(field)) {
+                                    <!-- FORM-ERR-002: the picker's input names this line
+                                     while the error shows. -->
+                                    <p
+                                        class="help is-danger aurelius-editor-error"
+                                        [id]="'editor-relationship-' + field.name + '-error'"
+                                    >
+                                        {{ nameRequired }}
+                                    </p>
+                                }
+                                <!-- The governance banner lines under the picker, the same
+                                 rule as the plain controls (EDT-24, DD-874). -->
+                                <aurelius-atlas-webapp-governance-lines
+                                    [verdicts]="validationItems(field.name)"
+                                ></aurelius-atlas-webapp-governance-lines>
+                            </div>
+                        }
+                    </section>
+                }
+            }
+        </form>
     </div>
 
     <!-- The History pane (HST-02..HST-05, HST-08, DD-816, DD-820): mounted

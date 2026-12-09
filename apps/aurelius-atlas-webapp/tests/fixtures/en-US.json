@@ -572,7 +572,12 @@
                 },
                 "saved": "Entity saved",
                 "conflict": "This entity changed since you opened it. Your edits are kept — save again to write them over the stored version.",
-                "nameTaken": "That name is already held by another entity."
+                "nameTaken": "That name is already held by another entity.",
+                "sections": {
+                    "general": "General information",
+                    "classification": "Classification",
+                    "relationships": "Relationships"
+                }
             },
             "filter": {
                 "facet": {

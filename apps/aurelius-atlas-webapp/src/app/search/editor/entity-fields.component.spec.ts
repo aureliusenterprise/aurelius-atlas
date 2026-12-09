@@ -311,4 +311,49 @@ describe("EntityEditor field controls (EDT-03, EDT-20)", () => {
         fixture.detectChanges();
         expect(navigate).toHaveBeenCalled();
     });
+
+    it("marks the wide kinds full-row and the short kinds half-column (EDT-40, DD-989)", () => {
+        const { fixture, compiled, httpMock } = setup();
+        arrive(fixture, httpMock, ALL_KINDS_ANSWER, ALL_KINDS_CHAIN, true, undefined, TIER_ENUM_SLICE);
+
+        // The prose field, the multi list, and the boolean carry the
+        // full-row class; every short field does not, so it pairs in the
+        // resolved order. The name among the short ones, so the type field
+        // and the Name field share the grid's first row.
+        for (const name of ["description", "tags", "retired"]) {
+            expect(compiled.querySelector<HTMLElement>(`[data-field="${name}"]`)?.classList).toContain(
+                "aurelius-editor-field-wide",
+            );
+        }
+        for (const name of ["name", "tier", "score", "when"]) {
+            expect(compiled.querySelector<HTMLElement>(`[data-field="${name}"]`)?.classList).not.toContain(
+                "aurelius-editor-field-wide",
+            );
+        }
+    });
+
+    it("lays the fields in one grid in the resolver's order (EDT-40, EDT-03)", () => {
+        const { fixture, compiled, httpMock } = setup();
+        arrive(fixture, httpMock, ALL_KINDS_ANSWER, ALL_KINDS_CHAIN, true, undefined, TIER_ENUM_SLICE);
+
+        // The renderer emits its fields as the grid's own items in the
+        // resolved order (EDT-03: name first, then the rest by label, then
+        // the prose key — DD-990; none of these six carry a catalogue key, so
+        // the labels are the names and the sort is a name sort). The grid
+        // never reorders them, so the document order is the reading order.
+        // The renderer host carries `display: contents` (the editor's rule),
+        // so the fields are the section grid's items, not wrapped in a cell.
+        const order = [
+            ...compiled.querySelectorAll<HTMLElement>("aurelius-atlas-webapp-entity-fields > [data-field]"),
+        ].map((field) => field.dataset["field"]);
+
+        expect(order).toEqual(["name", "retired", "score", "tags", "tier", "when", "description"]);
+
+        // A field's own parts never split across columns: the label, the
+        // control, and its error line sit inside the one grid cell. The
+        // markdown field is the widest anatomy to check.
+        const prose = compiled.querySelector<HTMLElement>('[data-field="description"]')!;
+        expect(prose.querySelector("label.label")).toBeTruthy();
+        expect(prose.querySelector("textarea#editor-description")).toBeTruthy();
+    });
 });

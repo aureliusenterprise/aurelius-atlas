@@ -102,6 +102,32 @@ describe("GovernanceLines banner", () => {
         expect(lines[0].closest(".aurelius-editor-field")?.querySelector("textarea#editor-description")).toBeTruthy();
     });
 
+    it("keeps a long verdict's words beside its icon (EDT-24, DD-994)", () => {
+        // Bulma's .icon-text is a wrapping flex row, and a wrapping line
+        // sizes to its items' content: a long message moves wholly below the
+        // icon and leaves the row's width empty beside it (the team's note
+        // on the populated form). The seat forbids the wrap, so the text's
+        // own words fold instead. jsdom resolves the component's own sheet
+        // and loads no Bulma, so the value comes back as the rule writes it.
+        const { fixture, compiled, httpMock } = setup();
+        arriveSlices(fixture, httpMock, false);
+        httpMock.expectOne((request) => request.url.startsWith(VIEW_URL)).flush(ANSWER);
+        fixture.detectChanges();
+        arriveChain(httpMock, "DataSet", DATASET_CHAIN);
+        fixture.detectChanges();
+        httpMock.expectOne(VALIDATE_URL).flush({
+            verdicts: [govVerdict("name", "This entity is missing a name", false)],
+            unreadRules: [],
+        });
+        fixture.detectChanges();
+
+        const seat = compiled.querySelector<HTMLElement>("[data-gov-line] .icon-text")!;
+        expect(getComputedStyle(seat).flexWrap).toBe("nowrap");
+        // The icon and the message stay siblings of one unwrapping row.
+        expect(seat.children).toHaveLength(2);
+        expect(seat.querySelector(".icon")).toBeTruthy();
+    });
+
     it("an anyOf verdict paints under each control the rule names (EDT-24, VEV-09, DD-636)", () => {
         // The paired rule measures two names: its verdict carries `attribute`
         // plus `anyOf` and sits once under each control it names — the fields

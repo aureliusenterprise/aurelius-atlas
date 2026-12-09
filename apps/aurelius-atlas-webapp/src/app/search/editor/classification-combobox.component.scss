@@ -7,10 +7,8 @@
  * Bulma's `.dropdown-menu` is hidden unless the box carries `is-active`
  * (the component sets it while focused with matches).
  */
-.aurelius-editor-classifications {
-    margin-top: 1.5rem;
-}
-
+/* Since 7.65 the box rides its own section (EDT-39, DD-988), so the section
+   rhythm above it belongs to the editor's stylesheet, not here. */
 .aurelius-editor-classification-box {
     align-items: center;
     background-color: hsl(var(--bulma-scheme-h), var(--bulma-scheme-s), var(--bulma-scheme-main-l));
@@ -53,7 +51,9 @@
 
 /* The suggestion panel (EDT-05, DD-335): Bulma's dropdown menu carries the
    panel (position, offset, z-index) and the `is-up` modifier opens it
-   above the box — the box is the form's last field. Bulma's dropdown has
+   above the box — kept since the box sat last in the flat form, and it
+   still reads right in its own section: the panel overlays the fields
+   above, which the focus ring just left. Bulma's dropdown has
    no full-width modifier, so the menu stretches to the box's own width
    here (the box is the relative containing block, and the menu is
    absolute with left: 0; pinning right: 0 pulls the other edge). The list

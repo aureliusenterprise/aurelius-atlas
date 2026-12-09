@@ -21,6 +21,21 @@ import { type GovernanceVerdict } from "aurelius-atlas-data-access";
 @Component({
     imports: [FontAwesomeModule],
     selector: "aurelius-atlas-webapp-governance-lines",
+    styles: [
+        `
+            /* Bulma packs .icon-text as a WRAPPING flex row, and a wrapping
+             * line is formed on each item's content size: a long verdict
+             * message never fits beside the icon, so the whole text span
+             * moves to a line of its own and the icon sits alone above it
+             * with the row's width empty beside it. Forbidding the wrap
+             * keeps both items on one line, where the text's own words
+             * fold instead (EDT-24, DD-994). The icon keeps Bulma's
+             * flex-shrink: 0, so it is never the item that gives way. */
+            .aurelius-editor-gov-line .icon-text {
+                flex-wrap: nowrap;
+            }
+        `,
+    ],
     template: `
         @for (verdict of verdicts(); track verdict.ruleGuid) {
             <p class="is-size-7 aurelius-editor-gov-line" data-gov-line>

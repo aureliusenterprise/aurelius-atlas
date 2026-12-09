@@ -55,8 +55,15 @@ describe("EntityEditor type field (EDT-04, DD-330)", () => {
         expect(options).not.toContain("DataSet");
         expect(options).not.toContain("Asset");
         expect(options).not.toContain("Referenceable");
-        // The bare route (no type yet): the picker alone, no form (DD-330).
-        expect(compiled.querySelector("form")).toBeNull();
+        // The bare route (no type yet): the picker alone, no field sections
+        // (DD-330). Since 7.65 the form element is mounted for the pane's
+        // whole life — the type field rides inside it — so what proves the
+        // bare route is that the general section carries no fields and the
+        // other two sections are not rendered at all. The bare picker's
+        // full-row class is pinned in the editor spec, where the grid lives.
+        expect(compiled.querySelector("aurelius-atlas-webapp-entity-fields")).toBeNull();
+        expect(compiled.querySelector('[data-section="classification"]')).toBeNull();
+        expect(compiled.querySelector('[data-section="relationships"]')).toBeNull();
     });
 
     it("the type pick navigates the drawer segment to the type (EDT-04, DD-330)", () => {
@@ -73,9 +80,12 @@ describe("EntityEditor type field (EDT-04, DD-330)", () => {
         fixture.detectChanges();
 
         // The type is part of the path: the pick is a navigation, and the
-        // form appears only when the route arrives with the type (DD-330).
+        // fields appear only when the route arrives with the type (DD-330).
+        // The section bodies, not the form element, are what the guard
+        // removes (7.65): the form stays mounted so the picker survives.
         expect(navigate).toHaveBeenCalledWith([{ outlets: { drawer: ["create", "m4i_dataset"] } }]);
-        expect(compiled.querySelector("form")).toBeNull();
+        expect(compiled.querySelector("aurelius-atlas-webapp-entity-fields")).toBeNull();
+        expect(compiled.querySelector('[data-section="classification"]')).toBeNull();
         httpMock.verify(); // no entity read in create mode (EDT-02's edit-only)
     });
 

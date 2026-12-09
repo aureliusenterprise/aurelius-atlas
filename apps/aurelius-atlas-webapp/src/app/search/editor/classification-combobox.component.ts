@@ -57,6 +57,13 @@ export class ClassificationCombobox {
     /** The chip delete's accessible name (the catalogue string, EDT-05). */
     readonly deleteLabel = input("Delete");
 
+    /** The id of a label outside the box that names the combobox (EDT-39,
+     * DD-988): since 7.65 the editor's "Classification" section heading
+     * takes over the naming, and the box drops its own `Classifications`
+     * label so the word is not printed twice. Unset — every standalone
+     * caller — the box keeps its own label and names itself through it. */
+    readonly externalLabelId = input<string>();
+
     /** A type the person chose (a pick, Enter, or the exact typed name). */
     readonly added = output<string>();
 

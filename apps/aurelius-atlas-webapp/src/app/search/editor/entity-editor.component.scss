@@ -1,26 +1,108 @@
 /*
  * The entity editor modal body (EDT-01..EDT-08, DD-322): the modal (DD-986)
  * carries the panel chrome and Bulma carries the controls, so
- * this file is only the rhythm between the fields, the tag row, and the
- * classification box — the settings panel's shape (DD-167).
+ * this file is only the rhythm between the sections, and between the
+ * fields inside one — the settings panel's shape (DD-167).
+ *
+ * Since 7.65 the form is three named sections (EDT-39, DD-988): "General
+ * information", "Classification", "Relationships". The relationship pickers
+ * (EDT-13) are the fields this file still lays out directly; the plain
+ * attributes ride the field renderer's own two-column grid (EDT-40, DD-989)
+ * in that component's stylesheet, and the tag box (EDT-05) is a single field
+ * of its own section.
  */
-.aurelius-editor-field + .aurelius-editor-field {
-    margin-top: 1.25rem;
+
+/* The between-section rhythm. Bulma's `title` carries no top margin, so the
+   gap between two sections is spelled here — a wider beat than the fields'
+   0.75rem, so the headings read as the form's divisions. */
+.aurelius-editor-section + .aurelius-editor-section {
+    margin-top: 2rem;
 }
 
-/* The quality form's own between-field rhythm cannot reach out of its
-   component (its scss mirrors this rule inward); the modal's cannot reach
-   over the element's boundary either. The first editor field after the
-   quality form — the `fields` picker (EDT-25) — keeps the same rhythm. */
-aurelius-atlas-webapp-quality-fields + .aurelius-editor-field {
-    margin-top: 1.25rem;
+/* The section heading (EDT-39). Outside the grid, Bulma's title carries no
+   top margin and the heading needs the field rhythm under it — the same
+   0.75rem the fields sit at (EDT-40, DD-993), so a heading and a field
+   boundary beat alike; in the grid the heading is an item that spans both
+   columns and the row gap is the rhythm, so its own margin drops. The type
+   stays Bulma's `title is-5` — no colour or size of this file's own
+   (UIC-03). */
+.aurelius-editor-section-title {
+    margin-bottom: 0.75rem;
 }
 
-/* The plain attribute fields (EDT-03) left the drawer at 7.49, so they mirror
-   their own rhythm in their scss. The first editor field after the field
-   renderer — a relationship picker (EDT-13) — keeps the same rhythm. */
-aurelius-atlas-webapp-entity-fields + .aurelius-editor-field {
-    margin-top: 1.25rem;
+/*
+ * The general section's two-column grid (EDT-40, DD-989): short fields take
+ * one column and pair in the resolver's order; the wide kinds and the
+ * quality form take the full row. The field renderer's host and the type
+ * field's host carry `display: contents` (the propagated-chips idiom), so
+ * the fields and the picker are the grid's own items — a wrapper element
+ * between the grid and its cells would take a cell. The gaps carry the
+ * rhythm, so the items themselves carry no margins (each component zeroes
+ * Bulma's `.field` margin on its own fields).
+ *
+ * The rows sit at Bulma's own field rhythm (0.75rem, DD-993): the drawer's
+ * single-column stack had spaced fields at 1.25rem, and a grid row repeats
+ * that beat down the form, which reads as too airy beside the controls
+ * themselves (the team's note). The columns keep the wider beat — a pair
+ * needs a visible gutter, and no control reads across it.
+ */
+.aurelius-editor-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.25rem;
+    row-gap: 0.75rem;
+}
+
+/* The heading of the grid section is its own item, so it spans both columns
+   and the row gap alone is the rhythm under it (a margin would add to it).
+   The headings outside the grid keep the margin above. */
+.aurelius-editor-grid .aurelius-editor-section-title {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
+}
+
+.aurelius-editor-grid aurelius-atlas-webapp-type-field,
+.aurelius-editor-grid aurelius-atlas-webapp-entity-fields {
+    display: contents;
+}
+
+/* The bare create route (EDT-40, DD-991): with no fields beside it yet, the
+   type picker takes the whole row instead of sitting alone in a half column.
+   The host swaps from `display: contents` to a grid item of its own spanning
+   both columns — the picker inside it then fills the cell. The class rides
+   the host from the template's `[class]` binding, which the editor's own
+   sheet may select (the host belongs to this template). */
+.aurelius-editor-grid aurelius-atlas-webapp-type-field.aurelius-editor-type-full {
+    display: block;
+    grid-column: 1 / -1;
+}
+
+/* The quality form (EDT-25) keeps its own stacked layout — its parameters
+   are not the EDT-03 field set the grid pairs — so it takes the full row
+   and stays a block. */
+.aurelius-editor-grid aurelius-atlas-webapp-quality-fields {
+    display: block;
+    grid-column: 1 / -1;
+}
+
+/* Below the card's own width the grid collapses to today's single column
+   (EDT-40): a zoomed reader or a phone keeps the stack. The card never
+   narrows past its cap (UIC-46), so this answers zoom, not the card. */
+@media screen and (width < 40rem) {
+    .aurelius-editor-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/*
+ * The relationship pickers (EDT-13): the fields this file lays out, now on
+ * the same two-column grid as the general section (EDT-40, DD-992). The
+ * grid's gaps carry their rhythm, so they carry no margins of their own —
+ * the adjacency rule the single-column stack needed would add to the row
+ * gap. The plain fields' own rhythm lives in the renderer's scss.
+ */
+.aurelius-editor-grid .aurelius-editor-field {
+    margin: 0;
 }
 
 /*

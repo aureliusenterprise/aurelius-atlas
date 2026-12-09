@@ -1,11 +1,19 @@
 /*
- * The plain attribute fields of the editor form (EDT-03). The drawer's between-
- * field rhythm cannot reach over the element's boundary, so this file mirrors
- * the rule inward — the quality form's scss does the same (DD-477). Bulma
- * carries the controls themselves; only the multi list's own layout lives here.
+ * The plain attribute fields of the editor form (EDT-03). The host carries
+ * `display: contents` (pinned in the editor's scss), so each field below is
+ * a direct item of the general section's two-column grid (EDT-40, DD-989):
+ * the grid's gaps carry the rhythm, so every field zeroes Bulma's own
+ * `.field` margin, and the wide kinds span both columns. The class lives
+ * here (on the field the renderer paints); the grid itself lives in the
+ * editor's scss, next to the sections that own it. Bulma carries the
+ * controls themselves; only the multi list's own layout lives here too.
  */
-.aurelius-editor-field + .aurelius-editor-field {
-    margin-top: 1.25rem;
+.aurelius-editor-field {
+    margin-bottom: 0;
+}
+
+.aurelius-editor-field-wide {
+    grid-column: 1 / -1;
 }
 
 /* The repeating text list (EDT-03): one input per row, its delete beside

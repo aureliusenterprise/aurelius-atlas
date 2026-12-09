@@ -11,6 +11,8 @@ import {
     blockedRelationshipNames,
     buildFields,
     buildRelationshipFields,
+    isProseField,
+    isWideField,
     mergeOntoEntity,
     mergeRelationshipsOntoEntity,
     relationshipEntry,
@@ -177,7 +179,7 @@ describe("buildFields (EDT-03)", () => {
         ]);
     });
 
-    it("orders name, then the description key, then the rest by label (EDT-03, DD-727)", () => {
+    it("orders name, then the rest by label, then the prose key (EDT-03, DD-727, DD-990)", () => {
         const defs = new Map<string, AtlasEntityDef>([
             [
                 "E",
@@ -192,11 +194,13 @@ describe("buildFields (EDT-03)", () => {
 
         // No catalogue key, so each label falls back to the name and the
         // reader sees name order — the fallback keeps today's behaviour.
+        // The prose key sits last (DD-990): its two-row anatomy never pushes
+        // a short field down the grid.
         expect(buildFields(defs.get("E")!, defs, new Map()).map((f) => f.name)).toEqual([
             "name",
-            "description",
             "alpha",
             "zeta",
+            "description",
         ]);
     });
 
@@ -312,6 +316,70 @@ describe("toFormValues (EDT-02)", () => {
             name: "",
             aliases: [""],
         });
+    });
+});
+
+describe("isWideField (EDT-40, DD-989)", () => {
+    const defs = new Map<string, AtlasEntityDef>([
+        [
+            "Wide",
+            entityDef("Wide", [
+                attr({ name: "name" }),
+                attr({ name: "description", typeName: "string", isOptional: true }),
+                attr({ name: "count", typeName: "int", isOptional: true }),
+                attr({ name: "flag", typeName: "boolean", isOptional: true }),
+                attr({ name: "when", typeName: "date", isOptional: true }),
+                attr({ name: "tags", typeName: "array<string>", cardinality: "SET", isOptional: true }),
+            ]),
+        ],
+    ]);
+    const byName = new Map(buildFields(defs.get("Wide")!, defs, new Map()).map((field) => [field.name, field]));
+
+    it("gives the prose field, the multi list, and the boolean the full row", () => {
+        expect(isWideField(byName.get("description")!)).toBe(true); // kind: markdown
+        expect(isWideField(byName.get("tags")!)).toBe(true); // kind: multi
+        expect(isWideField(byName.get("flag")!)).toBe(true); // kind: boolean
+    });
+
+    it("gives every short field a half column", () => {
+        // The name among them, so the type field and the Name field share
+        // the grid's first row, as the mockup draws them.
+        expect(isWideField(byName.get("name")!)).toBe(false);
+        expect(isWideField(byName.get("count")!)).toBe(false); // kind: number
+        expect(isWideField(byName.get("when")!)).toBe(false); // kind: date
+    });
+});
+
+describe("isProseField (EDT-03, DD-990)", () => {
+    const defs = new Map<string, AtlasEntityDef>([
+        [
+            "Prose",
+            entityDef("Prose", [
+                attr({ name: "name" }),
+                attr({ name: "description", typeName: "string", isOptional: true }),
+                attr({ name: "note", typeName: "string", isOptional: true }),
+            ]),
+        ],
+    ]);
+
+    it("names the markdown field and no other (EDT-03, DD-990)", () => {
+        const byName = new Map(buildFields(defs.get("Prose")!, defs, new Map()).map((field) => [field.name, field]));
+
+        expect(isProseField(byName.get("description")!)).toBe(true);
+        // A plain string is not the prose field, whatever its label reads.
+        expect(isProseField(byName.get("note")!)).toBe(false);
+        expect(isProseField(byName.get("name")!)).toBe(false);
+    });
+
+    it("answers the prose field last, so no short field waits behind it", () => {
+        // The two-column grid lays the set out in this order (EDT-40), so
+        // `note` pairs with the picker row above and the two-row markdown
+        // editor closes the section (DD-990).
+        expect(buildFields(defs.get("Prose")!, defs, new Map()).map((field) => field.name)).toEqual([
+            "name",
+            "note",
+            "description",
+        ]);
     });
 });
 

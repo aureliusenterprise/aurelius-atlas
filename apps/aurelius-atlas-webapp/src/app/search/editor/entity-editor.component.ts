@@ -324,6 +324,24 @@ export class EntityEditor {
             : !this.state.loading() || this.state.entity() !== null,
     );
 
+    /**
+     * Whether the type field takes the general section's whole first row
+     * (EDT-40, DD-991): create mode, when the section holds no plain
+     * attribute field to sit beside it. The team's note on the mockup's
+     * create shape — a lone half-width picker reads as a mistake — so the
+     * picker spans both columns whenever it is alone: on the bare route
+     * (no type yet, EDT-04), during a type switch (the fields un-mount
+     * while the picker survives, DD-330), in quality mode (the rule form
+     * takes the full row of its own, EDT-25), and for a type whose
+     * attributes all stay out of the editor (EDT-37). Once the plain fields
+     * render, the picker shares its row with the Name field — the mockup's
+     * top row. The edit-mode badge never asks to grow: the type always
+     * exists to badge once the read answers, so fields ride beside it.
+     */
+    protected readonly typeFieldFullRow = computed(
+        () => this.isCreate && (!this.formVisible() || this.qualityMode() || this.fields().length === 0),
+    );
+
     protected readonly modalTitle = computed(() => (this.isCreate ? this.createTitle : this.editTitle));
 
     /** Whether the form currently fails its rules (EDT-07) — read through the

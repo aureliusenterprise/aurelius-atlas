@@ -2808,6 +2808,21 @@ The technical data governance model consists of the following types of entities:
         <target>Entiteit opgeslagen</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.saved</note>
       </trans-unit>
+      <trans-unit id="search.components.editor.sections.classification" datatype="html">
+        <source>Classification</source>
+        <target>Classificatie</target>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.editor.sections.classification</note>
+      </trans-unit>
+      <trans-unit id="search.components.editor.sections.general" datatype="html">
+        <source>General information</source>
+        <target>Algemene informatie</target>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.editor.sections.general</note>
+      </trans-unit>
+      <trans-unit id="search.components.editor.sections.relationships" datatype="html">
+        <source>Relationships</source>
+        <target>Relaties</target>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.editor.sections.relationships</note>
+      </trans-unit>
       <trans-unit id="search.components.editor.services.entityValidate.validate" datatype="html">
         <source>Validating the data governance quality</source>
         <target>Datagovernance kwaliteit wordt gevalideerd</target>

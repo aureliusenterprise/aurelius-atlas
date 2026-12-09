@@ -160,10 +160,28 @@ export const WideCardKeepsOnScrim: Story = {
         const dialog = canvas.getByRole("dialog", { name: "Edit entity" });
         const card = dialog.querySelector<HTMLElement>(".modal-card");
         await expect(card?.classList.contains("is-wide")).toBe(true);
-        // The wide card is the drawer panel's width, so the form does not
-        // reflow between the two shells (UIC-43/DD-712 carried over).
+        // The wide card is the drawer panel's 44rem floor and it grows with
+        // the screen, no further than the 60rem ceiling (UIC-46, DD-986,
+        // DD-995). The unit spec pins the three declared lengths; this is the
+        // browser, where they resolve to pixels and have to beat Bulma's own
+        // sizing to do it. The rem is read rather than assumed, so a theme
+        // that changes the root size cannot pass by luck, and the runner's
+        // screen is read rather than assumed for the same reason.
+        const rootRem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const viewport = window.innerWidth;
+        const floor = 44 * rootRem;
+        const growth = Math.min(viewport / 2, 60 * rootRem);
+        const ceiling = Math.min(60 * rootRem, viewport - 2.5 * rootRem);
+        const style = getComputedStyle(card!);
+        await expect(parseFloat(style.width)).toBeCloseTo(floor, 0);
+        await expect(parseFloat(style.minWidth)).toBeCloseTo(growth, 0);
+        await expect(parseFloat(style.maxWidth)).toBeCloseTo(ceiling, 0);
+        // The box obeys the three. The three are the clamp's floor, growth and
+        // ceiling, so the card lands between the floor and the ceiling, and at
+        // the runner's screen the floor holds — the width the editor moved
+        // with, which is why the form does not reflow between the shells.
         await expect(Math.round(card!.getBoundingClientRect().width)).toBe(
-            Math.min(704, document.documentElement.clientWidth),
+            Math.round(Math.min(Math.max(floor, growth), ceiling)),
         );
         // The card paints its own surface (UIC-46, DD-986): Bulma paints only
         // the head, body and foot, so a bare child between them — the subhead
