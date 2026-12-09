@@ -298,6 +298,15 @@
         <loc>https://aureliusenterprise.github.io/dependabot-uv-psycopg-binary--gte-3.3.8/architecture/adr/071-a-rule-s-verdicts-come-through-the-view-family/</loc>
       </url>
       <url>
+        <loc>https://aureliusenterprise.github.io/dependabot-uv-psycopg-binary--gte-3.3.8/architecture/adr/072-the-catalogue-answers-agents-through-mcp/</loc>
+      </url>
+      <url>
+        <loc>https://aureliusenterprise.github.io/dependabot-uv-psycopg-binary--gte-3.3.8/architecture/adr/073-unreviewed-code-never-reaches-a-secret/</loc>
+      </url>
+      <url>
+        <loc>https://aureliusenterprise.github.io/dependabot-uv-psycopg-binary--gte-3.3.8/architecture/adr/074-the-system-answers-on-one-hostname-each-surface-on-a-path/</loc>
+      </url>
+      <url>
         <loc>https://aureliusenterprise.github.io/dependabot-uv-psycopg-binary--gte-3.3.8/architecture/adr/template/</loc>
       </url>
       <url>
@@ -421,6 +430,9 @@
         <loc>https://aureliusenterprise.github.io/dependabot-uv-psycopg-binary--gte-3.3.8/architecture/platform/delivery/testing/</loc>
       </url>
       <url>
+        <loc>https://aureliusenterprise.github.io/dependabot-uv-psycopg-binary--gte-3.3.8/architecture/platform/front-end-state-plan/</loc>
+      </url>
+      <url>
         <loc>https://aureliusenterprise.github.io/dependabot-uv-psycopg-binary--gte-3.3.8/architecture/platform/observability/</loc>
       </url>
       <url>
@@ -431,6 +443,9 @@
       </url>
       <url>
         <loc>https://aureliusenterprise.github.io/dependabot-uv-psycopg-binary--gte-3.3.8/architecture/platform/observability/monitoring/</loc>
+      </url>
+      <url>
+        <loc>https://aureliusenterprise.github.io/dependabot-uv-psycopg-binary--gte-3.3.8/architecture/platform/remediation-high-findings/</loc>
       </url>
       <url>
         <loc>https://aureliusenterprise.github.io/dependabot-uv-psycopg-binary--gte-3.3.8/architecture/platform/resilience/</loc>
@@ -520,6 +535,9 @@
         <loc>https://aureliusenterprise.github.io/dependabot-uv-psycopg-binary--gte-3.3.8/contributor-guide/secrets-management/</loc>
       </url>
       <url>
+        <loc>https://aureliusenterprise.github.io/dependabot-uv-psycopg-binary--gte-3.3.8/contributor-guide/sonarqube-remediation-plan/</loc>
+      </url>
+      <url>
         <loc>https://aureliusenterprise.github.io/dependabot-uv-psycopg-binary--gte-3.3.8/contributor-guide/testing/</loc>
       </url>
       <url>
@@ -544,6 +562,9 @@
         <loc>https://aureliusenterprise.github.io/dependabot-uv-psycopg-binary--gte-3.3.8/user-guide/check-data-quality/</loc>
       </url>
       <url>
+        <loc>https://aureliusenterprise.github.io/dependabot-uv-psycopg-binary--gte-3.3.8/user-guide/deployment-aks/</loc>
+      </url>
+      <url>
         <loc>https://aureliusenterprise.github.io/dependabot-uv-psycopg-binary--gte-3.3.8/user-guide/deployment/</loc>
       </url>
       <url>
@@ -551,6 +572,9 @@
       </url>
       <url>
         <loc>https://aureliusenterprise.github.io/dependabot-uv-psycopg-binary--gte-3.3.8/user-guide/follow-lineage/</loc>
+      </url>
+      <url>
+        <loc>https://aureliusenterprise.github.io/dependabot-uv-psycopg-binary--gte-3.3.8/user-guide/kubernetes-tenants/</loc>
       </url>
       <url>
         <loc>https://aureliusenterprise.github.io/dependabot-uv-psycopg-binary--gte-3.3.8/user-guide/quick-start/</loc>

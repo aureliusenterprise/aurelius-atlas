@@ -130,6 +130,10 @@ This table is the reference for a move: it fixes the home before files are touch
 | 10.13 | GKE-ready edge: split trust, CA sync, health checks | `helm/` | CHT |
 | 10.14 | Grafana at the edge, TLS-internal observability | `helm/` + `infra/observability` + `infra/keycloak` | CHT |
 | 10.15 | Browser host names, Grafana role gate | `helm/` + `infra/observability` + `infra/keycloak` | CHT |
+| 10.16 | Keycloak database backup | `infra/keycloak` | CHT |
+| 10.17 | Identity restore rehearsal | `infra/keycloak` + `apps/aurelius-atlas-server` | CHT + RSR |
+| 10.18 | Keycloak theme on the cluster | `infra/keycloak` + `helm/bin` | CHT |
+| 10.20 | Ingress peer completion | `helm/` + `apps/aurelius-atlas-server` + `apps/aurelius-atlas-validate-entity` | CHT |
 | 17.1 | Infrastructure components at the root | `specs/17-1-infra-root/` + `infra/` | IRT |
 | 17.2 | Standalone host and certificates | `specs/17-2-standalone-host-and-certs/` + `docker/` | SPS |
 | 17.3 | The standalone bundle | `specs/17-3-standalone-bundle/` + `docker/` + `tools/` | SBD |
@@ -144,3 +148,8 @@ This table is the reference for a move: it fixes the home before files are touch
 | 19.5 | A server whose routes state their dependencies | `specs/19-5-server-routes/` + `apps/aurelius-atlas-server` | SVC |
 | 19.6 | An editor that reports its own outcome | `specs/19-6-webapp-editor/` + `apps/aurelius-atlas-webapp` | WFE |
 | 19.7 | Small deletions | `specs/19-7-small-deletions/` + `libs/python/aurelius-atlas-core` | PAR |
+| 21.1 | The catalogue answers agents through MCP | `apps/aurelius-atlas-mcp` | MCP |
+| 21.2 | The front door deploys with the cluster and the stack | `apps/aurelius-atlas-mcp` + `apps/aurelius-atlas-webapp` + `docker/` + `helm/` | MCP |
+| 21.3 | The chain proves the front door live | `apps/aurelius-atlas-mcp` | MCP |
+| 21.4 | The front door answers agents on its own host | `apps/aurelius-atlas-mcp` + `helm/` | MCP |
+| 21.5 | The liveness answers 200 so the edge can probe it | `apps/aurelius-atlas-mcp` | MCP |

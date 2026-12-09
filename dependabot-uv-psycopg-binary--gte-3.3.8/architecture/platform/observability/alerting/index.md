@@ -14,6 +14,7 @@ The conditions worth announcing, where they are sent, and how to see one fire (A
 | Collector down | critical | Prometheus cannot scrape the collector | 2m |
 | Collector export failures | warning | the collector failed to deliver to Tempo, Prometheus or Loki | 5m |
 | Snapshot overdue | critical | the store's last successful snapshot is more than two hours old | 15m |
+| Keycloak backup overdue | critical | the last Keycloak database dump is more than two days old | 15m |
 
 Three of them watch silence: the server, every other part, and the collector itself. A part added later inherits "Part silent" as soon as it exports through the collector. Each rule's description in Grafana says what to check first, and its runbook link opens its section of [Incident Management](<https://aureliusenterprise.github.io/dependabot-uv-psycopg-binary--gte-3.3.8/architecture/platform/resilience/incident-management/index.md>), with the steps that follow. The [Monitoring](<https://aureliusenterprise.github.io/dependabot-uv-psycopg-binary--gte-3.3.8/architecture/platform/observability/monitoring/index.md>) dashboards hold the evidence.
 
