@@ -247,18 +247,16 @@ D = "aurelius_atlas_core.entity_discovery.EntityDiscovery.validate_parent_groups
 @pytest.mark.covers(D, rules=["PME-07"])
 async def test__a_create_filling_both_parents_of_one_group_is_refused(store: EntityStore) -> None:
     """``s_choice`` may hang under ``s_box`` (``box``) or under ``s_note`` (``note``), not under both (PME-07)."""
+    box = entity("s_box", "-1", qualifiedName="b@cl")
+    note = entity("s_note", "-2", qualifiedName="n@cl")
+    both = entity(
+        "s_choice",
+        "-3",
+        {"box": ref("-1", "s_box"), "note": ref("-2", "s_note")},
+        qualifiedName="c@cl",
+    )
     with pytest.raises(AtlasError) as raised:
-        await write(
-            store,
-            entity("s_box", "-1", qualifiedName="b@cl"),
-            entity("s_note", "-2", qualifiedName="n@cl"),
-            entity(
-                "s_choice",
-                "-3",
-                {"box": ref("-1", "s_box"), "note": ref("-2", "s_note")},
-                qualifiedName="c@cl",
-            ),
-        )
+        await write(store, box, note, both)
 
     assert raised.value.code is AtlasErrorCode.INSTANCE_CRUD_INVALID_PARAMS
     assert "s_choice: box and note cannot both hold a parent of group s_choice_parent" in raised.value.message
@@ -275,8 +273,9 @@ async def test__an_update_gains_a_second_parent_only_by_moving(store: EntityStor
         entity("s_choice", "-3", {"box": ref("-1", "s_box")}, qualifiedName="c@cl"),
     )
 
+    second_parent = entity("s_choice", g("-3"), {"note": ref("-2", "s_note")}, qualifiedName="c@cl")
     with pytest.raises(AtlasError) as raised:
-        await write(store, entity("s_choice", g("-3"), {"note": ref("-2", "s_note")}, qualifiedName="c@cl"))
+        await write(store, second_parent)
     assert raised.value.code is AtlasErrorCode.INSTANCE_CRUD_INVALID_PARAMS
 
     moved = await write(
@@ -505,8 +504,9 @@ async def test__a_relationship_value_with_invalid_attributes_fails_and_writes_no
         relationshipAttributes={"typeName": "w_link", "attributes": {"weight": "heavy"}},
     )
 
+    item = entity("w_item", "-2", {"links": [link]}, qualifiedName="i@cl")
     with pytest.raises(AtlasError) as raised:
-        await write(store, entity("w_item", "-2", {"links": [link]}, qualifiedName="i@cl"))
+        await write(store, item)
 
     assert raised.value.code is AtlasErrorCode.RELATIONSHIP_CRUD_INVALID_PARAMS
     assert await relationships(store, g("-1")) == []
@@ -570,8 +570,9 @@ async def test__a_parent_side_write_reaching_a_held_child_is_refused(store: Enti
         entity("s_choice", "-3", {"box": ref("-1", "s_box")}, qualifiedName="c@cl"),
     )
 
+    noted = entity("s_note", g("-2"), {"noted": [ref("-3", "s_choice")]}, qualifiedName="n@cl")
     with pytest.raises(AtlasError) as raised:
-        await write(store, entity("s_note", g("-2"), {"noted": [ref("-3", "s_choice")]}, qualifiedName="n@cl"))
+        await write(store, noted)
 
     assert raised.value.code is AtlasErrorCode.INSTANCE_CRUD_INVALID_PARAMS
     (message,) = raised.value.messages or [raised.value.message]
@@ -660,8 +661,9 @@ async def test__a_created_candidate_holding_another_parent_is_refused(store: Ent
         }
     )
 
+    writer = EntityWriter(store)
     with pytest.raises(AtlasError) as raised:
-        await EntityWriter(store).create_or_update(request)
+        await writer.create_or_update(request)
 
     assert raised.value.code is AtlasErrorCode.INSTANCE_CRUD_INVALID_PARAMS
     message = raised.value.message
@@ -709,19 +711,17 @@ async def test__a_dataset_filling_collection_and_parent_dataset_is_refused(m4i_s
     store = m4i_store
     group = "m4i_dataset: collections and parentDataset cannot both hold a parent of group m4i_dataset_parent"
 
+    collection = entity("m4i_collection", "-1", qualifiedName="c@cl", name="C")
+    parent = entity("m4i_dataset", "-2", qualifiedName="d@cl", name="D")
+    both_parents = entity(
+        "m4i_dataset",
+        "-3",
+        {"collections": ref("-1", "m4i_collection"), "parentDataset": ref("-2", "m4i_dataset")},
+        qualifiedName="s@cl",
+        name="S",
+    )
     with pytest.raises(AtlasError) as on_create:
-        await write(
-            store,
-            entity("m4i_collection", "-1", qualifiedName="c@cl", name="C"),
-            entity("m4i_dataset", "-2", qualifiedName="d@cl", name="D"),
-            entity(
-                "m4i_dataset",
-                "-3",
-                {"collections": ref("-1", "m4i_collection"), "parentDataset": ref("-2", "m4i_dataset")},
-                qualifiedName="s@cl",
-                name="S",
-            ),
-        )
+        await write(store, collection, parent, both_parents)
     assert on_create.value.code is AtlasErrorCode.INSTANCE_CRUD_INVALID_PARAMS
     assert group in on_create.value.message
     assert GUIDS == {}
@@ -738,11 +738,11 @@ async def test__a_dataset_filling_collection_and_parent_dataset_is_refused(m4i_s
             name="S",
         ),
     )
+    add_parent = entity(
+        "m4i_dataset", g("-3"), {"parentDataset": ref("-2", "m4i_dataset")}, qualifiedName="s@cl", name="S"
+    )
     with pytest.raises(AtlasError) as on_update:
-        await write(
-            store,
-            entity("m4i_dataset", g("-3"), {"parentDataset": ref("-2", "m4i_dataset")}, qualifiedName="s@cl", name="S"),
-        )
+        await write(store, add_parent)
     assert on_update.value.code is AtlasErrorCode.INSTANCE_CRUD_INVALID_PARAMS
     assert group in on_update.value.message
 
@@ -766,17 +766,15 @@ async def test__a_collection_listing_a_held_dataset_is_refused_without_the_opt_i
         ),
     )
 
+    list_datasets = entity(
+        "m4i_collection",
+        g("-2"),
+        {"datasets": [ref("-3", "m4i_dataset")]},
+        qualifiedName="c@cl",
+        name="C",
+    )
     with pytest.raises(AtlasError) as refused:
-        await write(
-            store,
-            entity(
-                "m4i_collection",
-                g("-2"),
-                {"datasets": [ref("-3", "m4i_dataset")]},
-                qualifiedName="c@cl",
-                name="C",
-            ),
-        )
+        await write(store, list_datasets)
     assert refused.value.code is AtlasErrorCode.INSTANCE_CRUD_INVALID_PARAMS
     (message,) = refused.value.messages or [refused.value.message]
     assert f"m4i_dataset {g('-3')}: parentDataset holds parent m4i_dataset {g('-1')}" in message

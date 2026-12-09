@@ -184,7 +184,9 @@ async def test__a_lineage_error_answer_raises_with_its_status(recorder: Recorder
     """A non-2xx from the feed raises ``AtlasClientError`` with the status (CL-04): the caller maps it."""
     recorder.answer(404, {"errorCode": "ATLAS-404-00-011", "errorMessage": "no lineage"})
 
+    client = _client(recorder)
+    missing = UUID(int=9)
     with pytest.raises(AtlasClientError) as raised:
-        await _client(recorder).lineage.get(UUID(int=9))
+        await client.lineage.get(missing)
 
     assert raised.value.status_code == 404

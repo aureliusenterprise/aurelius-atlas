@@ -81,8 +81,9 @@ async def test__events_that_are_not_kept_fail_the_put(fake: FakeClient) -> None:
 
     fake.bulk = failing
 
+    created = event("a", 1, EntityAuditActionV2.ENTITY_CREATE)
     with pytest.raises(RuntimeError, match="t-entity-audits"):
-        await repository.put_events([event("a", 1, EntityAuditActionV2.ENTITY_CREATE)])
+        await repository.put_events([created])
 
 
 @pytest.mark.covers(

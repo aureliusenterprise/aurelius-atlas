@@ -102,8 +102,9 @@ async def test__the_read_door_raises_the_atlas_404_of_a_guid_of_none(recorder: R
     """A GUID with no entity is the Atlas 404, raised with its error body like every refusal (AVR-10)."""
     recorder.answer(404, {"errorCode": "ATLAS-404-00-005", "errorMessage": f"entity with guid={G_ONE} not found"})
 
+    client = _client(recorder)
     with pytest.raises(AtlasClientError) as raised:
-        await _client(recorder).view.read(G_ONE)
+        await client.view.read(G_ONE)
 
     assert raised.value.status_code == 404
     assert raised.value.info is not None
@@ -144,8 +145,9 @@ async def test__a_stale_save_raises_the_conflict_with_the_stored_view(recorder: 
     """The door's 409: its code beside the stored view, parsed — an AtlasClientError all the same (DD-591)."""
     recorder.answer(409, {"errorCode": "ENTITY_VERSION_CONFLICT", "view": VIEW})
 
+    client = _client(recorder)
     with pytest.raises(ViewVersionConflictError) as raised:
-        await _client(recorder).view.save(VIEW)
+        await client.view.save(VIEW)
 
     error = raised.value
     assert isinstance(error, AtlasClientError)
@@ -162,8 +164,9 @@ async def test__another_409_stays_the_base_error(recorder: Recorder) -> None:
     """A 409 without the door's view — any other route's conflict — keeps CL-04's plain shape."""
     recorder.answer(409, {"errorCode": "ATLAS-409-00-002", "errorMessage": "type is referenced"})
 
+    client = _client(recorder)
     with pytest.raises(AtlasClientError) as raised:
-        await _client(recorder).view.save(VIEW)
+        await client.view.save(VIEW)
 
     assert not isinstance(raised.value, ViewVersionConflictError)
     assert raised.value.info is not None
@@ -175,8 +178,9 @@ async def test__a_conflict_answer_that_is_not_json_stays_the_base_error(recorder
     """A 409 whose bytes are not JSON raises CL-04's error with no info, never a parse crash."""
     recorder.answer(409, text="gateway timeout")
 
+    client = _client(recorder)
     with pytest.raises(AtlasClientError) as raised:
-        await _client(recorder).view.save(VIEW)
+        await client.view.save(VIEW)
 
     assert not isinstance(raised.value, ViewVersionConflictError)
     assert raised.value.info is None

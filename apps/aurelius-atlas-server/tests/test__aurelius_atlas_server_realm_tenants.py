@@ -296,11 +296,13 @@ async def test__a_realm_that_refuses_the_client_or_cannot_be_reached_fails_the_c
     ):
         admin = KeycloakAdmin(SERVER, REALM, CLIENT_ID, "wrong", http=http)
         tenants = RealmTenants(admin, operator_organization="operators", operator_role="atlas-operator")
+        args = parser().parse_args(["provision", "acme"])
+        store = ElasticsearchStore(settings.store_settings())
         with pytest.raises(ProvisioningError, match=reason):
             await run(
-                parser().parse_args(["provision", "acme"]),
+                args,
                 settings,
                 print,
-                store=ElasticsearchStore(settings.store_settings()),
+                store=store,
                 realm=tenants,
             )

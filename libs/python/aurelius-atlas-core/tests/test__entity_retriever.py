@@ -140,9 +140,10 @@ async def test__an_entity_reads_in_any_state_and_unknown_guids_fail(store: Entit
     deleted = sample_entity(store.registry, "s_database", "e", state=EntityStatus.DELETED, is_proxy=None)
     await store.write([EntityChange(deleted)])
 
-    found = await EntityRetriever(store).entity_with_ext_info("e")
+    retriever = EntityRetriever(store)
+    found = await retriever.entity_with_ext_info("e")
     with pytest.raises(AtlasError) as missing:
-        await EntityRetriever(store).entity_with_ext_info("nope")
+        await retriever.entity_with_ext_info("nope")
 
     assert found.to_json() == {
         "entity": {

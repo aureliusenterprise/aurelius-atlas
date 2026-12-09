@@ -223,11 +223,9 @@ async def test__a_failing_creation_stores_nothing_of_the_file(
     await store.create_types_def(types(entity("t", version="1.0")))
     writes = document.writes
 
+    bad_file = types(entity("u", attr("ref", "missing")), entity("t", attr("a", is_optional=True), version="1.1"))
     with pytest.raises(AtlasError) as raised:
-        await store.create_update_types_def(
-            types(entity("u", attr("ref", "missing")), entity("t", attr("a", is_optional=True), version="1.1")),
-            check_type_version=True,
-        )
+        await store.create_update_types_def(bad_file, check_type_version=True)
 
     assert raised.value.code is AtlasErrorCode.BAD_REQUEST
     assert document.writes == writes
@@ -343,8 +341,9 @@ async def test__an_error_that_is_not_atlas_s_is_raised_and_nothing_is_recorded(
         message = "bad data"
         raise ValueError(message)
 
+    patch_record = record()
     with pytest.raises(ValueError, match="bad data"):
-        await store.apply_patch(record(), broken)
+        await store.apply_patch(patch_record, broken)
 
     assert document.patches == []
 

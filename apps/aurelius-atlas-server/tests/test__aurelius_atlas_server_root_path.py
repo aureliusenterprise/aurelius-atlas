@@ -37,8 +37,9 @@ def test__the_root_path_is_a_setting_uvicorn_takes(settings: ServerSettings) -> 
     assert options["root_path"] == ROOT
     assert ServerSettings.model_validate({**settings.model_dump(), "root_path": "/a/b"}).root_path == "/a/b"
     for wrong in ("atlas2", "/atlas2/", "/", "//x", "/a b"):
+        base = settings.model_dump()
         with pytest.raises(ValidationError):
-            ServerSettings.model_validate({**settings.model_dump(), "root_path": wrong})
+            ServerSettings.model_validate({**base, "root_path": wrong})
 
 
 @pytest.mark.covers(f"{R}.site_path", f"{R}.under_root", rules=["PFX-02", "PFX-03"])

@@ -46,8 +46,9 @@ def test__page_reads_its_defaults_and_its_sort() -> None:
 def test__a_number_that_is_no_number_of_its_type_is_refused() -> None:
     """``1_000``, a decimal or a range-crossing value fail as Java's ``Integer.valueOf`` does (DV-39)."""
     for value in ("1_000", "1.0", " 1", "", "abc", "2147483648", "-2147483649"):
+        text = query(f"limit={value}")
         with pytest.raises(AtlasError) as raised:
-            read_params(PageParams, query(f"limit={value}"))
+            read_params(PageParams, text)
         assert raised.value.code is AtlasErrorCode.BAD_REQUEST
         assert raised.value.message == f"Invalid value {value} for query parameter limit"
     assert read_params(PageParams, query("limit=%2B7")).limit == 7
@@ -61,11 +62,13 @@ def test__every_guid_is_read_in_order_at_its_length() -> None:
     a, b = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
     assert read_params(EntityGuidParams, query(f"guid={b}&guid={a}")).checked() == [b, a]
     assert read_params(EntityGuidParams, query("")).checked() == []
+    long_guid_params = read_params(EntityGuidParams, query(f"guid={'g' * 4097}"))
     with pytest.raises(AtlasError) as raised:
-        read_params(EntityGuidParams, query(f"guid={'g' * 4097}")).checked()
+        long_guid_params.checked()
     assert raised.value.code is AtlasErrorCode.INVALID_QUERY_PARAM_LENGTH
+    short_guid_params = read_params(EntityGuidParams, query("guid=b"))
     with pytest.raises(AtlasError) as raised:
-        read_params(EntityGuidParams, query("guid=b")).checked()
+        short_guid_params.checked()
     assert raised.value.code is AtlasErrorCode.INVALID_OBJECT_ID
 
 
@@ -83,11 +86,13 @@ def test__the_audit_action_is_read_by_its_name() -> None:
     events = read_params(EntityAuditParams, query("auditAction=ENTITY_CREATE&count=3"))
     assert (events.audit_action and events.audit_action.value, events.count, events.offset) == ("ENTITY_CREATE", 3, -1)
     assert read_params(EntityAuditParams, query("")).count == 100
+    bad_action = query("auditAction=CREATE")
     with pytest.raises(AtlasError) as raised:
-        read_params(EntityAuditParams, query("auditAction=CREATE"))
+        read_params(EntityAuditParams, bad_action)
     assert raised.value.message == "Invalid value CREATE for query parameter auditAction"
+    big_count = query("count=32768")
     with pytest.raises(AtlasError):
-        read_params(EntityAuditParams, query("count=32768"))
+        read_params(EntityAuditParams, big_count)
 
 
 @pytest.mark.covers("aurelius_atlas_model.params.EntityHeadersParams.checked", rules=["DV-41"])
@@ -95,11 +100,13 @@ def test__a_start_after_now_is_refused() -> None:
     """``tagUpdateStartTime`` of ``getEntityHeaders``: a long, and not after now (CAU-07, DV-41)."""
     assert read_params(EntityHeadersParams, query("tagUpdateStartTime=5")).checked(10) == 5
     assert read_params(EntityHeadersParams, query("")).checked(10) == 0
+    late_headers = read_params(EntityHeadersParams, query("tagUpdateStartTime=11"))
     with pytest.raises(AtlasError) as raised:
-        read_params(EntityHeadersParams, query("tagUpdateStartTime=11")).checked(10)
+        late_headers.checked(10)
     assert raised.value.message == "fromTimestamp should be less than toTimestamp"
+    bad_start = query("tagUpdateStartTime=abc")
     with pytest.raises(AtlasError):
-        read_params(EntityHeadersParams, query("tagUpdateStartTime=abc"))
+        read_params(EntityHeadersParams, bad_start)
 
 
 @pytest.mark.covers("aurelius_atlas_model.params.AttrParam.read", "aurelius_atlas_model.params.AttrSetParam.read")
@@ -118,8 +125,9 @@ def test__lineage_reads_direction_and_depth_with_defaults() -> None:
     assert (default.direction.value, default.depth) == ("BOTH", 3)
     asked = read_params(LineageParams, query("direction=INPUT&depth=2"))
     assert (asked.direction.value, asked.depth) == ("INPUT", 2)
+    bad_direction = query("direction=UP")
     with pytest.raises(AtlasError) as raised:
-        read_params(LineageParams, query("direction=UP"))
+        read_params(LineageParams, bad_direction)
     assert raised.value.message == "Invalid value UP for query parameter direction"
 
 
@@ -128,8 +136,9 @@ def test__a_saved_search_user_is_read_at_its_length() -> None:
     """``user`` of the saved-search reads (SVS-04)."""
     assert read_params(SavedSearchParams, query("user=ann")).checked() == "ann"
     assert read_params(SavedSearchParams, query("")).checked() is None
+    long_user = read_params(SavedSearchParams, query(f"user={'u' * 4097}"))
     with pytest.raises(AtlasError):
-        read_params(SavedSearchParams, query(f"user={'u' * 4097}")).checked()
+        long_user.checked()
 
 
 @pytest.mark.covers(
@@ -139,23 +148,27 @@ def test__a_saved_search_user_is_read_at_its_length() -> None:
 def test__a_long_search_value_is_refused_before_the_search() -> None:
     """The names and the query of a basic search, at their lengths (FTX-01, TYR-04); CLS-09's GUID."""
     read_params(BasicSearchParams, query("typeName=t&limit=2&offset=3")).checked()
+    long_type = read_params(BasicSearchParams, query(f"typeName={'t' * 4097}"))
     with pytest.raises(AtlasError) as raised:
-        read_params(BasicSearchParams, query(f"typeName={'t' * 4097}")).checked()
+        long_type.checked()
     assert raised.value.code is AtlasErrorCode.INVALID_QUERY_PARAM_LENGTH
+    long_query = read_params(BasicSearchParams, query("query=" + "q" * 4097))
     with pytest.raises(AtlasError) as raised:
-        read_params(BasicSearchParams, query("query=" + "q" * 4097)).checked()
+        long_query.checked()
     assert raised.value.code is AtlasErrorCode.INVALID_QUERY_LENGTH
     assert read_params(ClassificationDeleteParams, query("")).checked() is None
+    long_assoc = read_params(ClassificationDeleteParams, query(f"associatedEntityGuid={'g' * 4097}"))
     with pytest.raises(AtlasError):
-        read_params(ClassificationDeleteParams, query(f"associatedEntityGuid={'g' * 4097}")).checked()
+        long_assoc.checked()
 
 
 @pytest.mark.covers("aurelius_atlas_model.params.DslSearchParams.checked", rules=["DSE-01"])
 def test__the_dsl_query_is_refused_at_its_own_limit() -> None:
     """The DSL limit is its own setting, not the full-text one (DSE-01)."""
     read_params(DslSearchParams, query("query=" + "x" * 4096)).checked()
+    long_dsl = read_params(DslSearchParams, query("query=" + "x" * 4097))
     with pytest.raises(AtlasError) as raised:
-        read_params(DslSearchParams, query("query=" + "x" * 4097)).checked()
+        long_dsl.checked()
     assert raised.value.code is AtlasErrorCode.INVALID_QUERY_LENGTH
     assert "dsl" in raised.value.message
 
@@ -164,20 +177,23 @@ def test__the_dsl_query_is_refused_at_its_own_limit() -> None:
 def test__an_attribute_search_needs_its_attribute_or_prefix() -> None:
     """The names at their length, then the two required parameters (SRC-11)."""
     read_params(AttributeSearchParams, query("attrName=name&attrValuePrefix=s")).checked()
+    empty_attr = read_params(AttributeSearchParams, query(""))
     with pytest.raises(AtlasError) as raised:
-        read_params(AttributeSearchParams, query("")).checked()
+        empty_attr.checked()
     assert raised.value.code is AtlasErrorCode.INVALID_PARAMETERS
     assert raised.value.message == "invalid parameters: attrName : null, attrValue: null for attribute search."
+    long_attr = read_params(AttributeSearchParams, query(f"attrName={'a' * 4097}"))
     with pytest.raises(AtlasError):
-        read_params(AttributeSearchParams, query(f"attrName={'a' * 4097}")).checked()
+        long_attr.checked()
 
 
 @pytest.mark.covers("aurelius_atlas_model.params.QuickQueryParams.checked", rules=["QSR-02"])
 def test__a_quick_query_is_read_at_the_fulltext_limit() -> None:
     """Only the length is checked by the GET variant (QSR-02)."""
     read_params(QuickQueryParams, query("query=table")).checked()
+    long_quick = read_params(QuickQueryParams, query("query=" + "q" * 4097))
     with pytest.raises(AtlasError):
-        read_params(QuickQueryParams, query("query=" + "q" * 4097)).checked()
+        long_quick.checked()
 
 
 @pytest.mark.covers("aurelius_atlas_model.params.MetricsTimeParams.checked", rules=["DV-136"])
@@ -186,11 +202,13 @@ def test__the_metrics_range_needs_two_times() -> None:
     start, end, names = read_params(MetricsTimeParams, query("startTime=1&endTime=2&typeName=A&typeName=B")).checked()
     assert (start, end, names) == (1, 2, ["A", "B"])
     for text in ("", "endTime=2", "startTime=&endTime=2"):
+        metrics = read_params(MetricsTimeParams, query(text))
         with pytest.raises(AtlasError) as raised:
-            read_params(MetricsTimeParams, query(text)).checked()
+            metrics.checked()
         assert raised.value.message == "startTime or endTime is null/empty."
+    bad_metrics_start = read_params(MetricsTimeParams, query("startTime=abc&endTime=2"))
     with pytest.raises(AtlasError) as raised:
-        read_params(MetricsTimeParams, query("startTime=abc&endTime=2")).checked()
+        bad_metrics_start.checked()
     assert raised.value.message == "Invalid value abc for query parameter startTime"
 
 

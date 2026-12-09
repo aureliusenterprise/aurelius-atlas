@@ -79,8 +79,10 @@ async def stored(store: EntityStore, guid: str) -> dict[str, Any]:
 
 async def failure(store: EntityStore, *entities: dict[str, Any]) -> tuple[AtlasErrorCode, str]:
     """The code and message a write of these entities fails with."""
+    writer = EntityWriter(store)
+    request = bulk(*entities)
     with pytest.raises(AtlasError) as raised:
-        await EntityWriter(store).create_or_update(bulk(*entities))
+        await writer.create_or_update(request)
     return raised.value.code, raised.value.message
 
 
