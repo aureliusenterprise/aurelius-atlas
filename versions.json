@@ -100,11 +100,6 @@
     "aliases": []
   },
   {
-    "version": "docs-sonar-plan-certifi-fix",
-    "title": "docs-sonar-plan-certifi-fix",
-    "aliases": []
-  },
-  {
     "version": "docs-adr-075-address-split-by-code-origin",
     "title": "docs-adr-075-address-split-by-code-origin",
     "aliases": []
