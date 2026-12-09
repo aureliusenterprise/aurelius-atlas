@@ -35,11 +35,6 @@
     "aliases": []
   },
   {
-    "version": "fix-sonar-wp5-s3776",
-    "title": "fix-sonar-wp5-s3776",
-    "aliases": []
-  },
-  {
     "version": "fix-sonar-wp1-certifi",
     "title": "fix-sonar-wp1-certifi",
     "aliases": []
