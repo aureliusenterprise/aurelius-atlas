@@ -863,7 +863,7 @@ describe("EntityEditor history change tables (HST-12)", () => {
         expect(crumbs[0]?.querySelector("fa-icon svg")).toBeTruthy();
     });
 
-    it("pressing a relationship crumb opens that entity's details and closes the drawer (HST-12)", () => {
+    it("pressing a relationship crumb opens that entity's details and closes the editor (HST-12)", () => {
         const { fixture, compiled, httpMock } = setup();
         arrive(fixture, httpMock);
         const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
@@ -875,7 +875,7 @@ describe("EntityEditor history change tables (HST-12)", () => {
         link.click();
         fixture.detectChanges();
 
-        expect(navigate).toHaveBeenCalledWith([{ outlets: { primary: ["search", "details", "b"], drawer: null } }]);
+        expect(navigate).toHaveBeenCalledWith([{ outlets: { primary: ["search", "details", "b"], editor: null } }]);
         // Pressing a crumb reads nothing: the audit wire stays read-only and no
         // read goes out for the end the crumb names (AUD-06, DD-823).
         httpMock.verify();

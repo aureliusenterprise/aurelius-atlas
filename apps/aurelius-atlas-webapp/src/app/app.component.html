@@ -32,3 +32,13 @@
     locale switch's full-page navigation carries across the reload.
 -->
 <router-outlet name="drawer" />
+<!--
+    The editor aux outlet (EDT-01, DD-322, DD-996): the entity editor's own
+    named outlet, carried by the ui-lib modal since 7.64. It sits beside the
+    `drawer` outlet rather than inside it because the two hold different
+    things: the drawers are reading panels with no draft to lose, the editor
+    is a form whose unsaved edits a stray click must not throw away. The
+    outlet name is what the URL reads, so the editor's reads
+    `(editor:create/…)` and `(editor:edit/…)`.
+-->
+<router-outlet name="editor" />

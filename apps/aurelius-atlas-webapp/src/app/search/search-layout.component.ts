@@ -114,9 +114,10 @@ export class SearchLayout {
 
     /**
      * The hero's `+` was clicked (EDT-01, DD-322): open the create-mode
-     * editor drawer — the `drawer` aux outlet carries `create`.
+     * editor modal — the `editor` aux outlet carries `create` (DD-996). The
+     * `drawer` outlet clears with it, so the editor opens alone.
      */
     protected openCreate(): void {
-        void this.router.navigate([{ outlets: { drawer: ["create"] } }]);
+        void this.router.navigate([{ outlets: { editor: ["create"], drawer: null } }]);
     }
 }

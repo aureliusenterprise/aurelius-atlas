@@ -589,11 +589,14 @@ export class Details {
     }
 
     /**
-     * The pencil was clicked (EDT-01, DD-322): open the editor drawer over
-     * this screen — the `drawer` aux outlet carries `edit/:guid`.
+     * The pencil was clicked (EDT-01, DD-322): open the editor modal over
+     * this screen — the `editor` aux outlet carries `edit/:guid` (DD-996).
+     * The `drawer` outlet clears with it: the two outlets are separate, so
+     * the pencil states the one-panel rule the shared outlet used to give
+     * for free — opening the editor never leaves a reading panel behind.
      */
     protected edit(): void {
-        void this.router.navigate([{ outlets: { drawer: ["edit", this.guid()] } }]);
+        void this.router.navigate([{ outlets: { editor: ["edit", this.guid()], drawer: null } }]);
     }
 
     /**

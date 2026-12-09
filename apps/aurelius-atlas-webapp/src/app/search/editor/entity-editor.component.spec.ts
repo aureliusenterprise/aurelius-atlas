@@ -54,7 +54,7 @@ import {
     ANSWER,
     AUDIT_URL,
     DATASET_CHAIN,
-    DrawerTestHost,
+    EditorTestHost,
     RA_ANSWER,
     TYPEDEFS,
     VALIDATION,
@@ -673,7 +673,9 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         // at it (VDE-10) and the save lands straight on the entity's details.
         expect(evict).toHaveBeenCalledWith("9999");
         httpMock.verify();
-        expect(navigate).toHaveBeenCalledWith([{ outlets: { primary: ["search", "details", "9999"], drawer: null } }]);
+        expect(navigate).toHaveBeenCalledWith([
+            { outlets: { primary: ["search", "details", "9999"], editor: null, drawer: null } },
+        ]);
     });
 
     it("switching the type re-seeds the form through the route (EDT-04, DD-330)", () => {
@@ -697,7 +699,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         select.value = datasetIndex;
         select.dispatchEvent(new Event("change"));
         fixture.detectChanges();
-        expect(navigate).toHaveBeenCalledWith([{ outlets: { drawer: ["create", "m4i_dataset"] } }]);
+        expect(navigate).toHaveBeenCalledWith([{ outlets: { editor: ["create", "m4i_dataset"] } }]);
 
         // The router answers: the same component with the new type param. The
         // new type asks nothing (its def already sits in the chain the
@@ -734,7 +736,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         // matches this shape.
         TestBed.resetTestingModule();
         TestBed.configureTestingModule({
-            imports: [DrawerTestHost, EntityEditor],
+            imports: [EditorTestHost, EntityEditor],
             providers: [
                 provideFakeAppConfig(),
                 provideFakeKeycloak({ atlasWrite: true }),
@@ -743,7 +745,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
                 provideRouter([
                     {
                         matcher: createEntityMatcher,
-                        outlet: "drawer",
+                        outlet: "editor",
                         data: { editorMode: "create" },
                         loadComponent: () => Promise.resolve(EntityEditor),
                     },
@@ -751,13 +753,13 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
             ],
         });
 
-        const fixture = TestBed.createComponent(DrawerTestHost);
+        const fixture = TestBed.createComponent(EditorTestHost);
         const compiled = fixture.nativeElement as HTMLElement;
         const router = TestBed.inject(Router);
         const http = TestBed.inject(HttpTestingController);
 
         fixture.detectChanges();
-        await router.navigate([{ outlets: { drawer: ["create"] } }]);
+        await router.navigate([{ outlets: { editor: ["create"] } }]);
         await fixture.whenStable(); // the loadComponent promise and the route activation
         fixture.detectChanges();
         arriveSlices(fixture, http);
@@ -776,7 +778,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         expect(panel).toBeTruthy();
 
         // The first pick, through the router — the typed segment arrives.
-        await router.navigate([{ outlets: { drawer: ["create", "DataSet"] } }]);
+        await router.navigate([{ outlets: { editor: ["create", "DataSet"] } }]);
         await fixture.whenStable();
         fixture.detectChanges(); // the typed route seeds the type and asks its chain (VDE-02)
         arriveChain(http, "DataSet", DATASET_CHAIN);
@@ -855,7 +857,9 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         fixture.detectChanges();
 
         httpMock.verify(); // nothing else fired: the one POST is the whole save (VDE-05)
-        expect(navigate).toHaveBeenCalledWith([{ outlets: { primary: ["search", "details", "7a1b"], drawer: null } }]);
+        expect(navigate).toHaveBeenCalledWith([
+            { outlets: { primary: ["search", "details", "7a1b"], editor: null, drawer: null } },
+        ]);
     });
 
     it("a gained and a lost tag both ride the one body (EDT-06, VDE-03)", () => {
@@ -883,7 +887,9 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         fixture.detectChanges();
 
         httpMock.verify();
-        expect(navigate).toHaveBeenCalledWith([{ outlets: { primary: ["search", "details", "7a1b"], drawer: null } }]);
+        expect(navigate).toHaveBeenCalledWith([
+            { outlets: { primary: ["search", "details", "7a1b"], editor: null, drawer: null } },
+        ]);
     });
 
     it("save posts the pickers' full value as the door's sections (EDT-16, VDE-04)", () => {
@@ -912,7 +918,9 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         fixture.detectChanges();
 
         httpMock.verify();
-        expect(navigate).toHaveBeenCalledWith([{ outlets: { primary: ["search", "details", "7a1b"], drawer: null } }]);
+        expect(navigate).toHaveBeenCalledWith([
+            { outlets: { primary: ["search", "details", "7a1b"], editor: null, drawer: null } },
+        ]);
     });
 
     it("the editor builds no picker for term assignments (EDT-36, DD-828)", () => {
@@ -1140,7 +1148,9 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         expect("owner" in body.attributes).toBe(false); // hidden (EDT-37)
         second.flush(savedView({ ...stored, updateTime: 2_000_000_050_000 }));
         fixture.detectChanges();
-        expect(navigate).toHaveBeenCalledWith([{ outlets: { primary: ["search", "details", "7a1b"], drawer: null } }]);
+        expect(navigate).toHaveBeenCalledWith([
+            { outlets: { primary: ["search", "details", "7a1b"], editor: null, drawer: null } },
+        ]);
     });
 
     it("a name-taken create answers one line and keeps the modal (VDE-08, DD-591)", () => {
@@ -1382,7 +1392,9 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         request.flush({ guidAssignments: {} });
         fixture.detectChanges();
 
-        expect(navigate).toHaveBeenCalledWith([{ outlets: { primary: ["search", "browse"], drawer: null } }]);
+        expect(navigate).toHaveBeenCalledWith([
+            { outlets: { primary: ["search", "browse"], editor: null, drawer: null } },
+        ]);
     });
 
     it("a premature release does nothing (EDT-19: the hold is the confirm)", () => {
@@ -1416,7 +1428,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         expect(compiled.querySelector("dialog.aurelius-modal")).toBeTruthy();
     });
 
-    it("dismissal navigates the drawer outlet away (EDT-01)", () => {
+    it("dismissal navigates the editor outlet away (EDT-01)", () => {
         const { fixture, compiled, httpMock } = setup();
         arrive(fixture, httpMock);
         const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
@@ -1424,7 +1436,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         compiled.querySelector<HTMLButtonElement>(".modal-card-head .delete")!.click();
         fixture.detectChanges();
 
-        expect(navigate).toHaveBeenCalledWith([{ outlets: { drawer: null } }]);
+        expect(navigate).toHaveBeenCalledWith([{ outlets: { editor: null } }]);
     });
 
     it("Escape dismisses through the dialog's cancel event (EDT-01, UIC-40)", () => {
@@ -1440,7 +1452,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
         fixture.detectChanges();
 
-        expect(navigate).toHaveBeenCalledWith([{ outlets: { drawer: null } }]);
+        expect(navigate).toHaveBeenCalledWith([{ outlets: { editor: null } }]);
     });
 
     it("a restore from History leaves the modal open and refreshes the trail (HST-19, DD-822, DD-958)", () => {
@@ -1843,7 +1855,9 @@ describe("EntityEditor quality mode (EDT-25, EDT-28, EDT-29, VDE-11)", () => {
         expect(body.sections).toEqual([{ attribute: "fields", entities: ["f1"] }]);
         post.flush({ ...RULE_ANSWER, updateTime: 1_700_000_090_000 });
         fixture.detectChanges();
-        expect(navigate).toHaveBeenCalledWith([{ outlets: { primary: ["search", "details", "r-1"], drawer: null } }]);
+        expect(navigate).toHaveBeenCalledWith([
+            { outlets: { primary: ["search", "details", "r-1"], editor: null, drawer: null } },
+        ]);
     });
 
     it("an engine refusal keeps the line and posts nothing (EDT-28)", () => {

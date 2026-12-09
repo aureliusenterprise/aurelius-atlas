@@ -66,13 +66,13 @@ import { QualityFields, QUALITY_FIELDS_RELATIONSHIP, QUALITY_TYPE_NAME, storedCh
 type EditorTab = "entity" | "history";
 
 /**
- * The entity editor modal (EDT-01..EDT-08, DD-322, DD-985): the routed panel
- * in the `drawer` aux outlet beside the settings and alerts panels (the
- * AlertsPanel shape — the open state rides the URL, dismissal navigates the
- * outlet away), carried by the ui-lib modal in card anatomy (7.64) and
- * reached from the details pencil (`edit/:guid`) and the search hero's
- * `+` (`create`). The editor owns its entity read (EDT-02) and shares
- * no store with the screen underneath (DD-322).
+ * The entity editor modal (EDT-01..EDT-08, DD-322, DD-985, DD-996): the routed
+ * panel in its own `editor` aux outlet, beside the `drawer` outlet that carries
+ * the reading panels (the AlertsPanel shape — the open state rides the URL,
+ * dismissal navigates the outlet away), carried by the ui-lib modal in card
+ * anatomy (7.64) and reached from the details pencil (`edit/:guid`) and the
+ * search hero's `+` (`create`). The editor owns its entity read (EDT-02) and
+ * shares no store with the screen underneath (DD-322).
  *
  * The form is generic: one control per attribute the entity's own definition
  * (plus its supertype chain) carries (EDT-03, DD-323); create mode picks the
@@ -715,13 +715,13 @@ export class EntityEditor {
 
     /**
      * Choose or switch the create-mode type (EDT-04, DD-330): navigate the
-     * drawer segment to the new type — the URL is the state, so the seed
+     * editor segment to the new type — the URL is the state, so the seed
      * effect above rebuilds the form. An empty pick (the placeholder) is
      * ignored: there is no type-less form to show.
      */
     protected pickType(row: PickerType | null): void {
         if (row && row.name !== this.routeType()) {
-            void this.router.navigate([{ outlets: { drawer: ["create", row.name] } }]);
+            void this.router.navigate([{ outlets: { editor: ["create", row.name] } }]);
         }
     }
 
@@ -859,7 +859,7 @@ export class EntityEditor {
      */
     protected openAuditEnd(guid: string): void {
         this.active.set(false);
-        void this.router.navigate([{ outlets: { primary: ["search", "details", guid], drawer: null } }]);
+        void this.router.navigate([{ outlets: { primary: ["search", "details", guid], editor: null } }]);
     }
 
     /** Whether a change-list line can offer a restore at all (HST-11, EDT-09):
@@ -919,7 +919,7 @@ export class EntityEditor {
      * navigate the outlet away. */
     protected close(): void {
         this.active.set(false);
-        void this.router.navigate([{ outlets: { drawer: null } }]);
+        void this.router.navigate([{ outlets: { editor: null } }]);
     }
 
     /** The restore outcome's attribute name (HST-14): the field's localized

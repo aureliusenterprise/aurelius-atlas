@@ -84,20 +84,20 @@ describe("routes", () => {
         expect(createEntityMatcher([])).toBeNull();
     });
 
-    it("serves both create URLs from one config, so the drawer is not rebuilt on the first pick (DD-355)", () => {
+    it("serves both create URLs from one config, so the editor is not rebuilt on the first pick (DD-355)", () => {
         // The router reuses a component only when both navigations land on
         // the same config, so two entries (`create`, `create/:type`) made the
         // first type pick destroy and re-create the editor — and the drawer
         // replayed its slide-in. One matcher config keeps it alive; only the
         // `:type` parameter changes.
-        const drawerRoutes = routes[0].children?.filter((route) => route.outlet === "drawer") ?? [];
-        const createRoutes = drawerRoutes.filter((route) => route.matcher === createEntityMatcher);
+        const editorRoutes = routes[0].children?.filter((route) => route.outlet === "editor") ?? [];
+        const createRoutes = editorRoutes.filter((route) => route.matcher === createEntityMatcher);
 
         expect(createRoutes).toHaveLength(1);
         expect(createRoutes[0]?.data).toEqual({ editorMode: "create" });
         expect(createRoutes[0]?.path).toBeUndefined();
         // The matcher config must not be the edit one, whose mode differs.
-        expect(drawerRoutes.find((route) => route.path === "edit/:guid")?.data).toEqual({ editorMode: "edit" });
+        expect(editorRoutes.find((route) => route.path === "edit/:guid")?.data).toEqual({ editorMode: "edit" });
     });
 
     it("matches the bare lineage segment (DD-415)", () => {

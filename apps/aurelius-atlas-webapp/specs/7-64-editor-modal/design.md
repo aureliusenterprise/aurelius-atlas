@@ -143,3 +143,42 @@ needed three additions (DD-985, DD-986) rather than a new component. Renaming th
 `drawer` aux outlet: refused, the outlet is a routing name that the settings and
 alerts panels share, and renaming it would touch three routes and every test that
 names the outlet for no user-visible gain.
+
+### DD-996. The editor rides its own `editor` outlet, so its URL names the modal
+
+- **Status:** Proposed
+- **Increment:** 7.64
+- **Date:** 2026-12-09
+
+**Decision.** The two editor routes leave the shared `drawer` aux outlet and ride
+their own `editor` outlet. The details pencil navigates `(editor:edit/<guid>)`
+and the search hero's `+` navigates `(editor:create)`, and the type pick
+navigates `(editor:create/<type>)`. The settings panel, the alerts drawer, and
+the lineage quickview keep the `drawer` outlet. This entry revisits the
+alternative that DD-987 refused. DD-987's body stays as written.
+
+**Reason.** The outlet name is what the address bar reads, so it is user-visible.
+After 7.64 the editor is a centred modal, and a URL that reads
+`(drawer:create/m4i_data_entity)` describes a side panel the editor no longer is
+(a reader reported this on 2026-12-09). DD-987 refused the rename as a change to
+a routing name with no user-visible gain. That reasoning missed the address bar:
+the name shows in the URL, and it is the cheapest place
+a reader sees what kind of panel is open. The editor is the only member of its
+outlet, so its routes and the three reading panels no longer interfere.
+
+**Alternatives.** Keep the `drawer` name: refused, it is the complaint this entry
+answers. Rename the shared outlet to a neutral name and move all four panels
+onto it: refused, the three reading panels are real drawers, and a neutral name
+makes the URL less clear, not more. Move the editor into the primary outlet as a
+full-screen route: refused, DD-322 and DD-987 already settled it.
+
+**Consequences.** The one-panel rule (an editor and a drawer never open at once)
+was free while both families shared one outlet. It is now explicit. Each editor
+opener adds `drawer: null` to its navigation, and each store landing adds
+`editor: null` and `drawer: null`. The two overlays also block each other by
+their own nature: the modal opens with `showModal()`, which moves it to the
+top layer (UIC-40, DD-543), and the drawer's scrim covers the viewport
+(`position: fixed`, `inset: 0`), so while either is open the opener of the other
+cannot be clicked. The nulls cover the deep-link case, where a person pastes two
+open segments into one URL. `app.component.html` carries both outlets, and
+`app.component.spec.ts` pins the pair.

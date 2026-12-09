@@ -1927,7 +1927,7 @@ def _open_editor_from_details(page: Page, root_url: str, guid: str) -> None:
     pencil.click()
 
     expect(page.locator(".aurelius-modal")).to_be_visible()
-    expect(page).to_have_url(re.compile(r"\(drawer:edit"))
+    expect(page).to_have_url(re.compile(r"\(editor:edit"))
 
 
 def _open_properties_panel(page: Page) -> None:
@@ -2047,7 +2047,7 @@ def test__the_editor_deletes_an_entity(authenticated: Page, root_url: str, user_
         authenticated.mouse.down()
         authenticated.mouse.up()
 
-        expect(authenticated).to_have_url(re.compile(r"\(drawer:edit"))
+        expect(authenticated).to_have_url(re.compile(r"\(editor:edit"))
         expect(authenticated.locator(".aurelius-modal")).to_be_visible()
 
         # Nothing is deleted: the store still reads the entity ACTIVE.
@@ -2621,14 +2621,14 @@ def test__the_editor_creates_an_entity(authenticated: Page, root_url: str, user_
 
     # The type is part of the path (DD-330), and the form for the chosen
     # type arrived with it: an empty required name, no entity yet.
-    expect(authenticated).to_have_url(re.compile(r"/en-US/search/browse\(drawer:create/m4i_dataset\)$"))
+    expect(authenticated).to_have_url(re.compile(r"/en-US/search/browse\(editor:create/m4i_dataset\)$"))
     expect(authenticated.locator("#editor-name")).to_have_value("")
 
     # Switching (EDT-04): a half-typed draft is dropped, the picker stays
     # selected at the new type, and switching back re-seeds the Dataset form.
     authenticated.locator("#editor-name").fill("half-typed")
     authenticated.locator(".aurelius-editor-picker select").select_option(label="Collection")
-    expect(authenticated).to_have_url(re.compile(r"/en-US/search/browse\(drawer:create/m4i_collection\)$"))
+    expect(authenticated).to_have_url(re.compile(r"/en-US/search/browse\(editor:create/m4i_collection\)$"))
     authenticated.locator(".aurelius-editor-picker select").select_option(label="Dataset")
     expect(authenticated.locator("#editor-name")).to_have_value("")
 
@@ -2817,7 +2817,7 @@ def test__the_editor_requires_a_mandatory_relationship(authenticated: Page, root
     notification stands (EDT-17, where the server itself would answer the
     create with the mandatory-attribute error). Picking the API-seeded leaf
     through the picker's own search lands the create, and reopening shows its
-    chip. The drawer opens on the deep link (``drawer:create/<type>``): the
+    chip. The editor opens on the deep link (``editor:create/<type>``): the
     create picker lists the icon map's types alone (MMS-07, DD-719), so a
     runtime type arrives no person could pick from that list either.
     """
@@ -2853,7 +2853,7 @@ def test__the_editor_requires_a_mandatory_relationship(authenticated: Page, root
 
     created: str | None = None
     try:
-        _goto_app(authenticated, urljoin(root_url, f"/en-US/search/browse(drawer:create/{holder_type})"))
+        _goto_app(authenticated, urljoin(root_url, f"/en-US/search/browse(editor:create/{holder_type})"))
 
         drawer = authenticated.locator(".aurelius-modal")
         block = drawer.locator('.aurelius-editor-relationship[data-field="volume"]')
@@ -2868,7 +2868,7 @@ def test__the_editor_requires_a_mandatory_relationship(authenticated: Page, root
         # EDT-17: the save fires nothing — the notification appears and the
         # drawer stays open on the create route.
         expect(drawer.locator(".aurelius-editor-notification")).to_be_visible()
-        expect(authenticated).to_have_url(re.compile(rf"drawer:create/{holder_type}"))
+        expect(authenticated).to_have_url(re.compile(rf"editor:create/{holder_type}"))
 
         # The pick (EDT-14): the leaf arrives through the picker's search.
         box = block.locator(".aurelius-token-input")
@@ -2961,7 +2961,7 @@ def test__the_editor_re_edits_from_the_stored_view_after_a_conflict(
         # appears, the drawer stays open, and the typed edit survives (VDE-07).
         expect(drawer.locator(".aurelius-editor-conflict")).to_be_visible()
         expect(authenticated.locator("#editor-name")).to_have_value(kept)
-        expect(authenticated).to_have_url(re.compile(r"drawer:edit"))
+        expect(authenticated).to_have_url(re.compile(r"editor:edit"))
 
         # The re-seed (VDE-07): the untouched prose slot now carries the
         # stored answer's new value; the typed name stayed. The name is the
@@ -3022,7 +3022,7 @@ def test__the_editor_keeps_the_draft_when_the_name_is_taken(
         # The create is refused (AVW-06): the drawer stays open on the create
         # route with the draft intact, and no conflict line shows (VDE-08).
         expect(drawer.locator(".aurelius-editor-conflict")).to_have_count(0)
-        expect(authenticated).to_have_url(re.compile(r"drawer:create/m4i_dataset"))
+        expect(authenticated).to_have_url(re.compile(r"editor:create/m4i_dataset"))
         expect(authenticated.locator("#editor-name")).to_have_value(draft_name)
         expect(authenticated.locator(".aurelius-badge-dot")).to_have_count(1)  # the bell marks the alert unread
 

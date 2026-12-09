@@ -56,7 +56,7 @@ def _open_quality_create(authenticated: Page, root_url: str) -> Locator:
     drawer = authenticated.locator(".aurelius-modal")
     expect(drawer).to_contain_text("Create new entity")
     authenticated.locator(".aurelius-editor-picker select").select_option(label="Data Quality")
-    expect(authenticated).to_have_url(re.compile(r"\(drawer:create/m4i_data_quality\)$"))
+    expect(authenticated).to_have_url(re.compile(r"\(editor:create/m4i_data_quality\)$"))
 
     return drawer
 

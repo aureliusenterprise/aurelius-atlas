@@ -6,7 +6,9 @@
   modal's subhead and footer slots and its `size` input, UIC-46), DD-987 (the
   editor's shell becomes the ui-lib modal, amending DD-322's supporting reason).
   DD-995 (UIC-46, amended in place by 7.65: the `wide` card grows with the
-  screen). Relies on EDT-01..EDT-19 (7.7a..7.19), DD-322 (the routed panel in the
+  screen). DD-996 (the editor leaves the shared `drawer` outlet for its own
+  `editor` outlet, revisiting the alternative DD-987 refused). Relies on
+  EDT-01..EDT-19 (7.7a..7.19), DD-322 (the routed panel in the
   `drawer` aux outlet, and the editor owning its read), UIC-40/DD-543 (the modal
   is a native `<dialog>`), UIC-43/DD-712 (the drawer's `size`), DD-180 (the
   drawer's subhead slot), UIC-25 (the drawer's foot slot), and HST-07 (the commit
@@ -20,10 +22,12 @@ cannot throw away unsaved work. This increment moves the one routed editor
 panel into the ui-lib modal and gives that modal the three things the drawer
 carried that the editor needs.
 
-- the shell: the editor's `drawer` aux-outlet route now renders
+- the shell: the editor's aux-outlet route now renders
   `aurelius-atlas-ui-modal` in card anatomy (a title head, a scrolling body, a
-  fixed foot) instead of `aurelius-atlas-ui-drawer`. The route, its `outlets`
-  navigation, and the editor's own state are unchanged (DD-322 stays).
+  fixed foot) instead of `aurelius-atlas-ui-drawer`. The route's `outlets`
+  navigation and the editor's own state are unchanged (DD-322 stays). The route
+  left the shared `drawer` outlet for its own `editor` outlet, so the URL reads
+  `(editor:edit/<guid>)` and `(editor:create)` (DD-996).
 - the backdrop: dismissal is the head's X or Escape only. A click on the dim
   background keeps the card and its unsaved edits (UIC-45, DD-985).
 - the width: the card is as wide as the drawer's wide panel was, so the form
@@ -99,17 +103,19 @@ component from the drawer to the modal. The deviation is Aurelius's own interfac
 lineage, not a divergence from Atlas (ADR 053).
 
 Against the accepted rules of earlier increments: DD-322's supporting reason is
-amended, not its decision. DD-322 chose the `drawer` aux outlet over a
-full-screen route, and that choice stands unchanged: the editor still rides the
-`drawer` outlet, the pencil and the `+` still navigate it, dismissal still
-navigates it away, and the editor still owns its read and shares no store with
-the screen below (EDT-02). DD-322 cited the drawer's ready-made scrim, focus
-trap, and dismissal set as why the outlet was cheap; the modal carries the same
-set (UIC-40, DD-543), so the reason now points at the modal instead. DD-987
-records that amendment. The rules the shell carries (EDT-01 dismissal,
-EDT-10/EDT-19 the foot pair, HST-01..HST-07 the tab pair and its foot) keep their
-meaning. The `drawer` aux-outlet name stays, because the outlet is a routing name
-and not the panel's shape.
+amended, not its decision. DD-322 chose a routed aux outlet over a full-screen
+route, and that choice stands unchanged: the editor still rides a routed aux
+outlet beside the screen below, the pencil and the `+` still navigate it,
+dismissal still navigates it away, and the editor still owns its read and shares
+no store with the screen below (EDT-02). DD-322 cited the drawer's ready-made
+scrim, focus trap, and dismissal set as why the outlet was cheap; the modal
+carries the same set (UIC-40, DD-543), so the reason now points at the modal
+instead. DD-987 records that amendment. The rules the shell carries (EDT-01
+dismissal, EDT-10/EDT-19 the foot pair, HST-01..HST-07 the tab pair and its foot)
+keep their meaning. The editor left the shared `drawer` outlet for its own
+`editor` outlet, so the URL names the modal the panel is now (DD-996). The three
+reading panels that are drawers (settings, alerts, the lineage quickview) keep
+the `drawer` outlet.
 
 ## Acceptance
 
@@ -127,7 +133,10 @@ Vitest, from the repo root: `nx test aurelius-atlas-ui -c ci` and
 - `apps/aurelius-atlas-webapp/src/app/search/editor/entity-editor.component.spec.ts`
   — the editor opens a `dialog.aurelius-modal` whose card carries `is-wide`
   (UIC-46), dismisses through the head X and Escape, and keeps its unsaved edits
-  against a background click (UIC-45, EDT-01).
+  against a background click (UIC-45, EDT-01). The save and delete landings
+  navigate the `editor` and `drawer` outlets closed (DD-996).
+- `apps/aurelius-atlas-webapp/src/app/app.component.spec.ts` — the shell carries
+  the `drawer` and `editor` aux outlets as a pair (DD-996).
 - `apps/aurelius-atlas-webapp/src/app/search/editor/history/history-tab.component.spec.ts`
   — the tab pair projects into `nav[modal-subhead]` and the commit foot into
   `.modal-card-foot` (UIC-46, HST-01, HST-07).

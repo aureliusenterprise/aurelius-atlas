@@ -10,10 +10,10 @@ import { NO_TENANCY, SIGN_IN_SCOPE, TENANCY } from "./tenancy";
  * optional path segments (a `?` in a path is literal, DD-330), and a second
  * entry for `create/:type` would put the two URLs in two different configs —
  * which is how the router decides whether to reuse a component. With two
- * entries, the first type pick replaced the editor and the drawer replayed
+ * entries, the first type pick replaced the editor and the panel replayed
  * its slide-in. One config keeps the component, so the pick only changes the
  * `:type` parameter.
- * @param segments the unclaimed segments of the `drawer` outlet
+ * @param segments the unclaimed segments of the `editor` outlet
  * @returns the consumed segments, with the type as `:type` when present
  */
 export function createEntityMatcher(segments: UrlSegment[]): UrlMatchResult | null {
@@ -129,33 +129,38 @@ export const routes: Routes = [
                 outlet: "drawer",
                 loadComponent: () => import("./alerts/alerts-panel.component").then((m) => m.AlertsPanel),
             },
-            // The entity editor drawer, the third route in the one `drawer`
-            // outlet (EDT-01, DD-322): the details pencil navigates to
-            // `(drawer:edit:guid)` and the hero `+` to `(drawer:create)`.
-            // The mode rides the route data (DD-355); the outlet swaps it in
-            // over whatever screen is underneath. Create carries the chosen
-            // type as a route parameter (DD-330): the bare segment opens the
-            // picker, `create/<type>` opens the form for that type, and a
-            // re-pick navigates the new type in — the type is part of the
-            // path, so switching is a URL change. One matcher route, not two
-            // entries (DD-355): the router reuses a component only across
-            // navigations that stay in the same config, and the first pick
-            // would otherwise rebuild the editor and replay the drawer's
-            // slide-in.
+            // The entity editor, the only member of its own `editor` aux
+            // outlet (EDT-01, DD-322, DD-996): the details pencil navigates
+            // to `(editor:edit:guid)` and the hero `+` to `(editor:create)`.
+            // The outlet is the editor's own since 7.64 moved the shell from
+            // the drawer to the modal: the name is what the URL reads, and a
+            // `(drawer:…)` URL described a side panel the editor no longer
+            // is. The three reading panels that are drawers (the settings
+            // panel, the alerts drawer, the lineage quickview) keep the
+            // `drawer` outlet below and above. The mode rides the route data
+            // (DD-355); the outlet swaps the panel in over whatever screen is
+            // underneath. Create carries the chosen type as a route
+            // parameter (DD-330): the bare segment opens the picker,
+            // `create/<type>` opens the form for that type, and a re-pick
+            // navigates the new type in — the type is part of the path, so
+            // switching is a URL change. One matcher route, not two entries
+            // (DD-355): the router reuses a component only across navigations
+            // that stay in the same config, and the first pick would otherwise
+            // rebuild the editor and replay its entrance.
             {
                 path: "edit/:guid",
-                outlet: "drawer",
+                outlet: "editor",
                 loadComponent: () => import("./search/editor/entity-editor.component").then((m) => m.EntityEditor),
                 data: { editorMode: "edit" },
             },
             {
                 matcher: createEntityMatcher,
-                outlet: "drawer",
+                outlet: "editor",
                 loadComponent: () => import("./search/editor/entity-editor.component").then((m) => m.EntityEditor),
                 data: { editorMode: "create" },
             },
-            // The lineage quickview, the fourth route in the one `drawer`
-            // outlet (LDG-25, DD-415): the diagram's node click navigates to
+            // The lineage quickview, the third route in the `drawer` outlet
+            // (LDG-25, DD-415): the diagram's node click navigates to
             // `(drawer:lineage:selection:<concept>)`, the tab strip
             // re-navigates the tab segment, and dismissal navigates away —
             // the editor's shape (DD-322), so the open panel rides the URL
