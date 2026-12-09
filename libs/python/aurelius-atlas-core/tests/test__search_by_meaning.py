@@ -106,10 +106,10 @@ async def test__hybrid_adds_the_text_s_matches_and_their_scores(store: EntitySto
 @pytest.mark.covers(S, rules=["SBM-04"])
 async def test__more_than_a_thousand_nearest_are_refused(store: EntityStore) -> None:
     """``offset + limit`` over 1,000 answers ``BAD_REQUEST``."""
+    service = EntityDiscoveryService(store)
+    beyond_limit = QuickSearchParameters(query="x", offset=900, limit=101)
     with pytest.raises(AtlasError) as refused:
-        await EntityDiscoveryService(store).search_by_meaning(
-            QuickSearchParameters(query="x", offset=900, limit=101), [1.0, 0.0]
-        )
+        await service.search_by_meaning(beyond_limit, [1.0, 0.0])
 
     assert refused.value.code is AtlasErrorCode.BAD_REQUEST
 

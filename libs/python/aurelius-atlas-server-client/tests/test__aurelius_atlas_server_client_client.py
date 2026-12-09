@@ -113,8 +113,10 @@ async def test__get_lineage_raises_with_the_status_of_the_answer(recorder: Recor
     """A 404 is the feed's answer for a guid it has no lineage for (LM-05): raised, not swallowed — the app maps it."""
     recorder.answer(404, ERROR_BODY)
 
+    client = _client(recorder)
+    missing = UUID(int=9)
     with pytest.raises(AtlasClientError) as raised:
-        await _client(recorder).get_lineage(UUID(int=9))
+        await client.get_lineage(missing)
 
     assert raised.value.status_code == 404
     assert raised.value.info is not None
@@ -164,8 +166,9 @@ async def test__readiness_raises_when_the_server_is_not_ready(recorder: Recorder
     """A 503 readiness is an ``AtlasClientError`` — the container healthcheck's failure path (ADM-04)."""
     recorder.answer(503, text="es starting")
 
+    client = _client(recorder)
     with pytest.raises(AtlasClientError) as raised:
-        await _client(recorder).admin.readiness()
+        await client.admin.readiness()
 
     assert raised.value.status_code == 503
     assert raised.value.info is None  # a plain-text answer is not the Atlas error body
@@ -352,8 +355,9 @@ async def test__a_non_2xx_answer_raises_the_library_error(recorder: Recorder) ->
     """The status and the ``{errorCode, errorMessage}`` of the body, in the error (CL-04, SRV-04)."""
     recorder.answer(400, ERROR_BODY)
 
+    client = _client(recorder)
     with pytest.raises(AtlasClientError) as raised:
-        await _client(recorder).admin.session()
+        await client.admin.session()
 
     assert raised.value.status_code == 400
     assert raised.value.info is not None
@@ -366,8 +370,9 @@ async def test__an_unreachable_server_propagates_httpxs_own_error(recorder: Reco
     """The client maps nothing: a transport failure is ``httpx``'s, the app's job (CL-05, DV-80)."""
     recorder.handler = lambda _request: (_ for _ in ()).throw(httpx.ConnectError("refused"))
 
+    client = _client(recorder)
     with pytest.raises(httpx.ConnectError):
-        await _client(recorder).admin.version()
+        await client.admin.version()
 
 
 # ---------------------------------------------------------------------------
@@ -380,8 +385,9 @@ async def test__a_200_with_a_body_of_the_wrong_shape_is_the_contract_failing(rec
     """A success that is not the contract: the model rejects the body, pydantic's error travels (CL-08)."""
     recorder.answer(200, {"nope": True})
 
+    client = _client(recorder)
     with pytest.raises(ValidationError):
-        await _client(recorder).admin.version()
+        await client.admin.version()
 
 
 @pytest.mark.covers("aurelius_atlas_server_client.client.AtlasClient.get_lineage", rules=["CL-08"])
@@ -389,8 +395,9 @@ async def test__a_200_of_plain_text_is_the_contract_failing(recorder: Recorder) 
     """A 200 that is not JSON fails at the decoder: the client answers through its model, never swallows (CL-08)."""
     recorder.answer(200, text="I am not a lineage body")
 
+    client = _client(recorder)
     with pytest.raises(json.JSONDecodeError):
-        await _client(recorder).get_lineage(E_1)
+        await client.get_lineage(E_1)
 
 
 @pytest.mark.covers("aurelius_atlas_server_client.client.TypesApi.typedefs", rules=["CL-08"])
@@ -398,8 +405,9 @@ async def test__a_typedefs_answer_of_the_wrong_shape_is_the_contract_failing(rec
     """The list where the contract is a map: the typedefs search answer fails its model (CL-08)."""
     recorder.answer(200, ["not", "a", "typedefs", "body"])
 
+    client = _client(recorder)
     with pytest.raises(ValidationError):
-        await _client(recorder).types.typedefs()
+        await client.types.typedefs()
 
 
 @pytest.mark.covers("aurelius_atlas_server_client.client.AdminApi.status", rules=["CL-05"])
@@ -416,8 +424,9 @@ async def test__a_timeout_propagates_as_httpxs_own_error(recorder: Recorder) -> 
 
     recorder.handler = handler
 
+    client = _client(recorder)
     with pytest.raises(httpx.TimeoutException):
-        await _client(recorder).admin.status()
+        await client.admin.status()
 
 
 @pytest.mark.covers("aurelius_atlas_server_client.client.AtlasClient.get_lineage", rules=["CL-03"])
@@ -431,8 +440,9 @@ async def test__a_token_source_that_raises_travels_out_unsent(recorder: Recorder
     def token_source() -> str:
         raise RuntimeError(broken)
 
+    client = _client(recorder, token_source)
     with pytest.raises(RuntimeError, match="credential store"):
-        await _client(recorder, token_source).get_lineage(E_1)
+        await client.get_lineage(E_1)
 
     assert recorder.requests == []  # no bearer, no request
 

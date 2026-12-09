@@ -111,8 +111,9 @@ def table(qualified_name: str, **attributes: Any) -> dict[str, Any]:  # noqa: AN
 )
 def test__a_refusal_names_the_user_and_the_action() -> None:
     """``<user> is not authorized to perform <action>``, the action joined as ``StringUtils.join`` joins."""
+    reader = granted(P.ENTITY_READ)
     with pytest.raises(AtlasError) as raised:
-        granted(P.ENTITY_READ).verify_access(P.ENTITY_DELETE, "delete entity: guid=", "g1")
+        reader.verify_access(P.ENTITY_DELETE, "delete entity: guid=", "g1")
     assert (raised.value.code, raised.value.message) == (
         AtlasErrorCode.UNAUTHORIZED_ACCESS,
         "u is not authorized to perform delete entity: guid=g1",

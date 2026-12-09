@@ -165,8 +165,9 @@ async def test__no_edge_is_added_past_the_cap(store: EntityStore) -> None:
 @pytest.mark.covers(f"{L}.get_atlas_lineage_info", rules=["LIN-02"])
 async def test__lineage_is_of_data_sets_and_processes(store: EntityStore) -> None:
     """An unknown GUID, and an entity that is neither, fail."""
+    lineage_service = EntityLineageService(store)
     with pytest.raises(AtlasError) as unknown:
-        await EntityLineageService(store).get_atlas_lineage_info("nope", LineageDirection.BOTH, 3)
+        await lineage_service.get_atlas_lineage_info("nope", LineageDirection.BOTH, 3)
     with pytest.raises(AtlasError) as invalid:
         await lineage(store, "sales", LineageDirection.BOTH)
     assert unknown.value.code is AtlasErrorCode.INSTANCE_GUID_NOT_FOUND
@@ -179,8 +180,9 @@ async def test__lineage_is_of_data_sets_and_processes(store: EntityStore) -> Non
 @pytest.mark.covers(f"{L}.get_atlas_lineage_info_on_demand", rules=["LIN-06"])
 async def test__lineage_on_demand_must_be_enabled(store: EntityStore) -> None:
     """``LINEAGE_ON_DEMAND_NOT_ENABLED`` naming the property."""
+    lineage_service = EntityLineageService(store)
     with pytest.raises(AtlasError) as raised:
-        await EntityLineageService(store).get_atlas_lineage_info_on_demand(GUIDS["sales_daily"], None)
+        await lineage_service.get_atlas_lineage_info_on_demand(GUIDS["sales_daily"], None)
     assert raised.value.code is AtlasErrorCode.LINEAGE_ON_DEMAND_NOT_ENABLED
     assert str(raised.value) == "Lineage on demand config: atlas.lineage.on.demand.enabled is not enabled"
 

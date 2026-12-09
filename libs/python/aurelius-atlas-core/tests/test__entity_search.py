@@ -279,10 +279,12 @@ async def test__system_attributes_match_as_atlas_keeps_them(store: EntityStore) 
     assert len(await names(store, **item_type, entityFilters=where("__labels", "!=", "red"))) == 2
     assert await names(store, **item_type, entityFilters=where("__customAttributes", "contains", "k=v")) == ["i1"]
     assert len(await names(store, **item_type, entityFilters=where("__timestamp", "timerange", "TODAY"))) == 3
+    bad_operator = where("count", "=", "many")
     with pytest.raises(AtlasError) as invalid:
-        await search(store, **item_type, entityFilters=where("count", "=", "many"))
+        await search(store, **item_type, entityFilters=bad_operator)
+    bad_range = where("when", "timerange", "1")
     with pytest.raises(AtlasError) as range_:
-        await search(store, **item_type, entityFilters=where("when", "timerange", "1"))
+        await search(store, **item_type, entityFilters=bad_range)
 
     assert (invalid.value.code, invalid.value.message) == (
         AtlasErrorCode.BAD_REQUEST,

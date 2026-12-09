@@ -620,8 +620,9 @@ async def test__a_failed_entity_read_raises_the_library_error(recorder: Recorder
     """A non-2xx answer is an ``AtlasClientError`` with the status and the Atlas error body (CLE-12)."""
     recorder.answer(404, ERROR_BODY)
 
+    client = _client(recorder)
     with pytest.raises(AtlasClientError) as raised:
-        await _client(recorder).entity.by_guid(GUID)
+        await client.entity.by_guid(GUID)
 
     assert raised.value.status_code == 404
     assert raised.value.info is not None
@@ -633,5 +634,7 @@ async def test__an_unreachable_server_propagates_httpxs_own_error(recorder: Reco
     """The client maps nothing: a transport failure is ``httpx``'s (CLE-12, DV-80)."""
     recorder.handler = lambda _request: (_ for _ in ()).throw(httpx.ConnectError("refused"))
 
+    client = _client(recorder)
+    body = _entity_body()
     with pytest.raises(httpx.ConnectError):
-        await _client(recorder).entity.create_or_update(_entity_body())
+        await client.entity.create_or_update(body)

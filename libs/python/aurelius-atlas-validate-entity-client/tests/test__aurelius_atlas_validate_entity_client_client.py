@@ -117,8 +117,9 @@ async def test__a_missing_credential_raises_with_the_status_and_the_error_body(r
     """The 401 of VE-03, with the Atlas-shaped body in the error (CL-04)."""
     recorder.answer(401, ERROR_BODY)
 
+    client = _client(recorder)
     with pytest.raises(ValidateEntityClientError) as raised:
-        await _client(recorder).validate({})
+        await client.validate({})
 
     assert raised.value.status_code == 401
     assert raised.value.error_code == "ATLAS-401-00-001"
@@ -130,8 +131,9 @@ async def test__an_unreachable_service_propagates_httpxs_own_error(recorder: Rec
     """The client maps nothing: a transport failure is ``httpx``'s, the app's job (CL-05)."""
     recorder.handler = lambda _request: (_ for _ in ()).throw(httpx.ConnectError("refused"))
 
+    client = _client(recorder)
     with pytest.raises(httpx.ConnectError):
-        await _client(recorder).validate({})
+        await client.validate({})
 
 
 # ---------------------------------------------------------------------------
@@ -144,8 +146,9 @@ async def test__a_200_with_a_body_of_the_wrong_shape_is_the_contract_failing(rec
     """A success that is not the contract: the model rejects the body, pydantic's error travels (CL-08)."""
     recorder.answer(200, {"nope": True})
 
+    client = _client(recorder)
     with pytest.raises(ValidationError):
-        await _client(recorder).validate({})
+        await client.validate({})
 
 
 @pytest.mark.covers("aurelius_atlas_validate_entity_client.client.ValidateEntityClient.validate", rules=["CL-08"])
@@ -153,8 +156,9 @@ async def test__a_200_of_plain_text_is_the_contract_failing(recorder: Recorder) 
     """A 200 that is not JSON: the client parses through its model and never swallows (CL-08)."""
     recorder.answer(200, text="I am not a validation document")
 
+    client = _client(recorder)
     with pytest.raises(ValidationError):
-        await _client(recorder).validate({})
+        await client.validate({})
 
 
 @pytest.mark.covers("aurelius_atlas_validate_entity_client.client.ValidateEntityClient.validate", rules=["CL-04"])
@@ -162,8 +166,9 @@ async def test__a_server_outage_answer_carries_the_status_and_the_fields(recorde
     """The 5xx with an Atlas body — the shape the webapp's alert rides (CL-04)."""
     recorder.answer(502, ERROR_BODY)
 
+    client = _client(recorder)
     with pytest.raises(ValidateEntityClientError) as raised:
-        await _client(recorder).validate({})
+        await client.validate({})
 
     assert raised.value.status_code == 502
     assert raised.value.error_code == "ATLAS-401-00-001"
@@ -183,8 +188,9 @@ async def test__a_timeout_propagates_as_httpxs_own_error(recorder: Recorder) -> 
 
     recorder.handler = handler
 
+    client = _client(recorder)
     with pytest.raises(httpx.TimeoutException):
-        await _client(recorder).validate({})
+        await client.validate({})
 
 
 @pytest.mark.covers("aurelius_atlas_validate_entity_client.client.ValidateEntityClient.validate", rules=["CL-03"])
@@ -199,8 +205,9 @@ async def test__a_token_source_that_raises_travels_out_unsent(recorder: Recorder
         raise RuntimeError(broken)
 
     http = httpx.AsyncClient(base_url="https://validate-entity.test", transport=recorder.transport())
+    client = ValidateEntityClient(http, token_source)
     with pytest.raises(RuntimeError, match="credential store"):
-        await ValidateEntityClient(http, token_source).validate({})
+        await client.validate({})
     await http.aclose()
 
     assert recorder.requests == []  # no bearer, no request

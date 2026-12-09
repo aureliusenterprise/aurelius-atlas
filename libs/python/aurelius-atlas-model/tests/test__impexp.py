@@ -45,8 +45,9 @@ def test__the_options_are_read_as_atlas_reads_them() -> None:
     assert request(fetchType="full", changeMarker=15).change_marker() == 0
     assert request(omitZipResponseForEmptyExport="true").omit_zip_response_for_empty_export() is True
     assert request().omit_zip_response_for_empty_export() is False
+    unparsable = request(fetchType="incremental", changeMarker="x")
     with pytest.raises(ValueError, match="invalid literal"):
-        request(fetchType="incremental", changeMarker="x").change_marker()
+        unparsable.change_marker()
 
 
 @pytest.mark.covers("aurelius_atlas_model.impexp.AtlasExportResult.increment_metrics_counter", rules=["EXP-06"])

@@ -86,7 +86,7 @@ type TypeUsage = Callable[[str], Awaitable[bool]]
 LOGGER = logging.getLogger(__name__)
 
 
-async def never_in_use(_type_name: str) -> bool:
+async def never_in_use(_type_name: str) -> bool:  # NOSONAR - the TypeUsage seam awaits it
     """The type usage until the entity store exists (2.2): no type is in use (DD-030)."""
     return False
 
@@ -407,7 +407,7 @@ class TypedefStore:
             AtlasError: A definition is invalid, exists already or refers to an unknown type.
         """
 
-        async def apply(transient: TransientTypeRegistry) -> _Outcome[AtlasTypesDef]:
+        async def apply(transient: TransientTypeRegistry) -> _Outcome[AtlasTypesDef]:  # NOSONAR - _change awaits it
             _add_resolving(transient, types_def)
             stored = self._stored.copy()
             created = _Creation(transient, stored, self._now(), user).run(types_def)
@@ -428,7 +428,7 @@ class TypedefStore:
             AtlasError: A definition is not found, or changes what may not change.
         """
 
-        async def apply(transient: TransientTypeRegistry) -> _Outcome[AtlasTypesDef]:
+        async def apply(transient: TransientTypeRegistry) -> _Outcome[AtlasTypesDef]:  # NOSONAR - _change awaits it
             stored = self._stored.copy()
             return _Outcome(self._update(transient, stored, types_def, user), stored)
 
@@ -470,7 +470,7 @@ class TypedefStore:
             AtlasError: A definition is invalid or refers to an unknown type.
         """
 
-        async def apply(transient: TransientTypeRegistry) -> _Outcome[ChangedTypeDefs]:
+        async def apply(transient: TransientTypeRegistry) -> _Outcome[ChangedTypeDefs]:  # NOSONAR - _change awaits it
             to_create = types_to_create(types_def, self.registry)
             to_update = types_to_update(types_def, self.registry, check_type_version=check_type_version)
             if to_create.is_empty() and to_update.is_empty():
@@ -500,7 +500,9 @@ class TypedefStore:
         """
         patched: list[AtlasBaseTypeDef] = []
 
-        async def apply(transient: TransientTypeRegistry) -> _Outcome[PatchStatus | None]:
+        async def apply(  # NOSONAR - _change awaits it
+            transient: TransientTypeRegistry,
+        ) -> _Outcome[PatchStatus | None]:
             patched.clear()
             recorded = self._stored.patches.get(str(patch.id)) if patch.id else None
             if recorded is not None and recorded.status in _DONE:

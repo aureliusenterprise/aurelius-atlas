@@ -288,10 +288,9 @@ async def test__a_create_attaches_its_classifications_and_an_update_ignores_them
     assert answer["mutatedEntities"]["CREATE"][0]["classifications"] == []
     assert [found["typeName"] for found in await classifications(store, g("-1"))] == ["c_tabular"]
     assert update["mutatedEntities"]["UPDATE"][0]["classificationNames"] == ["c_tabular"]
+    unknown_tag = {**entity("s_column", "-2", qualifiedName="d@cl"), "classifications": [{"typeName": "nope"}]}
     with pytest.raises(AtlasError) as raised:
-        await write(
-            store, {**entity("s_column", "-2", qualifiedName="d@cl"), "classifications": [{"typeName": "nope"}]}
-        )
+        await write(store, unknown_tag)
     assert raised.value.code is AtlasErrorCode.CLASSIFICATION_NOT_FOUND
 
 

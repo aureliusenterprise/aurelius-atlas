@@ -19,11 +19,12 @@ from aurelius_atlas_core.app_search_document import (
     named_guids,
     with_current_app_search,
 )
-from aurelius_atlas_core.entity_audit_repository import DEFAULT_LIMIT, TAG_ACTIONS, sort_events
+from aurelius_atlas_core.entity_audit_repository import DEFAULT_LIMIT, TAG_ACTIONS, EntityAuditRepository, sort_events
 from aurelius_atlas_core.entity_documents import (
     JournalEntry,
     LinkedWrite,
     Reservation,
+    StoreDocuments,
     TypeCount,
     VersionedEntity,
     VersionedRelationship,
@@ -37,10 +38,10 @@ from aurelius_atlas_core.stored_classification import StoredClassification
 from aurelius_atlas_core.stored_entity import StoredEntity, StoredQualityResult
 from aurelius_atlas_core.stored_relationship import StoredRelationship
 from aurelius_atlas_core.stored_task import StoredTask
-from aurelius_atlas_core.typedef_document import DocumentVersion, StoredTypedefs, VersionConflictError
+from aurelius_atlas_core.typedef_document import DocumentVersion, StoredTypedefs, TypedefDocument, VersionConflictError
 
 
-class MemoryTypedefDocument:
+class MemoryTypedefDocument(TypedefDocument):
     """Keeps the definitions as JSON, as Elasticsearch would, with a version per write.
 
     Set ``fail_next_write`` to make the next write raise, or ``conflicts`` to make that many writes conflict.
@@ -98,7 +99,7 @@ class SimulatedCrashError(RuntimeError):
     """Raised by ``MemoryEntityDocuments`` to stand for a process dying part-way through a write."""
 
 
-class MemoryEntityDocuments:
+class MemoryEntityDocuments(StoreDocuments):
     """``StoreDocuments`` in memory, entities and linked documents kept as JSON with a version per document.
 
     ``fail`` maps a GUID to ``"conflict"`` or ``"error"`` for the next bulk write of it; ``crash_after_write`` makes
@@ -531,7 +532,7 @@ class MemoryEntityDocuments:
         return {name: field_terms(every, name, prefix) for name in fields}
 
 
-class InMemoryEntityAuditRepository:
+class InMemoryEntityAuditRepository(EntityAuditRepository):
     """``EntityAuditRepository`` in memory: Atlas's ``InMemoryEntityAuditRepository``, ordered by event key."""
 
     def __init__(self) -> None:

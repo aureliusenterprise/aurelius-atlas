@@ -167,8 +167,9 @@ async def test__a_mandatory_reference_to_a_dropped_entity_fails_the_update(store
     await write(store, entity("r_node", "-2", qualifiedName="n@cl", owns=[ref("-1")]))
     await write(store, entity("r_pin", "-3", qualifiedName="pin@cl", pinned=ref("-1")))
 
+    unowned = entity("r_node", g("-2"), qualifiedName="n@cl", owns=[])
     with pytest.raises(AtlasError) as raised:
-        await write(store, entity("r_node", g("-2"), qualifiedName="n@cl", owns=[]), delete_type=DeleteType.HARD)
+        await write(store, unowned, delete_type=DeleteType.HARD)
 
     node = await store.get(g("-2"))
     assert raised.value.code is AtlasErrorCode.INTERNAL_ERROR

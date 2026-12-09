@@ -156,8 +156,10 @@ async def test__an_import_that_fails_releases_what_it_held(exported: tuple[bytes
     writer = ImportWriter(store, user="importer", tasks=True)
     Turns(store, writer, fail_at=2)
 
+    service = ImportService(store, types, writer)
+    request = AtlasImportRequest()
     with pytest.raises(AtlasError, match="the import stops here"):
-        await ImportService(store, types, writer).run(content, AtlasImportRequest(), "importer", "h", "ip")
+        await service.run(content, request, "importer", "h", "ip")
     waiting = await store.list_tasks(open_only=True)
 
     assert waiting
@@ -246,8 +248,9 @@ async def test__an_import_may_delete_a_classification_whose_task_it_holds() -> N
     mine, theirs = await imported("mine"), await imported("theirs")
 
     await EntityClassifications(store, tasks=True, hold=hold).delete_classification(mine, "PII")
+    classifier = EntityClassifications(store, tasks=True)
     with pytest.raises(AtlasError) as refused:
-        await EntityClassifications(store, tasks=True).delete_classification(theirs, "PII")
+        await classifier.delete_classification(theirs, "PII")
 
     assert await classified(store, mine) == []
     assert refused.value.code is AtlasErrorCode.DELETE_TAG_PROPAGATION_NOT_ALLOWED

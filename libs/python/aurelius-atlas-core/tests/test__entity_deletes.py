@@ -208,8 +208,9 @@ async def test__deleting_a_referenced_entity_changes_those_referring_to_it(store
     assert strict.entity.attributes["w_strict.named"] == {}
     assert strict.entity.update_time == 2000
     assert await state(store, "-6") is None
+    writer = EntityWriter(store)
     with pytest.raises(AtlasError, match="invalid parameters: Guid\\(s\\) not specified"):
-        await EntityWriter(store).delete_by_ids([])
+        await writer.delete_by_ids([])
 
 
 @pytest.mark.covers(
@@ -285,8 +286,9 @@ async def test__a_mandatory_reference_to_a_deleted_entity_fails_the_delete(docum
     }
 
     for referrer, message in expected.items():
+        held = g("-1")
         with pytest.raises(AtlasError) as raised:
-            await writer.delete_by_id(g("-1"))
+            await writer.delete_by_id(held)
         assert (raised.value.code, raised.value.message) == (AtlasErrorCode.INTERNAL_ERROR, message)
         assert await state(strict, "-1") is EntityStatus.ACTIVE
         await EntityWriter(lenient, delete_type=DeleteType.HARD).delete_by_id(g(referrer))
@@ -323,25 +325,26 @@ async def test__a_removal_is_journaled_undone_on_failure_and_recovered_after_a_c
     assert table.entity.references == [g("-1")]
 
     documents.fail[g("-2")] = "error"
+    rollback = [EntityChange(database.entity, database.version, remove=True), EntityChange(table.entity, table.version)]
     with pytest.raises(Exception, match="could not be written"):
-        await store.write(
-            [EntityChange(database.entity, database.version, remove=True), EntityChange(table.entity, table.version)]
-        )
+        await store.write(rollback)
     assert await store.get(g("-1")) is not None
 
     database = await store.get(g("-1"))
     assert database is not None
     documents.crash_after_write = True
+    crash = [EntityChange(database.entity, database.version, remove=True)]
     with pytest.raises(SimulatedCrashError):
-        await store.write([EntityChange(database.entity, database.version, remove=True)])
+        await store.write(crash)
     assert await store.get(g("-1")) is None
     clock.now += 3_600_000
     assert await store.recover() == 1
     restored = await store.get(g("-1"))
     assert restored is not None
     assert restored.entity.state is EntityStatus.ACTIVE
+    removed = [EntityChange(restored.entity, remove=True)]
     with pytest.raises(Exception, match="without the version"):
-        await store.write([EntityChange(restored.entity, remove=True)])
+        await store.write(removed)
 
 
 @pytest.mark.covers(

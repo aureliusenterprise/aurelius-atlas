@@ -202,10 +202,9 @@ async def test__a_purge_audit_details_the_entities_it_purged() -> None:
         AtlasErrorCode.INTERNAL_ERROR,
         "Invalid operation for Entity Audit Event V2: EXPORT",
     )
+    bare_service = AtlasAuditService(store, authorizer=Granted("u", frozenset()))
     with pytest.raises(AtlasError) as refused:
-        await AtlasAuditService(store, authorizer=Granted("u", frozenset())).details(
-            entries[AuditOperation.PURGE].guid, repository, 1, 0
-        )
+        await bare_service.details(entries[AuditOperation.PURGE].guid, repository, 1, 0)
     assert refused.value.code is AtlasErrorCode.UNAUTHORIZED_ACCESS
     reader = AtlasAuditService(store, authorizer=Granted("u", frozenset({AtlasPrivilege.ENTITY_READ})))
     assert len(await reader.details(entries[AuditOperation.PURGE].guid, repository, 10, 0)) == 3

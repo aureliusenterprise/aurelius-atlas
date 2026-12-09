@@ -1450,7 +1450,7 @@ describe("Details m4i sections (DET-15..DET-26)", () => {
     });
 
     it("a score render asks nothing beyond the read (DET-62)", () => {
-        const { fixture, httpMock } = setup("m4i-1");
+        const { fixture, compiled, httpMock } = setup("m4i-1");
         arriveSections(
             fixture,
             httpMock,
@@ -1458,8 +1458,15 @@ describe("Details m4i sections (DET-15..DET-26)", () => {
                 quality: [{ dimension: "overall", score: 0.9, count: 5, total: 5 }],
             }),
         );
-        // DET-62: the box and the stat read the view already held — the
-        // render adds no call beyond the layout's own reads.
+
+        // DET-62: the score box and the stat read the view already held. The
+        // 90% stat proves they rendered from that view, so the expectNone
+        // below carries weight — the render adds no call beyond the layout's
+        // own reads.
+        const scoreStat = [...compiled.querySelectorAll<HTMLElement>(".aurelius-details-stats .level-item")].find(
+            (item) => item.querySelector("p.heading a")?.getAttribute("href") === "#data-quality",
+        )!;
+        expect(normalize(scoreStat.querySelector("p.title")?.textContent)).toBe("90%");
         httpMock.expectNone("/api/aurelius/v1/search");
         httpMock.verify();
     });
@@ -2613,9 +2620,13 @@ describe("Details governance rule page (DET-50..DET-55, DD-848..DD-850)", () => 
     });
 
     it("no other page asks the verdicts door (DET-51's gate)", () => {
-        const { fixture, httpMock } = setup("m4i-1");
+        const { fixture, compiled, httpMock } = setup("m4i-1");
         arriveSections(fixture, httpMock);
 
+        // The m4i entity page really rendered (its Data Attributes box is
+        // there), so the expectNone below proves the gate: a page whose layout
+        // drew asks the search door but never the verdicts door.
+        expect(compiled.querySelector("#related-attributes")).toBeTruthy();
         httpMock.expectNone(VERDICTS_URL);
         httpMock.verify();
     });

@@ -404,10 +404,11 @@ def test__a_failed_resolution_leaves_the_registry_as_it_was() -> None:
     """``testRegistryValidityOnInvalidUpdate``: the failure is raised and nothing is committed."""
     registry = registry_with(AtlasStructDef(name="kept"))
 
+    broken_attribute = AtlasAttributeDef(name="a", type_name="missing")
+    broken = AtlasStructDef(name="broken", attribute_defs=[broken_attribute])
+
     with pytest.raises(AtlasError) as raised, registry.update() as transient:
-        transient.add_types(
-            [AtlasStructDef(name="broken", attribute_defs=[AtlasAttributeDef(name="a", type_name="missing")])]
-        )
+        transient.add_types([broken])
 
     assert raised.value.code is AtlasErrorCode.TYPE_NAME_NOT_FOUND
     assert raised.value.message == "Given typename missing was invalid"
