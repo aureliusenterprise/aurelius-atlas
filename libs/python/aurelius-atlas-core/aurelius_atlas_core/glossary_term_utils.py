@@ -152,17 +152,21 @@ class GlossaryTermUtils(GlossaryUtils):
             if updated.anchor.glossary_guid != current:
                 await self._get_or_create(relationship(TERM_ANCHOR, updated.anchor.glossary_guid, stored.guid))
         elif op is RelationshipOperation.UPDATE and updated.anchor is not None:
-            if updated.anchor.same_as(stored.anchor):
-                return
-            if updated.anchor.glossary_guid is None:
-                raise AtlasError(AtlasErrorCode.INVALID_NEW_ANCHOR_GUID)
-            if stored.anchor is not None:
-                await self._delete(stored.anchor.relation_guid)
-            glossary = await self._data_access.load(glossary_skeleton(updated.anchor.glossary_guid))
-            stored.qualified_name = f"{stored.name}@{glossary.qualified_name}"
-            await self._get_or_create(relationship(TERM_ANCHOR, updated.anchor.glossary_guid, stored.guid))
+            await self._anchor_moved(stored, updated.anchor)
         elif op is RelationshipOperation.DELETE and stored.anchor is not None:
             await self._delete(stored.anchor.relation_guid)
+
+    async def _anchor_moved(self, stored: AtlasGlossaryTerm, anchor: AtlasGlossaryHeader) -> None:
+        """An update's new anchor: the old link gone, the term renamed below the new glossary (GTM-04)."""
+        if anchor.same_as(stored.anchor):
+            return
+        if anchor.glossary_guid is None:
+            raise AtlasError(AtlasErrorCode.INVALID_NEW_ANCHOR_GUID)
+        if stored.anchor is not None:
+            await self._delete(stored.anchor.relation_guid)
+        glossary = await self._data_access.load(glossary_skeleton(anchor.glossary_guid))
+        stored.qualified_name = f"{stored.name}@{glossary.qualified_name}"
+        await self._get_or_create(relationship(TERM_ANCHOR, anchor.glossary_guid, stored.guid))
 
     async def _related_terms(
         self, stored: AtlasGlossaryTerm, updated: AtlasGlossaryTerm, op: RelationshipOperation

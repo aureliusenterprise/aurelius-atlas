@@ -188,7 +188,7 @@ def matches(node: Filter, fields: Mapping[str, Any]) -> bool:
     return _test(node, fields.get(node.field))
 
 
-def _test(criterion: Criterion, value: Any) -> bool:  # noqa: ANN401, C901, PLR0911, PLR0912 - one predicate per test
+def _test(criterion: Criterion, value: Any) -> bool:  # noqa: ANN401, PLR0911 - one predicate per test
     test, expected = criterion.test, criterion.value
     if test is Test.NOTHING:
         return False
@@ -208,6 +208,12 @@ def _test(criterion: Criterion, value: Any) -> bool:  # noqa: ANN401, C901, PLR0
         return value is None or not _contains(value, expected, array=criterion.array)
     if value is None:
         return False
+    return _test_value(criterion, value)
+
+
+def _test_value(criterion: Criterion, value: Any) -> bool:  # noqa: ANN401 - the tests of a value present
+    """The tests of a value that is there: containment, the affixes, a range, or a comparison over a list."""
+    test, expected = criterion.test, criterion.value
     if test is Test.CONTAINS:
         return _contains(value, expected, array=criterion.array)
     if test is Test.STARTS_WITH:

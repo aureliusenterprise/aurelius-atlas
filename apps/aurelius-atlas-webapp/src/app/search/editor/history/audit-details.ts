@@ -225,48 +225,7 @@ export function diffAuditStates(from: AuditState, to: AuditState): AuditStateDif
         if (referenceNames.has(name)) {
             continue;
         }
-        const before = from.attributes[name];
-        const after = to.attributes[name];
-        // The prose attribute leaves the tables for its own section (HST-15).
-        const prose = PROSE_KEYS.includes(name);
-        if (!(name in from.attributes)) {
-            // The attribute appeared, so the write set it — unless what it
-            // holds is nothing at all, which sets nothing (HST-13).
-            if (isNothingValue(after)) {
-                continue;
-            }
-            if (prose) {
-                descriptions.push({ name, from: "", to: formatValue(after) ?? "" });
-            } else {
-                attributes.push({ kind: "added", name, to: formatValue(after) });
-            }
-        } else if (!(name in to.attributes)) {
-            if (isNothingValue(before)) {
-                continue;
-            }
-            if (prose) {
-                descriptions.push({ name, from: formatValue(before) ?? "", to: "", storedFrom: before });
-            } else {
-                attributes.push({ kind: "removed", name, from: formatValue(before), storedFrom: before });
-            }
-        } else if (!sameValue(before, after)) {
-            if (prose) {
-                descriptions.push({
-                    name,
-                    from: formatValue(before) ?? "",
-                    to: formatValue(after) ?? "",
-                    storedFrom: before,
-                });
-            } else {
-                attributes.push({
-                    kind: "changed",
-                    name,
-                    from: formatValue(before),
-                    to: formatValue(after),
-                    storedFrom: before,
-                });
-            }
-        }
+        recordAttributeChange(name, from, to, attributes, descriptions);
     }
 
     const relationships: AuditRelationshipChange[] = [];
@@ -275,25 +234,124 @@ export function diffAuditStates(from: AuditState, to: AuditState): AuditStateDif
         ...referenceNames,
     ];
     for (const attribute of heldNames) {
-        const before = new Map(
-            (from.relationships[attribute] ?? endsOf(from.attributes[attribute])).map((end) => [end.guid, end]),
-        );
-        const after = new Map(
-            (to.relationships[attribute] ?? endsOf(to.attributes[attribute])).map((end) => [end.guid, end]),
-        );
-        for (const [guid, end] of after) {
-            if (!before.has(guid)) {
-                relationships.push({ kind: "added", attribute, entity: end.display, guid, typeName: end.typeName });
-            }
-        }
-        for (const [guid, end] of before) {
-            if (!after.has(guid)) {
-                relationships.push({ kind: "removed", attribute, entity: end.display, guid, typeName: end.typeName });
-            }
-        }
+        recordRelationshipChanges(attribute, from, to, relationships);
     }
 
     return { kind: "diff", attributes, relationships, descriptions };
+}
+
+/** Record what one attribute of a change list did: added, removed, changed, worded
+ * differently, or nothing. A reference name never reaches here (HST-12). */
+function recordAttributeChange(
+    name: string,
+    from: AuditState,
+    to: AuditState,
+    attributes: AuditAttributeChange[],
+    descriptions: AuditProseChange[],
+): void {
+    // The prose attribute leaves the tables for its own section (HST-15).
+    const prose = PROSE_KEYS.includes(name);
+    if (!(name in from.attributes)) {
+        recordNewAttribute(name, to.attributes[name], prose, attributes, descriptions);
+    } else if (!(name in to.attributes)) {
+        recordDroppedAttribute(name, from.attributes[name], prose, attributes, descriptions);
+    } else {
+        recordChangedAttribute(name, from.attributes[name], to.attributes[name], prose, attributes, descriptions);
+    }
+}
+
+/** Record an attribute the newer state holds and the older does not — an added value or
+ * a first text — unless what it holds is nothing at all, which sets nothing (HST-13). */
+function recordNewAttribute(
+    name: string,
+    after: unknown,
+    prose: boolean,
+    attributes: AuditAttributeChange[],
+    descriptions: AuditProseChange[],
+): void {
+    if (isNothingValue(after)) {
+        return;
+    }
+    if (prose) {
+        descriptions.push({ name, from: "", to: formatValue(after) ?? "" });
+    } else {
+        attributes.push({ kind: "added", name, to: formatValue(after) });
+    }
+}
+
+/** Record an attribute the older state holds and the newer does not, unless it held
+ * nothing at all, which removed nothing (HST-13). */
+function recordDroppedAttribute(
+    name: string,
+    before: unknown,
+    prose: boolean,
+    attributes: AuditAttributeChange[],
+    descriptions: AuditProseChange[],
+): void {
+    if (isNothingValue(before)) {
+        return;
+    }
+    if (prose) {
+        descriptions.push({ name, from: formatValue(before) ?? "", to: "", storedFrom: before });
+    } else {
+        attributes.push({ kind: "removed", name, from: formatValue(before), storedFrom: before });
+    }
+}
+
+/** Record an attribute both states hold under different values, or its reworded text. */
+function recordChangedAttribute(
+    name: string,
+    before: unknown,
+    after: unknown,
+    prose: boolean,
+    attributes: AuditAttributeChange[],
+    descriptions: AuditProseChange[],
+): void {
+    if (sameValue(before, after)) {
+        return;
+    }
+    if (prose) {
+        descriptions.push({
+            name,
+            from: formatValue(before) ?? "",
+            to: formatValue(after) ?? "",
+            storedFrom: before,
+        });
+    } else {
+        attributes.push({
+            kind: "changed",
+            name,
+            from: formatValue(before),
+            to: formatValue(after),
+            storedFrom: before,
+        });
+    }
+}
+
+/** Record the ends one relationship attribute gained or lost between two states,
+ * matched on the end entity's GUID (HST-10). */
+function recordRelationshipChanges(
+    attribute: string,
+    from: AuditState,
+    to: AuditState,
+    relationships: AuditRelationshipChange[],
+): void {
+    const before = new Map(
+        (from.relationships[attribute] ?? endsOf(from.attributes[attribute])).map((end) => [end.guid, end]),
+    );
+    const after = new Map(
+        (to.relationships[attribute] ?? endsOf(to.attributes[attribute])).map((end) => [end.guid, end]),
+    );
+    for (const [guid, end] of after) {
+        if (!before.has(guid)) {
+            relationships.push({ kind: "added", attribute, entity: end.display, guid, typeName: end.typeName });
+        }
+    }
+    for (const [guid, end] of before) {
+        if (!after.has(guid)) {
+            relationships.push({ kind: "removed", attribute, entity: end.display, guid, typeName: end.typeName });
+        }
+    }
 }
 
 /**
