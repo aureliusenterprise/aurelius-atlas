@@ -30,11 +30,6 @@
     "aliases": []
   },
   {
-    "version": "fix-sonar-wp1-certifi",
-    "title": "fix-sonar-wp1-certifi",
-    "aliases": []
-  },
-  {
     "version": "fix-header-read-n-plus-one",
     "title": "fix-header-read-n-plus-one",
     "aliases": []
