@@ -1172,6 +1172,9 @@ describe("Details m4i sections (DET-15..DET-26)", () => {
         expect(stats).toEqual([
             ["Data Attributes", "#related-attributes", "2"],
             ["Child Entities", "#related-entities", "0"],
+            // EUS-08 (18.9): the usage ends' counts follow the children's.
+            ["Uses", "#uses-entities", "0"],
+            ["Used By", "#used-by-entities", "0"],
             // DET-58 (7.25c): the score stat in the legacy place — the
             // sourceless view (no `quality` rows on the fixture) shows the
             // layout's `Unavailable` word, never a zero (DET-63).
@@ -1201,6 +1204,8 @@ describe("Details m4i sections (DET-15..DET-26)", () => {
             ["People", "/#people-details"],
             ["Data Attributes", "/#related-attributes"],
             ["Child Entities", "/#related-entities"],
+            ["Uses", "/#uses-entities"],
+            ["Used By", "/#used-by-entities"],
             // DET-58 (7.25c): the score link, in the legacy slot before the
             // governance box's entry.
             ["Data Quality", "/#data-quality"],

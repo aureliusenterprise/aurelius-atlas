@@ -19,6 +19,7 @@ import {
     seedRelationshipValues,
     toFormValues,
 } from "./form-fields";
+import { attributeLabels } from "./attribute-labels";
 
 /** An attribute definition with defaults the shipped store's carry. */
 function attr(overrides: Partial<AtlasAttributeDef> & { name: string }): AtlasAttributeDef {
@@ -1079,5 +1080,52 @@ describe("relationshipEntry (EDT-14's pick path)", () => {
 
     it("refuses a header with no guid to attach", () => {
         expect(relationshipEntry({ typeName: "Process", displayText: "load" })).toBeNull();
+    });
+});
+
+describe("data entity usage pickers (EUS-08, 18.9)", () => {
+    // 18.9's dictionary shape: one association whose two SET ends both sit on
+    // the data entity — `uses` on end 1 and `usedBy` on end 2.
+    const RELATIONSHIPS: AtlasRelationshipDef[] = [
+        {
+            name: "m4i_data_entity_usage",
+            endDef1: { type: "m4i_data_entity", name: "uses", cardinality: "SET" },
+            endDef2: { type: "m4i_data_entity", name: "usedBy", cardinality: "SET" },
+        },
+    ];
+    const ENTITY = raDef("m4i_data_entity", [
+        ra({
+            name: "uses",
+            typeName: "array<m4i_data_entity>",
+            cardinality: "SET",
+            relationshipTypeName: "m4i_data_entity_usage",
+        }),
+        ra({
+            name: "usedBy",
+            typeName: "array<m4i_data_entity>",
+            cardinality: "SET",
+            relationshipTypeName: "m4i_data_entity_usage",
+        }),
+    ]);
+    const fields = buildRelationshipFields(
+        ENTITY,
+        new Map([["m4i_data_entity", ENTITY]]),
+        attributeLabels(),
+        RELATIONSHIPS,
+    );
+
+    it("builds an editable many-valued picker for both ends, with the catalogue labels", () => {
+        // The pickers come in label order, as every relationship field does.
+        expect(fields.map((field) => [field.name, field.label, field.single, field.targetType])).toEqual([
+            ["usedBy", "Used By", false, "m4i_data_entity"],
+            ["uses", "Uses", false, "m4i_data_entity"],
+        ]);
+    });
+
+    it("treats neither end as a parent side nor as a parent group, so no candidate is filtered", () => {
+        for (const field of fields) {
+            expect(field.parentSide, field.name).toBeUndefined();
+            expect(field.parentGroup, field.name).toBeUndefined();
+        }
     });
 });

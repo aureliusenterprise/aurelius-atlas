@@ -1334,6 +1334,32 @@
         },
         {
             "attributeDefs": [],
+            "description": "A data entity that uses other data entities, and the data entities that use it",
+            "endDef1": {
+                "cardinality": "SET",
+                "isContainer": false,
+                "isLegacyAttribute": false,
+                "name": "uses",
+                "type": "m4i_data_entity"
+            },
+            "endDef2": {
+                "cardinality": "SET",
+                "isContainer": false,
+                "isLegacyAttribute": false,
+                "name": "usedBy",
+                "type": "m4i_data_entity"
+            },
+            "name": "m4i_data_entity_usage",
+            "options": {
+                "deleteWithEitherEnd": "true",
+                "noSelfReference": "true"
+            },
+            "propagateTags": "NONE",
+            "relationshipCategory": "ASSOCIATION",
+            "typeVersion": "1.0"
+        },
+        {
+            "attributeDefs": [],
             "description": "The relationship between the data field and the data quality rule",
             "endDef1": {
                 "cardinality": "SET",

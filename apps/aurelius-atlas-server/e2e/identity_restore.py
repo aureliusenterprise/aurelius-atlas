@@ -260,9 +260,15 @@ class IdentityCluster:
         self._wait(self._database_ready, DATABASE_TIMEOUT_SECONDS, "the database never served")
 
     def _database_ready(self) -> bool:
-        """pg_isready inside the database container, as the dev compose's healthcheck asks."""
+        """pg_isready inside the database container, over TCP rather than the socket.
+
+        On a new volume the entrypoint first runs a temporary server that listens on the socket only, and stops
+        it after initialising: a socket probe can answer ready from that server, and the restore then lands on
+        its shutdown ("the database system is shutting down"). Only the final server listens on TCP.
+        """
         assert self._database is not None
-        return self._database.exec_run(["pg_isready", "-U", POSTGRES_USER, "-d", POSTGRES_DATABASE])[0] == 0
+        probe = ["pg_isready", "-h", "127.0.0.1", "-U", POSTGRES_USER, "-d", POSTGRES_DATABASE]
+        return self._database.exec_run(probe)[0] == 0
 
     def _start_keycloak(self) -> None:
         assert self._network is not None and self._database is not None

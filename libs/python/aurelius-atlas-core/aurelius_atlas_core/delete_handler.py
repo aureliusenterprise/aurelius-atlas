@@ -22,12 +22,16 @@ from aurelius_atlas_core.entity_store import ClassificationChange, EntityChange,
 from aurelius_atlas_core.graph_helper import collection_elements, edge_for_label
 from aurelius_atlas_core.stored_classification import StoredClassification
 from aurelius_atlas_core.stored_entity import StoredEntity
+from aurelius_atlas_core.stored_relationship import StoredRelationship
 from aurelius_atlas_core.tag_propagation import Deferral, TagPropagation
 from aurelius_atlas_core.transaction_view import EntityView
 
 UNSET_REQUIRED = "Cannot unset required attribute {name} on {guid} edge = {label}"
 REMOVE_ARRAY_ELEMENT = "Cannot remove array element from required attribute {name} on {guid} {label}"
 REMOVE_MAP_ENTRY = "Cannot remove map entry {name} from required attribute {name} on {guid} {label}"
+DELETE_WITH_EITHER_END = "deleteWithEitherEnd"
+"""A relationship type option: ``true`` makes a soft delete end the relationship whichever end it deletes
+(EUS-05, DD-999)."""
 
 
 @dataclass
@@ -123,7 +127,7 @@ class DeleteHandler:
 
         A removed entity takes all its relationships with it, each removing what it propagated as PRO-06 says, and
         the other ends stop listing them; a soft delete marks ``DELETED`` the ``ACTIVE`` ones whose end 2 it
-        deletes, Atlas's incoming edges.
+        deletes, Atlas's incoming edges, and those of a type that ends with either end (EUS-05, DV-211).
         """
         removed = {change.entity.guid for change in deletion.changes if change.remove}
         listed = [guid for found in deletion.deleted.values() for guid in found.entity.relationship_guids or []]
@@ -137,7 +141,7 @@ class DeleteHandler:
                 for end in relationship.ends():
                     dropped.setdefault(end, set()).add(relationship.guid)
             elif (
-                relationship.end2_guid in deletion.deleted
+                self._ends_with(relationship, deletion)
                 and relationship.state is RelationshipStatus.ACTIVE
                 and not self.purge
             ):
@@ -146,6 +150,20 @@ class DeleteHandler:
                 )
                 deletion.relationship_changes.append(RelationshipChange(changed, found.version))
         await self._unlist(deletion, {guid: guids for guid, guids in dropped.items() if guid not in removed})
+
+    def _ends_with(self, relationship: StoredRelationship, deletion: Deletion) -> bool:
+        """Whether a soft delete ends the relationship: its end 2 is deleted, or either end is and its type says
+        ``deleteWithEitherEnd`` (EUS-05, DD-999).
+        """  # noqa: D205 - one sentence
+        if relationship.end2_guid in deletion.deleted:
+            return True
+        if relationship.end1_guid not in deletion.deleted:
+            return False
+        relationship_type = self.store.registry.relationship_type(relationship.type_name)
+        return (
+            relationship_type is not None
+            and relationship_type.relationship_def.get_option(DELETE_WITH_EITHER_END) == "true"
+        )
 
     async def _unlist(self, deletion: Deletion, dropped: dict[str, set[str]]) -> None:
         """The other ends of removed relationships stop listing them, merged with their other changes."""

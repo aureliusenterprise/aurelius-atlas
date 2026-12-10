@@ -41,6 +41,9 @@ ATTEMPTS = 2
 
 UNKNOWN_TYPE = "unknown relationship type'{name}'"
 EMPTY_GUID = " empty/null guid"
+NO_SELF_REFERENCE = "noSelfReference"
+"""A relationship type option: ``true`` refuses a relationship whose two ends are one entity (EUS-03, DD-998)."""
+SELF_REFERENCE = "{name}: an entity cannot be related to itself ({guid})"
 
 _SWAPPED = {PropagateTags.ONE_TO_TWO: PropagateTags.TWO_TO_ONE, PropagateTags.TWO_TO_ONE: PropagateTags.ONE_TO_TWO}
 
@@ -319,6 +322,8 @@ def validate_relationship(
 ) -> RelationshipType:
     """``validateRelationship``: type, ends, end types, tag propagation, then the type's value checks (REL-04).
 
+    A type with the option ``noSelfReference`` refuses one entity on both ends, after the end types (EUS-03).
+
     Normalises the relationship's attribute values and answers its type.
 
     Raises:
@@ -341,6 +346,10 @@ def validate_relationship(
         valid = _of_type(end2_type, name1) and _of_type(end1_type, name2)
     if not valid:
         raise AtlasError(AtlasErrorCode.INVALID_RELATIONSHIP_END_TYPE, name, end2_type.type_name, name1)
+    if end1.guid == end2.guid and relationship_type.relationship_def.get_option(NO_SELF_REFERENCE) == "true":
+        raise AtlasError(
+            AtlasErrorCode.RELATIONSHIP_CRUD_INVALID_PARAMS, [SELF_REFERENCE.format(name=name, guid=end1.guid)]
+        )
     type_propagation = relationship_type.relationship_def.propagate_tags or PropagateTags.NONE
     propagation = relationship.propagate_tags or PropagateTags.NONE
     if (

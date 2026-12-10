@@ -230,8 +230,23 @@ export const LAYOUTS: Readonly<Record<M4iLayoutType, TypeLayout>> = {
                 facets: ROLE_FACETS,
                 sorts: "score",
             },
+            // EUS-08 (18.9): the entities this one uses, and those using it.
+            {
+                anchor: "uses-entities",
+                title: $localize`:@@search.details.entity.uses:Uses`,
+                seedKeys: ["uses"],
+                facets: ROLE_FACETS,
+                sorts: "score",
+            },
+            {
+                anchor: "used-by-entities",
+                title: $localize`:@@search.details.entity.usedBy:Used By`,
+                seedKeys: ["usedBy"],
+                facets: ROLE_FACETS,
+                sorts: "score",
+            },
             // DET-56/DET-57 (7.25c, DD-851): the score box in the legacy
-            // place — after Child Entities, before the governance box.
+            // place — after the entity sections, before the governance box.
             scoreSection($localize`:@@search.details.entity.dataQuality:Data Quality`),
             {
                 anchor: "gov-quality",
@@ -251,6 +266,16 @@ export const LAYOUTS: Readonly<Record<M4iLayoutType, TypeLayout>> = {
                 label: $localize`:@@search.details.entity.childEntities:Child Entities`,
                 anchor: "related-entities",
                 source: { kind: "section", anchor: "related-entities" },
+            },
+            {
+                label: $localize`:@@search.details.entity.uses:Uses`,
+                anchor: "uses-entities",
+                source: { kind: "section", anchor: "uses-entities" },
+            },
+            {
+                label: $localize`:@@search.details.entity.usedBy:Used By`,
+                anchor: "used-by-entities",
+                source: { kind: "section", anchor: "used-by-entities" },
             },
             // DET-58 (7.25c, DD-853): the score stat in the legacy place.
             scoreStat(
@@ -278,6 +303,8 @@ export const LAYOUTS: Readonly<Record<M4iLayoutType, TypeLayout>> = {
                 label: $localize`:@@search.details.entity.childEntities:Child Entities`,
                 anchor: "related-entities",
             },
+            { label: $localize`:@@search.details.entity.uses:Uses`, anchor: "uses-entities" },
+            { label: $localize`:@@search.details.entity.usedBy:Used By`, anchor: "used-by-entities" },
             { label: $localize`:@@search.details.entity.dataQuality:Data Quality`, anchor: SCORE_ANCHOR },
             {
                 label: $localize`:@@search.details.entity.governanceQualityRules:Governance Quality Rules`,

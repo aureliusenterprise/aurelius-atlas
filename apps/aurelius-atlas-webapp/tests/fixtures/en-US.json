@@ -326,9 +326,11 @@
                     "uiParameters": "UI Parameters",
                     "uniqueName": "Unique Name",
                     "usage": "Usage",
+                    "usedBy": "Used By",
                     "userDescription": "User Description",
                     "userName": "User Name",
                     "userProfile": "User Profile",
+                    "uses": "Uses",
                     "validValues": "Valid Values",
                     "validValuesFor": "Valid Values For",
                     "verdict": "Verdict"
@@ -727,7 +729,9 @@
                 "governanceQualityRules": "Governance Quality Rules",
                 "people": "People",
                 "properties": "Properties",
-                "unavailable": "Unavailable"
+                "unavailable": "Unavailable",
+                "usedBy": "Used By",
+                "uses": "Uses"
             },
             "field": {
                 "attributesCards": {
