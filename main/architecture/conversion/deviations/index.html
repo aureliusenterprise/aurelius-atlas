@@ -8994,6 +8994,14 @@ each tolerated difference to its entry here; a difference without an entry is a 
 <td>The reviewer read the collapsed column as a lost feature. The legacy pixels survive for the all-empty case; a correct-but-empty filter now says so instead of vanishing.</td>
 <td>accepted</td>
 </tr>
+<tr>
+<td>DV-211</td>
+<td>Delete</td>
+<td><code>DeleteHandlerV1.deleteVertex</code> marks <code>DELETED</code>, on a soft delete, only the relationships coming into the deleted entity; relationship attributes are not among <code>getAllAttributes</code>, so the outgoing ones stay <code>ACTIVE</code> and the entity at their other end still lists the deleted one.</td>
+<td>For a relationship type whose option <code>deleteWithEitherEnd</code> is <code>true</code> (the m4i usage link), a soft delete also marks <code>DELETED</code> the relationships going out of the deleted entity, so neither end lists it (EUS-05, DD-999). Every other type deletes as Atlas does.</td>
+<td>A deleted data entity would otherwise stay counted under <strong>Used By</strong> of each entity it used, with no card to show for it; a person deleting an entity expects its usage links to go.</td>
+<td>18.9</td>
+</tr>
 </tbody>
 </table>
 

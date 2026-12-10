@@ -54,6 +54,8 @@ The webapp stops you from making the shapes the catalogue refuses. Where a relat
 - A field sits under a dataset or a parent field.
 - A dataset sits under a collection or a parent dataset.
 
+A data entity can also use other data entities, for example an order that uses the customer it is placed by. Record the link from either side: **Uses** on the entity that uses the other, or **Used By** on the entity that is used. Both pages show the link after one save. An entity cannot use itself, and two entities may use each other. Deleting an entity also removes its **Uses** and **Used By** links.
+
 > [!NOTE]
 >
 > **The parent rules are newer than the sample**

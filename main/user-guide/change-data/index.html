@@ -7809,6 +7809,10 @@ choosing one dims the types of the other:</p>
 <li>A field sits under a dataset or a parent field.</li>
 <li>A dataset sits under a collection or a parent dataset.</li>
 </ul>
+<p>A data entity can also use other data entities, for example an order that uses the customer it is placed
+by. Record the link from either side: <strong>Uses</strong> on the entity that uses the other, or <strong>Used By</strong> on the
+entity that is used. Both pages show the link after one save. An entity cannot use itself, and two entities
+may use each other. Deleting an entity also removes its <strong>Uses</strong> and <strong>Used By</strong> links.</p>
 <div class="admonition note">
 <p class="admonition-title">The parent rules are newer than the sample</p>
 <p>The sample catalogue was imported before these three rules were enforced. It holds a few older records

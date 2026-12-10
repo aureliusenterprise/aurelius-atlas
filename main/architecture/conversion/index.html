@@ -9470,6 +9470,13 @@ checks a PR must pass:</p>
 <td>in review</td>
 </tr>
 <tr>
+<td>18.9</td>
+<td>A data entity uses other data entities</td>
+<td>The dictionary gains <code>m4i_data_entity_usage</code>, an association with two <code>SET</code> ends on the data entity, <code>uses</code> and <code>usedBy</code>, both editable; the loader creates it in an existing store. A type option refuses an entity that uses itself, and another makes a soft delete end the link from either end (DV-211). The details page draws <strong>Uses</strong> and <strong>Used By</strong> boxes with stats and navigation, the editor labels both pickers, <code>sample_data.zip</code> ships eight links, and the search derivation walks no usage link (EUS-01..10, DD-997..1001).</td>
+<td>Usage links for other types; search filters on usage (derivation version <code>5</code>); a graph view; governance rules over usage.</td>
+<td>in review</td>
+</tr>
+<tr>
 <td>19.1</td>
 <td>One query semantics for the store and its fakes</td>
 <td>One module builds every Elasticsearch query clause core emits and one owns the free-text word rules, so the store, the App Search engine and both test fakes read one definition; the fake gains an honest <code>minimum_should_match</code>, the engines are typed on a narrow search contract, and a saved matrix proves the in-memory store and the fake answer alike (QRY-01 to QRY-06)</td>
