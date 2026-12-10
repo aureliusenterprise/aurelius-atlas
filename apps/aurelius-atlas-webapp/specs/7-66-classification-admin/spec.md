@@ -1,0 +1,155 @@
+# 7.66 Admins create, rename, and delete classifications
+
+- **Status:** planned
+- **Pull request:** –
+- **Records:** DD-1002 (the per-language names ride the classification
+  definition's `options`), DD-1003 (a rename changes the shown names, never the
+  internal name), DD-1004 (the internal name is derived from the English name),
+  DD-1005 (the gate is `atlas-types`, read like `atlas-write`), DD-1006 (the
+  model loader keeps the stored names when it replaces a definition, DV-212),
+  DD-1007 (the menu entry sits under "Switch tenant"), DD-1008 (the shown name
+  is resolved at run time, not only at build time). Relies on ADR 063 (each
+  tenant has its own store, so its own type definitions), TYR-10 (the Angular
+  twin's typedef create, update, and delete), EDT-09/TNW-07/DD-636 (how the
+  webapp reads a role with tenancy on and off), TDL-08/DD-769 (the Dashboards
+  entry under "Switch tenant"), CCH-03/DD-920 (sign-out forgets per-person
+  state), DD-128 and DD-379 (the build-time display-name catalogue), UIC-40 and
+  UIC-45 (the ui-lib modal), and MDL-02..04 (the model loader's versioned
+  update).
+
+## Scope
+
+The team asked that an administrator can create a classification, rename it,
+and delete it from the webapp, with one dialog that takes the classification's
+name in every language the instance serves. Today a classification can only be
+added by loading a model file or calling the REST API, and its shown name comes
+from a table compiled into each language's build, so a classification the
+catalogue never saw shows its raw internal name.
+
+This increment delivers:
+
+- **the names:** a classification's name in each language is stored on its own
+  definition, in the definition's `options`, under `displayName.<locale>`
+  (CLD-01, DD-1002). The server needs no new route and no new index.
+- **the shown name:** every place that shows a classification (the details
+  chips, the result cards, the facets, the editor's tag box) shows the stored
+  name for the active language, else the build-time catalogue's, else the raw
+  name (CLD-02, DD-1008).
+- **the page:** a Classifications page at `/classifications`, reached from the
+  account menu under "Switch tenant" (CLD-03, CLD-04, DD-1007). It lists the
+  tenant's classifications with their names in each language and the number of
+  entities that carry each one (CLD-05).
+- **the dialog:** one dialog for create and rename, with a name field per
+  language (CLD-06..CLD-09), on the ui-lib modal.
+- **delete:** a confirmed delete, refused while any entity carries the
+  classification (CLD-10).
+- **tenancy:** all of it per tenant (CLD-11, CLD-12), and admin-given names
+  survive a newer model version (CLD-13, DD-1006).
+
+Not delivered here:
+
+| Deferred                                                                         | Lands with | Why                                                                                                                                             |
+| -------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Changing a classification's internal name                                        | –          | Atlas has no type rename: the name is the type's identity, stored on every entity that carries it (DD-1003).                                    |
+| Deleting a classification together with its uses                                 | –          | The team chose refuse: removing a tag from every entity first is a bulk write with its own audit and propagation story.                         |
+| Editing a classification's description, attributes, super types, or entity types | –          | The ask is the name. The dialog creates a classification with none of these, so it applies to every entity type (Atlas's default).              |
+| Searching by a shown name                                                        | –          | Search matches the internal name today. Indexing the per-language names is a store change of its own.                                           |
+| Two admins editing the same classification at once                               | –          | Typedef updates carry no version check in Atlas either; the later save wins. The page re-reads after every save, so each admin sees the result. |
+| A language list read at run time                                                 | –          | The languages are the image's builds (`LOCALES`, DD-128). A new language is a new build, so a constant is the truth.                            |
+
+## Semantics
+
+Each rule the behaviour must obey, with an id that the Vitest, pytest, or
+Playwright test names.
+
+| Id     | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CLD-01 | A classification's name in a language is the value of the `displayName.<locale>` key of its definition's `options`, where `<locale>` is one of the webapp's `LOCALES` (`en-US`, `nl-NL`). The webapp writes and reads no other key for it. A definition without the key for a language has no stored name in that language. The server stores, returns, exports, and imports the keys as it does any option, and the REST API is unchanged.                                                                                                                                                                                                                                                                                                                               |
+| CLD-02 | Wherever the webapp shows a classification name, it shows, in this order: the stored name for the active locale (CLD-01); else the build-time catalogue's name (`NAME_DISPLAY`, DD-379); else the raw internal name. The value stored on entities and sent to the server is always the internal name (EDT-16 holds). The stored names are read once per page load from the tenant's classification definitions, and again after every save or delete on the Classifications page, so a rename shows everywhere without a reload.                                                                                                                                                                                                                                          |
+| CLD-03 | The Classifications page and its menu entry show only for a token that may manage types. With tenancy off that is the `atlas-types` client role of the Atlas client, read the way `canWriteEntities` reads `atlas-write`. With tenancy on it is the `/atlas-types` group of the token's tenant, and an operator holds it only in the operator organization (TNW-07's rule, for `atlas-types`). The route itself is guarded the same way and sends anyone else to the search page. The server stays the real gate: every write still passes its `TYPE_CREATE`, `TYPE_UPDATE`, or `TYPE_DELETE` check.                                                                                                                                                                      |
+| CLD-04 | The account menu shows the entry "Classifications" directly below "Switch tenant", above the Dashboards link, when tenancy is on. With tenancy off, where there is no tenant block, it shows as the menu's first item, followed by a divider. The entry is a router link to `/classifications`; the page keeps the header and footer.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| CLD-05 | The page lists every classification definition of the tenant, sorted by the shown name (CLD-02) of the active locale. Each row shows the internal name, the stored name in each language (an empty cell where none is stored), and the number of entities that carry it, from `admin/metrics`' `tag.tagEntities` (0 when absent). Each row has a Rename and a Delete action; the page has one Create action.                                                                                                                                                                                                                                                                                                                                                              |
+| CLD-06 | Create and Rename open the same dialog on the ui-lib modal (UIC-40). It holds one text field per locale in `LOCALES`, in that order, each labelled with the language's own name (`English`, `Nederlands`). A background click does not close it (`backdropDismiss` false, UIC-45); the X, Cancel, and Escape do.                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| CLD-07 | Every name field is required, after trimming. Two classifications may not share a name in the same language, compared case-insensitively against the other classifications' shown names (CLD-02) in that language. A field that breaks either rule shows its message under it, and Save stays disabled until all fields pass.                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| CLD-08 | When creating, the dialog shows the internal name it will create, derived from the English field: letters with diacritics lose them, every run of characters outside `[A-Za-z0-9]` becomes one `_`, leading and trailing `_` go, the result is lower-cased, and a result that does not start with a letter gets the prefix `c_` (DD-1004). The admin may edit the derived name before saving; once edited, it no longer follows the English field. The name must match `[a-zA-Z][a-zA-Z0-9_]*` (inside Atlas's trait-name pattern) and must not be the name of any existing type definition, of any category. Save creates the definition through `POST /types/typedefs` with the name, the names in `options` (CLD-01), and no attributes, super types, or entity types. |
+| CLD-09 | When renaming, the dialog opens with each field holding the shown name for that locale (CLD-02), so a classification without stored names starts from its catalogue or raw name. The internal name shows read-only. Save sends the stored definition back through `PUT /types/typedefs` with only the `displayName.<locale>` keys changed; every other field and option is the one just read (DD-1003). A classification from the m4i dictionary (`PII`, the risk levels, …) is renamed the same way, and its stored names then win over the catalogue's (CLD-02).                                                                                                                                                                                                        |
+| CLD-10 | Delete asks for confirmation naming the classification's shown name, then calls `DELETE /types/typedef/name/<name>`. While the page counts entities that carry it (CLD-05), Delete is disabled and its title says how many. When the server still answers 409 `TYPE_HAS_REFERENCES` (the count was stale, or another classification names it as its super type), the page shows that the classification is still in use and lists it unchanged. Any other failure shows the server's error message.                                                                                                                                                                                                                                                                       |
+| CLD-11 | Everything the page reads and writes is the signed-in tenant's own: its type definitions live in its own store set (ADR 063), so a classification created, renamed, or deleted in one tenant does not appear in, change, or leave any other tenant. The build-time catalogue (CLD-02) is the same for every tenant; stored names override it for their tenant only.                                                                                                                                                                                                                                                                                                                                                                                                       |
+| CLD-12 | Sign-out forgets the stored names, as it forgets the dashboards link (CCH-03, DD-920), so the next person signed in on the same page never sees the previous tenant's names. A tenant switch is a new sign-in and loads the new tenant's names.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| CLD-13 | When the model loader replaces a stored definition with a newer version from a model file (MDL-02..04), it keeps the stored definition's `displayName.*` options that the file's definition does not set. A key the file sets wins. Every other option is replaced as before. This holds in every tenant's store set, since the loader runs once per tenant (DD-1006, DV-212).                                                                                                                                                                                                                                                                                                                                                                                            |
+
+## Java origin
+
+The server side is already ported; this increment adds one loader rule and
+relies on the rest.
+
+- `TypesREST.createAtlasTypeDefs`, `updateAtlasTypeDefs`, and
+  `deleteAtlasTypeByName` (ported at 1.x, the Angular twin at TYR-10) carry the
+  create, rename, and delete.
+- `AtlasTypeDefGraphStoreV2.updateTypeVertex` states that a type cannot be
+  renamed: "rename of a type is [not] supported yet - as the typename is used
+  to in the name of the edges from this vertex". Hence DD-1003.
+- `AtlasClassificationDefStoreV2.deleteByName` refuses a classification that
+  is in use or is a super type with `TYPE_HAS_REFERENCES` (409, ported in
+  `typedef_store.py`'s `_pre_delete`). CLD-10 shows that answer.
+- `AtlasTypeUtil.TRAIT_NAME_REGEX` (`[a-zA-Z][a-zA-Z0-9_ .]*`) bounds a
+  classification name; CLD-08's pattern is the subset without space and dot,
+  so a derived name never needs quoting in DSL.
+- `AtlasBaseTypeDef.options` is the free `Map<String, String>` the names ride
+  (CLD-01).
+- `AtlasTypeDefStoreInitializer.loadBootstrapTypeDefs` replaces a stored
+  definition wholesale when the file's `typeVersion` is newer; CLD-13 departs
+  from that for the `displayName.*` keys (DV-212).
+
+The page and the dialog have no counterpart in the Atlas dashboard or the legacy
+Aurelius app; they are an Aurelius product screen (ADR 046, ADR 053).
+
+## Deviations
+
+- **DV-212 (Model loading):** `AtlasTypeDefStoreInitializer` replaces a stored
+  definition, options included, when a model file carries a newer
+  `typeVersion`. Aurelius keeps the stored `displayName.*` options the file
+  does not set (CLD-13), so a dictionary upgrade does not undo an admin's
+  rename. Without it, the m4i dictionary's next version of `PII` would silently
+  restore the catalogue's name in every tenant.
+
+Against Apache Atlas otherwise: none. The REST surface and its answers are
+unchanged; the names are ordinary options.
+
+## Acceptance
+
+Vitest, from the repo root: `nx test aurelius-atlas-webapp -c ci` and
+`nx test aurelius-atlas-data-access -c ci`. Python: `uv run pytest
+libs/python/aurelius-atlas-core/tests apps/aurelius-atlas-server/tests`.
+
+- `libs/python/aurelius-atlas-core/tests/test__model_loader*.py` — a newer
+  file version keeps a stored `displayName.nl-NL` the file does not set, and
+  takes one it does (CLD-13).
+- `apps/aurelius-atlas-server/tests/test__aurelius_atlas_server_tenant_stores.py`
+  — a classification with `displayName.*` options created through one tenant's
+  store set round-trips its options, and the other tenant's store set does not
+  list it (CLD-01, CLD-11); the loader keeps the names in both (CLD-13).
+- A parity scenario under `apps/aurelius-atlas-server/scenarios/` — create,
+  read, and update a classification with options; delete one in use answers
+  409 `TYPE_HAS_REFERENCES` (CLD-01, CLD-10), citing the Java classes above.
+- `apps/aurelius-atlas-webapp/src/app/search/meta/` — the name resolver's three
+  steps and its refresh after a save (CLD-02), and the clear on sign-out
+  (CLD-12).
+- `apps/aurelius-atlas-webapp/src/app/classifications/` — the gate with
+  tenancy on, off, and for an operator outside the operator organization
+  (CLD-03); the page's rows, sort, and counts (CLD-05); the dialog's fields,
+  checks, derived name, and the bodies it sends (CLD-06..CLD-09); delete's
+  disabled state, confirmation, and 409 message (CLD-10).
+- `apps/aurelius-atlas-webapp/src/app/shell/header.component.spec.ts` — the
+  entry's place with tenancy on and off, and its absence without the role
+  (CLD-04).
+- `i18n-completeness.spec.ts` — every new string has its `nl-NL` unit.
+- Storybook — the dialog's create and rename states.
+- Playwright, level 2 (`nx e2e aurelius-atlas-webapp`): an admin creates a
+  classification with an English and a Dutch name, tags an entity with it and
+  sees the English name on its chip, sees the Dutch name in the `nl-NL` build,
+  renames it and sees the new name on the chip, cannot delete it while the
+  entity carries it, removes the tag, and deletes it. A user without
+  `atlas-types` sees no menu entry and is sent away from `/classifications`
+  (CLD-03, CLD-04, CLD-06..CLD-10). The test names its classification uniquely
+  and deletes it, so the shared store is left clean.
