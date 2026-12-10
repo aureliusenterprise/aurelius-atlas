@@ -22,11 +22,31 @@ export class Modal {
     readonly showCloseButton = input(true);
 
     /**
+     * Whether a click on the scrim dismisses the card anatomy (UIC-45,
+     * DD-985). Default `true` is today's behaviour; a form whose unsaved
+     * edits a stray backdrop click must not discard sets it to `false`,
+     * and only the close button — or the caller through `active` — closes.
+     * The X and Escape keep working: they are deliberate acts. The plain
+     * anatomy ignores this; its callers always managed the close.
+     */
+    readonly backdropDismiss = input(true);
+
+    /**
+     * The card's width (UIC-46, DD-986, DD-995). `narrow` is the default and
+     * keeps Bulma's own 40rem; `wide` is the entity editor's card — it keeps
+     * the 44rem the drawer's wide panel carried as its floor, grows to half
+     * the viewport on a large screen, and stops at a 60rem ceiling, so a wide
+     * display gets a roomier form and nothing below 1408px reflows. The plain
+     * anatomy ignores it.
+     */
+    readonly size = input<"narrow" | "wide">("narrow");
+
+    /**
      * The modal's title. When set, the modal renders the legacy Aurelius card
      * anatomy — header with title and close button, body, and a footer with
-     * confirm/cancel buttons — and a backdrop click dismisses it, as the
-     * Aurelius modal did. When unset, the modal keeps the plain content
-     * anatomy and an inert backdrop.
+     * confirm/cancel buttons — and a backdrop click dismisses it unless
+     * `backdropDismiss` says otherwise, as the Aurelius modal did. When
+     * unset, the modal keeps the plain content anatomy and an inert backdrop.
      */
     readonly title = input<string>();
 
@@ -166,12 +186,13 @@ export class Modal {
     }
 
     /**
-     * Handle a backdrop click: dismisses the card anatomy (Aurelius parity),
-     * ignores the plain content anatomy, whose existing callers manage
-     * closing themselves.
+     * Handle a backdrop click: dismisses the card anatomy (Aurelius parity)
+     * unless the caller made the scrim inert with `backdropDismiss` false
+     * (DD-985), and ignores the plain content anatomy, whose existing
+     * callers manage closing themselves.
      */
     protected onBackdropClick(): void {
-        if (this.title() !== undefined) {
+        if (this.title() !== undefined && this.backdropDismiss()) {
             this.dismiss();
         }
     }

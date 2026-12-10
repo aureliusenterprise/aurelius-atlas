@@ -6,7 +6,7 @@ import { faXmark } from "@fortawesome/free-solid-svg-icons";
 import { MarkdownEditor, Select } from "aurelius-atlas-ui";
 import { type GovernanceVerdict } from "aurelius-atlas-data-access";
 
-import { type EditorField, type EnumRow, type EditorValue } from "./form-fields";
+import { type EditorField, type EnumRow, type EditorValue, isWideField } from "./form-fields";
 import { GovernanceLines } from "./governance-lines.component";
 
 /**
@@ -31,7 +31,11 @@ import { GovernanceLines } from "./governance-lines.component";
     styleUrl: "./entity-fields.component.scss",
     template: `
         @for (field of fields(); track field.name) {
-            <div class="field aurelius-editor-field" [attr.data-field]="field.name">
+            <div
+                class="field aurelius-editor-field"
+                [class.aurelius-editor-field-wide]="wide(field)"
+                [attr.data-field]="field.name"
+            >
                 @if (field.kind === "boolean") {
                     <!-- Bulma's checkbox anatomy (EDT-03): the label wraps
                      the input and a bare text node — no wrapper span,
@@ -232,6 +236,13 @@ export class EntityFields {
 
     /** The markdown field's empty placeholder. */
     protected readonly markdownPlaceholder = $localize`:@@components.markdownEditor.placeholder:Please type some markdown to get started...`;
+
+    /** Whether one field takes the grid's full row (EDT-40, DD-989): the
+     * wide kinds the field builder names. The grid itself lives in the
+     * section's stylesheet; this class only marks the cell. */
+    protected wide(field: EditorField): boolean {
+        return isWideField(field);
+    }
 
     /** A text/textarea/date slot, typed for the text-like inputs. */
     protected textField(name: string): Field<string> {

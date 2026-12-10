@@ -15,7 +15,7 @@ import { disabled, FieldTree, form, required, SchemaPathTree } from "@angular/fo
 import { ActivatedRoute, Router } from "@angular/router";
 import { map, Subscription } from "rxjs";
 
-import { Drawer, Holdable } from "aurelius-atlas-ui";
+import { Holdable, Modal } from "aurelius-atlas-ui";
 import {
     QualityRuleService,
     type EntityValidationResponse,
@@ -66,12 +66,13 @@ import { QualityFields, QUALITY_FIELDS_RELATIONSHIP, QUALITY_TYPE_NAME, storedCh
 type EditorTab = "entity" | "history";
 
 /**
- * The entity editor drawer (EDT-01..EDT-08, DD-322): the routed panel in the
- * `drawer` aux outlet beside the settings and alerts panels (the AlertsPanel
- * shape — the open state rides the URL, dismissal navigates the outlet away),
- * reached from the details pencil (`edit/:guid`) and the search hero's
- * `+` (`create`). The editor owns its entity read (EDT-02) and shares
- * no store with the screen underneath (DD-322).
+ * The entity editor modal (EDT-01..EDT-08, DD-322, DD-985, DD-996): the routed
+ * panel in its own `editor` aux outlet, beside the `drawer` outlet that carries
+ * the reading panels (the AlertsPanel shape — the open state rides the URL,
+ * dismissal navigates the outlet away), carried by the ui-lib modal in card
+ * anatomy (7.64) and reached from the details pencil (`edit/:guid`) and the
+ * search hero's `+` (`create`). The editor owns its entity read (EDT-02) and
+ * shares no store with the screen underneath (DD-322).
  *
  * The form is generic: one control per attribute the entity's own definition
  * (plus its supertype chain) carries (EDT-03, DD-323); create mode picks the
@@ -79,18 +80,19 @@ type EditorTab = "entity" | "history";
  * type rides the route (`create/<type>`, DD-330), so the picker stays
  * above the form as a field and a re-pick switches the type, re-seeding the
  * form. The footer is Save only (EDT-10 — the Delete is 7.9's, and there is
- * no Cancel: dismissal is the drawer's X/backdrop/Escape, EDT-01). Save
+ * no Cancel: dismissal is the modal's X or Escape, and backdrop dismiss is
+ * off (DD-985) so a stray click never discards the draft, EDT-01). Save
  * merges the form onto the entity, POSTs it, then replaces the
  * classifications through the one PUT (EDT-06, DD-326), and lands on the
  * entity's details screen.
  *
- * Since 7.24 the drawer also carries the governance banner (EDT-23/EDT-24 as
+ * Since 7.24 the editor also carries the governance banner (EDT-23/EDT-24 as
  * amended by 12.7, DD-446/DD-498): the draft rides the validate-entity aux API
  * on open and after every change debounced 200 ms, and the answer's verdicts
  * render as lines under the control their attribute names — failures swallow
  * quietly.
  *
- * Since 7.35 the drawer carries the legacy's Entity/History tab pair in edit
+ * Since 7.35 the editor carries the legacy's Entity/History tab pair in edit
  * mode (HST-01, DD-816): the History pane lists the entity's newest audit
  * events, re-read from the Atlas v2 audit endpoint on every switch (HST-03,
  * DD-817), and the commit foot belongs to the Entity pane alone (HST-07).
@@ -103,12 +105,12 @@ type EditorTab = "entity" | "history";
 @Component({
     imports: [
         ClassificationCombobox,
-        Drawer,
         EntityFields,
         EntityRelationshipInput,
         GovernanceLines,
         HistoryTab,
         Holdable,
+        Modal,
         QualityFields,
         TypeField,
     ],
@@ -175,7 +177,7 @@ export class EntityEditor {
     /** The History tab button. */
     private readonly historyTabRef = viewChild<ElementRef<HTMLButtonElement>>("historyTab");
 
-    /** The drawer's open state — true for the panel's whole life (EDT-01). */
+    /** The modal's open state — true for the panel's whole life (EDT-01). */
     readonly active = signal(true);
 
     protected readonly state = inject(EditorStore);
@@ -322,7 +324,25 @@ export class EntityEditor {
             : !this.state.loading() || this.state.entity() !== null,
     );
 
-    protected readonly drawerTitle = computed(() => (this.isCreate ? this.createTitle : this.editTitle));
+    /**
+     * Whether the type field takes the general section's whole first row
+     * (EDT-40, DD-991): create mode, when the section holds no plain
+     * attribute field to sit beside it. The team's note on the mockup's
+     * create shape — a lone half-width picker reads as a mistake — so the
+     * picker spans both columns whenever it is alone: on the bare route
+     * (no type yet, EDT-04), during a type switch (the fields un-mount
+     * while the picker survives, DD-330), in quality mode (the rule form
+     * takes the full row of its own, EDT-25), and for a type whose
+     * attributes all stay out of the editor (EDT-37). Once the plain fields
+     * render, the picker shares its row with the Name field — the mockup's
+     * top row. The edit-mode badge never asks to grow: the type always
+     * exists to badge once the read answers, so fields ride beside it.
+     */
+    protected readonly typeFieldFullRow = computed(
+        () => this.isCreate && (!this.formVisible() || this.qualityMode() || this.fields().length === 0),
+    );
+
+    protected readonly modalTitle = computed(() => (this.isCreate ? this.createTitle : this.editTitle));
 
     /** Whether the form currently fails its rules (EDT-07) — read through the
      * field-state signals, not the old FormGroup's `invalid` (DD-354). */
@@ -695,13 +715,13 @@ export class EntityEditor {
 
     /**
      * Choose or switch the create-mode type (EDT-04, DD-330): navigate the
-     * drawer segment to the new type — the URL is the state, so the seed
+     * editor segment to the new type — the URL is the state, so the seed
      * effect above rebuilds the form. An empty pick (the placeholder) is
      * ignored: there is no type-less form to show.
      */
     protected pickType(row: PickerType | null): void {
         if (row && row.name !== this.routeType()) {
-            void this.router.navigate([{ outlets: { drawer: ["create", row.name] } }]);
+            void this.router.navigate([{ outlets: { editor: ["create", row.name] } }]);
         }
     }
 
@@ -839,7 +859,7 @@ export class EntityEditor {
      */
     protected openAuditEnd(guid: string): void {
         this.active.set(false);
-        void this.router.navigate([{ outlets: { primary: ["search", "details", guid], drawer: null } }]);
+        void this.router.navigate([{ outlets: { primary: ["search", "details", guid], editor: null } }]);
     }
 
     /** Whether a change-list line can offer a restore at all (HST-11, EDT-09):
@@ -895,10 +915,11 @@ export class EntityEditor {
         }
     }
 
-    /** Dismiss (EDT-01): X, backdrop, Escape — navigate the outlet away. */
+    /** Dismiss (EDT-01): X or Escape (backdrop dismiss is off, DD-985) —
+     * navigate the outlet away. */
     protected close(): void {
         this.active.set(false);
-        void this.router.navigate([{ outlets: { drawer: null } }]);
+        void this.router.navigate([{ outlets: { editor: null } }]);
     }
 
     /** The restore outcome's attribute name (HST-14): the field's localized

@@ -335,17 +335,22 @@ export class EditorStore {
                 // The screen underneath may be this very entity's details,
                 // still mounted (EDT-01): evict first so its re-read asks the
                 // door (DD-608), then the tick re-fires it (DD-327), then land
-                // on the details with the drawer outlet cleared through the
-                // commands array (NavigationExtras has no `outlets` key).
+                // on the details with both aux outlets cleared through the
+                // commands array (NavigationExtras has no `outlets` key): the
+                // editor's own `editor` outlet (the modal, DD-996) and the
+                // `drawer` outlet, so a reading panel deep-linked open beside
+                // the editor leaves too.
                 this.views.evict(answer.guid);
                 this.entityWritten.notify(answer.guid, "saved");
                 // The root compound form (DD-322): a string-command array
                 // with a trailing {outlets} applies the outlet instruction
-                // inside the primary child group, not the root where the
-                // drawer lives — the drawer segment survives it (live-probed
-                // in the e2e). The compound is how settings and alerts close
-                // their drawer.
-                void this.router.navigate([{ outlets: { primary: ["search", "details", answer.guid], drawer: null } }]);
+                // inside the primary child group, not the root where the aux
+                // outlets live — the segments survive it (live-probed in the
+                // e2e). The compound is how settings and alerts close their
+                // drawer.
+                void this.router.navigate([
+                    { outlets: { primary: ["search", "details", answer.guid], editor: null, drawer: null } },
+                ]);
             },
             error: (error: HttpErrorResponse) => {
                 this.saving.set(false);
@@ -407,7 +412,7 @@ export class EditorStore {
                 // The screen underneath is the deleted entity's details;
                 // it is not a destination any more — the browse landing
                 // is (the reference routes 'search', our landing).
-                void this.router.navigate([{ outlets: { primary: ["search", "browse"], drawer: null } }]);
+                void this.router.navigate([{ outlets: { primary: ["search", "browse"], editor: null, drawer: null } }]);
             },
             error: () => {
                 this.deleting.set(false);

@@ -13,7 +13,9 @@
      the input disables and says so through the help line, so the box cannot
      invite typing that matches nothing. -->
 <div class="field aurelius-editor-classifications">
-    <p class="label" id="editor-classifications-label">{{ classificationsLabel }}</p>
+    @if (!externalLabelId()) {
+        <p class="label" id="editor-classifications-label">{{ classificationsLabel }}</p>
+    }
     <div
         class="dropdown is-up control aurelius-editor-classification-box"
         [class.is-disabled]="classificationDisabled()"
@@ -39,7 +41,7 @@
             [disabled]="classificationDisabled()"
             (input)="classificationText.set($any($event.target).value)"
             [attr.placeholder]="classificationsPlaceholder"
-            [attr.aria-labelledby]="'editor-classifications-label'"
+            [attr.aria-labelledby]="externalLabelId() ?? 'editor-classifications-label'"
             [attr.aria-describedby]="helpLineShown() ? 'editor-classifications-help' : null"
             [attr.aria-expanded]="dropdownShown()"
             [attr.aria-autocomplete]="'list'"

@@ -57,6 +57,13 @@ export class ClassificationCombobox {
     /** The chip delete's accessible name (the catalogue string, EDT-05). */
     readonly deleteLabel = input("Delete");
 
+    /** The id of a label outside the box that names the combobox (EDT-39,
+     * DD-988): since 7.65 the editor's "Classification" section heading
+     * takes over the naming, and the box drops its own `Classifications`
+     * label so the word is not printed twice. Unset — every standalone
+     * caller — the box keeps its own label and names itself through it. */
+    readonly externalLabelId = input<string>();
+
     /** A type the person chose (a pick, Enter, or the exact typed name). */
     readonly added = output<string>();
 
@@ -206,11 +213,15 @@ export class ClassificationCombobox {
     }
 
     /** Escape inside the box (EDT-05, DD-335): close the panel, keep the
-     * drawer open — the panel is the innermost layer, like a menu. */
+     * editor open — the panel is the innermost layer, like a menu. The
+     * preventDefault is load-bearing since 7.64: the editor rides a native
+     * top-layer <dialog>, whose Escape dismissal (the `cancel` event) is
+     * only suppressed when the keydown is cancelled. */
     protected onSuggestionEscape(event: Event): void {
         if (!this.dropdownShown()) {
             return;
         }
+        event.preventDefault();
         event.stopPropagation();
         this.suggestionsOpen.set(false);
     }

@@ -108,13 +108,16 @@ describe("ClassificationCombobox (EDT-05, DD-335, DD-336, WFE-03)", () => {
         expect(items(compiled).map((item) => normalize(item.textContent))).toEqual(["Has PII", "PII_HIGH"]);
     });
 
-    it("Escape inside the box hides the panel (EDT-05, DD-335)", () => {
+    it("Escape inside the box hides the panel and cancels the key (EDT-05, DD-335, DD-985)", () => {
         const { fixture, compiled } = setup();
 
         focus(fixture, compiled);
         expect(items(compiled).length).toBeGreaterThan(0);
 
-        inputOf(compiled).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        // cancelable: true, or jsdom ignores preventDefault and the pin below
+        // would prove nothing (the platform's own Escape keydown is cancelable).
+        const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+        inputOf(compiled).dispatchEvent(escape);
         fixture.detectChanges();
 
         // The panel is Bulma's dropdown menu, which the box's `is-active`
@@ -122,6 +125,9 @@ describe("ClassificationCombobox (EDT-05, DD-335, DD-336, WFE-03)", () => {
         // aria-expanded) while the box keeps its focus.
         expect(compiled.querySelector(".aurelius-editor-classification-box.is-active")).toBeNull();
         expect(inputOf(compiled).getAttribute("aria-expanded")).toBe("false");
+        // The key is cancelled, or the native dialog the editor now rides
+        // would take the Escape as its own dismissal (7.64, DD-985).
+        expect(escape.defaultPrevented).toBe(true);
     });
 
     it("the input is a labelled combobox pointing at the active option (DD-336)", () => {

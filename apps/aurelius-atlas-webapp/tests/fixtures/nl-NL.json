@@ -573,7 +573,12 @@
                 },
                 "saved": "Entiteit opgeslagen",
                 "conflict": "Deze entiteit is gewijzigd sinds je hem opende. Je bewerkingen blijven behouden — sla opnieuw op om ze over de opgeslagen versie te schrijven.",
-                "nameTaken": "Die naam wordt al door een andere entiteit gebruikt."
+                "nameTaken": "Die naam wordt al door een andere entiteit gebruikt.",
+                "sections": {
+                    "general": "Algemene informatie",
+                    "classification": "Classificatie",
+                    "relationships": "Relaties"
+                }
             },
             "filter": {
                 "facet": {

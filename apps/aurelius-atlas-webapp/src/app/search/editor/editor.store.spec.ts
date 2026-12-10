@@ -133,7 +133,9 @@ describe("EditorStore on the view doors (VDE-01, VDE-05..VDE-11)", () => {
         const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
         request.flush(view({ guid: "9999", updateTime: 1_700_000_090_000 }));
         expect(evict).toHaveBeenCalledWith("9999");
-        expect(navigate).toHaveBeenCalledWith([{ outlets: { primary: ["search", "details", "9999"], drawer: null } }]);
+        expect(navigate).toHaveBeenCalledWith([
+            { outlets: { primary: ["search", "details", "9999"], editor: null, drawer: null } },
+        ]);
     });
 
     it("a success evicts the saved guid, fires the saved tick, and navigates (VDE-10, DD-327, WFE-02)", () => {
@@ -152,7 +154,9 @@ describe("EditorStore on the view doors (VDE-01, VDE-05..VDE-11)", () => {
         expect(written.latest()?.seq).toBeGreaterThan(before);
         expect(written.latest()?.guid).toBe("7a1b");
         expect(written.latest()?.outcome).toBe("saved");
-        expect(navigate).toHaveBeenCalledWith([{ outlets: { primary: ["search", "details", "7a1b"], drawer: null } }]);
+        expect(navigate).toHaveBeenCalledWith([
+            { outlets: { primary: ["search", "details", "7a1b"], editor: null, drawer: null } },
+        ]);
     });
 
     it("a lost version race re-edits from the stored view (VDE-07, DD-610)", () => {
@@ -245,7 +249,9 @@ describe("EditorStore on the view doors (VDE-01, VDE-05..VDE-11)", () => {
         expect(written.latest()?.seq).toBeGreaterThan(before);
         expect(written.latest()?.guid).toBe("7a1b");
         expect(written.latest()?.outcome).toBe("deleted");
-        expect(navigate).toHaveBeenCalledWith([{ outlets: { primary: ["search", "browse"], drawer: null } }]);
+        expect(navigate).toHaveBeenCalledWith([
+            { outlets: { primary: ["search", "browse"], editor: null, drawer: null } },
+        ]);
     });
 
     it("a restore writes one attribute and re-reads the stored view (HST-11, HST-17, EWR-15, DD-822)", () => {

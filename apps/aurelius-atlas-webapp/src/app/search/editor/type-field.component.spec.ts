@@ -2,11 +2,11 @@
  * The entity editor's type field (EDT-04, DD-330): create mode's picker over the
  * shipped entity typedefs (VDE-02, MMS-07) and edit mode's static badge (MMS-09,
  * DD-721). The field moved out of the drawer at 7.47 (DD-873); these specs still
- * drive the whole {@link EntityEditor} — the drawer is what owns the route and the
+ * drive the whole {@link EntityEditor} — the editor is what owns the route and the
  * pick, so a field-only render would prove less. The fixtures ride
  * `../editor-testing`; the test names are unchanged from the drawer spec, so the
  * trace stays put. The pick's navigation and the create seed it drives are the
- * drawer's, and stay specced there.
+ * editor's, and stay specced there.
  */
 import { TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
@@ -55,11 +55,18 @@ describe("EntityEditor type field (EDT-04, DD-330)", () => {
         expect(options).not.toContain("DataSet");
         expect(options).not.toContain("Asset");
         expect(options).not.toContain("Referenceable");
-        // The bare route (no type yet): the picker alone, no form (DD-330).
-        expect(compiled.querySelector("form")).toBeNull();
+        // The bare route (no type yet): the picker alone, no field sections
+        // (DD-330). Since 7.65 the form element is mounted for the pane's
+        // whole life — the type field rides inside it — so what proves the
+        // bare route is that the general section carries no fields and the
+        // other two sections are not rendered at all. The bare picker's
+        // full-row class is pinned in the editor spec, where the grid lives.
+        expect(compiled.querySelector("aurelius-atlas-webapp-entity-fields")).toBeNull();
+        expect(compiled.querySelector('[data-section="classification"]')).toBeNull();
+        expect(compiled.querySelector('[data-section="relationships"]')).toBeNull();
     });
 
-    it("the type pick navigates the drawer segment to the type (EDT-04, DD-330)", () => {
+    it("the type pick navigates the editor segment to the type (EDT-04, DD-330)", () => {
         const { fixture, compiled, httpMock } = setup({ create: true });
         arriveTypeDefs(fixture, httpMock);
         const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
@@ -73,9 +80,12 @@ describe("EntityEditor type field (EDT-04, DD-330)", () => {
         fixture.detectChanges();
 
         // The type is part of the path: the pick is a navigation, and the
-        // form appears only when the route arrives with the type (DD-330).
-        expect(navigate).toHaveBeenCalledWith([{ outlets: { drawer: ["create", "m4i_dataset"] } }]);
-        expect(compiled.querySelector("form")).toBeNull();
+        // fields appear only when the route arrives with the type (DD-330).
+        // The section bodies, not the form element, are what the guard
+        // removes (7.65): the form stays mounted so the picker survives.
+        expect(navigate).toHaveBeenCalledWith([{ outlets: { editor: ["create", "m4i_dataset"] } }]);
+        expect(compiled.querySelector("aurelius-atlas-webapp-entity-fields")).toBeNull();
+        expect(compiled.querySelector('[data-section="classification"]')).toBeNull();
         httpMock.verify(); // no entity read in create mode (EDT-02's edit-only)
     });
 

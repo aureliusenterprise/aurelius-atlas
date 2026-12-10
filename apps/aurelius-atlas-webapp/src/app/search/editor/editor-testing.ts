@@ -39,14 +39,15 @@ import {
 } from "../../../testing/api";
 import { provideScreenTest } from "../../../testing/providers";
 
-/** The test host for the routed-drawer specs that need a real router: the
- * `drawer` aux outlet, the way `app.component.html` carries it (DD-355). */
+/** The test host for the routed-editor specs that need a real router: the
+ * `editor` aux outlet, the way `app.component.html` carries it (DD-355,
+ * DD-996). */
 @Component({
-    selector: "aurelius-atlas-webapp-drawer-test-host",
+    selector: "aurelius-atlas-webapp-editor-test-host",
     imports: [RouterOutlet],
-    template: `<router-outlet name="drawer" />`,
+    template: `<router-outlet name="editor" />`,
 })
-export class DrawerTestHost {}
+export class EditorTestHost {}
 
 /**
  * The edit-mode view of the DataSet (VDE-01): the read door's answer — the

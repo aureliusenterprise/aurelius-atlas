@@ -204,9 +204,12 @@ function labelOf(def: AtlasAttributeDef, labels: EditorLabels): string {
 }
 
 /**
- * The editor's form fields for an entity definition, ordered `name`, the
- * description key, then the rest by the label the reader sees (EDT-03).
- * The name only breaks a tie between two identical labels (DD-727).
+ * The editor's form fields for an entity definition, ordered `name` first,
+ * then the rest by the label the reader sees, and the prose field last
+ * (EDT-03, amended by 7.65 / DD-990). The name only breaks a tie between two
+ * identical labels (DD-727). The prose field sits last so a short control
+ * never waits behind the markdown editor's two rows in the two-column grid
+ * (EDT-40, DD-989/DD-990).
  * @param entityDef the entity's own definition
  * @param defsByName every entity definition by name (the supertype walk)
  * @param enumsByName every enum definition by name (the enum values + the
@@ -249,12 +252,15 @@ export function buildFields(
         });
     }
 
+    // Three ranks, so the reading order is `name` first, the short fields by
+    // label, and the tall prose field last (EDT-03, DD-990): a short control
+    // never waits behind the markdown editor's two rows in the grid.
     const rank = (field: EditorField): number => {
         if (field.name === "name") {
             return 0;
         }
 
-        return DESCRIPTION_KEYS.includes(field.name as (typeof DESCRIPTION_KEYS)[number]) ? 1 : 2;
+        return isProseField(field) ? 2 : 1;
     };
 
     // By label, so a translated field sits where its word sorts — "Business
@@ -263,6 +269,39 @@ export function buildFields(
     // The name breaks a tie, which keeps the order deterministic when two
     // fields share a label or both fall back to an unmapped name.
     return fields.sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label) || a.name.localeCompare(b.name));
+}
+
+/**
+ * Whether one plain attribute field is the prose field — the markdown
+ * editor over the description key (EDT-20, DD-352). It is the one control
+ * whose anatomy is two rows tall (its Write/Preview tabs over its textarea),
+ * so the resolver answers it last in the field set (EDT-03, DD-990) and the
+ * grid gives it the full row (EDT-40). The kind carries the fact: only the
+ * description key maps to `markdown` (EDT-20, SPA-06).
+ * @param field the field the resolver built
+ * @returns whether the field is the prose field
+ */
+export function isProseField(field: EditorField): boolean {
+    return field.kind === "markdown";
+}
+
+/**
+ * Whether one plain attribute field takes the full row of the editor's
+ * two-column grid (EDT-40, DD-989). The wide set is the kinds that cannot
+ * be read or used at half width: the prose field (a markdown editor), the
+ * repeating list (its rows need the room), and the checkbox (its label and
+ * banner lines wrap badly beside another field). Every other kind (text,
+ * number, date, enum) takes half a row and pairs with its neighbour in the
+ * resolved order — `name` among them, so the type field and the Name field
+ * share the grid's first row, as the mockup draws them. The classification
+ * box and the relationship pickers ride their own sections and are full-row
+ * by their anatomy, outside this rule. Exported for the field renderer,
+ * which paints the full-row class.
+ * @param field the field the resolver built
+ * @returns whether the field spans both columns
+ */
+export function isWideField(field: EditorField): boolean {
+    return field.kind === "markdown" || field.kind === "multi" || field.kind === "boolean";
 }
 
 /**

@@ -10,9 +10,10 @@
  */
 
 /* The between-field rhythm (EDT-03's, mirrored): the drawer's own rule cannot
-   reach across the component boundary. */
+   reach across the component boundary. The editor's grid rows sit at this
+   beat (EDT-40, DD-993), so the quality form stacks at it too. */
 .aurelius-editor-field + .aurelius-editor-field {
-    margin-top: 1.25rem;
+    margin-top: 0.75rem;
 }
 
 /* The required-fields notification (EDT-28 over EDT-07/DD-331): the top of
@@ -89,7 +90,7 @@
 }
 
 .aurelius-quality-kind-description + .aurelius-editor-field {
-    margin-top: 1.25rem;
+    margin-top: 0.75rem;
 }
 
 /* The threshold pair (EDT-32, DD-494): the slider and the percentage

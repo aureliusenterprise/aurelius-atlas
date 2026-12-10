@@ -14,17 +14,17 @@ export type EditorTypeBadge = { typeName: string; alias?: string };
 /**
  * The type field above the entity form (EDT-04, DD-330) as its own component
  * (DD-873). Create mode picks the type from it — a plain dropdown over the
- * shipped entity typedefs (the rows the drawer reads off `EditorStore`, VDE-02)
- * — and a pick rides out as {@link picked} for the drawer to navigate: the
+ * shipped entity typedefs (the rows the editor reads off `EditorStore`, VDE-02)
+ * — and a pick rides out as {@link picked} for the editor to navigate: the
  * chosen type lives in the route (`create/<type>`), never here. Edit mode
  * shows the entity's type as a static badge instead (the type never changes
  * there), so the field is never a control.
  *
  * The field is presentational: it injects nothing — not the store, not the
- * router — and holds no state. It renders and asks; the drawer owns the route,
+ * router — and holds no state. It renders and asks; the editor owns the route,
  * the seed, and the form rebuild. The two wrapper classes it paints
  * (`.aurelius-editor-picker`, `.aurelius-editor-static-type`/.`aurelius-editor-type`)
- * are what the e2e suite and the drawer's specs pin, so they stay verbatim.
+ * are what the e2e suite and the editor's specs pin, so they stay verbatim.
  */
 @Component({
     imports: [Select, TypeName],
@@ -71,7 +71,7 @@ export type EditorTypeBadge = { typeName: string; alias?: string };
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TypeField {
-    /** Whether the create-mode picker shows (EDT-04): the drawer answers —
+    /** Whether the create-mode picker shows (EDT-04): the editor answers —
      * create mode, and nothing else. Edit mode answers it a badge instead
      * via {@link badge}, which wins when both somehow arrive. */
     readonly picker = input(false);
@@ -85,12 +85,12 @@ export class TypeField {
     readonly typeName = input("");
 
     /** The edit-mode badge (EDT-04, DD-330): when present it renders and the
-     * picker never does. The drawer answers it off the stored entity — null
+     * picker never does. The editor answers it off the stored entity — null
      * until the read lands. */
     readonly badge = input<EditorTypeBadge | null>(null);
 
-    /** The row the person picked (EDT-04): the drawer navigates the drawer
-     * segment to it. The placeholder (a null pick) rides out too — the drawer
+    /** The row the person picked (EDT-04): the editor navigates the editor
+     * segment to it. The placeholder (a null pick) rides out too — the editor
      * ignores it, as it did before the field moved out. */
     readonly picked = output<PickerType | null>();
     /** The rows for the ui-lib Select (EDT-04). The Select's `options` input

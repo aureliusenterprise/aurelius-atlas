@@ -72,8 +72,9 @@ describe("App", () => {
         // here — the legacy root renders <models4insight-shell>). The outlet
         // band is the main landmark (LANDMARK-001) wearing the legacy
         // .is-tall-container (flex + 100vh), so the footer begins below the
-        // fold (SHM-05, SHM-07, DD-150). The named `drawer` outlet (SPL-14,
-        // DD-166) is the root's last child.
+        // fold (SHM-05, SHM-07, DD-150). The named aux outlets (SPL-14,
+        // DD-166, DD-996) are the root's last two children: the `drawer`
+        // outlet for the reading panels, the `editor` outlet for the modal.
         expect([...compiled.children].map((child) => child.tagName.toLowerCase())).toEqual([
             "a",
             "aurelius-atlas-webapp-header",
@@ -82,6 +83,7 @@ describe("App", () => {
             "aurelius-atlas-webapp-footer",
             "output",
             "router-outlet",
+            "router-outlet",
         ]);
 
         const band = compiled.querySelector(":scope > main");
@@ -89,7 +91,10 @@ describe("App", () => {
         expect(band?.className).toBe("is-tall-container has-background");
         expect(band?.getAttribute("id")).toBe("main");
         expect(band?.querySelector("router-outlet")).toBeTruthy();
-        expect(compiled.querySelector(":scope > router-outlet")?.getAttribute("name")).toBe("drawer");
+        const auxOutlets = [...compiled.querySelectorAll(":scope > router-outlet")].map((outlet) =>
+            outlet.getAttribute("name"),
+        );
+        expect(auxOutlets).toEqual(["drawer", "editor"]);
         // The skip link targets the landmark (LANDMARK-002).
         expect(compiled.querySelector("a.skip-link")?.getAttribute("href")).toBe("#main");
     });

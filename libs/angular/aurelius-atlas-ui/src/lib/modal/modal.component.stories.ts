@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/angular";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, fireEvent, userEvent, within } from "storybook/test";
 import { Modal } from "./modal.component";
 
 /**
@@ -94,6 +94,121 @@ export const CardAnatomy: Story = {
         await userEvent.click(canvas.getByRole("button", { name: "Cancel" }));
         await expect(canvas.queryByText("Delete branch")).toBeNull();
     },
+};
+
+const keptCardTemplate = `
+<aurelius-atlas-ui-modal
+    #modal
+    [active]="active"
+    title="Edit entity"
+    ariaLabel="Close"
+    size="wide"
+    [backdropDismiss]="false"
+>
+    <nav modal-subhead class="tabs is-fullwidth story-editor-tabs" role="tablist">
+        <ul>
+            <li class="is-active">
+                <button
+                    type="button"
+                    role="tab"
+                    id="story-entity-tab"
+                    tabindex="0"
+                    aria-selected="true"
+                    aria-controls="story-entity-pane"
+                >
+                    Entity
+                </button>
+            </li>
+            <li>
+                <button
+                    type="button"
+                    role="tab"
+                    id="story-history-tab"
+                    tabindex="-1"
+                    aria-selected="false"
+                    aria-controls="story-history-pane"
+                >
+                    History
+                </button>
+            </li>
+        </ul>
+    </nav>
+    <div class="content">
+        <div id="story-entity-pane" role="tabpanel" aria-labelledby="story-entity-tab">
+            <p class="title is-6">Qualified name</p>
+            <input class="input" value="cluster1.table1.column1" />
+        </div>
+        <div id="story-history-pane" role="tabpanel" aria-labelledby="story-history-tab" hidden></div>
+    </div>
+    <div modal-footer class="buttons is-right">
+        <button type="button" class="button is-danger">Delete</button>
+        <button type="button" class="button is-primary">Save</button>
+    </div>
+</aurelius-atlas-ui-modal>
+`;
+
+/**
+ * The editor's card (UIC-45, UIC-46, DD-985/DD-986): the wide card the entity
+ * editor asks for, with the tab pair in the subhead slot and the commit pair in
+ * the foot, both outside the scrolling body. The play() pins the wide width,
+ * the slot order, and that a scrim click keeps the card and its draft — only
+ * the head's X closes it.
+ */
+export const WideCardKeepsOnScrim: Story = {
+    args: { active: true },
+    play: async ({ canvas, canvasElement }) => {
+        const dialog = canvas.getByRole("dialog", { name: "Edit entity" });
+        const card = dialog.querySelector<HTMLElement>(".modal-card");
+        await expect(card?.classList.contains("is-wide")).toBe(true);
+        // The wide card is the drawer panel's 44rem floor and it grows with
+        // the screen, no further than the 60rem ceiling (UIC-46, DD-986,
+        // DD-995). The unit spec pins the three declared lengths; this is the
+        // browser, where they resolve to pixels and have to beat Bulma's own
+        // sizing to do it. The rem is read rather than assumed, so a theme
+        // that changes the root size cannot pass by luck, and the runner's
+        // screen is read rather than assumed for the same reason.
+        const rootRem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const viewport = window.innerWidth;
+        const floor = 44 * rootRem;
+        const growth = Math.min(viewport / 2, 60 * rootRem);
+        const ceiling = Math.min(60 * rootRem, viewport - 2.5 * rootRem);
+        const style = getComputedStyle(card!);
+        await expect(parseFloat(style.width)).toBeCloseTo(floor, 0);
+        await expect(parseFloat(style.minWidth)).toBeCloseTo(growth, 0);
+        await expect(parseFloat(style.maxWidth)).toBeCloseTo(ceiling, 0);
+        // The box obeys the three. The three are the clamp's floor, growth and
+        // ceiling, so the card lands between the floor and the ceiling, and at
+        // the runner's screen the floor holds — the width the editor moved
+        // with, which is why the form does not reflow between the shells.
+        await expect(Math.round(card!.getBoundingClientRect().width)).toBe(
+            Math.round(Math.min(Math.max(floor, growth), ceiling)),
+        );
+        // The card paints its own surface (UIC-46, DD-986): Bulma paints only
+        // the head, body and foot, so a bare child between them — the subhead
+        // strip — would show the scrim through. The card fills it with the same
+        // surface the head carries. This is the browser, where the token
+        // resolves, so the pin compares the card to its own head (theme-agnostic).
+        const head = card!.querySelector<HTMLElement>(".modal-card-head")!;
+        await expect(getComputedStyle(card!).backgroundColor).toBe(getComputedStyle(head).backgroundColor);
+        await expect(getComputedStyle(card!).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+        // The slots sit outside the scrolling body, in card order.
+        await expect([...(card?.children ?? [])].map((child) => child.classList[0])).toEqual([
+            "modal-card-head",
+            "tabs",
+            "modal-card-body",
+            "modal-card-foot",
+        ]);
+
+        // The scrim is switched off: the draft survives the click (DD-985).
+        // fireEvent dispatches straight to the scrim, whose centre point sits
+        // under the card, so the pin cannot depend on hit-testing.
+        fireEvent.click(canvasElement.querySelector<HTMLButtonElement>(".modal-background")!);
+        await expect(canvas.getByRole("dialog", { name: "Edit entity" })).toBeInTheDocument();
+    },
+    render: () => ({
+        template: keptCardTemplate,
+        props: { active: true as boolean },
+    }),
 };
 
 /** The modal with no content projected: an empty sheet. */
