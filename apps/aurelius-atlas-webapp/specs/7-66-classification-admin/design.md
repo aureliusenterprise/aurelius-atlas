@@ -140,7 +140,12 @@ drawer: refused, the settings are per person and per browser.
 
 **Decision.** `nameDisplay` becomes the lookup of a root service that holds the
 tenant's stored names in a signal, loaded once per page load and after every
-save. It resolves stored name, then catalogue, then raw name (CLD-02). Its
+save. It resolves the stored name for the active locale, then the catalogue,
+then the stored English name, then the raw name (CLD-02). Only the English name
+is required (CLD-07), so the fallback is what a language left empty shows; the
+catalogue comes before the stored English name because it is already
+translated, so a dictionary classification renamed only in English keeps its
+Dutch catalogue name in the Dutch build. Its
 callers read it through injection instead of the plain function.
 
 **Reason.** A classification an admin creates exists only at run time, so the
