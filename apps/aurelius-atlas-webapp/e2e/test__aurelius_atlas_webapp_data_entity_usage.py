@@ -94,3 +94,70 @@ def test__the_editor_links_a_used_data_entity_and_a_delete_ends_the_link(
     finally:
         _delete_entity(authenticated, root_url, user_token, customer)
         _delete_entity(authenticated, root_url, user_token, order)
+
+
+# impact=major, likelihood=medium (one save edits both ends of the same
+# relationship type, in opposite directions)
+@pytest.mark.high
+@pytest.mark.covers(rules=["EUS-02", "EUS-10"])
+def test__one_editor_save_turns_used_by_into_uses(authenticated: Page, root_url: str, user_token: str) -> None:
+    """Entity 1 is used by entity 2; one save of entity 1 moves entity 2 from Used By to Uses (EUS-10).
+
+    The link is seeded through the API (entity 2 uses entity 1). In entity 1's editor the person removes the
+    chip from the Used By picker and picks entity 2 on the Uses picker, then saves once. Afterwards entity 1
+    uses entity 2 and nothing is left of the old direction, on either end.
+    """
+    run = secrets.token_hex(4)
+    one_name, two_name = f"zz{run}one", f"zz{run}two"
+    guids = _seed_entities(authenticated, root_url, user_token, "m4i_data_entity", [one_name, two_name])
+    one, two = guids["-0"], guids["-1"]
+
+    try:
+        seeded = authenticated.request.post(
+            urljoin(root_url, "/api/atlas/v2/entity"),
+            headers={"authorization": f"Bearer {user_token}"},
+            data={
+                "entity": {
+                    "typeName": "m4i_data_entity",
+                    "guid": two,
+                    "attributes": {"qualifiedName": two_name, "name": two_name},
+                    "relationshipAttributes": {"uses": [{"guid": one, "typeName": "m4i_data_entity"}]},
+                }
+            },
+        )
+        assert seeded.status == 200, seeded.text()
+        _wait_entity_read(authenticated, root_url, user_token, one, predicate=lambda e: _active_edge(e, "usedBy", two))
+        _wait_search_cards(authenticated, root_url, user_token, [one, two])
+
+        _open_editor_from_details(authenticated, root_url, one)
+        editor = authenticated.locator(".aurelius-modal")
+        used_by = editor.locator('.aurelius-editor-relationship[data-field="usedBy"]')
+        uses = editor.locator('.aurelius-editor-relationship[data-field="uses"]')
+        expect(used_by.locator(".aurelius-token-chip")).to_have_count(1)
+
+        used_by.locator(".aurelius-classification-chip-delete").first.click()
+        expect(used_by.locator(".aurelius-token-chip")).to_have_count(0)
+        uses.locator(".aurelius-token-input").fill(two_name)
+        row = uses.locator('[role="option"]').filter(has_text=two_name)
+        expect(row).to_be_visible(timeout=10_000)
+        row.click()
+        expect(uses.locator(".aurelius-token-chip")).to_have_count(1)
+
+        editor.locator("button.aurelius-editor-save").click()
+        expect(authenticated).to_have_url(re.compile(rf"/en-US/search/details/{one}$"))
+
+        turned = _wait_entity_read(
+            authenticated,
+            root_url,
+            user_token,
+            one,
+            predicate=lambda e: _active_edge(e, "uses", two) and not _active_edge(e, "usedBy", two),
+        )
+        assert not _active_edge(turned, "usedBy", two), turned
+        other = _wait_entity_read(
+            authenticated, root_url, user_token, two, predicate=lambda e: _active_edge(e, "usedBy", one)
+        )
+        assert not _active_edge(other, "uses", one), other
+    finally:
+        _delete_entity(authenticated, root_url, user_token, one)
+        _delete_entity(authenticated, root_url, user_token, two)

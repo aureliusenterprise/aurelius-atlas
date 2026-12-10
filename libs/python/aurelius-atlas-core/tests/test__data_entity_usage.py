@@ -289,3 +289,22 @@ def test__the_search_derivation_walks_no_usage_link() -> None:
     for user, used in SAMPLE_LINKS:
         assert by_name[used] not in derived[by_name[user]].deriveddataentityguid, (user, used)
         assert by_name[user] not in derived[by_name[used]].deriveddataentityguid, (user, used)
+
+
+@pytest.mark.covers(W, rules=["EUS-10"])
+async def test__one_save_turns_used_by_into_uses(m4i_store: EntityStore) -> None:
+    """Entity 1 is used by entity 2; one save of entity 1 that empties ``usedBy`` and names entity 2 on ``uses``
+    turns the link around, and nothing is left of the old direction (EUS-10).
+    """  # noqa: D205 - one sentence
+    store = m4i_store
+    await write(store, data_entity("-1", "One"), data_entity("-2", "Two"))
+    await write(store, data_entity(g("-1"), "One", {"usedBy": [ref("-2", ENTITY)]}))
+    assert await active(store, g("-1")) == [(g("-2"), g("-1"))]
+
+    await write(store, data_entity(g("-1"), "One", {"usedBy": [], "uses": [ref("-2", ENTITY)]}))
+
+    one, two = await read(store, g("-1")), await read(store, g("-2"))
+    assert (ends(one, "uses"), ends(one, "usedBy")) == ([g("-2")], [])
+    assert (ends(two, "uses"), ends(two, "usedBy")) == ([], [g("-1")])
+    assert await active(store, g("-1")) == [(g("-1"), g("-2"))]
+    assert await active(store, g("-2")) == [(g("-1"), g("-2"))]

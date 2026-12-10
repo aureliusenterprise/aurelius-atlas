@@ -2,7 +2,7 @@
 
 - **Status:** in review
 - **Pull request:** #543
-- **Records:** DD-997 to DD-1000 (here), DV-211 (deviations). Adds EUS-01 to EUS-09. Relies on
+- **Records:** DD-997 to DD-1000 (here), DV-211 (deviations). Adds EUS-01 to EUS-10. Relies on
   [ADR 058](../../docs/architecture/adr/058-a-new-catalogue-starts-with-the-m4i-data-dictionary-types.md)
   (the m4i types ship and version with the server), MDL-02 (the loader creates a type the store lacks),
   REL-04 (`validateRelationship`), REL-09 (`deleteVertex` for relationship edges), LAS-05 (the derived
@@ -60,6 +60,7 @@ Each rule is enforced by a test that names its id (`@pytest.mark.covers(..., rul
 | EUS-07 | `sample_data.zip` and `small.zip` declare the type as the model does. `sample_data.zip` ships eight links, each held on both ends: Personnel uses Job, Job uses Organization, Organization uses Cost Centre, Company Contacts uses Company Information, Order Processing and Fulfillment uses Customer Order, Inventory and Capacity Planning uses Order Processing and Fulfillment, and Production Performance uses hourly data and downtime events. |
 | EUS-08 | The data entity's layout draws a **Uses** box seeded from `uses` and a **Used By** box seeded from `usedBy`, after Child Entities, with the role facets and the score sorts of Child Entities. Each has a stat and a side-navigation entry. The details properties table leaves out both keys. The editor labels the pickers **Uses** and **Used By** (Dutch: **Gebruikt**, **Gebruikt door**). Neither picker is a parent side or a parent group.    |
 | EUS-09 | No search derivation walks a relationship of `m4i_data_entity_usage`: it joins no derived relation field, breadcrumb or role list, and `DERIVATION_VERSION` stays `4`.                                                                                                                                                                                                                                                                                |
+| EUS-10 | One save may turn a link around: a save of entity 1 that empties `usedBy` (naming entity 2 before) and names entity 2 on `uses` ends the old relationship and creates the new one, on the wire door and the view door, in either order of the two sections. Afterwards entity 1 reads entity 2 on `uses` only and entity 2 reads entity 1 on `usedBy` only.                                                                                           |
 
 ## Java origin
 
@@ -87,6 +88,9 @@ The type is Aurelius's own model (ADR 058), so it ports no Java class. Two Apach
   type's shape, a save from either side, the self-reference refusal and its scope, a cycle, a soft and a hard
   delete of the middle of a chain, a store loaded without the type, the sample import, and the derivation).
   `libs/python/aurelius-atlas-core/tests/test__m4i_models.py` keeps every bundle's typedefs equal to the model.
+- Turning a link around (EUS-10): `test__data_entity_usage.py` on the wire door,
+  `apps/aurelius-atlas-server/tests/test__view_mutation_usage.py` on the view door in both section orders, and
+  the e2e below through the editor.
 - Webapp: `layouts.spec.ts` and `details.component.spec.ts` (EUS-08: the boxes, stats and navigation),
   `form-fields.spec.ts` (EUS-08: the two pickers, neither a parent side), `i18n-completeness.spec.ts` and
   `attribute-labels.spec.ts` (the four new dictionary keys in both catalogues).
