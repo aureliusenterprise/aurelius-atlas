@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
-import type { EntityCard as ViewCard, RuleScore } from "aurelius-atlas-data-access";
+import type { EntityCard as ViewCard, EntityRelation, RuleScore } from "aurelius-atlas-data-access";
 import {
     Breadcrumbs,
     ClassificationChip,
@@ -358,23 +358,42 @@ export class CatalogueCard {
      * round (VCF-16, ASD-07) — keeps the flat "People" row instead, never
      * both.
      */
-    protected readonly peopleRows = computed<PeopleRow[]>(() => {
-        const relations = this.card().relations ?? [];
-        const rows: PeopleRow[] = [];
-        for (const { key, label } of PEOPLE_ENDS) {
-            const seen = new Map<string, { guid: string; displayText: string }>();
-            for (const relation of relations) {
-                if (relation.attribute !== key) continue;
-                for (const entity of relation.entities ?? []) {
-                    if (typeof entity.guid !== "string" || entity.guid === "" || seen.has(entity.guid)) continue;
-                    const name = typeof entity.name === "string" && entity.name !== "" ? entity.name : entity.guid;
-                    seen.set(entity.guid, { guid: entity.guid, displayText: name });
-                }
-            }
-            if (seen.size > 0) rows.push({ label, people: [...seen.values()] });
+    protected readonly peopleRows = computed<PeopleRow[]>(() =>
+        cardPeopleRows(this.card().relations ?? [], this.persons(), CatalogueCard.peopleLabel),
+    );
+}
+
+/**
+ * The people rows of one card (VCF-15): one labelled row per role, each deduped by guid
+ * first-wins, a role with no people drawing no row. A card whose document has person names
+ * but no role ends — derived before 16.5f, awaiting its round (VCF-16, ASD-07) — keeps the
+ * flat "People" row instead, never both.
+ */
+function cardPeopleRows(
+    relations: readonly EntityRelation[],
+    flatPeople: PeopleRow["people"],
+    flatLabel: string,
+): PeopleRow[] {
+    const rows: PeopleRow[] = [];
+    for (const { key, label } of PEOPLE_ENDS) {
+        const people = rolePeople(relations, key);
+        if (people.length > 0) rows.push({ label, people });
+    }
+    if (rows.length > 0) return rows;
+    return flatPeople.length > 0 ? [{ label: flatLabel, people: [...flatPeople] }] : [];
+}
+
+/** The card's people of one role, deduped by guid first-wins, a person without a name
+ * carrying its guid. */
+function rolePeople(relations: readonly EntityRelation[], key: string): PeopleRow["people"] {
+    const seen = new Map<string, { guid: string; displayText: string }>();
+    for (const relation of relations) {
+        if (relation.attribute !== key) continue;
+        for (const entity of relation.entities ?? []) {
+            if (typeof entity.guid !== "string" || entity.guid === "" || seen.has(entity.guid)) continue;
+            const name = typeof entity.name === "string" && entity.name !== "" ? entity.name : entity.guid;
+            seen.set(entity.guid, { guid: entity.guid, displayText: name });
         }
-        if (rows.length > 0) return rows;
-        const people = this.persons();
-        return people.length > 0 ? [{ label: CatalogueCard.peopleLabel, people }] : [];
-    });
+    }
+    return [...seen.values()];
 }

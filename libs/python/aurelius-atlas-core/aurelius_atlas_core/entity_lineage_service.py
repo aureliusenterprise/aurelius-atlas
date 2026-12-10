@@ -100,6 +100,11 @@ class _Lineage:
         )
 
 
+def _with_more(relations: dict[str, LineageInfoOnDemand] | None) -> dict[str, LineageInfoOnDemand]:
+    """Only the relations with more inputs or outputs than their constraints allow (LIN-07)."""
+    return {guid: found for guid, found in (relations or {}).items() if found.has_more_inputs or found.has_more_outputs}
+
+
 class EntityLineageService:
     """The lineage of the entities of ``store``, with Atlas's lineage settings; ``authorizer`` checks it is read."""
 
@@ -178,19 +183,28 @@ class EntityLineageService:
             if outputs:
                 await self._traverse_on_demand(guid, depth, set(), constraints, lineage, is_input=False)
         else:
-            for is_input, wanted in ((True, inputs), (False, outputs)):
-                if wanted:
-                    label = PROCESS_INPUTS_EDGE if is_input else PROCESS_OUTPUTS_EDGE
-                    edges = await self._out_edges(guid, label)
-                    await self._traverse_process_on_demand(edges, depth, constraints, lineage, is_input=is_input)
+            await self._traverse_process_sides(guid, depth, constraints, lineage, inputs=inputs, outputs=outputs)
         info = lineage.info()
         info.lineage_on_demand_payload = constraints
-        info.relations_on_demand = {
-            found_guid: found
-            for found_guid, found in (info.relations_on_demand or {}).items()
-            if found.has_more_inputs or found.has_more_outputs
-        }
+        info.relations_on_demand = _with_more(info.relations_on_demand)
         return info
+
+    async def _traverse_process_sides(  # noqa: PLR0913 - Atlas's parameters
+        self,
+        guid: str,
+        depth: int,
+        constraints: dict[str, LineageOnDemandConstraints],
+        lineage: _Lineage,
+        *,
+        inputs: bool,
+        outputs: bool,
+    ) -> None:
+        """The on-demand lineage of a process, its input and output edges each walked when wanted (LIN-06)."""
+        for is_input, wanted in ((True, inputs), (False, outputs)):
+            if wanted:
+                label = PROCESS_INPUTS_EDGE if is_input else PROCESS_OUTPUTS_EDGE
+                edges = await self._out_edges(guid, label)
+                await self._traverse_process_on_demand(edges, depth, constraints, lineage, is_input=is_input)
 
     async def _is_data_set(self, guid: str) -> bool:
         """``validateEntityTypeAndCheckIfDataSet``: a data set, a process, or neither (LIN-02), once read (AUZ-13).

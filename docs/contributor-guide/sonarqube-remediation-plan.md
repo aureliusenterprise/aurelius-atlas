@@ -114,14 +114,13 @@ no single pull request crosses the limit.
 
 Three images (data2model, lineage-model, validate-entity) ship `certifi` 2026.7.22, which carries the
 advisory GHSA-6q48-6c7w-9gw2: the bundle includes emSign root certificates whose intermediate keys leaked.
-The patched release is 2026.10.18.
+The patched release is 2026.10.19.
 
-The fix is a rebuild, not a code change. The lockfile `uv.lock` already pins certifi 2026.10.23, which is
-newer than 2026.10.18. Each image builds its virtual environment with
-`pip install --only-binary :all: --target=./ ./*.whl` inside the Dockerfile, so a stale base layer or an old
-transitive pin can leave the old copy in place. Rebuild the three images and make sure that the scan reads
-the fresh one. If the old version survives the rebuild, add a certifi floor to the app constraints and run
-`uv lock --upgrade-package certifi`.
+The lockfile `uv.lock` already pins certifi 2026.10.23, yet the image never reads it. Each image builds its
+virtual environment with `pip install --only-binary :all: --target=./ ./*.whl` inside the Dockerfile, and
+that step resolves dependencies from the wheel's `Requires-Dist` metadata. The fix is to declare
+`certifi>=2026.10.19` in each app's `dependencies`, so the built wheel carries the patched pin and the
+`--target` install becomes deterministic.
 
 ### WP-2: the BLOCKER issues (5)
 

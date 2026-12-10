@@ -63,7 +63,7 @@ class AllowAll:
     """The authorizer of a store built without one: everything is allowed (DD-301)."""
 
     def is_access_allowed(self, privilege: AtlasPrivilege) -> bool:  # noqa: ARG002 - the protocol's
-        """Allowed."""
+        """Allowed: everything is, whatever privilege is asked for."""
         return True
 
     def verify_access(self, privilege: AtlasPrivilege, *action: object) -> None:

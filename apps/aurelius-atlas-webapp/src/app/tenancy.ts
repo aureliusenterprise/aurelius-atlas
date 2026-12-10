@@ -61,11 +61,14 @@ export interface TenantClaims {
  */
 export function tenantOf(token: TenantClaims | undefined): string | undefined {
     const claim = token?.organization;
-    const named = Array.isArray(claim)
-        ? claim.filter((entry): entry is string => typeof entry === "string")
-        : typeof claim === "object" && claim !== null
-          ? Object.keys(claim)
-          : [];
+    let named: string[];
+    if (Array.isArray(claim)) {
+        named = claim.filter((entry): entry is string => typeof entry === "string");
+    } else if (typeof claim === "object" && claim !== null) {
+        named = Object.keys(claim);
+    } else {
+        named = [];
+    }
     return named.length === 1 ? named[0] : undefined;
 }
 

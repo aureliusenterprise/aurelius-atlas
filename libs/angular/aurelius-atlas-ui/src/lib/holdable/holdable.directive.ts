@@ -50,7 +50,7 @@ export class Holdable {
     protected onDown(): void {
         const totalMs = this.holdFor() * 1000;
         this.holdState.set("holding");
-        this.el.nativeElement.setAttribute("data-aurelius-hold", "holding");
+        this.el.nativeElement.dataset.aureliusHold = "holding";
         this.running?.unsubscribe();
         this.running = timer(0, TICK_MS).subscribe((tick) => {
             const fraction = Math.min((tick * TICK_MS) / totalMs, 1);
@@ -76,7 +76,7 @@ export class Holdable {
         this.running?.unsubscribe();
         this.running = null;
         this.holdState.set("idle");
-        this.el.nativeElement.removeAttribute("data-aurelius-hold");
+        delete this.el.nativeElement.dataset.aureliusHold;
         this.setProgress(0);
         this.held.emit(completed);
     }

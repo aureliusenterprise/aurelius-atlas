@@ -27,7 +27,6 @@ import ssl
 import threading
 import time
 from typing import Any
-from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -78,7 +77,7 @@ class ClientCredentialsTokenSource:
                 return self._token
             try:
                 self._mint()
-            except HTTPError, URLError, TimeoutError, OSError, ValueError, KeyError:
+            except OSError, ValueError, KeyError:  # OSError covers HTTPError, URLError, TimeoutError
                 # Mint failed: serve the cached token while it is (still)
                 # valid — the collector rejects it once expired, 401-visible.
                 if self._token is not None and time.time() < self._expires_at:

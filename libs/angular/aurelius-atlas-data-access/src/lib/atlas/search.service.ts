@@ -20,7 +20,7 @@ import {
  * @param params the endpoint's parameters, with the wire names
  * @returns the query parameters to send
  */
-function searchParams(params: Record<string, unknown>): HttpParams {
+function searchParams(params: Record<string, string | number | boolean | null | undefined>): HttpParams {
     let httpParams = new HttpParams();
     for (const [key, value] of Object.entries(params)) {
         if (value != null && value !== false && value !== 0) {

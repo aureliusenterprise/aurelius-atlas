@@ -179,7 +179,7 @@ function collectAttributeDefs(
  * @param displayName the definition's own display name, when it carries one
  * @returns the label to show
  */
-export function fieldLabel(name: string, labels: EditorLabels, displayName?: string | null | null): string {
+export function fieldLabel(name: string, labels: EditorLabels, displayName?: string | null): string {
     const label = labels[name] ?? displayName ?? name;
 
     // One backward scan drops the star run, then the space before it — no

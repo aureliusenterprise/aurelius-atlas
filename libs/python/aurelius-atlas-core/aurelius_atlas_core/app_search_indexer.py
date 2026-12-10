@@ -141,15 +141,22 @@ class _Catalogue:
                 continue
             ends = [other_end(edge, guid) for edge in collection_elements(guid, edges, attribute)]
             await self.load(ends)
-            seen: dict[str, StoredEntity] = {}
-            for end in ends:
-                # The attributes name m4i_person; only its active ends are people (ASD-06).
-                other = self.entity(end)
-                if other is not None and other.type_name == "m4i_person" and end not in seen:
-                    seen[end] = other
-            if seen:
-                found[name] = list(seen.values())
+            people = await self._people_ends(ends)
+            if people:
+                found[name] = people
         return found
+
+    async def _people_ends(self, ends: list[str]) -> list[StoredEntity]:
+        """The distinct active people among the ends of a role attribute (ASD-06).
+
+        The attributes name m4i_person; only its active ends are people.
+        """
+        seen: dict[str, StoredEntity] = {}
+        for end in ends:
+            other = self.entity(end)
+            if other is not None and other.type_name == "m4i_person" and end not in seen:
+                seen[end] = other
+        return list(seen.values())
 
     async def breadcrumb(self, guid: str) -> list[StoredEntity]:
         """The entities above, from the top: the first parent's breadcrumb, then that parent (LAS-04).

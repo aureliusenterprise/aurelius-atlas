@@ -234,12 +234,12 @@ class TypeRegistry:
     def update(self, timeout: float | None = None) -> Iterator[TransientTypeRegistry]:
         """Change the registry: commit when the block ends normally, discard when it raises (TRG-05, TRG-09)."""
         transient = self.lock_for_update(timeout)
+        committed = False
         try:
             yield transient
-        except BaseException:
-            self.release(transient, commit=False)
-            raise
-        self.release(transient, commit=True)
+            committed = True
+        finally:
+            self.release(transient, commit=committed)
 
 
 def _of_kind[T: AtlasType](type_: AtlasType | None, kind: type[T]) -> T | None:

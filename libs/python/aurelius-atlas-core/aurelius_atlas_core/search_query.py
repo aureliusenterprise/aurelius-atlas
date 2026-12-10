@@ -188,7 +188,7 @@ def matches(node: Filter, fields: Mapping[str, Any]) -> bool:
     return _test(node, fields.get(node.field))
 
 
-def _test(criterion: Criterion, value: Any) -> bool:  # noqa: ANN401, C901, PLR0911, PLR0912 - one predicate per test
+def _test(criterion: Criterion, value: Any) -> bool:  # noqa: ANN401, PLR0911 - one predicate per test
     test, expected = criterion.test, criterion.value
     if test is Test.NOTHING:
         return False
@@ -208,6 +208,12 @@ def _test(criterion: Criterion, value: Any) -> bool:  # noqa: ANN401, C901, PLR0
         return value is None or not _contains(value, expected, array=criterion.array)
     if value is None:
         return False
+    return _test_value(criterion, value)
+
+
+def _test_value(criterion: Criterion, value: Any) -> bool:  # noqa: ANN401 - the tests of a value present
+    """The tests of a value that is there: containment, the affixes, a range, or a comparison over a list."""
+    test, expected = criterion.test, criterion.value
     if test is Test.CONTAINS:
         return _contains(value, expected, array=criterion.array)
     if test is Test.STARTS_WITH:
@@ -223,7 +229,12 @@ def _test(criterion: Criterion, value: Any) -> bool:  # noqa: ANN401, C901, PLR0
 
 def _any_item(test: Test, value: Any, expected: Any) -> bool:  # noqa: ANN401 - a field's value
     """``ANY_OF``, ``MATCHES``, ``REGEX`` and ``WORD_REGEX``: of a value, or of any element of an array."""
-    items = value if isinstance(value, list) else [] if value is None else [value]
+    if isinstance(value, list):
+        items = value
+    elif value is None:
+        items = []
+    else:
+        items = [value]
     if test is Test.ANY_OF:
         return any(item in expected for item in items)
     strings = [item for item in items if isinstance(item, str)]

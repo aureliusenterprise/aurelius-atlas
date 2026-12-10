@@ -131,7 +131,9 @@ class AtlasImportRequest(AtlasModel):
     def option(self, key: str) -> str | None:
         """``getOptionForKey``: the option's text, or None when it is not given."""
         value = self.options.get(key)
-        return None if key not in self.options else (None if value is None else _java_text(value))
+        if key not in self.options:
+            return None
+        return None if value is None else _java_text(value)
 
     def is_replication_option_set(self) -> bool:
         """``isReplicationOptionSet``: whether ``replicatedFrom`` is given."""

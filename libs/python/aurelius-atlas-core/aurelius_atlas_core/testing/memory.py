@@ -322,39 +322,49 @@ class MemoryEntityDocuments(StoreDocuments):
         A vector selects the ``k`` nearest entities with an embedding, scored as Elasticsearch scores cosine,
         ``(1 + cos) / 2``, times the weight; with free text, its matches join them and the scores add (DD-442).
         """
-        scores: dict[str, float] = {}
-        found = []
-        matching: list[dict[str, object]] = []
+        scores, found, matching = self._search_matches(query)
+        for name in reversed(query.tie_break):
+            found.sort(key=lambda entity, field=name: _sort_key(entity, field))
+        found = self._sort_hits(found, scores, query)
+        page = found[query.offset : query.offset + query.size]
+        facets = facet_counts(matching, query.facets)
+        return SearchHits(page, len(found), [scores.get(entity.guid, 0.0) for entity in page], facets)
+
+    def _search_matches(
+        self, query: SearchQuery
+    ) -> tuple[dict[str, float], list[StoredEntity], list[dict[str, object]]]:
+        """The entities the query selects, each with its score and search fields (DD-089)."""
         nearest = self._nearest(query)
+        scores: dict[str, float] = {}
+        found: list[StoredEntity] = []
+        matching: list[dict[str, object]] = []
         for source, _ in self.entities.values():
             fields: dict[str, object] = source.get("search") or {}  # type: ignore[assignment]
             entity = StoredEntity.model_validate(source)
-            if entity.guid in query.exclude_guids or not selects(query, fields):
-                continue
             text = 0.0 if query.text is None else text_matches(query.text.text, fields, query.text.fields)
-            if query.vector is not None and entity.guid not in nearest and not text:
-                continue
-            if query.vector is None and query.text is not None and not text:
+            if not _selects_entity(query, entity, fields, nearest, text):
                 continue
             if query.text is not None or query.vector is not None:
                 scores[entity.guid] = text + nearest.get(entity.guid, 0.0)
             found.append(entity)
             matching.append(fields)
-        for name in reversed(query.tie_break):
-            found.sort(key=lambda entity, field=name: _sort_key(entity, field))
+        return scores, found, matching
+
+    def _sort_hits(self, found: list[StoredEntity], scores: dict[str, float], query: SearchQuery) -> list[StoredEntity]:
+        """The selected entities in the query's order: by field present-then-absent, or by score (DD-089)."""
         if query.sort_field is not None and query.vector is None:
-            present = [entity for entity in found if _sort_key(entity, query.sort_field)[0] == 0]
-            absent = [entity for entity in found if _sort_key(entity, query.sort_field)[0] != 0]
-            present.sort(
-                key=lambda entity: _sort_key(entity, str(query.sort_field), largest=query.descending),
-                reverse=query.descending,
-            )
-            found = present + absent
-        elif query.text is not None or query.vector is not None:
+            return self._sort_by_field(found, query)
+        if query.text is not None or query.vector is not None:
             found.sort(key=lambda entity: scores[entity.guid], reverse=True)
-        page = found[query.offset : query.offset + query.size]
-        facets = facet_counts(matching, query.facets)
-        return SearchHits(page, len(found), [scores.get(entity.guid, 0.0) for entity in page], facets)
+        return found
+
+    def _sort_by_field(self, found: list[StoredEntity], query: SearchQuery) -> list[StoredEntity]:
+        """The entities with a value for the sort field first, ordered; those without it after (DD-089)."""
+        field = str(query.sort_field)
+        present = [entity for entity in found if _sort_key(entity, field)[0] == 0]
+        absent = [entity for entity in found if _sort_key(entity, field)[0] != 0]
+        present.sort(key=lambda entity: _sort_key(entity, field, largest=query.descending), reverse=query.descending)
+        return present + absent
 
     async def without_embedding(
         self, model: str, limit: int, *, wait_for_documents: bool = False
@@ -587,13 +597,29 @@ class InMemoryEntityAuditRepository(EntityAuditRepository):
         )
 
 
+def _selects_entity(
+    query: SearchQuery, entity: StoredEntity, fields: dict[str, object], nearest: dict[str, float], text: float
+) -> bool:
+    """Whether an entity the query selects: not excluded, its fields match, and its text or vector wanted (DD-089)."""
+    if entity.guid in query.exclude_guids or not selects(query, fields):
+        return False
+    if query.vector is not None and entity.guid not in nearest and not text:
+        return False
+    return not (query.vector is None and query.text is not None and not text)
+
+
 def _sort_key(entity: StoredEntity, name: str, *, largest: bool = False) -> tuple[int, Any]:
     """Entities without a value after those with one; an array by its least element, or its largest when sorting
     descending, as Elasticsearch sorts.
     """  # noqa: D205 - one sentence
     value = (entity.search or {}).get(name)
     if isinstance(value, list):
-        value = (max(value) if largest else min(value)) if value else None
+        if not value:
+            value = None
+        elif largest:
+            value = max(value)
+        else:
+            value = min(value)
     return (1, "") if value is None else (0, value)
 
 

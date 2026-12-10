@@ -73,6 +73,7 @@ class AtlasType:
         guid_assignments: dict[str, str] | None,  # noqa: ARG002 - Java's signature; object ids use it
     ) -> bool:
         """``areEqualValues``: both null, or both normalise to equal values (VAL-02)."""
+        # guid_assignments is Java's signature, used by the object-id types.
         if left is None or right is None:
             return left is None and right is None
         normalized_left = self.get_normalized_value(left)
