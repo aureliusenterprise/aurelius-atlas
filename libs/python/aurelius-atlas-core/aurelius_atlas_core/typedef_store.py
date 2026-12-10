@@ -204,8 +204,9 @@ def types_to_create(types_def: AtlasTypesDef, registry: TypeRegistry) -> AtlasTy
 def types_to_update(types_def: AtlasTypesDef, registry: TypeRegistry, *, check_type_version: bool) -> AtlasTypesDef:
     """The definitions registered as the same kind, when newer (``getTypesToUpdate``, MDL-02).
 
-    With ``check_type_version``, only those whose ``typeVersion`` is greater than the registered one. Each keeps
-    the registered attributes, or an enum the registered elements, that it lacks.
+    With ``check_type_version``, only those whose ``typeVersion`` is greater than the registered one, each also
+    keeping the registered ``displayName.*`` options it does not set (CLD-13, DV-212). Each keeps the registered
+    attributes, or an enum the registered elements, that it lacks.
     """
     result: list[AtlasBaseTypeDef] = []
     for kind in _KINDS:
@@ -215,8 +216,34 @@ def types_to_update(types_def: AtlasTypesDef, registry: TypeRegistry, *, check_t
                 continue
             if check_type_version and not is_newer_version(new.type_version, old.type_version):
                 continue
-            result.append(_keeping_registered(new.model_copy(deep=True), old))
+            update = _keeping_registered(new.model_copy(deep=True), old)
+            result.append(keeping_display_names(update, old) if check_type_version else update)
     return types_def_of(result)
+
+
+DISPLAY_NAME_OPTION = "displayName."
+"""The prefix of the options that hold a type's name per locale, ``displayName.<locale>`` (CLD-01, DD-1002)."""
+
+
+def keeping_display_names(update: AtlasBaseTypeDef, old: AtlasBaseTypeDef) -> AtlasBaseTypeDef:
+    """Carry ``old``'s ``displayName.*`` options that ``update`` does not set over to ``update`` (CLD-13, DD-1006).
+
+    A model file's newer version replaces a stored definition whole in Java, options included
+    (``AtlasTypeDefStoreInitializer``), which would undo an admin's rename at the next start. A key the file sets
+    wins; every other option is the file's.
+
+    Returns:
+        ``update``, its options merged.
+    """
+    own = update.options or {}
+    kept = {
+        key: value
+        for key, value in (old.options or {}).items()
+        if key.startswith(DISPLAY_NAME_OPTION) and key not in own
+    }
+    if kept:
+        update.options = {**own, **kept}
+    return update
 
 
 def _keeping_registered(update: AtlasBaseTypeDef, old: AtlasBaseTypeDef) -> AtlasBaseTypeDef:

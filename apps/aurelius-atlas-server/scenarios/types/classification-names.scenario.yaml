@@ -1,0 +1,277 @@
+name: A classification's names per language ride its options; it cannot be deleted while an entity carries it
+source:
+    - webapp/src/main/java/org/apache/atlas/web/rest/TypesREST.java#createAtlasTypeDefs
+    - webapp/src/main/java/org/apache/atlas/web/rest/TypesREST.java#updateAtlasTypeDefs
+    - webapp/src/main/java/org/apache/atlas/web/rest/TypesREST.java#deleteAtlasTypeByName
+    - intg/src/main/java/org/apache/atlas/model/typedef/AtlasBaseTypeDef.java#options
+    - "repository/src/main/java/org/apache/atlas/repository/store/graph/v2/AtlasTypeDefGraphStoreV2.java#updateTypeVertex
+      (a type is not renamed: only its other fields change)"
+    - "repository/src/main/java/org/apache/atlas/repository/store/graph/v2/AtlasClassificationDefStoreV2.java#deleteByName
+      (TYPE_HAS_REFERENCES while an entity carries it)"
+rules:
+    - CLD-01
+    - CLD-09
+    - CLD-10
+covers:
+    - aurelius_atlas_server.routes.types.create_typedefs
+    - aurelius_atlas_server.routes.types.update_typedefs
+    - aurelius_atlas_server.routes.types.delete_typedef_by_name
+stages:
+    - name: create an entity type and a classification with a name in two languages
+      request:
+          method: POST
+          url: /api/atlas/v2/types/typedefs
+          json:
+              entityDefs:
+                  - name: scenario_ntable_{run}
+                    attributeDefs:
+                        - name: qualifiedName
+                          typeName: string
+                          isUnique: true
+                          isIndexable: true
+              classificationDefs:
+                  - name: scenario_ntag_{run}
+                    options:
+                        displayName.en-US: Sensitive
+                        displayName.nl-NL: Gevoelig
+      response:
+          status: 200
+          json:
+              enumDefs: []
+              structDefs: []
+              classificationDefs:
+                  - guid: a random UUID
+                    createTime: 0
+                    updateTime: 0
+                    version: 1
+                    name: scenario_ntag_{run}
+                    description: scenario_ntag_{run}
+                    typeVersion: "1.0"
+                    options:
+                        displayName.en-US: Sensitive
+                        displayName.nl-NL: Gevoelig
+                    attributeDefs: []
+                    superTypes: []
+                    entityTypes: []
+                    subTypes: []
+                    category: CLASSIFICATION
+                    createdBy: "{user}"
+                    updatedBy: "{user}"
+              entityDefs:
+                  - guid: a random UUID
+                    createTime: 0
+                    updateTime: 0
+                    version: 1
+                    name: scenario_ntable_{run}
+                    description: scenario_ntable_{run}
+                    typeVersion: "1.0"
+                    attributeDefs:
+                        - name: qualifiedName
+                          typeName: string
+                          isOptional: false
+                          cardinality: SINGLE
+                          valuesMinCount: 1
+                          valuesMaxCount: 1
+                          isUnique: true
+                          isIndexable: true
+                          includeInNotification: false
+                          searchWeight: -1
+                    superTypes: []
+                    subTypes: []
+                    relationshipAttributeDefs: []
+                    businessAttributeDefs: {}
+                    category: ENTITY
+                    createdBy: "{user}"
+                    updatedBy: "{user}"
+              relationshipDefs: []
+              businessMetadataDefs: []
+          volatile:
+              - $.classificationDefs[0].guid
+              - $.classificationDefs[0].createTime
+              - $.classificationDefs[0].updateTime
+              - $.entityDefs[0].guid
+              - $.entityDefs[0].createTime
+              - $.entityDefs[0].updateTime
+          save:
+              tag: $.classificationDefs[0].guid
+    - name: a rename sends the definition back with new names; a dropped name is gone
+      request:
+          method: PUT
+          url: /api/atlas/v2/types/typedefs
+          json:
+              classificationDefs:
+                  - guid: "{tag}"
+                    name: scenario_ntag_{run}
+                    description: scenario_ntag_{run}
+                    typeVersion: "1.0"
+                    options:
+                        displayName.en-US: Confidential
+                    attributeDefs: []
+                    superTypes: []
+                    entityTypes: []
+      response:
+          status: 200
+          json:
+              enumDefs: []
+              structDefs: []
+              classificationDefs:
+                  - guid: "{tag}"
+                    createTime: 0
+                    updateTime: 0
+                    version: 2
+                    name: scenario_ntag_{run}
+                    description: scenario_ntag_{run}
+                    typeVersion: "1.0"
+                    options:
+                        displayName.en-US: Confidential
+                    attributeDefs: []
+                    superTypes: []
+                    entityTypes: []
+                    subTypes: []
+                    category: CLASSIFICATION
+                    createdBy: "{user}"
+                    updatedBy: "{user}"
+              entityDefs: []
+              relationshipDefs: []
+              businessMetadataDefs: []
+          volatile:
+              - $.classificationDefs[0].createTime
+              - $.classificationDefs[0].updateTime
+    - name: the classification is read with its new names and the same name
+      request:
+          method: GET
+          url: /api/atlas/v2/types/classificationdef/name/scenario_ntag_{run}
+      response:
+          status: 200
+          json:
+              guid: "{tag}"
+              createTime: 0
+              updateTime: 0
+              version: 2
+              name: scenario_ntag_{run}
+              description: scenario_ntag_{run}
+              typeVersion: "1.0"
+              options:
+                  displayName.en-US: Confidential
+              attributeDefs: []
+              superTypes: []
+              entityTypes: []
+              subTypes: []
+              category: CLASSIFICATION
+              createdBy: "{user}"
+              updatedBy: "{user}"
+          volatile:
+              - $.createTime
+              - $.updateTime
+    - name: create a table
+      request:
+          method: POST
+          url: /api/atlas/v2/entity/bulk
+          json:
+              entities:
+                  - typeName: scenario_ntable_{run}
+                    guid: "-1"
+                    attributes:
+                        qualifiedName: n_{run}
+      response:
+          status: 200
+          json:
+              mutatedEntities:
+                  CREATE:
+                      - typeName: scenario_ntable_{run}
+                        attributes:
+                            qualifiedName: n_{run}
+                        guid: a new GUID
+                        status: ACTIVE
+                        displayText: n_{run}
+                        classificationNames: []
+                        classifications: []
+                        meaningNames: []
+                        meanings: []
+                        isIncomplete: false
+                        labels: []
+              guidAssignments:
+                  "-1": a new GUID
+          volatile:
+              - $.mutatedEntities.CREATE[*].guid
+              - $.guidAssignments['-1']
+          save:
+              owner: $.guidAssignments['-1']
+    - name: classify it
+      request:
+          method: POST
+          url: /api/atlas/v2/entity/guid/{owner}/classifications
+          json:
+              - typeName: scenario_ntag_{run}
+      response:
+          status: 204
+    - name: the classification cannot be deleted while the table carries it
+      request:
+          method: DELETE
+          url: /api/atlas/v2/types/typedef/name/scenario_ntag_{run}
+      response:
+          status: 409
+          json:
+              errorCode: ATLAS-409-00-002
+              errorMessage: Given type scenario_ntag_{run} has references
+    - name: remove it from the table
+      request:
+          method: DELETE
+          url: /api/atlas/v2/entity/guid/{owner}/classification/scenario_ntag_{run}
+      response:
+          status: 204
+    - name: with no entity carrying it, the classification is deleted
+      request:
+          method: DELETE
+          url: /api/atlas/v2/types/typedef/name/scenario_ntag_{run}
+      response:
+          status: 204
+    - name: delete the table
+      request:
+          method: DELETE
+          url: /api/atlas/v2/entity/guid/{owner}
+      response:
+          status: 200
+          json:
+              mutatedEntities:
+                  DELETE:
+                      - typeName: scenario_ntable_{run}
+                        attributes:
+                            qualifiedName: n_{run}
+                        guid: "{owner}"
+                        status: ACTIVE
+                        displayText: n_{run}
+                        classificationNames: []
+                        meaningNames: []
+                        meanings: []
+                        isIncomplete: false
+                        labels: []
+    - name: purge it
+      request:
+          method: PUT
+          url: /api/atlas/admin/purge
+          json:
+              - "{owner}"
+      response:
+          status: 200
+          json:
+              mutatedEntities:
+                  PURGE:
+                      - typeName: scenario_ntable_{run}
+                        attributes:
+                            qualifiedName: n_{run}
+                        guid: "{owner}"
+                        status: DELETED
+                        displayText: n_{run}
+                        classificationNames: []
+                        classifications: []
+                        meaningNames: []
+                        meanings: []
+                        isIncomplete: false
+                        labels: []
+    - name: delete type scenario_ntable_{run}
+      request:
+          method: DELETE
+          url: /api/atlas/v2/types/typedef/name/scenario_ntable_{run}
+      response:
+          status: 204
