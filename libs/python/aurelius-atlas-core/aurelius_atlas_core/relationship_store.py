@@ -42,7 +42,7 @@ ATTEMPTS = 2
 UNKNOWN_TYPE = "unknown relationship type'{name}'"
 EMPTY_GUID = " empty/null guid"
 NO_SELF_REFERENCE = "noSelfReference"
-"""A relationship type option: ``true`` refuses a relationship whose two ends are one entity (EUS-03, DD-986)."""
+"""A relationship type option: ``true`` refuses a relationship whose two ends are one entity (EUS-03, DD-998)."""
 SELF_REFERENCE = "{name}: an entity cannot be related to itself ({guid})"
 
 _SWAPPED = {PropagateTags.ONE_TO_TWO: PropagateTags.TWO_TO_ONE, PropagateTags.TWO_TO_ONE: PropagateTags.ONE_TO_TWO}

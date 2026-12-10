@@ -6,7 +6,7 @@ is never edited except its status line, and a changed decision is a new entry th
 
 ## Entries
 
-### DD-985. One association with two set ends on the data entity
+### DD-997. One association with two set ends on the data entity
 
 - **Status:** Proposed
 - **Increment:** 18.9
@@ -39,7 +39,7 @@ both pages.
 **Consequences.** `sample_data.zip` and `small.zip` declare the type, because the model test keeps every
 bundle's m4i types equal to the model. The webapp gains two card boxes and two labels.
 
-### DD-986. A type refuses a self-reference by its own option
+### DD-998. A type refuses a self-reference by its own option
 
 - **Status:** Proposed
 - **Increment:** 18.9
@@ -61,7 +61,7 @@ that ask for it. The option is data in the model file, not a list of type names 
 - **Refuse in the editor only.** The editor already leaves out the edited entity (EDT-14), but a wire client
   could still store the link.
 
-### DD-987. A soft delete ends a usage link from either end
+### DD-999. A soft delete ends a usage link from either end
 
 - **Status:** Proposed
 - **Increment:** 18.9
@@ -87,7 +87,7 @@ of 18.2, and keeps the change visible in the model.
 **Consequences.** DV-211 records the difference. A hard delete is unchanged: it removes every relationship of
 the entity, as before.
 
-### DD-988. The search derivation does not walk usage links
+### DD-1000. The search derivation does not walk usage links
 
 - **Status:** Proposed
 - **Increment:** 18.9

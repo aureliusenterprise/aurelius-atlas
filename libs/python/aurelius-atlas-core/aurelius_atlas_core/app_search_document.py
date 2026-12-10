@@ -64,7 +64,7 @@ ROLE_GUID_FIELDS = tuple(f"{field}guid" for field in ROLE_FIELDS.values())
 
 UNDERIVED_RELATIONSHIPS = frozenset({"m4i_data_entity_usage"})
 """The relationship types no derivation walks: a data entity's usage links name no hierarchy, so they join no
-relation field, breadcrumb or role list (EUS-09, DD-988)."""
+relation field, breadcrumb or role list (EUS-09, DD-1000)."""
 
 DERIVATION_VERSION = 4
 """The derivation rules an index round writes documents under: 18.8's, which reads the entity's ``description``

@@ -48,8 +48,8 @@ def test__the_editor_links_a_used_data_entity_and_a_delete_ends_the_link(
 
     try:
         _open_editor_from_details(authenticated, root_url, order)
-        drawer = authenticated.locator(".aurelius-drawer")
-        block = drawer.locator('.aurelius-editor-relationship[data-field="uses"]')
+        editor = authenticated.locator(".aurelius-modal")
+        block = editor.locator('.aurelius-editor-relationship[data-field="uses"]')
         expect(block).to_contain_text("Uses")
 
         block.locator(".aurelius-token-input").fill(customer_name)
@@ -58,7 +58,7 @@ def test__the_editor_links_a_used_data_entity_and_a_delete_ends_the_link(
         row.click()
         expect(block.locator(".aurelius-token-chip")).to_have_count(1)
 
-        drawer.locator("button.aurelius-editor-save").click()
+        editor.locator("button.aurelius-editor-save").click()
         expect(authenticated).to_have_url(re.compile(rf"/en-US/search/details/{order}$"))
 
         # Both ends read the one edge (EUS-02); the reads search the edge

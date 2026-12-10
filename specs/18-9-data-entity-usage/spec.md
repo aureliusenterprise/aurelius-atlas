@@ -2,7 +2,7 @@
 
 - **Status:** in progress
 - **Pull request:** to follow
-- **Records:** DD-985 to DD-988 (here), DV-211 (deviations). Adds EUS-01 to EUS-09. Relies on
+- **Records:** DD-997 to DD-1000 (here), DV-211 (deviations). Adds EUS-01 to EUS-09. Relies on
   [ADR 058](../../docs/architecture/adr/058-a-new-catalogue-starts-with-the-m4i-data-dictionary-types.md)
   (the m4i types ship and version with the server), MDL-02 (the loader creates a type the store lacks),
   REL-04 (`validateRelationship`), REL-09 (`deleteVertex` for relationship edges), LAS-05 (the derived
@@ -24,17 +24,17 @@ customer's editor, and both pages show the result.
 In scope:
 
 1. The relationship type `m4i_data_entity_usage`: `uses` and `usedBy`, both `SET` ends on
-   `m4i_data_entity`, an association that propagates no classification (EUS-01, DD-985).
+   `m4i_data_entity`, an association that propagates no classification (EUS-01, DD-997).
 2. Saving either end through the Atlas wire door or the view door makes one relationship, read back on both
    ends (EUS-02).
-3. An entity never uses itself (EUS-03, DD-986). Two entities may use each other (EUS-04).
-4. Deleting either entity ends the link, soft or hard (EUS-05, DD-987, DV-211).
+3. An entity never uses itself (EUS-03, DD-998). Two entities may use each other (EUS-04).
+4. Deleting either entity ends the link, soft or hard (EUS-05, DD-999, DV-211).
 5. A store loaded before this increment gains the type at its next start (EUS-06).
 6. `sample_data.zip` ships eight usage links, and `small.zip` declares the type (EUS-07).
 7. The data entity's details page draws **Uses** and **Used By** boxes, counts them in the stats bar and links
    them in the side navigation. The editor offers a **Uses** and a **Used By** picker, in English and Dutch
    (EUS-08).
-8. The search derivation does not follow a usage link, so no search document changes (EUS-09, DD-988).
+8. The search derivation does not follow a usage link, so no search document changes (EUS-09, DD-1000).
 
 Out of scope:
 

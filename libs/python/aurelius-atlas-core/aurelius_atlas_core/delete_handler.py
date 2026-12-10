@@ -31,7 +31,7 @@ REMOVE_ARRAY_ELEMENT = "Cannot remove array element from required attribute {nam
 REMOVE_MAP_ENTRY = "Cannot remove map entry {name} from required attribute {name} on {guid} {label}"
 DELETE_WITH_EITHER_END = "deleteWithEitherEnd"
 """A relationship type option: ``true`` makes a soft delete end the relationship whichever end it deletes
-(EUS-05, DD-987)."""
+(EUS-05, DD-999)."""
 
 
 @dataclass
@@ -153,7 +153,7 @@ class DeleteHandler:
 
     def _ends_with(self, relationship: StoredRelationship, deletion: Deletion) -> bool:
         """Whether a soft delete ends the relationship: its end 2 is deleted, or either end is and its type says
-        ``deleteWithEitherEnd`` (EUS-05, DD-987).
+        ``deleteWithEitherEnd`` (EUS-05, DD-999).
         """  # noqa: D205 - one sentence
         if relationship.end2_guid in deletion.deleted:
             return True
