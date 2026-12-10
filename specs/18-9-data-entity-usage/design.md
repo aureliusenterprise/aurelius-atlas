@@ -110,3 +110,23 @@ re-derive round runs.
 
 **Consequences.** A later increment that searches by usage adds its field and removes the type from
 `UNDERIVED_RELATIONSHIPS` only for that field.
+
+### DD-1001. The view door tells an incoming edge from an outgoing one
+
+- **Status:** Proposed
+- **Increment:** 18.9
+- **Date:** 2026-12-10
+- **Relates to:** EUS-10, AVW-09.
+
+**Decision.** Before it creates a sections edge, the view door clears an edge of the same pair under the same
+label. For an end that runs into the edited entity it now asks that the stored edge starts at the other end
+(`end1` is the other entity), as it already asked for an outgoing end that the edge starts at the edited
+entity.
+
+**Reason.** The check for an incoming end compared the wrong end of the stored edge. With two different
+entity types the ends set already ruled out a wrong match, so the slip never showed. With one type on both
+ends it matched the opposite edge: turning "entity 1 uses entity 2" into "entity 2 uses entity 1" from entity
+1's editor deleted the old edge in the `usedBy` step and again in the `uses` step, and the save answered
+`RELATIONSHIP_GUID_NOT_FOUND`. It was first seen on the AKS demo tenant.
+
+**Consequences.** The fix also covers the parent link of 18.2, whose two ends sit on the data entity too.

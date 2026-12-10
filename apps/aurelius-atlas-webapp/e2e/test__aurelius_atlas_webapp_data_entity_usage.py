@@ -100,13 +100,18 @@ def test__the_editor_links_a_used_data_entity_and_a_delete_ends_the_link(
 # relationship type, in opposite directions)
 @pytest.mark.high
 @pytest.mark.covers(rules=["EUS-02", "EUS-10"])
-def test__one_editor_save_turns_used_by_into_uses(authenticated: Page, root_url: str, user_token: str) -> None:
-    """Entity 1 is used by entity 2; one save of entity 1 moves entity 2 from Used By to Uses (EUS-10).
+@pytest.mark.parametrize(("before", "after"), [("usedBy", "uses"), ("uses", "usedBy")])
+def test__one_editor_save_turns_the_link_around(
+    authenticated: Page, root_url: str, user_token: str, before: str, after: str
+) -> None:
+    """Entity 1 holds entity 2 on one usage end; one save of entity 1 moves it to the other end (EUS-10).
 
-    The link is seeded through the API (entity 2 uses entity 1). In entity 1's editor the person removes the
-    chip from the Used By picker and picks entity 2 on the Uses picker, then saves once. Afterwards entity 1
-    uses entity 2 and nothing is left of the old direction, on either end.
+    The link is seeded through the API. In entity 1's editor the person removes the chip from the ``before``
+    picker and picks entity 2 on the ``after`` picker, then saves once. Afterwards entity 1 holds entity 2 on
+    ``after`` only, and entity 2 holds entity 1 on the opposite end only. Both directions run: the door once
+    deleted the old edge twice when the new edge ran into the edited entity.
     """
+    opposite = {"uses": "usedBy", "usedBy": "uses"}
     run = secrets.token_hex(4)
     one_name, two_name = f"zz{run}one", f"zz{run}two"
     guids = _seed_entities(authenticated, root_url, user_token, "m4i_data_entity", [one_name, two_name])
@@ -119,29 +124,29 @@ def test__one_editor_save_turns_used_by_into_uses(authenticated: Page, root_url:
             data={
                 "entity": {
                     "typeName": "m4i_data_entity",
-                    "guid": two,
-                    "attributes": {"qualifiedName": two_name, "name": two_name},
-                    "relationshipAttributes": {"uses": [{"guid": one, "typeName": "m4i_data_entity"}]},
+                    "guid": one,
+                    "attributes": {"qualifiedName": one_name, "name": one_name},
+                    "relationshipAttributes": {before: [{"guid": two, "typeName": "m4i_data_entity"}]},
                 }
             },
         )
         assert seeded.status == 200, seeded.text()
-        _wait_entity_read(authenticated, root_url, user_token, one, predicate=lambda e: _active_edge(e, "usedBy", two))
+        _wait_entity_read(authenticated, root_url, user_token, one, predicate=lambda e: _active_edge(e, before, two))
         _wait_search_cards(authenticated, root_url, user_token, [one, two])
 
         _open_editor_from_details(authenticated, root_url, one)
         editor = authenticated.locator(".aurelius-modal")
-        used_by = editor.locator('.aurelius-editor-relationship[data-field="usedBy"]')
-        uses = editor.locator('.aurelius-editor-relationship[data-field="uses"]')
-        expect(used_by.locator(".aurelius-token-chip")).to_have_count(1)
+        old = editor.locator(f'.aurelius-editor-relationship[data-field="{before}"]')
+        new = editor.locator(f'.aurelius-editor-relationship[data-field="{after}"]')
+        expect(old.locator(".aurelius-token-chip")).to_have_count(1)
 
-        used_by.locator(".aurelius-classification-chip-delete").first.click()
-        expect(used_by.locator(".aurelius-token-chip")).to_have_count(0)
-        uses.locator(".aurelius-token-input").fill(two_name)
-        row = uses.locator('[role="option"]').filter(has_text=two_name)
+        old.locator(".aurelius-classification-chip-delete").first.click()
+        expect(old.locator(".aurelius-token-chip")).to_have_count(0)
+        new.locator(".aurelius-token-input").fill(two_name)
+        row = new.locator('[role="option"]').filter(has_text=two_name)
         expect(row).to_be_visible(timeout=10_000)
         row.click()
-        expect(uses.locator(".aurelius-token-chip")).to_have_count(1)
+        expect(new.locator(".aurelius-token-chip")).to_have_count(1)
 
         editor.locator("button.aurelius-editor-save").click()
         expect(authenticated).to_have_url(re.compile(rf"/en-US/search/details/{one}$"))
@@ -151,13 +156,13 @@ def test__one_editor_save_turns_used_by_into_uses(authenticated: Page, root_url:
             root_url,
             user_token,
             one,
-            predicate=lambda e: _active_edge(e, "uses", two) and not _active_edge(e, "usedBy", two),
+            predicate=lambda e: _active_edge(e, after, two) and not _active_edge(e, before, two),
         )
-        assert not _active_edge(turned, "usedBy", two), turned
+        assert not _active_edge(turned, before, two), turned
         other = _wait_entity_read(
-            authenticated, root_url, user_token, two, predicate=lambda e: _active_edge(e, "usedBy", one)
+            authenticated, root_url, user_token, two, predicate=lambda e: _active_edge(e, opposite[after], one)
         )
-        assert not _active_edge(other, "uses", one), other
+        assert not _active_edge(other, opposite[before], one), other
     finally:
         _delete_entity(authenticated, root_url, user_token, one)
         _delete_entity(authenticated, root_url, user_token, two)

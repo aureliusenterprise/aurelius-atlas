@@ -748,13 +748,18 @@ class ViewMutationDoor:
 def _is_pair(
     relationship: StoredRelationship, guid: str, end: str, direction: EdgeDirection, label: str | None
 ) -> bool:
-    """Whether the relationship is any-state edge between ``guid`` and ``end`` under ``label``."""
+    """Whether the relationship is any-state edge from ``end`` into ``guid`` (``IN``) or out of ``guid`` to ``end``
+    (``OUT``) under ``label``.
+
+    The direction decides between the two edges of a pair when both ends are of one type (EUS-10): an edge
+    the other way round is another relationship, not this one, and is left alone.
+    """  # noqa: D205 - one sentence
     if relationship.label != label:
         return False
     ends = set(relationship.ends())
     return (
         {guid, end} == ends
-        and not (direction is EdgeDirection.IN and relationship.end2_guid != end)
+        and not (direction is EdgeDirection.IN and relationship.end1_guid != end)
         and not (direction is EdgeDirection.OUT and relationship.end1_guid != guid)
     )
 

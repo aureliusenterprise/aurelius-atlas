@@ -108,3 +108,25 @@ async def test__one_save_turns_used_by_into_uses(typed: httpx.AsyncClient, uses_
     assert await active_ends(typed, one, "usedBy") == []
     assert await active_ends(typed, two, "usedBy") == [one]
     assert await active_ends(typed, two, "uses") == []
+
+
+@pytest.mark.covers(D, rules=["EUS-10"])
+@pytest.mark.parametrize("uses_first", [False, True], ids=["used-by-first", "uses-first"])
+async def test__one_save_turns_uses_into_used_by(typed: httpx.AsyncClient, uses_first: bool) -> None:  # noqa: FBT001
+    """The mirror: entity 1 uses entity 2; one save of entity 1 drops ``uses`` 2 and names ``usedBy`` 2. The new
+    edge runs into entity 1, so the door must not take the old outgoing edge for it and delete it twice (EUS-10).
+    """  # noqa: D205 - one sentence
+    one = await create(typed, "one")
+    two = await create(typed, "two")
+    linked = await save(typed, one, "one", [{"attribute": "uses", "entities": [two]}])
+    assert linked.status_code == 200, linked.text
+    assert await active_ends(typed, two, "usedBy") == [one]
+
+    sections = [{"attribute": "usedBy", "entities": [two]}, {"attribute": "uses", "entities": []}]
+    turned = await save(typed, one, "one", sections[::-1] if uses_first else sections)
+
+    assert turned.status_code == 200, turned.text
+    assert await active_ends(typed, one, "usedBy") == [two]
+    assert await active_ends(typed, one, "uses") == []
+    assert await active_ends(typed, two, "uses") == [one]
+    assert await active_ends(typed, two, "usedBy") == []
