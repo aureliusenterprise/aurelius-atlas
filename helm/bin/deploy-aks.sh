@@ -67,6 +67,8 @@ if [[ -f $CHART/Chart.yaml ]]; then
 fi
 MCP_HOST_ENABLED=${MCP_HOST_ENABLED:-false}
 TENANCY_ENABLED=${TENANCY_ENABLED:-false}
+SERVER_IMAGE_TAG=${SERVER_IMAGE_TAG:-}
+WEBAPP_IMAGE_TAG=${WEBAPP_IMAGE_TAG:-}
 
 EG_NS=envoy-gateway-system
 GATEWAY_CLASS=envoy-gateway
@@ -197,9 +199,13 @@ global:
         mcp:
             enabled: $MCP_HOST_ENABLED
 atlas-webapp:
+    image:
+        tag: "$WEBAPP_IMAGE_TAG"
     nginx:
         trustedProxyCIDRs: ["$POD_CIDR"]
 atlas-server:
+    image:
+        tag: "$SERVER_IMAGE_TAG"
     forwardedAllowIps: "$POD_CIDR"
     tenancy:
         enabled: $TENANCY_ENABLED
