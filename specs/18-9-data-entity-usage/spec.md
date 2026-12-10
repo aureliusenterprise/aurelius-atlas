@@ -1,7 +1,7 @@
 # 18.9 A data entity uses other data entities
 
-- **Status:** in progress
-- **Pull request:** to follow
+- **Status:** in review
+- **Pull request:** #543
 - **Records:** DD-997 to DD-1000 (here), DV-211 (deviations). Adds EUS-01 to EUS-09. Relies on
   [ADR 058](../../docs/architecture/adr/058-a-new-catalogue-starts-with-the-m4i-data-dictionary-types.md)
   (the m4i types ship and version with the server), MDL-02 (the loader creates a type the store lacks),
