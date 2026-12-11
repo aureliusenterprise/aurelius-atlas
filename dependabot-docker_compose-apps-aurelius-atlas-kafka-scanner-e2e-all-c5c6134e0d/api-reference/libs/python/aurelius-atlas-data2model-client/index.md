@@ -2005,6 +2005,9 @@ Attributes:
 - **`ELEMENT_TYPE_LAYERS`** (`dict[str, str]`) –
 
   Element type tag → layer; the tags a rule's `concept_type` may name (the lineage chain uses the last pair).
+- **`IMPLEMENTATION_MIGRATION`** –
+
+  The Archimate layer that organises the deliverable, gap, implementation-event, plateau and work-package types.
 - **`LAYOUT_NAMES`** –
 
   The view layouts the legacy registry knew (`m4i-graphviz-layouts`).
@@ -2043,16 +2046,16 @@ ELEMENT_TYPE_LAYERS: dict[str, str] = {
     "ar3_Contract": "Business",
     "ar3_CourseOfAction": "Strategy",
     "ar3_DataObject": "Application",
-    "ar3_Deliverable": "Implementation & Migration",
+    "ar3_Deliverable": IMPLEMENTATION_MIGRATION,
     "ar3_Device": "Technology",
     "ar3_DistributionNetwork": "Physical",
     "ar3_Driver": "Motivation",
     "ar3_Equipment": "Physical",
     "ar3_Facility": "Physical",
-    "ar3_Gap": "Implementation & Migration",
+    "ar3_Gap": IMPLEMENTATION_MIGRATION,
     "ar3_Goal": "Motivation",
     "ar3_Grouping": "Composite",
-    "ar3_ImplementationEvent": "Implementation & Migration",
+    "ar3_ImplementationEvent": IMPLEMENTATION_MIGRATION,
     "ar3_Junction": "Other",
     "ar3_Location": "Composite",
     "ar3_Material": "Physical",
@@ -2061,7 +2064,7 @@ ELEMENT_TYPE_LAYERS: dict[str, str] = {
     "ar3_OrJunction": "Other",
     "ar3_Outcome": "Motivation",
     "ar3_Path": "Technology",
-    "ar3_Plateau": "Implementation & Migration",
+    "ar3_Plateau": IMPLEMENTATION_MIGRATION,
     "ar3_Principle": "Motivation",
     "ar3_Product": "Business",
     "ar3_Representation": "Business",
@@ -2079,13 +2082,21 @@ ELEMENT_TYPE_LAYERS: dict[str, str] = {
     "ar3_Unknown": "Other",
     "ar3_Value": "Motivation",
     "ar3_ValueStream": "Strategy",
-    "ar3_WorkPackage": "Implementation & Migration",
+    "ar3_WorkPackage": IMPLEMENTATION_MIGRATION,
     "lineage_dataset": "Other",
     "lineage_process": "Other",
 }
 ```
 
 Element type tag → layer; the tags a rule's `concept_type` may name (the lineage chain uses the last pair).
+
+### IMPLEMENTATION\_MIGRATION
+
+```
+IMPLEMENTATION_MIGRATION = 'Implementation & Migration'
+```
+
+The Archimate layer that organises the deliverable, gap, implementation-event, plateau and work-package types.
 
 ### LAYOUT\_NAMES
 

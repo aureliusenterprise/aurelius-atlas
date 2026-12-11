@@ -19,11 +19,14 @@ The values are ADR 026's to name. The maximum data loss follows from the schedul
 | A server pod | its Deployment | nothing |
 | The store's data volume | a restore of the newest snapshot | writes since that snapshot |
 | The catalogue, by a bad change | a restore of the last snapshot before it | writes since that snapshot |
+| Keycloak's people and passwords | a restore of the newest database dump | users since that dump |
 | The store's node | its StatefulSet, on its volumes | nothing, if the volumes survive |
 | The cluster, its storage survives | a new install bound to the old volumes, then a restore | writes since the snapshot |
 | The cluster and its storage | a new install and a restore from a copy kept elsewhere, if there is one | the catalogue, without such a copy |
 
-The last row is the gap: the snapshots live inside the cluster (DD-356). A deployment that must survive the loss of its cluster copies the snapshots claim elsewhere on its own schedule, or registers an object store repository of its own. Keycloak's users are not backed up (see [Backup &amp; Restore](<https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/architecture/platform/resilience/backup-and-restore/index.md>)).
+The last row is the gap: the snapshots live inside the cluster (DD-356). A deployment that must survive the loss of its cluster copies the snapshots claim elsewhere on its own schedule, or registers an object store repository of its own. Keycloak's daily dump sits on a claim in the same cluster, and the same copy rule covers it ([Backup &amp; Restore](<https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/architecture/platform/resilience/backup-and-restore/#how-keycloaks-database-is-backed-up>)).
+
+The identity provider's restore is rehearsed beside the catalogue's: the e2e test `test__identity_restore_e2e.py` brings the people back from a dump and signs one in, on every change to the server (RSR-01 to RSR-04). At its size the rebuild takes about a minute, dominated by Keycloak's boot. The cost at a cluster's size is that same boot plus the replay of its dump.
 
 ## Rebuilding
 

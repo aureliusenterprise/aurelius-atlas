@@ -55,6 +55,8 @@ An environment is a values overlay, not a separate chart. The repository ships t
 | `minikube.yaml` | `envoy-gateway` | chart self-signed | `atlas.test` + subdomains | local/dev, in devcontainer |
 | `gke.yaml` | `gke-l7-global-external-managed` | Let's Encrypt + private CA | your domain | GKE (the documented target) |
 
+On AKS, `helm/bin/deploy-aks.sh` prepares the cluster and installs the chart from one settings file instead of an overlay. See [Deploy to AKS](<https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/user-guide/deployment-aks/index.md>).
+
 On minikube, start `minikube tunnel` in a second terminal and point your hosts file (`atlas.test` for the product, `auth.atlas.test`, and `observability.atlas.test` if enabled) at `127.0.0.1`. On GKE, enable the managed Gateway TLS APIs first: the Certificate Manager API is required or the edge refuses TLS and health checks. The `gke.yaml` overlay already sets the health check and the edge certificate key type GKE needs.
 
 ## Install
@@ -140,7 +142,7 @@ Open the product at `https://<domain>` and sign in with the Keycloak button. Ope
 
 ## Turn on tenancy (optional)
 
-Tenancy is off by default, and the server then answers as Apache Atlas does. Set `tenancy.enabled` and list your tenants in `tenancy.tenants` to switch it on. Each tenant is a Keycloak organization with its own store. A provisioning hook runs after every install and upgrade and leaves an existing tenant alone, so you remove a tenant with the server's command, never by dropping it from the list. To add a tenant on the standalone server, see [Add a Tenant](<https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/user-guide/standalone-tenants/index.md>).
+Tenancy is off by default, and the server then answers as Apache Atlas does. Set `tenancy.enabled` and list your tenants in `tenancy.tenants` to switch it on. Each tenant is a Keycloak organization with its own store. A provisioning hook runs after every install and upgrade and leaves an existing tenant alone, so you remove a tenant with the server's command, never by dropping it from the list. To add a tenant with its people and a sample, use `helm/bin/tenant.sh`: see [Add a Tenant on Kubernetes](<https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/user-guide/kubernetes-tenants/index.md>). For the standalone server, see [Add a Tenant](<https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/user-guide/standalone-tenants/index.md>).
 
 ## Upgrade
 

@@ -130,6 +130,10 @@ This table is the reference for a move: it fixes the home before files are touch
 | 10.13 | GKE-ready edge: split trust, CA sync, health checks | `helm/` | CHT |
 | 10.14 | Grafana at the edge, TLS-internal observability | `helm/` + `infra/observability` + `infra/keycloak` | CHT |
 | 10.15 | Browser host names, Grafana role gate | `helm/` + `infra/observability` + `infra/keycloak` | CHT |
+| 10.16 | Keycloak database backup | `infra/keycloak` | CHT |
+| 10.17 | Identity restore rehearsal | `infra/keycloak` + `apps/aurelius-atlas-server` | CHT + RSR |
+| 10.18 | Keycloak theme on the cluster | `infra/keycloak` + `helm/bin` | CHT |
+| 10.20 | Ingress peer completion | `helm/` + `apps/aurelius-atlas-server` + `apps/aurelius-atlas-validate-entity` | CHT |
 | 17.1 | Infrastructure components at the root | `specs/17-1-infra-root/` + `infra/` | IRT |
 | 17.2 | Standalone host and certificates | `specs/17-2-standalone-host-and-certs/` + `docker/` | SPS |
 | 17.3 | The standalone bundle | `specs/17-3-standalone-bundle/` + `docker/` + `tools/` | SBD |
@@ -137,6 +141,7 @@ This table is the reference for a move: it fixes the home before files are touch
 | 18.1 | Bootstrap only the metamodel the system serves | `specs/18-1-metamodel-scope/` + `libs/python/aurelius-atlas-core` + `apps/aurelius-atlas-server` + `apps/aurelius-atlas-webapp` + `apps/aurelius-atlas-lineage-model` | MMS |
 | 18.2 | The metamodel gives every hierarchy child one parent | `specs/18-2-hierarchy-cardinality/` + `libs/python/aurelius-atlas-core` + `libs/python/aurelius-atlas-typesystem` + `apps/aurelius-atlas-server` + `apps/aurelius-atlas-webapp` + `data/atlas-sample` | HCA |
 | 18.3 | A child that can sit under two parents picks one | `specs/18-3-parent-mutual-exclusion/` + `libs/python/aurelius-atlas-model` + `libs/python/aurelius-atlas-typesystem` + `libs/python/aurelius-atlas-core` + `apps/aurelius-atlas-server` + `data/atlas-sample` | PME |
+| 18.9 | A data entity uses other data entities | `specs/18-9-data-entity-usage/` + `libs/python/aurelius-atlas-core` + `apps/aurelius-atlas-webapp` + `data/atlas-sample` | EUS |
 | 19.1 | One query semantics for the store and its fakes | `specs/19-1-query-semantics/` + `libs/python/aurelius-atlas-store-es` + `libs/python/aurelius-atlas-core` | QRY |
 | 19.2 | A store the write path can be tested against | `specs/19-2-write-path-seams/` + `libs/python/aurelius-atlas-core` | WRS |
 | 19.3 | One owner for the shared classification and parent rules | `specs/19-3-shared-rule-owners/` + `libs/python/aurelius-atlas-core` | RUL |
@@ -147,3 +152,5 @@ This table is the reference for a move: it fixes the home before files are touch
 | 21.1 | The catalogue answers agents through MCP | `apps/aurelius-atlas-mcp` | MCP |
 | 21.2 | The front door deploys with the cluster and the stack | `apps/aurelius-atlas-mcp` + `apps/aurelius-atlas-webapp` + `docker/` + `helm/` | MCP |
 | 21.3 | The chain proves the front door live | `apps/aurelius-atlas-mcp` | MCP |
+| 21.4 | The front door answers agents on its own host | `apps/aurelius-atlas-mcp` + `helm/` | MCP |
+| 21.5 | The liveness answers 200 so the edge can probe it | `apps/aurelius-atlas-mcp` | MCP |

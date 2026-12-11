@@ -301,6 +301,12 @@
         <loc>https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/architecture/adr/072-the-catalogue-answers-agents-through-mcp/</loc>
       </url>
       <url>
+        <loc>https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/architecture/adr/073-unreviewed-code-never-reaches-a-secret/</loc>
+      </url>
+      <url>
+        <loc>https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/architecture/adr/074-the-system-answers-on-one-hostname-each-surface-on-a-path/</loc>
+      </url>
+      <url>
         <loc>https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/architecture/adr/template/</loc>
       </url>
       <url>
@@ -424,6 +430,9 @@
         <loc>https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/architecture/platform/delivery/testing/</loc>
       </url>
       <url>
+        <loc>https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/architecture/platform/front-end-state-plan/</loc>
+      </url>
+      <url>
         <loc>https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/architecture/platform/observability/</loc>
       </url>
       <url>
@@ -434,6 +443,9 @@
       </url>
       <url>
         <loc>https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/architecture/platform/observability/monitoring/</loc>
+      </url>
+      <url>
+        <loc>https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/architecture/platform/remediation-high-findings/</loc>
       </url>
       <url>
         <loc>https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/architecture/platform/resilience/</loc>
@@ -523,6 +535,9 @@
         <loc>https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/contributor-guide/secrets-management/</loc>
       </url>
       <url>
+        <loc>https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/contributor-guide/sonarqube-remediation-plan/</loc>
+      </url>
+      <url>
         <loc>https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/contributor-guide/testing/</loc>
       </url>
       <url>
@@ -547,6 +562,9 @@
         <loc>https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/user-guide/check-data-quality/</loc>
       </url>
       <url>
+        <loc>https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/user-guide/deployment-aks/</loc>
+      </url>
+      <url>
         <loc>https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/user-guide/deployment/</loc>
       </url>
       <url>
@@ -554,6 +572,9 @@
       </url>
       <url>
         <loc>https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/user-guide/follow-lineage/</loc>
+      </url>
+      <url>
+        <loc>https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/user-guide/kubernetes-tenants/</loc>
       </url>
       <url>
         <loc>https://aureliusenterprise.github.io/dependabot-docker_compose-apps-aurelius-atlas-kafka-scanner-e2e-all-c5c6134e0d/user-guide/quick-start/</loc>
