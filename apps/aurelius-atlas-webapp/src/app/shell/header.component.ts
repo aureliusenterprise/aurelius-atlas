@@ -159,6 +159,16 @@ export class ShellHeader {
      * page shown: Keycloak asks the person to choose an organization (TNW-06,
      * DD-635).
      */
+    /**
+     * Close the account menu behind a followed in-app entry (CLD-04): the
+     * hoverable dropdown also opens while focus is inside it, so the
+     * followed link would keep it open over the page it led to.
+     * @param event the entry's click
+     */
+    protected leaveMenu(event: Event): void {
+        (event.currentTarget as HTMLElement | null)?.blur();
+    }
+
     protected switchTenant(): void {
         // The navigation starts at once; the promise resolves on Keycloak's page.
         void this.keycloak.login({ redirectUri: globalThis.location.href, scope: SIGN_IN_SCOPE });

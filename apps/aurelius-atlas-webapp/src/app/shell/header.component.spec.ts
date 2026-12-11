@@ -508,6 +508,17 @@ describe("the Classifications entry (CLD-04, DD-1007)", () => {
         expect(link?.nextElementSibling?.matches("hr.navbar-divider")).toBe(true);
     });
 
+    it("CLD-04: following the entry gives up focus, so the hoverable menu closes over the page", () => {
+        setup("ann", [], {}, ["atlas-types"]);
+        const link = classificationsLink(render());
+        link?.focus();
+        expect(document.activeElement).toBe(link);
+
+        link?.click();
+
+        expect(document.activeElement).not.toBe(link);
+    });
+
     it("CLD-03: with tenancy off and no atlas-types, offers no entry", () => {
         setup("ann", [], {}, ["atlas-write"]);
 
