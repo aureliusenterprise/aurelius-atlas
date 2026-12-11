@@ -200,6 +200,11 @@
     "aliases": []
   },
   {
+    "version": "chore-mcp-server-config-root",
+    "title": "chore-mcp-server-config-root",
+    "aliases": []
+  },
+  {
     "version": "chore-dependabot-batch",
     "title": "chore-dependabot-batch",
     "aliases": []
