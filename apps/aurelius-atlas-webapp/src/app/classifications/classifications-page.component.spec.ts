@@ -265,14 +265,14 @@ describe("ClassificationsPage entity types (CLD-18..CLD-20)", () => {
 });
 
 describe("ClassificationsPage as a modal (CLD-22)", () => {
-    it("CLD-22: the overview is a wide modal titled Classifications; its X empties the admin outlet", async () => {
+    it("CLD-22, CLD-23: the overview is an extra-wide modal titled Classifications; its X empties the admin outlet", async () => {
         const { element, settle } = await render();
         const navigate = vi.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
 
         expect(element.querySelector("dialog.aurelius-modal .modal-card-title")?.textContent?.trim()).toBe(
             "Classifications",
         );
-        expect(element.querySelector("dialog.aurelius-modal .modal-card")?.classList).toContain("is-wide");
+        expect(element.querySelector("dialog.aurelius-modal .modal-card")?.classList).toContain("is-extra-wide");
         element.querySelector<HTMLButtonElement>("dialog.aurelius-modal .modal-card-head .delete")?.click();
         await settle();
 

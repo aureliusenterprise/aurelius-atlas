@@ -36,10 +36,12 @@ export class Modal {
      * keeps Bulma's own 40rem; `wide` is the entity editor's card — it keeps
      * the 44rem the drawer's wide panel carried as its floor, grows to half
      * the viewport on a large screen, and stops at a 60rem ceiling, so a wide
-     * display gets a roomier form and nothing below 1408px reflows. The plain
-     * anatomy ignores it.
+     * display gets a roomier form and nothing below 1408px reflows.
+     * `extra-wide` is for a table rather than a form (CLD-23, DD-1013): the
+     * same 44rem floor, four fifths of the viewport, an 80rem ceiling. The
+     * plain anatomy ignores it.
      */
-    readonly size = input<"narrow" | "wide">("narrow");
+    readonly size = input<"narrow" | "wide" | "extra-wide">("narrow");
 
     /**
      * The modal's title. When set, the modal renders the legacy Aurelius card

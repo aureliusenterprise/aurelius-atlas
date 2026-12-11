@@ -276,3 +276,24 @@ in the `editor` outlet, opening one would close the other.
 **Alternatives.** The `editor` outlet: refused, as above. The `drawer` outlet:
 refused, it holds reading panels as side drawers. A modal on the old full
 page: refused, it would still leave the screen the person came from.
+
+## DD-1013: The ui-lib modal gains an extra-wide card for the overview
+
+- **Status:** Proposed
+- **Increment:** 7.66
+- **Date:** 2026-12-12
+
+**Decision.** The ui-lib modal's `size` input takes a third value,
+`extra-wide` (CLD-23): the wide card's 44rem floor and mobile margins, a
+minimum of `min(80vw, 80rem)`, and a maximum of `min(80rem, 100vw - 2.5rem)`.
+Only the Classifications overview uses it.
+
+**Reason.** At the wide card's half viewport the overview's six columns
+squeezed the "Applies to" lists into several lines per row. A table wants
+the room a form does not, so the editor and the classification dialog keep
+the `wide` card, and the overview asks for its own.
+
+**Alternatives.** Widening `wide`: refused, it would stretch the editor's form
+across the screen. A width set from the page's own stylesheet: refused, the
+card belongs to the modal component and the page cannot reach into it without
+breaking its encapsulation.
