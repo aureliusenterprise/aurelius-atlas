@@ -30,7 +30,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.ico">
-      <meta name="generator" content="zensical-0.1.5">
+      <meta name="generator" content="zensical-0.1.6">
     
     
       
@@ -41,7 +41,7 @@
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/classic/main.0006804e.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/classic/main.616b03a6.min.css">
       
         
           
@@ -68,7 +68,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/table.css">
     
-    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
       
 
@@ -8613,6 +8613,20 @@ checks a PR must pass:</p>
 <td>planned</td>
 </tr>
 <tr>
+<td>7.64</td>
+<td>Entity editor moves from the drawer to a modal</td>
+<td>the routed editor panel swaps the ui-lib drawer for the modal's card anatomy: dismissal is the head's X or Escape, and the editor passes <code>backdropDismiss</code> false so a stray background click never discards the draft (UIC-45, DD-985); the modal grows the drawer's subhead and foot slots and a <code>wide</code> (44rem) size, so the tab pair, the commit pair and the form's width carry over unchanged (UIC-46, DD-986); the editor leaves the shared drawer outlet for its own editor outlet, so the URL names the modal (DD-996)</td>
+<td>– (Aurelius chrome: the legacy editor is a full-screen route and Atlas 2.4.0 edits inline on the details page, so the shell is neither port (ADR 046, ADR 053)</td>
+<td>in review</td>
+</tr>
+<tr>
+<td>7.65</td>
+<td>Editor fields gain their sections and a two-column grid</td>
+<td>the form groups controls under three headings — "General information" (the type field and the plain attributes), "Classification" (the tag box alone) and "Relationships" (the pickers) (EDT-39: the split follows the details screen, DD-988); fields sit on a two-column grid — markdown, multi-value and boolean take the full row, text, number, date and enum half, one column below 40rem (EDT-40, DD-989) — the prose field sorts last (DD-990), a lone picker spans the row (DD-991), and the pickers pair on the grid (DD-992), rows and headings sit at Bulma's field rhythm (DD-993), and a banner keeps its words beside its icon (DD-994), the card grows to half the viewport (DD-995)</td>
+<td>– (Aurelius chrome: the legacy editor is one flat field list, so the grouping is neither port (ADR 046, ADR 053)</td>
+<td>in progress</td>
+</tr>
+<tr>
 <td>8.0</td>
 <td>Auxiliary API foundation</td>
 <td>Shared foundation for the ADR 055 data surface: <code>aurelius-atlas-otel</code> + <code>aurelius-atlas-auth</code> libs, per-service ingest clients (AUX-01..05, DD-108)</td>
@@ -9460,6 +9474,13 @@ checks a PR must pass:</p>
 <td>in review</td>
 </tr>
 <tr>
+<td>18.9</td>
+<td>A data entity uses other data entities</td>
+<td>The dictionary gains <code>m4i_data_entity_usage</code>, an association with two <code>SET</code> ends on the data entity, <code>uses</code> and <code>usedBy</code>, both editable; the loader creates it in an existing store. A type option refuses an entity that uses itself, and another makes a soft delete end the link from either end (DV-211). The details page draws <strong>Uses</strong> and <strong>Used By</strong> boxes with stats and navigation, the editor labels both pickers, <code>sample_data.zip</code> ships eight links, and the search derivation walks no usage link (EUS-01..10, DD-997..1001).</td>
+<td>Usage links for other types; search filters on usage (derivation version <code>5</code>); a graph view; governance rules over usage.</td>
+<td>in review</td>
+</tr>
+<tr>
 <td>19.1</td>
 <td>One query semantics for the store and its fakes</td>
 <td>One module builds every Elasticsearch query clause core emits and one owns the free-text word rules, so the store, the App Search engine and both test fakes read one definition; the fake gains an honest <code>minimum_should_match</code>, the engines are typed on a narrow search contract, and a saved matrix proves the in-memory store and the fake answer alike (QRY-01 to QRY-06)</td>
@@ -9723,7 +9744,7 @@ the checklist below is the re-decision, and an accepted risk that nobody re-chec
       <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["content.code.copy","navigation.indexes","navigation.instant","navigation.instant.progress","navigation.path","navigation.sections","navigation.tabs","search.highlight"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":{"alias":true,"provider":"mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      <script src="../../assets/javascripts/bundle.6e080b7b.min.js"></script>
       
       
     
