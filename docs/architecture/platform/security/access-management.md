@@ -15,21 +15,23 @@ Four roles of the server's client (`aurelius-atlas-server`) grant Apache Atlas's
 holds a role is decided in the identity provider only. What a role grants is fixed in the server's
 `authorization` module.
 
-| Role          | Grants                                                                                                       |
-| ------------- | ------------------------------------------------------------------------------------------------------------ |
-| `atlas-read`  | Reading types, entities and their classifications                                                            |
-| `atlas-write` | Creating, updating and deleting entities, their classifications, labels, business metadata and relationships |
-| `atlas-types` | Creating, updating and deleting type definitions, and reading them                                           |
-| `atlas-admin` | Purge, export, import and the admin audits                                                                   |
+| Role                    | Grants                                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `atlas-read`            | Reading types, entities and their classifications                                                            |
+| `atlas-write`           | Creating, updating and deleting entities, their classifications, labels, business metadata and relationships |
+| `atlas-types`           | Creating, updating and deleting type definitions, and reading them                                           |
+| `atlas-admin`           | Purge, export, import and the admin audits                                                                   |
+| `atlas-classifications` | Creating, renaming and deleting classification definitions, no other kind, and reading types (7.66, DV-213)  |
 
 A person usually holds several roles. A data steward needs `atlas-read` and `atlas-write`, and a modeller
-also needs `atlas-types`. The roles are read from the access token's `resource_access.aurelius-atlas-server.roles`.
+also needs `atlas-types`; someone who only looks after the classifications needs
+`atlas-classifications`. The roles are read from the access token's `resource_access.aurelius-atlas-server.roles`.
 They are mapped into the webapp client's (`aurelius`) scope, so a browser session's token carries them,
 as does a token the auxiliary APIs forward.
 
 Atlas's own authorizer takes a policy file of regular expressions over types, entities and classifications.
-This one has four fixed roles instead (DV-114). A role grants its privileges on every type and entity or on
-none.
+This one has five fixed roles instead (DV-114, DV-213). A role grants its privileges on every type and entity
+or on none; `atlas-classifications` grants its own on classification definitions alone.
 
 ## What is checked
 
@@ -59,8 +61,8 @@ refused: the arrangement fails closed.
 
 ## Where it runs
 
-- **Development** — the dev realm (`infra/keycloak/import/master.json`) gives `aurelius-writer` all four roles
+- **Development** — the dev realm (`infra/keycloak/import/master.json`) gives `aurelius-writer` all five roles
   and `aurelius-reader` `atlas-read`. The parity suites run as the writer, and the authorization tests run
   as the reader and as users with no role.
-- **Clusters** — the production realm asset carries the four roles and their scope mapping, but no users.
+- **Clusters** — the production realm asset carries the five roles and their scope mapping, but no users.
   An operator grants the roles. Until then, a fresh install refuses every catalogue request.

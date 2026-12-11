@@ -156,7 +156,8 @@ curl -sk -X POST "$KC/admin/realms/aurelius-atlas/users" -H "Authorization: Bear
   \"username\": \"$USER\", \"enabled\": true,
   \"requiredActions\": [\"UPDATE_PASSWORD\"],
   \"clientRoles\": {\"grafana\": [\"admin\"],
-    \"aurelius-atlas-server\": [\"atlas-read\", \"atlas-write\", \"atlas-types\", \"atlas-admin\"]}
+    \"aurelius-atlas-server\": [\"atlas-read\", \"atlas-write\", \"atlas-types\", \"atlas-admin\",
+      \"atlas-classifications\"]}
 }"
 ```
 

@@ -160,38 +160,34 @@ unchanged.
 it repeats the read and the fallback rule on every screen. Reload the page after
 a save: refused, it throws away the page state the admin is in.
 
-### DD-1009. Each tenant chooses who manages its classifications
+### DD-1009. The role `atlas-classifications` manages classifications
 
 - **Status:** Proposed
 - **Increment:** 7.66
 - **Date:** 2026-12-11
 
-**Decision.** The tenant's record holds `classificationManagers`,
-`administrators` or `stewards`, set by the provisioning command's
-`classifications` (CLD-15). A record without one, the operator organization,
-and a server with tenancy off follow the server setting
-`classification_managers`, `administrators` by default. The tenant directory
-reads the choice with the tenants it already reads, so a request costs no
-extra read. Where stewards manage, the authorizer adds three Aurelius-only
-privileges to `atlas-write`, `CLASSIFICATION_DEF_CREATE`, `_UPDATE`, and
-`_DELETE`; the typedef routes accept them for a classification definition in
-place of `TYPE_CREATE`, `TYPE_UPDATE`, and `TYPE_DELETE`, and for no other kind
-(CLD-14, DV-213). The webapp asks `GET /api/aurelius/v1/permissions` instead of
-reading a role: a root `PermissionsStore` reads it once per page load, the
-header and the route guard wait on it, and sign-out clears it. This supersedes
-DD-1005's reading of `atlas-types` in the webapp; the server's `atlas-types`
-mapping is unchanged.
+**Decision.** A fifth role, `atlas-classifications`, lets its holder create,
+rename, and delete classifications and no other kind of type (CLD-14). It is a
+client role of the Atlas client with tenancy off and a group of each tenant's
+organization with tenancy on, like the other four. The server maps it to three
+Aurelius-only privileges, `CLASSIFICATION_DEF_CREATE`, `_UPDATE`, and `_DELETE`,
+plus `TYPE_READ`; the typedef routes accept them for a classification definition
+in place of the type privileges (DV-213). `atlas-types` keeps every type change.
+The webapp shows the page to a holder of either role, read from the token the
+way `atlas-write` is. The provisioning command makes the group in every tenant
+and gives it to the tenant's administrators (CLD-15). This supersedes DD-1005's
+`atlas-types`-only gate.
 
-**Reason.** The team asked for a choice between administrators and
-administrators with stewards, per tenant. The choice is the tenant's, not the
-person's, so the token cannot carry it and the webapp must ask the server,
-which keeps the decision in one place (ADR 038). New privileges, rather than
-granting stewards `atlas-types`, keep entity and relationship types with the
-administrators. The deployment default covers tenancy off and the operator
-organization, which have no tenant record.
+**Reason.** The team wants to choose who manages classifications person by
+person, without handing out `atlas-types`, which also changes entity and
+relationship types. A role is how every other permission is granted here: the
+identity provider holds who has it, the server's map says what it grants (ADR
+038), and the token carries it, so the webapp needs no extra read.
 
-**Alternatives.** A deployment-wide setting only: refused, the team chose per
-tenant. Put the choice in Keycloak, as a group that grants `atlas-types`:
-refused, `atlas-types` also changes every other kind of type. Add the answer to
-`admin/session`: refused, that object is Atlas's (ADM-05) and its keys are
-pinned to Atlas's.
+**Alternatives.** A per-tenant choice, "administrators" or "administrators and
+stewards", kept on the tenant's record with a deployment default and a
+permissions endpoint for the webapp: built first and replaced, it decides for
+whole roles at once, needs its own command, setting, and endpoint, and the
+token could not carry it. Granting stewards `atlas-types`: refused, it changes
+every kind of type. Using `atlas-admin`: refused, it maps to export, import,
+purge, and audits.
