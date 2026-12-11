@@ -1,7 +1,7 @@
 # 7.66 Admins create, rename, and delete classifications
 
 - **Status:** in review
-- **Pull request:** –
+- **Pull request:** [#544](https://github.com/aureliusenterprise/aurelius-atlas/pull/544)
 - **Records:** DD-1002 (the per-language names ride the classification
   definition's `options`), DD-1003 (a rename changes the shown names, never the
   internal name), DD-1004 (the internal name is derived from the English name),
