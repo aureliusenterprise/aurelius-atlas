@@ -117,6 +117,26 @@ bash docker/bin/tenant.sh grafana sync
 It also deletes the Grafana users who are no tenant's Viewer any more and aren't operators. A role changed in
 Keycloak's console reaches Grafana the same way, and the webapp's menu at the person's next sign-in.
 
+## Who manages classifications
+
+An administrator of the tenant, who holds `atlas-types`, creates, renames and deletes its classifications on
+the Classifications page of the account menu. To let the tenant's stewards do so too:
+
+```bash
+bash docker/bin/tenant.sh classifications globex stewards
+```
+
+| Choice           | Who manages the tenant's classifications                                                  |
+| ---------------- | ----------------------------------------------------------------------------------------- |
+| `administrators` | the tenant's administrators only                                                          |
+| `stewards`       | its stewards too: everyone who holds `atlas-write`                                        |
+| `default`        | the server's `AURELIUS_ATLAS_SERVER_CLASSIFICATION_MANAGERS`, `administrators` unless set |
+
+The servers act on the choice within `AURELIUS_ATLAS_SERVER_TENANCY_REFRESH_SECONDS`, 30 seconds by default;
+a steward who is signed in sees the menu entry after reloading the webapp. Stewards change classifications
+only: entity and relationship types stay with the administrators. `list` shows each tenant's choice in its
+last column.
+
 ## Remove a tenant
 
 ```bash

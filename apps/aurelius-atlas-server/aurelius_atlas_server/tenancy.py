@@ -8,11 +8,12 @@ organization's own groups (DD-564), and an operator only reads outside the opera
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Any
 
 from aurelius_atlas_model.errors import AtlasError, AtlasErrorCode
 
-__all__ = ["ALIAS", "TENANT_ROLES", "Tenancy", "organizations", "tenant_of", "tenant_roles"]
+__all__ = ["ALIAS", "TENANT_ROLES", "ClassificationManagers", "Tenancy", "organizations", "tenant_of", "tenant_roles"]
 
 TENANT_ROLES = frozenset({"atlas-read", "atlas-write", "atlas-types", "atlas-admin"})
 """The four roles a tenant's groups grant (AUZ-02): the group ``/<role>`` of the organization grants ``<role>``."""
@@ -24,6 +25,15 @@ ALIAS = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 """A tenant alias that is safe in an index name: a lowercase letter or digit, then up to 62 more or ``-`` (DD-565)."""
 
 
+class ClassificationManagers(StrEnum):
+    """Who creates, renames and deletes a tenant's classifications (CLD-14, DD-1009)."""
+
+    ADMINISTRATORS = "administrators"
+    """Those who hold ``atlas-types``: the tenant's administrators."""
+    STEWARDS = "stewards"
+    """Its stewards too: those who hold ``atlas-write``."""
+
+
 @dataclass(frozen=True)
 class Tenancy:
     """How tenancy reads a token, while it is on: its organization claim, the operators, the provisioned tenants."""
@@ -32,10 +42,22 @@ class Tenancy:
     operator_organization: str = "operators"
     operator_role: str = "atlas-operator"
     tenants: frozenset[str] = frozenset()
+    classification_managers: ClassificationManagers = ClassificationManagers.ADMINISTRATORS
+    """Who manages classifications in a tenant whose record names no one: the deployment's choice (CLD-14)."""
+    steward_classifications: frozenset[str] = frozenset()
+    """The tenants whose stewards manage their classifications, by their records or the deployment's (CLD-14)."""
 
     def is_provisioned(self, alias: str) -> bool:
         """Whether a tenant may act: an index-safe alias, the operator organization's or a provisioned one (TEN-04)."""
         return ALIAS.fullmatch(alias) is not None and (alias == self.operator_organization or alias in self.tenants)
+
+    def stewards_manage_classifications(self, alias: str) -> bool:
+        """Whether the tenant's stewards manage its classifications; the operator organization has no record, so
+        the deployment's choice holds there (CLD-14).
+        """  # noqa: D205 - one sentence
+        if alias == self.operator_organization:
+            return self.classification_managers is ClassificationManagers.STEWARDS
+        return alias in self.steward_classifications
 
 
 def organizations(claims: Mapping[str, Any], claim: str) -> dict[str, Any]:

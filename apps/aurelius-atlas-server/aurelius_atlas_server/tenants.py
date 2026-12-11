@@ -18,7 +18,7 @@ from aurelius_atlas_store_es import ElasticsearchStore
 from elasticsearch import NotFoundError
 from pydantic import Field
 
-from aurelius_atlas_server.tenancy import Tenancy
+from aurelius_atlas_server.tenancy import ClassificationManagers, Tenancy
 
 __all__ = ["TENANTS_INDEX", "StoredTenant", "TenantDirectory", "TenantState", "TenantsIndex"]
 
@@ -68,6 +68,8 @@ class StoredTenant(AtlasModel):
     administrators: list[str] = Field(default_factory=list)
     """The user ids of the tenant's administrators in the realm (TRM-06, DD-602)."""
     grafana_org: int | None = None
+    classification_managers: ClassificationManagers | None = None
+    """Who manages the tenant's classifications; none, the deployment's choice (CLD-14, DD-1009)."""
     """The id of the tenant's Grafana organization, which the command keeps (TDL-04, DD-768)."""
 
 
@@ -148,9 +150,18 @@ class TenantDirectory:
         self.tenancy = base
 
     async def load(self) -> Tenancy:
-        """Read the index now: the operator organization and the ``active`` tenants are provisioned."""
-        active = frozenset(tenant.alias for tenant in await self.index.list() if tenant.state is TenantState.ACTIVE)
-        self.tenancy = dataclasses.replace(self._base, tenants=active)
+        """Read the index now: the operator organization and the ``active`` tenants are provisioned, each with who
+        manages its classifications (CLD-14).
+        """  # noqa: D205 - one sentence
+        active = [tenant for tenant in await self.index.list() if tenant.state is TenantState.ACTIVE]
+        stewards = frozenset(
+            tenant.alias
+            for tenant in active
+            if (tenant.classification_managers or self._base.classification_managers) is ClassificationManagers.STEWARDS
+        )
+        self.tenancy = dataclasses.replace(
+            self._base, tenants=frozenset(tenant.alias for tenant in active), steward_classifications=stewards
+        )
         self._read_at = self._clock()
         return self.tenancy
 

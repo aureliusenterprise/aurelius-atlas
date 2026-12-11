@@ -1,6 +1,6 @@
 """``python -m aurelius_atlas_server.provisioning``: provision, trust, list or remove tenants, keep the operators in
-step, name a tenant's administrators, and add a tenant with its people (TPR-01 to TPR-06, TRM-01 to TRM-10,
-TAD-01 to TAD-11, TKS-05, TKS-06).
+step, name a tenant's administrators and who manages its classifications, and add a tenant with its people
+(TPR-01 to TPR-06, TRM-01 to TRM-10, TAD-01 to TAD-11, TKS-05, TKS-06, CLD-15).
 
 The command reads the server's settings from the same environment, so it runs from the server's image: by hand,
 or as a Job of the chart (15.4). A tenant is provisioned with the server's own start sequence and its sample
@@ -28,7 +28,7 @@ from aurelius_atlas_server.grafana_tenants import GrafanaAdmin, GrafanaError, Gr
 from aurelius_atlas_server.grafana_tenants import Person as GrafanaPerson
 from aurelius_atlas_server.realm_tenants import KeycloakAdmin, RealmError, RealmOrganization, RealmTenants
 from aurelius_atlas_server.settings import ServerSettings
-from aurelius_atlas_server.tenancy import ALIAS
+from aurelius_atlas_server.tenancy import ALIAS, ClassificationManagers
 from aurelius_atlas_server.tenant_people import Person, Role, ensure_person, standard_email, standard_username
 from aurelius_atlas_server.tenant_stores import open_stores, store_aliases, tenant_prefix
 from aurelius_atlas_server.tenants import StoredTenant, TenantsIndex, TenantState
@@ -56,6 +56,21 @@ IMPORTED = frozenset({OperationStatus.SUCCESS, OperationStatus.PARTIAL_SUCCESS})
 """The import results a provisioning accepts, as the standalone sample import does."""
 
 
+DEPLOYMENT_DEFAULT = "default"
+"""The ``classifications`` choice that clears a tenant's own, so the deployment's holds (CLD-15)."""
+
+
+def _managers_text(managers: ClassificationManagers | None) -> str:
+    """Who manages a tenant's classifications, as the command writes it (CLD-15)."""
+    match managers:
+        case ClassificationManagers.STEWARDS:
+            return "stewards and administrators"
+        case ClassificationManagers.ADMINISTRATORS:
+            return "administrators"
+        case None:
+            return "the deployment's choice"
+
+
 class ProvisioningError(Exception):
     """A command refused, with the reason it prints."""
 
@@ -79,7 +94,14 @@ def parser() -> argparse.ArgumentParser:
     trusting = choices.add_parser("trust", help="record whether a tenant trusts the operators")
     trusting.add_argument("alias")
     trusting.add_argument("trust", choices=["on", "off"])
-    choices.add_parser("list", help="the recorded tenants: alias, state, trust and sample")
+    managing = choices.add_parser("classifications", help="record who manages a tenant's classifications (CLD-15)")
+    managing.add_argument("alias")
+    managing.add_argument(
+        "managers",
+        choices=[*(managers.value for managers in ClassificationManagers), DEPLOYMENT_DEFAULT],
+        help="administrators, stewards (and administrators), or the deployment's classification_managers",
+    )
+    choices.add_parser("list", help="the recorded tenants: alias, state, trust, sample and classification managers")
     removing = choices.add_parser("remove", help="delete a tenant's indices, organization and record")
     removing.add_argument("alias")
     choices.add_parser("operators", help="bring the operators' membership of every tenant in step")
@@ -157,6 +179,9 @@ async def _dispatch(args: argparse.Namespace, provisioner: Provisioner) -> None:
         )
     elif args.command == "trust":
         await provisioner.trust(args.alias, trusts=args.trust == "on")
+    elif args.command == "classifications":
+        managers = None if args.managers == DEPLOYMENT_DEFAULT else ClassificationManagers(args.managers)
+        await provisioner.classifications(args.alias, managers)
     elif args.command == "list":
         await provisioner.list()
     elif args.command == "operators":
@@ -330,6 +355,19 @@ class Provisioner:
         if record.state is TenantState.ACTIVE:
             await self._in_step(record)
         self._out(f"{alias} {'trusts' if trusts else 'does not trust'} the operators")
+
+    async def classifications(self, alias: str, managers: ClassificationManagers | None) -> None:
+        """Record who manages a recorded tenant's classifications; none, the deployment's choice. The servers act on
+        it at their next read of the tenants index (CLD-15, DD-575).
+
+        Raises:
+            ProvisioningError: For a tenant with no record.
+        """  # noqa: D205 - one sentence
+        record = await self._recorded(alias)
+        update = {"classification_managers": managers, "updated_at": _now(), "updated_by": self._who}
+        await self._tenants.put(record.model_copy(update=update))
+        by = "follow the deployment's choice" if managers is None else f"are managed by {_managers_text(managers)}"
+        self._out(f"{alias}: its classifications {by}")
 
     async def operators(self) -> None:
         """Bring every ``active`` tenant's operators in step (TRM-05)."""
@@ -564,10 +602,13 @@ class Provisioner:
             self._out(f"  {person.username} ({person.role.value}): {state}")
 
     async def list(self) -> None:
-        """Write each recorded tenant: alias, state, trust and sample (TPR-06)."""
+        """Write each recorded tenant: alias, state, trust, sample and who manages its classifications (TPR-06,
+        CLD-15).
+        """  # noqa: D205 - one sentence
         for tenant in await self._tenants.list():
             trust = "trusts operators" if tenant.trusts_operators else "no operator trust"
-            self._out(f"{tenant.alias}\t{tenant.state.value}\t{trust}\t{tenant.sample or '-'}")
+            managers = _managers_text(tenant.classification_managers)
+            self._out(f"{tenant.alias}\t{tenant.state.value}\t{trust}\t{tenant.sample or '-'}\t{managers}")
 
     async def remove(self, alias: str) -> None:
         """Record the tenant ``removing``, wait twice the servers' refresh, so that every server has read it and
