@@ -138,15 +138,17 @@ drawer: refused, the settings are per person and per browser.
 - **Increment:** 7.66
 - **Date:** 2026-12-10
 
-**Decision.** `nameDisplay` becomes the lookup of a root service that holds the
-tenant's stored names in a signal, loaded once per page load and after every
-save. It resolves the stored name for the active locale, then the catalogue,
-then the stored English name, then the raw name (CLD-02). Only the English name
-is required (CLD-07), so the fallback is what a language left empty shows; the
-catalogue comes before the stored English name because it is already
-translated, so a dictionary classification renamed only in English keeps its
-Dutch catalogue name in the Dutch build. Its
-callers read it through injection instead of the plain function.
+**Decision.** A root store, `ClassificationNamesStore` (`search/meta/`), holds
+the tenant's classification definitions in a signal, read once per page load and
+after every save, and resolves a classification's shown name: the stored name
+for the active locale, then the catalogue, then the stored English name, then
+the raw name (CLD-02). Only the English name is required (CLD-07), so the
+fallback is what a language left empty shows; the catalogue comes before the
+stored English name because it is already translated, so a dictionary
+classification renamed only in English keeps its Dutch catalogue name in the
+Dutch build. The screens that show a classification (the details chips, the
+card chips, the editor's tag box) read the store; `nameDisplay` stays the
+catalogue lookup for type names, which admins do not rename.
 
 **Reason.** A classification an admin creates exists only at run time, so the
 build-time table (DD-379) cannot name it. One service keeps one answer for every
