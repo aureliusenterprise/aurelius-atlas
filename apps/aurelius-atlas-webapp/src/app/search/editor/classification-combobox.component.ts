@@ -90,9 +90,11 @@ export class ClassificationCombobox {
         if (typed === "") {
             return [...this.suggestions()];
         }
-        // A name matches on its raw spelling or on the name it shows (CLD-02), so
-        // a tag renamed on the Classifications page is found by its new name.
-        const spellings = (name: string) => [name.toLowerCase(), this.display(name).toLowerCase()];
+        // A name matches on its raw spelling, the name it shows (CLD-02), and
+        // its stored name in every language (CLD-17): a tag renamed on the
+        // Classifications page is found by any of its names.
+        const spellings = (name: string) =>
+            [this.display(name), ...this.classificationNames.searchNames(name)].map((s) => s.toLowerCase());
         const matches = this.suggestions().filter((name) => spellings(name).some((s) => s.includes(typed)));
         const leads = (name: string) => spellings(name).some((s) => s.startsWith(typed));
 

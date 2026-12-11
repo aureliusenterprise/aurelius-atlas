@@ -6,6 +6,7 @@ import { TestBed } from "@angular/core/testing";
 import { CLASSIFICATION_SLICE_URL } from "../../../testing/api";
 import { provideFakeAppConfig } from "../../../testing/config";
 import { ClassificationNamesStore, storedName } from "./classification-names.store";
+import { catalogueName } from "./type-display";
 
 /**
  * The shown name of a classification (CLD-01, CLD-02, DD-1008): the stored
@@ -140,5 +141,30 @@ describe("ClassificationNamesStore (CLD-02, DD-1008)", () => {
         store.ensureLoaded();
         httpMock.expectOne(CLASSIFICATION_SLICE_URL).flush(DEFINITIONS);
         httpMock.verify();
+    });
+});
+
+describe("ClassificationNamesStore.searchNames (CLD-17)", () => {
+    it("CLD-17: answers the raw name and the stored name of every language, each once", () => {
+        const { store } = loaded("nl-NL");
+
+        expect([...store.searchNames("c_both")].sort()).toEqual(["Gevoelig", "Sensitive", "c_both"]);
+    });
+
+    it("CLD-17: leaves out the other options and a blank name", () => {
+        const { store } = loaded();
+
+        expect(store.searchNames("c_english")).toEqual(["c_english", "Only English"]);
+        expect(store.searchNames("c_blank")).toEqual(["c_blank"]);
+    });
+
+    it("CLD-17: adds the catalogue's name, and knows an unread name by itself alone", () => {
+        const { store } = loaded();
+
+        const catalogue = catalogueName("PII");
+        expect(store.searchNames("PII")).toEqual([
+            ...new Set(["PII", "Personal data", ...(catalogue === undefined ? [] : [catalogue])]),
+        ]);
+        expect(store.searchNames("c_unknown")).toEqual(["c_unknown"]);
     });
 });

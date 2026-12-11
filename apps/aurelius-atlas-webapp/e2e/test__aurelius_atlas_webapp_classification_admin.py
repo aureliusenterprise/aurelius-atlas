@@ -7,7 +7,6 @@ reader (``atlas-read`` only) gets no menu entry and is sent away from the page. 
 stack (browser -> nginx -> server), names everything with a run word, and cleans up after itself (DD-223).
 """
 
-import json
 import re
 import secrets
 import time
@@ -16,7 +15,12 @@ from urllib.parse import urljoin
 import pytest
 from conftest import _goto_app
 from playwright.sync_api import Locator, Page, expect
-from test__aurelius_atlas_webapp import _delete_entity, _seed_entities, _wait_entity_read
+from test__aurelius_atlas_webapp import (
+    _delete_entity,
+    _open_editor_from_details,
+    _seed_entities,
+    _wait_entity_read,
+)
 
 
 def _open_menu_entry(page: Page) -> None:
@@ -30,14 +34,17 @@ def _open_menu_entry(page: Page) -> None:
     page.mouse.move(10, 600)
 
 
-def _tag(page: Page, root_url: str, token: str, guid: str, classification: str) -> None:
-    """Attach the classification to the entity through the Atlas door."""
-    answer = page.request.post(
-        urljoin(root_url, f"/api/atlas/v2/entity/guid/{guid}/classifications"),
-        data=json.dumps([{"typeName": classification}]),
-        headers={"content-type": "application/json", "authorization": f"Bearer {token}"},
-    )
-    assert answer.status == 204, answer.text()
+def _tag_in_editor(page: Page, root_url: str, guid: str, typed: str, shown: str) -> None:
+    """Tag the entity through its editor: type, pick the option that shows ``shown``, and save (CLD-16, CLD-17)."""
+    _open_editor_from_details(page, root_url, guid)
+    drawer = page.locator(".aurelius-modal")
+    drawer.locator("input.aurelius-editor-classification-input").fill(typed)
+    option = drawer.locator('[role="option"]', has_text=shown)
+    expect(option).to_have_count(1)
+    option.dispatch_event("mousedown")
+    expect(drawer.locator(".aurelius-editor-tag")).to_have_text(shown)
+    drawer.locator("button.aurelius-editor-save").click()
+    expect(page).to_have_url(re.compile(rf"/en-US/search/details/{guid}$"))
 
 
 def _untag(page: Page, root_url: str, token: str, guid: str, classification: str) -> None:
@@ -75,7 +82,9 @@ def _wait_count(page: Page, root_url: str, internal: str, count: str, *, timeout
 # impact=major, likelihood=medium (a new admin page that writes type
 # definitions, and a name lookup every classification chip now rides)
 @pytest.mark.high
-@pytest.mark.covers(rules=["CLD-02", "CLD-04", "CLD-05", "CLD-06", "CLD-07", "CLD-08", "CLD-09", "CLD-10"])
+@pytest.mark.covers(
+    rules=["CLD-02", "CLD-04", "CLD-05", "CLD-06", "CLD-07", "CLD-08", "CLD-09", "CLD-10", "CLD-16", "CLD-17"]
+)
 def test__an_admin_creates_renames_and_deletes_a_classification(
     authenticated: Page, root_url: str, user_token: str
 ) -> None:
@@ -104,8 +113,11 @@ def test__an_admin_creates_renames_and_deletes_a_classification(
         expect(_row(page, internal)).to_contain_text(english)
         expect(_row(page, internal)).to_contain_text(dutch)
 
+        # CLD-16, CLD-17: the editor's tag box offers the new classification on a
+        # data entity, and finds it by the start of its Dutch name in the English build.
+        _tag_in_editor(page, root_url, guid, dutch.rsplit(maxsplit=1)[-1][:5], english)
+
         # CLD-02: the tagged entity's chip shows the name of each build's language.
-        _tag(page, root_url, user_token, guid, internal)
         _wait_entity_read(
             page,
             root_url,

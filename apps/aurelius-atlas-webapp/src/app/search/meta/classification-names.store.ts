@@ -98,6 +98,24 @@ export class ClassificationNamesStore {
         );
     }
 
+    /**
+     * Every name a classification answers to when someone types (CLD-17): the
+     * raw name, its stored name in each language, and the catalogue's, so
+     * the tag box finds it whatever language the person types in.
+     * @param name the raw classification name
+     * @returns the names, each once, in no promised order
+     */
+    searchNames(name: string): readonly string[] {
+        const options = this.byName().get(name)?.options ?? {};
+        const stored = Object.entries(options)
+            .filter(([key]) => key.startsWith(DISPLAY_NAME_OPTION))
+            .map(([, value]) => value.trim())
+            .filter((value) => value !== "");
+        const catalogue = catalogueName(name);
+
+        return [...new Set([name, ...stored, ...(catalogue === undefined ? [] : [catalogue])])];
+    }
+
     /** The stored definition of a classification name, if the last read had one. */
     definition(name: string): AtlasClassificationDef | undefined {
         return this.byName().get(name);

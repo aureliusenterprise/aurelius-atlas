@@ -197,14 +197,24 @@ describe("ClassificationCombobox (EDT-05, DD-335, DD-336, WFE-03)", () => {
 describe("ClassificationCombobox with stored names (CLD-02)", () => {
     function setupNamed() {
         const shown: Record<string, string> = { c_sensitive: "Gevoelig" };
+        const stored: Record<string, string[]> = {
+            c_sensitive: ["Gevoelig"],
+            c_secret: ["Geheim", "Secret"],
+        };
         TestBed.configureTestingModule({
             imports: [ClassificationCombobox],
             providers: [
-                { provide: ClassificationNamesStore, useValue: { display: (name: string) => shown[name] ?? name } },
+                {
+                    provide: ClassificationNamesStore,
+                    useValue: {
+                        display: (name: string) => shown[name] ?? name,
+                        searchNames: (name: string) => [name, ...(stored[name] ?? [])],
+                    },
+                },
             ],
         });
         const fixture = TestBed.createComponent(ClassificationCombobox);
-        fixture.componentRef.setInput("suggestions", ["PII", "c_sensitive"]);
+        fixture.componentRef.setInput("suggestions", ["PII", "c_sensitive", "c_secret"]);
         fixture.componentRef.setInput("chosen", ["c_sensitive"]);
         fixture.componentRef.setInput("tooltips", {});
         fixture.detectChanges();
@@ -228,5 +238,16 @@ describe("ClassificationCombobox with stored names (CLD-02)", () => {
         inputOf(compiled).dispatchEvent(new KeyboardEvent("keyup", { key: "Enter" }));
         fixture.detectChanges();
         expect(added).toEqual(["c_sensitive"]);
+    });
+
+    it("CLD-17: typing the name of another language finds the tag too", () => {
+        const { fixture, compiled, added } = setupNamed();
+        focus(fixture, compiled);
+        typeText(fixture, compiled, "secr");
+
+        expect(items(compiled).map((item) => normalize(item.textContent))).toEqual(["c_secret"]);
+        inputOf(compiled).dispatchEvent(new KeyboardEvent("keyup", { key: "Enter" }));
+        fixture.detectChanges();
+        expect(added).toEqual(["c_secret"]);
     });
 });
