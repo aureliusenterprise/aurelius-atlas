@@ -229,3 +229,26 @@ the team, the check on the tags makes it unnecessary. Saving with a
 warning and a count: refused, it leaves the same inconsistency behind. A check
 in the dialog alone: refused, any other client could still narrow. Removing the
 tag from the entities left out: deferred, a bulk write with its own audit.
+
+## DD-1011: The classification dialog takes the entity editor's modal shape
+
+- **Status:** Proposed
+- **Increment:** 7.66
+- **Date:** 2026-12-11
+
+**Decision.** The create and edit dialog opens the ui-lib modal at its wide
+size and lays its fields out as the entity editor does (CLD-21): a "General
+information" section, reusing the editor's heading string, with the name per
+language on a two-column grid and the internal name across the row, then an
+"Applies to" section whose heading labels the entity type box, as the editor's
+"Classification" heading labels its tag box (DD-988). The dialog's own
+stylesheet repeats the editor's section rhythm and grid (DD-989).
+
+**Reason.** The team asked that editing a classification look like entering a
+new entity. The same modal, sections, and grid make the two read as one
+product and give the type box the width the editor's tag box has.
+
+**Alternatives.** Sharing the editor's stylesheet: refused, its rules are
+scoped to the editor's own component and carry its field renderer's cases. A
+narrow modal with a heading above the type box only: refused, the request was
+the editor's shape.

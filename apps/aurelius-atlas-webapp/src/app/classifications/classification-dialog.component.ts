@@ -23,9 +23,11 @@ export interface ClassificationDraft {
 }
 
 /**
- * The create and rename dialog (CLD-06..CLD-09): one name field per locale on
- * the ui-lib modal, with the English name required and the others falling back
- * (CLD-07), and on create the internal name derived from the English one
+ * The create and edit dialog (CLD-06..CLD-09, CLD-18): one name field per
+ * locale and the entity types it applies to, on the ui-lib modal in the
+ * entity editor's shape (CLD-21, DD-1011), with the English name required
+ * and the others falling back (CLD-07), and on create the internal name
+ * derived from the English one
  * (CLD-08, DD-1004). The dialog checks and hands back a draft; the page saves
  * it, so the dialog owns no server state.
  */
@@ -33,6 +35,7 @@ export interface ClassificationDraft {
     imports: [ClassificationCombobox, Modal],
     selector: "aurelius-atlas-webapp-classification-dialog",
     templateUrl: "./classification-dialog.component.html",
+    styleUrl: "./classification-dialog.component.scss",
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClassificationDialog {

@@ -190,3 +190,24 @@ describe("ClassificationDialog rename (CLD-09)", () => {
         expect(field("classification-name-en-US")?.value).toBe("Beta");
     });
 });
+
+describe("ClassificationDialog shape (CLD-21)", () => {
+    it("CLD-21: the wide modal, a General information grid, and an Applies to section naming its box", () => {
+        const { fixture, element } = render();
+        const modal = fixture.debugElement.query(By.directive(Modal)).componentInstance as Modal;
+        const sections = [...element.querySelectorAll("section[data-section]")];
+
+        expect(modal.size()).toBe("wide");
+        expect(sections.map((section) => section.getAttribute("data-section"))).toEqual(["general", "types"]);
+        expect(sections[0].querySelector("h3")?.textContent?.trim()).toBe("General information");
+        expect(sections[0].classList).toContain("aurelius-classification-grid");
+        expect(sections[0].querySelector("#classification-name-nl-NL")).not.toBeNull();
+        expect(
+            sections[0].querySelector(".aurelius-classification-full-row #classification-internal-name"),
+        ).not.toBeNull();
+        expect(sections[1].querySelector("h3")?.id).toBe("classification-entity-types-label");
+        expect(sections[1].querySelector("input[role=combobox]")?.getAttribute("aria-labelledby")).toBe(
+            "classification-entity-types-label",
+        );
+    });
+});
