@@ -119,7 +119,9 @@ Keycloak's console reaches Grafana the same way, and the webapp's menu at the pe
 
 ## Who manages classifications
 
-The tenant's Classifications page, in the account menu, creates, renames and deletes its classifications.
+The tenant's Classifications page, in the account menu, creates, renames and deletes its classifications,
+and limits each to the entity types it may tag. A type can be dropped from that list only while no entity of
+that type carries the classification.
 It is open to the members of the tenant's group `atlas-classifications`, which changes classifications and
 no other kind of type, and to those of `atlas-types`, which changes every kind. A person added with the role
 `atlas` is in both. To let someone else manage classifications, a steward for example, add them to the

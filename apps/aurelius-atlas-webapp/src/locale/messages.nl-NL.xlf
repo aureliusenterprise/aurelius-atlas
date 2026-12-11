@@ -147,6 +147,16 @@
         <target>Acties</target>
         <note priority="1" from="description">Aurelius dictionary key: classifications.admin.actions</note>
       </trans-unit>
+      <trans-unit id="classifications.admin.allEntityTypes" datatype="html">
+        <source>All</source>
+        <target>Alle</target>
+        <note priority="1" from="description">Aurelius dictionary key: classifications.admin.allEntityTypes</note>
+      </trans-unit>
+      <trans-unit id="classifications.admin.appliesTo" datatype="html">
+        <source>Applies to</source>
+        <target>Van toepassing op</target>
+        <note priority="1" from="description">Aurelius dictionary key: classifications.admin.appliesTo</note>
+      </trans-unit>
       <trans-unit id="classifications.admin.create" datatype="html">
         <source>New classification</source>
         <target>Nieuwe classificatie</target>
@@ -182,6 +192,11 @@
         <target>Entiteiten</target>
         <note priority="1" from="description">Aurelius dictionary key: classifications.admin.entities</note>
       </trans-unit>
+      <trans-unit id="classifications.admin.entityTypesInUse" datatype="html">
+        <source>Entities of a type this list leaves out carry this classification. Keep their types, or remove the classification from them first.</source>
+        <target>Entiteiten van een type dat deze lijst weglaat dragen deze classificatie. Behoud hun typen, of verwijder eerst de classificatie van die entiteiten.</target>
+        <note priority="1" from="description">Aurelius dictionary key: classifications.admin.entityTypesInUse</note>
+      </trans-unit>
       <trans-unit id="classifications.admin.failed" datatype="html">
         <source>The change could not be saved. Please try again.</source>
         <target>De wijziging kon niet worden opgeslagen. Probeer het opnieuw.</target>
@@ -208,14 +223,19 @@
         <note priority="1" from="description">Aurelius dictionary key: classifications.admin.loading</note>
       </trans-unit>
       <trans-unit id="classifications.admin.rename" datatype="html">
-        <source>Rename</source>
-        <target>Hernoemen</target>
+        <source>Edit</source>
+        <target>Bewerken</target>
         <note priority="1" from="description">Aurelius dictionary key: classifications.admin.rename</note>
       </trans-unit>
       <trans-unit id="classifications.admin.title" datatype="html">
         <source>Classifications</source>
         <target>Classificaties</target>
         <note priority="1" from="description">Aurelius dictionary key: classifications.admin.title</note>
+      </trans-unit>
+      <trans-unit id="classifications.dialog.allEntityTypes" datatype="html">
+        <source>All entity types. Choose types to limit where this classification can be used.</source>
+        <target>Alle entiteittypen. Kies typen om te beperken waar deze classificatie gebruikt kan worden.</target>
+        <note priority="1" from="description">Aurelius dictionary key: classifications.dialog.allEntityTypes</note>
       </trans-unit>
       <trans-unit id="classifications.dialog.cancel" datatype="html">
         <source>Cancel</source>
@@ -231,6 +251,16 @@
         <source>New classification</source>
         <target>Nieuwe classificatie</target>
         <note priority="1" from="description">Aurelius dictionary key: classifications.dialog.createTitle</note>
+      </trans-unit>
+      <trans-unit id="classifications.dialog.entityTypes" datatype="html">
+        <source>Applies to</source>
+        <target>Van toepassing op</target>
+        <note priority="1" from="description">Aurelius dictionary key: classifications.dialog.entityTypes</note>
+      </trans-unit>
+      <trans-unit id="classifications.dialog.entityTypesPlaceholder" datatype="html">
+        <source>Add an entity type...</source>
+        <target>Voeg een entiteittype toe...</target>
+        <note priority="1" from="description">Aurelius dictionary key: classifications.dialog.entityTypesPlaceholder</note>
       </trans-unit>
       <trans-unit id="classifications.dialog.fallback" datatype="html">
         <source>Optional. Left empty, the English name shows.</source>
@@ -267,9 +297,19 @@
         <target>Er bestaat al een type met deze naam.</target>
         <note priority="1" from="description">Aurelius dictionary key: classifications.dialog.internalTaken</note>
       </trans-unit>
+      <trans-unit id="classifications.dialog.noMoreEntityTypes" datatype="html">
+        <source>Every entity type is chosen.</source>
+        <target>Elk entiteittype is gekozen.</target>
+        <note priority="1" from="description">Aurelius dictionary key: classifications.dialog.noMoreEntityTypes</note>
+      </trans-unit>
+      <trans-unit id="classifications.dialog.removeEntityType" datatype="html">
+        <source>Remove</source>
+        <target>Verwijderen</target>
+        <note priority="1" from="description">Aurelius dictionary key: classifications.dialog.removeEntityType</note>
+      </trans-unit>
       <trans-unit id="classifications.dialog.renameTitle" datatype="html">
-        <source>Rename classification</source>
-        <target>Classificatie hernoemen</target>
+        <source>Edit classification</source>
+        <target>Classificatie bewerken</target>
         <note priority="1" from="description">Aurelius dictionary key: classifications.dialog.renameTitle</note>
       </trans-unit>
       <trans-unit id="classifications.dialog.required" datatype="html">
@@ -281,6 +321,11 @@
         <source>Save</source>
         <target>Opslaan</target>
         <note priority="1" from="description">Aurelius dictionary key: classifications.dialog.save</note>
+      </trans-unit>
+      <trans-unit id="classifications.dialog.someEntityTypes" datatype="html">
+        <source>Only these types and their subtypes. Remove every type to allow all.</source>
+        <target>Alleen deze typen en hun subtypen. Verwijder elk type om alle toe te staan.</target>
+        <note priority="1" from="description">Aurelius dictionary key: classifications.dialog.someEntityTypes</note>
       </trans-unit>
       <trans-unit id="classifications.dialog.taken" datatype="html">
         <source>Another classification already has this name.</source>

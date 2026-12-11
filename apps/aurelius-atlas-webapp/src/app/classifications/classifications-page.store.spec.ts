@@ -11,7 +11,8 @@ import {
     TYPEDEFS_URL,
 } from "../../testing/api";
 import { provideFakeAppConfig } from "../../testing/config";
-import { ClassificationsPageStore, failureMessage, tagCounts } from "./classifications-page.store";
+import { nameDisplay } from "../search/meta/type-display";
+import { ClassificationsPageStore, entityTypeNames, failureMessage, tagCounts } from "./classifications-page.store";
 
 /**
  * The Classifications page's state (CLD-05, CLD-08..CLD-10): the rows and
@@ -70,9 +71,9 @@ describe("ClassificationsPageStore (CLD-05)", () => {
 
         expect(store.loaded()).toBe(true);
         expect(store.rows()).toEqual([
-            { name: "c_alpha", shown: "Alpha", names: { "en-US": "Alpha" }, count: 0 },
-            { name: "c_beta", shown: "Beta", names: { "en-US": "Beta", "nl-NL": "Bèta" }, count: 4 },
-            { name: "PII", shown: "Has PII", names: {}, count: 1 },
+            { name: "c_alpha", shown: "Alpha", names: { "en-US": "Alpha" }, count: 0, entityTypes: [] },
+            { name: "c_beta", shown: "Beta", names: { "en-US": "Beta", "nl-NL": "Bèta" }, count: 4, entityTypes: [] },
+            { name: "PII", shown: "Has PII", names: {}, count: 1, entityTypes: [] },
         ]);
         expect([...store.typeNames()]).toEqual(["c_alpha", "m4i_data_entity"]);
     });
@@ -201,5 +202,36 @@ describe("tagCounts (CLD-05)", () => {
         expect(tagCounts({ tag: { tagEntities: { a: 2, b: "x" } } })).toEqual({ a: 2 });
         expect(tagCounts({ tag: {} })).toEqual({});
         expect(tagCounts(null)).toEqual({});
+    });
+});
+
+describe("entityTypeNames (CLD-19)", () => {
+    it("CLD-19: keeps the entity headers, each once, sorted by their shown name", () => {
+        const names = entityTypeNames([
+            { name: "Process", category: "ENTITY" },
+            { name: "PII", category: "CLASSIFICATION" },
+            { name: "DataSet", category: "ENTITY" },
+            { name: "DataSet", category: "ENTITY" },
+            { name: null, category: "ENTITY" },
+            { name: "m4i_field", category: "ENTITY" },
+        ]);
+        const sorted = ["Process", "DataSet", "m4i_field"].sort(
+            (a, b) => nameDisplay(a).localeCompare(nameDisplay(b)) || a.localeCompare(b),
+        );
+
+        expect(names).toEqual(sorted);
+    });
+});
+
+describe("failureMessage (CLD-20)", () => {
+    it("CLD-20: the entity types' refusal has its own line, apart from a delete's 409", () => {
+        const refused = new HttpErrorResponse({
+            status: 409,
+            error: { errorCode: "AURELIUS-409-00-002", errorMessage: "Classification x is attached to 2 entities" },
+        });
+        const inUse = new HttpErrorResponse({ status: 409, error: { errorCode: "ATLAS-409-00-002" } });
+
+        expect(failureMessage(refused)).toContain("Entities of a type this list leaves out");
+        expect(failureMessage(inUse)).toContain("still in use");
     });
 });

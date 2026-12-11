@@ -37,17 +37,20 @@
             "internalName": "Interne naam",
             "entities": "Entiteiten",
             "actions": "Acties",
-            "rename": "Hernoemen",
+            "rename": "Bewerken",
             "delete": "Verwijderen",
             "deleteTitle": "Classificatie verwijderen",
             "deleteConfirm": "Deze classificatie verwijderen?",
             "inUse": "Deze classificatie is nog in gebruik. Verwijder haar eerst van elke entiteit.",
             "inUseCount": "Gebruikt door {{count}} entiteiten",
-            "failed": "De wijziging kon niet worden opgeslagen. Probeer het opnieuw."
+            "failed": "De wijziging kon niet worden opgeslagen. Probeer het opnieuw.",
+            "entityTypesInUse": "Entiteiten van een type dat deze lijst weglaat dragen deze classificatie. Behoud hun typen, of verwijder eerst de classificatie van die entiteiten.",
+            "allEntityTypes": "Alle",
+            "appliesTo": "Van toepassing op"
         },
         "dialog": {
             "createTitle": "Nieuwe classificatie",
-            "renameTitle": "Classificatie hernoemen",
+            "renameTitle": "Classificatie bewerken",
             "close": "Sluiten",
             "required": "De Engelse naam is verplicht.",
             "taken": "Een andere classificatie heeft deze naam al.",
@@ -59,7 +62,13 @@
             "internalFixed": "De interne naam kan niet veranderen: entiteiten en zoekopdrachten gebruiken hem.",
             "internalHint": "Gemaakt van de Engelse naam. Na het opslaan kan hij niet meer veranderen.",
             "save": "Opslaan",
-            "cancel": "Annuleren"
+            "cancel": "Annuleren",
+            "entityTypes": "Van toepassing op",
+            "entityTypesPlaceholder": "Voeg een entiteittype toe...",
+            "noMoreEntityTypes": "Elk entiteittype is gekozen.",
+            "removeEntityType": "Verwijderen",
+            "allEntityTypes": "Alle entiteittypen. Kies typen om te beperken waar deze classificatie gebruikt kan worden.",
+            "someEntityTypes": "Alleen deze typen en hun subtypen. Verwijder elk type om alle toe te staan."
         }
     },
     "collections": "Collecties",
@@ -280,7 +289,6 @@
                     "fields": "Datavelden",
                     "filterRequired": "Filter verplicht",
                     "fullName": "Volledige naam",
-
                     "hashCode": "Hashcode",
                     "id": "ID",
                     "inputToProcesses": "Invoer voor processen",

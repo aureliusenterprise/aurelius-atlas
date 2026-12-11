@@ -22,7 +22,7 @@
             </div>
         </div>
 
-        @if (store.error(); as message) {
+        @if (!dialogOpen() && store.error(); as message) {
             <div class="notification is-danger is-light" role="alert">
                 <button
                     type="button"
@@ -48,6 +48,7 @@
                             @for (locale of store.locales; track locale) {
                                 <th scope="col" [attr.lang]="locale">{{ languageName(locale) }}</th>
                             }
+                            <th scope="col" i18n="@@classifications.admin.appliesTo">Applies to</th>
                             <th scope="col" class="has-text-right" i18n="@@classifications.admin.entities">Entities</th>
                             <th scope="col">
                                 <span class="is-sr-only" i18n="@@classifications.admin.actions">Actions</span>
@@ -61,7 +62,8 @@
                                 @for (locale of store.locales; track locale) {
                                     <td [attr.lang]="locale">{{ row.names[locale] ?? "" }}</td>
                                 }
-                                <td class="has-text-right">{{ row.count }}</td>
+                                <td class="aurelius-classification-applies-to">{{ appliesTo(row) }}</td>
+                                <td class="has-text-right aurelius-classification-count">{{ row.count }}</td>
                                 <td class="has-text-right">
                                     <div class="buttons is-right are-small">
                                         <button
@@ -70,7 +72,7 @@
                                             (click)="openRename(row)"
                                             i18n="@@classifications.admin.rename"
                                         >
-                                            Rename
+                                            Edit
                                         </button>
                                         <button
                                             type="button"
@@ -102,6 +104,9 @@
         [internalName]="open.name"
         [taken]="taken()"
         [typeNames]="store.typeNames()"
+        [entityTypes]="store.entityTypes()"
+        [initialEntityTypes]="dialogEntityTypes()"
+        [error]="store.error()"
         [pending]="store.busy()"
         (saved)="onSaved($event)"
     />

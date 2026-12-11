@@ -252,3 +252,28 @@ describe("ClassificationCombobox with stored names (CLD-02)", () => {
         expect(added).toEqual(["c_secret"]);
     });
 });
+
+describe("ClassificationCombobox for other names (CLD-19)", () => {
+    it("CLD-19: the caller's names, spellings, placeholder, and empty line replace the classification's", () => {
+        const { fixture, compiled, added } = setup(["Process", "DataSet"], []);
+        const shown: Record<string, string> = { Process: "Proces", DataSet: "Gegevensset" };
+        fixture.componentRef.setInput("nameOf", (name: string) => shown[name] ?? name);
+        fixture.componentRef.setInput("spellingsOf", (name: string) => [name, `alias-${name}`]);
+        fixture.componentRef.setInput("placeholder", "Add an entity type...");
+        fixture.componentRef.setInput("emptyText", "Every entity type is chosen.");
+        fixture.detectChanges();
+
+        expect(inputOf(compiled).getAttribute("placeholder")).toBe("Add an entity type...");
+        focus(fixture, compiled);
+        typeText(fixture, compiled, "alias-data");
+        expect(items(compiled).map((item) => normalize(item.textContent))).toEqual(["Gegevensset"]);
+        inputOf(compiled).dispatchEvent(new KeyboardEvent("keyup", { key: "Enter" }));
+        expect(added).toEqual(["DataSet"]);
+
+        fixture.componentRef.setInput("suggestions", []);
+        fixture.detectChanges();
+        expect(normalize(compiled.querySelector(".aurelius-editor-no-classifications")?.textContent)).toBe(
+            "Every entity type is chosen.",
+        );
+    });
+});

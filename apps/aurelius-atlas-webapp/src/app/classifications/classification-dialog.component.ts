@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, model, output, signal } from "@angular/core";
 import { Modal } from "aurelius-atlas-ui";
 
+import { ClassificationCombobox } from "../search/editor/classification-combobox.component";
 import { SOURCE_LOCALE } from "../search/meta/classification-names.store";
+import { nameDisplay } from "../search/meta/type-display";
 import {
     deriveInternalName,
     internalNameProblem,
@@ -16,6 +18,8 @@ export interface ClassificationDraft {
     readonly name: string;
     /** The names by locale, as typed; an empty one stores no key (CLD-07). */
     readonly names: LocaleNames;
+    /** The entity types it is limited to, in the order chosen; empty for every type (CLD-18). */
+    readonly entityTypes: readonly string[];
 }
 
 /**
@@ -26,7 +30,7 @@ export interface ClassificationDraft {
  * it, so the dialog owns no server state.
  */
 @Component({
-    imports: [Modal],
+    imports: [ClassificationCombobox, Modal],
     selector: "aurelius-atlas-webapp-classification-dialog",
     templateUrl: "./classification-dialog.component.html",
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +57,15 @@ export class ClassificationDialog {
     /** The names of every type definition, which a new internal name may not repeat (CLD-08). */
     readonly typeNames = input<ReadonlySet<string>>(new Set());
 
+    /** The tenant's entity types the "Applies to" field offers, sorted by shown name (CLD-19). */
+    readonly entityTypes = input<readonly string[]>([]);
+
+    /** The entity types the field opens with (CLD-18): the stored list on rename, none on create. */
+    readonly initialEntityTypes = input<readonly string[]>([]);
+
+    /** The page's message for the last failed save, shown in the dialog (CLD-20). */
+    readonly error = input<string | undefined>(undefined);
+
     /** Whether the page's save is under way: Save then waits. */
     readonly pending = input(false);
 
@@ -64,6 +77,25 @@ export class ClassificationDialog {
 
     /** The names as typed, by locale. */
     protected readonly names = signal<Record<string, string>>({});
+
+    /** The entity types chosen, in the order chosen (CLD-18). */
+    protected readonly chosenTypes = signal<readonly string[]>([]);
+
+    /** The entity types still offered: every type not chosen (CLD-19). */
+    protected readonly offeredTypes = computed(() => {
+        const chosen = new Set(this.chosenTypes());
+
+        return this.entityTypes().filter((name) => !chosen.has(name));
+    });
+
+    /** The "Applies to" field's placeholder. */
+    protected readonly typesPlaceholder = $localize`:@@classifications.dialog.entityTypesPlaceholder:Add an entity type...`;
+
+    /** The "Applies to" field's line when every type is chosen. */
+    protected readonly noMoreTypes = $localize`:@@classifications.dialog.noMoreEntityTypes:Every entity type is chosen.`;
+
+    /** The chip delete's accessible name. */
+    protected readonly removeTypeLabel = $localize`:@@classifications.dialog.removeEntityType:Remove`;
 
     /** The internal name as typed, once the person edited it (CLD-08). */
     protected readonly typedInternal = signal<string | undefined>(undefined);
@@ -95,7 +127,7 @@ export class ClassificationDialog {
     protected readonly title = computed(() =>
         this.mode() === "create"
             ? $localize`:@@classifications.dialog.createTitle:New classification`
-            : $localize`:@@classifications.dialog.renameTitle:Rename classification`,
+            : $localize`:@@classifications.dialog.renameTitle:Edit classification`,
     );
 
     /** The close control's accessible name. */
@@ -107,10 +139,17 @@ export class ClassificationDialog {
         effect(() => {
             if (this.active()) {
                 this.names.set({ ...this.initialNames() });
+                this.chosenTypes.set([...this.initialEntityTypes()]);
                 this.typedInternal.set(undefined);
             }
         });
     }
+
+    /** An entity type's shown name (CLD-19, DD-128). */
+    protected readonly typeName = (name: string): string => nameDisplay(name);
+
+    /** What typing matches an entity type on: its raw and its shown name (CLD-19). */
+    protected readonly typeSpellings = (name: string): readonly string[] => [name, nameDisplay(name)];
 
     /**
      * A language's own name, for its field's label (CLD-06).
@@ -140,12 +179,30 @@ export class ClassificationDialog {
         this.typedInternal.set((event.target as HTMLInputElement).value.trim());
     }
 
+    /**
+     * Add an entity type to the list (CLD-18).
+     * @param name the type
+     */
+    protected addType(name: string): void {
+        if (!this.chosenTypes().includes(name)) {
+            this.chosenTypes.update((types) => [...types, name]);
+        }
+    }
+
+    /**
+     * Drop an entity type from the list (CLD-18, CLD-20: the server checks the tags).
+     * @param name the type
+     */
+    protected removeType(name: string): void {
+        this.chosenTypes.update((types) => types.filter((type) => type !== name));
+    }
+
     /** Hand the checked draft to the page (CLD-08, CLD-09). */
     protected save(): void {
         if (!this.valid() || this.pending()) {
             return;
         }
-        this.saved.emit({ name: this.internal(), names: { ...this.names() } });
+        this.saved.emit({ name: this.internal(), names: { ...this.names() }, entityTypes: [...this.chosenTypes()] });
     }
 
     /** Close without saving. */

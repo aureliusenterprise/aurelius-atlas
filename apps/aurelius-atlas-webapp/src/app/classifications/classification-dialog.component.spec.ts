@@ -127,7 +127,9 @@ describe("ClassificationDialog create (CLD-07, CLD-08)", () => {
         type("classification-name-nl-NL", "Gevoelig");
         save()?.click();
 
-        expect(drafts).toEqual([{ name: "sensitive", names: { "en-US": "Sensitive", "nl-NL": "Gevoelig" } }]);
+        expect(drafts).toEqual([
+            { name: "sensitive", names: { "en-US": "Sensitive", "nl-NL": "Gevoelig" }, entityTypes: [] },
+        ]);
     });
 
     it("CLD-08: Save waits while the page's save is under way", () => {
@@ -169,7 +171,7 @@ describe("ClassificationDialog rename (CLD-09)", () => {
         type("classification-name-nl-NL", "");
         save()?.click();
 
-        expect(drafts).toEqual([{ name: "c_beta", names: { "en-US": "Gamma", "nl-NL": "" } }]);
+        expect(drafts).toEqual([{ name: "c_beta", names: { "en-US": "Gamma", "nl-NL": "" }, entityTypes: [] }]);
     });
 
     it("CLD-09: each opening starts again from the given names", () => {

@@ -13,6 +13,9 @@
     (cancelRequested)="cancel()"
 >
     <form class="aurelius-classification-form" novalidate (submit)="$event.preventDefault(); save()">
+        @if (error(); as message) {
+            <div class="notification is-danger is-light aurelius-classification-error" role="alert">{{ message }}</div>
+        }
         @for (locale of locales(); track locale) {
             <div class="field">
                 <label class="label" [for]="'classification-name-' + locale">
@@ -58,6 +61,34 @@
                 </p>
             </div>
         }
+        <div class="field aurelius-classification-entity-types">
+            <p class="label" id="classification-entity-types-label" i18n="@@classifications.dialog.entityTypes">
+                Applies to
+            </p>
+            <aurelius-atlas-webapp-classification-combobox
+                externalLabelId="classification-entity-types-label"
+                [suggestions]="offeredTypes()"
+                [chosen]="chosenTypes()"
+                [nameOf]="typeName"
+                [spellingsOf]="typeSpellings"
+                [placeholder]="typesPlaceholder"
+                [emptyText]="noMoreTypes"
+                [deleteLabel]="removeTypeLabel"
+                (added)="addType($event)"
+                (removed)="removeType($event)"
+            />
+            <p class="help" id="classification-entity-types-help">
+                @if (chosenTypes().length === 0) {
+                    <span i18n="@@classifications.dialog.allEntityTypes"
+                        >All entity types. Choose types to limit where this classification can be used.</span
+                    >
+                } @else {
+                    <span i18n="@@classifications.dialog.someEntityTypes"
+                        >Only these types and their subtypes. Remove every type to allow all.</span
+                    >
+                }
+            </p>
+        </div>
         <div class="field">
             <label class="label" for="classification-internal-name" i18n="@@classifications.dialog.internalName"
                 >Internal name</label

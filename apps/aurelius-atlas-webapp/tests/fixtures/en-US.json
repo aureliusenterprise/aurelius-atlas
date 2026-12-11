@@ -37,17 +37,20 @@
             "internalName": "Internal name",
             "entities": "Entities",
             "actions": "Actions",
-            "rename": "Rename",
+            "rename": "Edit",
             "delete": "Delete",
             "deleteTitle": "Delete classification",
             "deleteConfirm": "Delete this classification?",
             "inUse": "This classification is still in use. Remove it from every entity first.",
             "inUseCount": "Carried by {{count}} entities",
-            "failed": "The change could not be saved. Please try again."
+            "failed": "The change could not be saved. Please try again.",
+            "entityTypesInUse": "Entities of a type this list leaves out carry this classification. Keep their types, or remove the classification from them first.",
+            "allEntityTypes": "All",
+            "appliesTo": "Applies to"
         },
         "dialog": {
             "createTitle": "New classification",
-            "renameTitle": "Rename classification",
+            "renameTitle": "Edit classification",
             "close": "Close",
             "required": "The English name is required.",
             "taken": "Another classification already has this name.",
@@ -59,7 +62,13 @@
             "internalFixed": "The internal name cannot change: entities and searches use it.",
             "internalHint": "Made from the English name. It cannot change after saving.",
             "save": "Save",
-            "cancel": "Cancel"
+            "cancel": "Cancel",
+            "entityTypes": "Applies to",
+            "entityTypesPlaceholder": "Add an entity type...",
+            "noMoreEntityTypes": "Every entity type is chosen.",
+            "removeEntityType": "Remove",
+            "allEntityTypes": "All entity types. Choose types to limit where this classification can be used.",
+            "someEntityTypes": "Only these types and their subtypes. Remove every type to allow all."
         }
     },
     "collections": "Collections",

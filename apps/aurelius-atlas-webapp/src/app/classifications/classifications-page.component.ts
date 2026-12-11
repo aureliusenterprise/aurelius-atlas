@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@a
 import { Modal } from "aurelius-atlas-ui";
 
 import { ClassificationNamesStore, SOURCE_LOCALE } from "../search/meta/classification-names.store";
+import { nameDisplay } from "../search/meta/type-display";
 import { languageName, type LocaleNames } from "./classification-form";
 import { ClassificationDialog, type ClassificationDraft } from "./classification-dialog.component";
 import { type ClassificationRow, ClassificationsPageStore } from "./classifications-page.store";
@@ -51,6 +52,16 @@ export class ClassificationsPage {
         };
     });
 
+    /** The entity types the open dialog starts from (CLD-18): the stored list on rename, none on create. */
+    protected readonly dialogEntityTypes = computed<readonly string[]>(() => {
+        const open = this.editing();
+        if (open?.mode !== "rename") {
+            return [];
+        }
+
+        return this.store.rows().find((candidate) => candidate.name === open.name)?.entityTypes ?? [];
+    });
+
     /** The no-repeat check of the open dialog (CLD-07): a rename may keep its own names. */
     protected readonly taken = computed(() => {
         const except = this.editing()?.name;
@@ -78,6 +89,18 @@ export class ClassificationsPage {
      */
     protected languageName(locale: string): string {
         return languageName(locale);
+    }
+
+    /**
+     * A row's "Applies to" cell (CLD-18): its entity types by shown name, or
+     * "All" when it has none.
+     * @param row the row
+     * @returns the cell's text
+     */
+    protected appliesTo(row: ClassificationRow): string {
+        return row.entityTypes.length === 0
+            ? $localize`:@@classifications.admin.allEntityTypes:All`
+            : row.entityTypes.map((name) => nameDisplay(name)).join(", ");
     }
 
     /**
@@ -124,8 +147,8 @@ export class ClassificationsPage {
     protected async onSaved(draft: ClassificationDraft): Promise<void> {
         const saved =
             this.editing()?.mode === "rename"
-                ? await this.store.rename(draft.name, draft.names)
-                : await this.store.create(draft.name, draft.names);
+                ? await this.store.rename(draft.name, draft.names, draft.entityTypes)
+                : await this.store.create(draft.name, draft.names, draft.entityTypes);
         if (saved) {
             this.dialogOpen.set(false);
         }

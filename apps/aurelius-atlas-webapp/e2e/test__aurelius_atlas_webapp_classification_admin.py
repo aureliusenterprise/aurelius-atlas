@@ -47,6 +47,35 @@ def _tag_in_editor(page: Page, root_url: str, guid: str, typed: str, shown: str)
     expect(page).to_have_url(re.compile(rf"/en-US/search/details/{guid}$"))
 
 
+def _limit_types(page: Page, internal: str, shown: str) -> Locator:
+    """Open a row's Edit, add the entity type that shows ``shown`` to Applies to, and save (CLD-18, CLD-19).
+
+    Returns:
+        The dialog, open on a refusal and hidden after a save.
+    """
+    _row(page, internal).get_by_role("button", name="Edit").click()
+    dialog = page.locator(".aurelius-modal")
+    field = dialog.locator(".aurelius-classification-entity-types")
+    field.locator("input[role=combobox]").fill(shown)
+    field.locator('[role="option"]', has_text=re.compile(rf"^\s*{re.escape(shown)}\s*$")).dispatch_event("mousedown")
+    expect(field.locator(".aurelius-editor-tag")).to_have_text([shown])
+    dialog.locator("[modal-footer] button", has_text="Save").click()
+    return dialog
+
+
+def _limit_to_the_tagged_type(page: Page, internal: str) -> None:
+    """Refuse a list without the tagged data entity's type, then save one with it (CLD-18..CLD-20)."""
+    # CLD-20: limited to a type the tagged data entity is not, the save is refused in the dialog.
+    refused = _limit_types(page, internal, "Dataset")
+    expect(refused.locator(".aurelius-classification-error")).to_contain_text("leaves out")
+    refused.locator("[modal-footer] button", has_text="Cancel").click()
+    expect(_row(page, internal).locator(".aurelius-classification-applies-to")).to_have_text("All")
+
+    # CLD-18: limited to the data entity's own type, it saves and the row says so.
+    expect(_limit_types(page, internal, "Data Entity")).to_be_hidden()
+    expect(_row(page, internal).locator(".aurelius-classification-applies-to")).to_have_text("Data Entity")
+
+
 def _untag(page: Page, root_url: str, token: str, guid: str, classification: str) -> None:
     """Remove the classification from the entity; a tag already gone is fine."""
     page.request.delete(
@@ -71,7 +100,7 @@ def _wait_count(page: Page, root_url: str, internal: str, count: str, *, timeout
     deadline = time.monotonic() + timeout
     while True:
         _goto_app(page, urljoin(root_url, "/en-US/classifications"))
-        cell = _row(page, internal).locator("td").nth(3)
+        cell = _row(page, internal).locator(".aurelius-classification-count")
         expect(cell).to_be_visible()
         if cell.inner_text().strip() == count:
             return
@@ -83,7 +112,21 @@ def _wait_count(page: Page, root_url: str, internal: str, count: str, *, timeout
 # definitions, and a name lookup every classification chip now rides)
 @pytest.mark.high
 @pytest.mark.covers(
-    rules=["CLD-02", "CLD-04", "CLD-05", "CLD-06", "CLD-07", "CLD-08", "CLD-09", "CLD-10", "CLD-16", "CLD-17"]
+    rules=[
+        "CLD-02",
+        "CLD-04",
+        "CLD-05",
+        "CLD-06",
+        "CLD-07",
+        "CLD-08",
+        "CLD-09",
+        "CLD-10",
+        "CLD-16",
+        "CLD-17",
+        "CLD-18",
+        "CLD-19",
+        "CLD-20",
+    ]
 )
 def test__an_admin_creates_renames_and_deletes_a_classification(
     authenticated: Page, root_url: str, user_token: str
@@ -130,7 +173,7 @@ def test__an_admin_creates_renames_and_deletes_a_classification(
 
         # CLD-09: a rename keeps the internal name and shows the new name everywhere.
         _goto_app(page, urljoin(root_url, "/en-US/classifications"))
-        _row(page, internal).get_by_role("button", name="Rename").click()
+        _row(page, internal).get_by_role("button", name="Edit").click()
         expect(dialog.locator("#classification-internal-name")).to_have_value(internal)
         dialog.locator("#classification-name-en-US").fill(renamed)
         dialog.locator("[modal-footer] button", has_text="Save").click()
@@ -141,6 +184,9 @@ def test__an_admin_creates_renames_and_deletes_a_classification(
         # CLD-10: while the entity carries it, Delete is refused.
         _wait_count(page, root_url, internal, "1")
         expect(_row(page, internal).get_by_role("button", name="Delete")).to_be_disabled()
+
+        # CLD-18..CLD-20: Applies to refuses a type that leaves the tagged entity out, and saves its own.
+        _limit_to_the_tagged_type(page, internal)
 
         # CLD-10: with the tag gone, Delete asks first and removes the row.
         _untag(page, root_url, user_token, guid, internal)

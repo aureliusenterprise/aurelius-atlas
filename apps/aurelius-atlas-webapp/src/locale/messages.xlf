@@ -118,6 +118,14 @@
         <source>Actions</source>
         <note priority="1" from="description">Aurelius dictionary key: classifications.admin.actions</note>
       </trans-unit>
+      <trans-unit id="classifications.admin.allEntityTypes" datatype="html">
+        <source>All</source>
+        <note priority="1" from="description">Aurelius dictionary key: classifications.admin.allEntityTypes</note>
+      </trans-unit>
+      <trans-unit id="classifications.admin.appliesTo" datatype="html">
+        <source>Applies to</source>
+        <note priority="1" from="description">Aurelius dictionary key: classifications.admin.appliesTo</note>
+      </trans-unit>
       <trans-unit id="classifications.admin.create" datatype="html">
         <source>New classification</source>
         <note priority="1" from="description">Aurelius dictionary key: classifications.admin.create</note>
@@ -146,6 +154,10 @@
         <source>Entities</source>
         <note priority="1" from="description">Aurelius dictionary key: classifications.admin.entities</note>
       </trans-unit>
+      <trans-unit id="classifications.admin.entityTypesInUse" datatype="html">
+        <source>Entities of a type this list leaves out carry this classification. Keep their types, or remove the classification from them first.</source>
+        <note priority="1" from="description">Aurelius dictionary key: classifications.admin.entityTypesInUse</note>
+      </trans-unit>
       <trans-unit id="classifications.admin.failed" datatype="html">
         <source>The change could not be saved. Please try again.</source>
         <note priority="1" from="description">Aurelius dictionary key: classifications.admin.failed</note>
@@ -167,12 +179,16 @@
         <note priority="1" from="description">Aurelius dictionary key: classifications.admin.loading</note>
       </trans-unit>
       <trans-unit id="classifications.admin.rename" datatype="html">
-        <source>Rename</source>
+        <source>Edit</source>
         <note priority="1" from="description">Aurelius dictionary key: classifications.admin.rename</note>
       </trans-unit>
       <trans-unit id="classifications.admin.title" datatype="html">
         <source>Classifications</source>
         <note priority="1" from="description">Aurelius dictionary key: classifications.admin.title</note>
+      </trans-unit>
+      <trans-unit id="classifications.dialog.allEntityTypes" datatype="html">
+        <source>All entity types. Choose types to limit where this classification can be used.</source>
+        <note priority="1" from="description">Aurelius dictionary key: classifications.dialog.allEntityTypes</note>
       </trans-unit>
       <trans-unit id="classifications.dialog.cancel" datatype="html">
         <source>Cancel</source>
@@ -185,6 +201,14 @@
       <trans-unit id="classifications.dialog.createTitle" datatype="html">
         <source>New classification</source>
         <note priority="1" from="description">Aurelius dictionary key: classifications.dialog.createTitle</note>
+      </trans-unit>
+      <trans-unit id="classifications.dialog.entityTypes" datatype="html">
+        <source>Applies to</source>
+        <note priority="1" from="description">Aurelius dictionary key: classifications.dialog.entityTypes</note>
+      </trans-unit>
+      <trans-unit id="classifications.dialog.entityTypesPlaceholder" datatype="html">
+        <source>Add an entity type...</source>
+        <note priority="1" from="description">Aurelius dictionary key: classifications.dialog.entityTypesPlaceholder</note>
       </trans-unit>
       <trans-unit id="classifications.dialog.fallback" datatype="html">
         <source>Optional. Left empty, the English name shows.</source>
@@ -214,8 +238,16 @@
         <source>A type with this name already exists.</source>
         <note priority="1" from="description">Aurelius dictionary key: classifications.dialog.internalTaken</note>
       </trans-unit>
+      <trans-unit id="classifications.dialog.noMoreEntityTypes" datatype="html">
+        <source>Every entity type is chosen.</source>
+        <note priority="1" from="description">Aurelius dictionary key: classifications.dialog.noMoreEntityTypes</note>
+      </trans-unit>
+      <trans-unit id="classifications.dialog.removeEntityType" datatype="html">
+        <source>Remove</source>
+        <note priority="1" from="description">Aurelius dictionary key: classifications.dialog.removeEntityType</note>
+      </trans-unit>
       <trans-unit id="classifications.dialog.renameTitle" datatype="html">
-        <source>Rename classification</source>
+        <source>Edit classification</source>
         <note priority="1" from="description">Aurelius dictionary key: classifications.dialog.renameTitle</note>
       </trans-unit>
       <trans-unit id="classifications.dialog.required" datatype="html">
@@ -225,6 +257,10 @@
       <trans-unit id="classifications.dialog.save" datatype="html">
         <source>Save</source>
         <note priority="1" from="description">Aurelius dictionary key: classifications.dialog.save</note>
+      </trans-unit>
+      <trans-unit id="classifications.dialog.someEntityTypes" datatype="html">
+        <source>Only these types and their subtypes. Remove every type to allow all.</source>
+        <note priority="1" from="description">Aurelius dictionary key: classifications.dialog.someEntityTypes</note>
       </trans-unit>
       <trans-unit id="classifications.dialog.taken" datatype="html">
         <source>Another classification already has this name.</source>
