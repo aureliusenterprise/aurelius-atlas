@@ -130,7 +130,13 @@ async def test__add_makes_the_tenant_and_its_administrator_alone(command: Comman
     made = user(keycloak, "acme_atlas")
     assert (made["email"], made["firstName"], made["lastName"]) == ("acme.atlas@example.com", "Atlas", "Administrator")
     assert orgs_of(keycloak, "acme_atlas") == {"acme"}
-    assert groups_of(keycloak, "acme", "acme_atlas") == {"atlas-read", "atlas-write", "atlas-types", "atlas-admin"}
+    assert groups_of(keycloak, "acme", "acme_atlas") == {
+        "atlas-read",
+        "atlas-write",
+        "atlas-types",
+        "atlas-admin",
+        "atlas-classifications",
+    }
     assert not any(u["username"] in {"acme_steward", "acme_scientist"} for u in keycloak.users.values())
     printed_password(lines, "acme_atlas")
 

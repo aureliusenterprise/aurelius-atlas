@@ -42,7 +42,6 @@ from aurelius_atlas_server.routes import (
     GLOSSARY,
     LINEAGE,
     LOGIN,
-    PERMISSIONS,
     QUALITY,
     RELATIONSHIP,
     SEARCH_BY_MEANING,
@@ -274,7 +273,6 @@ def _mount(app: FastAPI, settings: ServerSettings) -> None:
         VIEW_RULE,
         VIEW_TYPES,
         TENANCY,
-        PERMISSIONS,
     ):
         app.include_router(router)
     install_openapi(app)

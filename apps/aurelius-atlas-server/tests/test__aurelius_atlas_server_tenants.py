@@ -88,7 +88,6 @@ async def test__a_tenants_record_is_written_read_listed_and_deleted(fake_es: Fak
         "operatorMembers": [],
         "administrators": [],
         "grafanaOrg": None,
-        "classificationManagers": None,
     }
     assert await index.get("globex") == record
     assert [tenant.alias for tenant in await index.list()] == ["acme", "globex"]

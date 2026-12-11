@@ -11,7 +11,7 @@ from aurelius_atlas_store_es.snapshots import SnapshotPolicy
 from pydantic import DirectoryPath, Field, FilePath, HttpUrl, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from aurelius_atlas_server.tenancy import ClassificationManagers, Tenancy
+from aurelius_atlas_server.tenancy import Tenancy
 
 ENV_PREFIX = "AURELIUS_ATLAS_SERVER_"
 """Every setting is an environment variable with this prefix, so other projects' variables never set it."""
@@ -336,10 +336,6 @@ class ServerSettings(StoreAccessSettings):
     tenancy_operator_role: str = "atlas-operator"
     """The realm role that marks an operator, who holds at most ``atlas-read`` in other tenants (TEN-06)."""
 
-    classification_managers: ClassificationManagers = ClassificationManagers.ADMINISTRATORS
-    """Who creates, renames and deletes classifications: ``administrators`` (``atlas-types``) or ``stewards``
-    (``atlas-write`` too). With tenancy on, it holds for each tenant whose record names no one (CLD-14)."""
-
     tenancy_refresh_seconds: float = Field(default=30, ge=0)
     """How long the server serves its last read of the tenants index before it reads it again, and how long
     ``provisioning remove`` waits before it deletes a tenant's indices (TPR-05, TPR-07, DD-575)."""
@@ -377,7 +373,6 @@ class ServerSettings(StoreAccessSettings):
             organization_claim=self.auth_organization_claim,
             operator_organization=self.tenancy_operator_organization,
             operator_role=self.tenancy_operator_role,
-            classification_managers=self.classification_managers,
         )
 
     @property

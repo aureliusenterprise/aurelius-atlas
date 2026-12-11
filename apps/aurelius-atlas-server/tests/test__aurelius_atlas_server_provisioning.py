@@ -176,33 +176,11 @@ async def test__trust_is_changed_and_the_tenants_listed(command: Command) -> Non
     assert await command("trust", "globex", "off") == ["globex does not trust the operators"]
     assert await command("trust", "acme", "on") == ["acme trusts the operators"]
     assert await command("list") == [
-        "acme\tactive\ttrusts operators\t-\tthe deployment's choice",
-        "globex\tactive\tno operator trust\t-\tthe deployment's choice",
+        "acme\tactive\ttrusts operators\t-",
+        "globex\tactive\tno operator trust\t-",
     ]
     with pytest.raises(ProvisioningError, match="no tenant initech is recorded"):
         await command("trust", "initech", "on")
-
-
-@pytest.mark.covers(f"{P}.Provisioner.classifications", f"{P}.Provisioner.list", f"{P}.run", rules=["CLD-15"])
-async def test__a_tenant_records_who_manages_its_classifications(command: Command, fake_es: FakeClient) -> None:
-    """``classifications`` records stewards or administrators, ``default`` clears the choice, ``list`` shows it."""
-    await command("provision", "acme")
-    assert await command("classifications", "acme", "stewards") == [
-        "acme: its classifications are managed by stewards and administrators"
-    ]
-    stored = await record(fake_es, "acme")
-    assert stored is not None
-    assert stored["classificationManagers"] == "stewards"
-    assert (await command("list"))[0].endswith("\tstewards and administrators")
-    assert await command("classifications", "acme", "administrators") == [
-        "acme: its classifications are managed by administrators"
-    ]
-    assert await command("classifications", "acme", "default") == [
-        "acme: its classifications follow the deployment's choice"
-    ]
-    assert (await record(fake_es, "acme") or {})["classificationManagers"] is None
-    with pytest.raises(ProvisioningError, match="no tenant initech is recorded"):
-        await command("classifications", "initech", "stewards")
 
 
 @pytest.mark.covers(f"{P}.main", rules=["TPR-06"])

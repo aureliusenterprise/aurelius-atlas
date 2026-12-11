@@ -235,16 +235,13 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
     """
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
-        """Authenticate the request, then pass it on with ``request.state.user``, ``.session``, ``.tenant`` and the
-        ``.tenancy`` it was read against (CLD-14).
-        """  # noqa: D205 - one sentence
+        """Authenticate the request, then pass it on with ``request.state.user``, ``.session`` and ``.tenant``."""
         request.state.user = None
         request.state.session = None
         request.state.tenant = None
-        request.state.tenancy = None
         if is_open(site_path(request.scope)):
             return await call_next(request)
-        tenancy = request.state.tenancy = await current_tenancy(request)
+        tenancy = await current_tenancy(request)
         authorization = request.headers.get("authorization")
         if authorization is not None:
             return await self._bearer(request, authorization, call_next, tenancy)
