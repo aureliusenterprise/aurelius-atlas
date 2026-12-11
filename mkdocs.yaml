@@ -208,6 +208,7 @@ nav:
                 - 072. The catalogue answers agents through MCP: architecture/adr/072-the-catalogue-answers-agents-through-mcp.md
                 - 073. Unreviewed code never reaches a secret: architecture/adr/073-unreviewed-code-never-reaches-a-secret.md
                 - 074. The system answers on one hostname: architecture/adr/074-the-system-answers-on-one-hostname-each-surface-on-a-path.md
+                - 075. Vendored surfaces on hostnames, product surfaces on paths: architecture/adr/075-vendored-surfaces-answer-on-hostnames-product-surfaces-on-paths.md
           - Conversion:
                 - architecture/conversion/index.md
                 - Design Log: architecture/conversion/design-log.md

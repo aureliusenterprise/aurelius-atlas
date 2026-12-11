@@ -1,7 +1,7 @@
 # 074. The system answers on one hostname, each surface on a path
 
-- **Status:** Proposed
-- **Date:** 2026-12-04
+- **Status:** Superseded by [075](./075-vendored-surfaces-answer-on-hostnames-product-surfaces-on-paths.md)
+- **Date:** 2026-12-07
 - **Deciders:** Aurelius Enterprise
 
 ## Decision
