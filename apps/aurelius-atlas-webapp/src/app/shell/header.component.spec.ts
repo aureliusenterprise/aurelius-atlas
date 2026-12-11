@@ -1,4 +1,4 @@
-import { Component, signal } from "@angular/core";
+import { Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { provideRouter, Router, type Routes } from "@angular/router";
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
@@ -6,7 +6,6 @@ import Keycloak from "keycloak-js";
 import { EntityViewCache } from "aurelius-atlas-data-access";
 
 import { AlertsStore } from "../alerts/alerts.store";
-import { PermissionsStore } from "../permissions.store";
 import { type AppConfig } from "../config";
 import { APP_CONFIG } from "../tokens";
 import { ShellHeader } from "./header.component";
@@ -34,23 +33,11 @@ const DOC_HREF = `${DOCS_ROOT}main/`;
 @Component({ selector: "aurelius-atlas-webapp-lib-drawer-panel", template: "" })
 class DrawerPanelPlaceholder {}
 
-/** The server's answer on who manages classifications (CLD-14), already in. */
-function permissions(manages: boolean) {
-    return {
-        provide: PermissionsStore,
-        useValue: {
-            ensureLoaded: () => Promise.resolve(),
-            manageClassifications: signal(manages).asReadonly(),
-            clear: vi.fn(),
-        },
-    };
-}
-
 function setup(
     identity = "aurelius-writer",
     routes: Routes = [],
     configOverrides: Partial<AppConfig> = {},
-    manages = false,
+    roles: readonly string[] = [],
 ) {
     const logout = vi.fn();
 
@@ -62,9 +49,8 @@ function setup(
         providers: [
             provideRouter(routes),
             { provide: APP_CONFIG, useValue: fakeAppConfig({ ...config, ...configOverrides }) },
-            { provide: Keycloak, useValue: { logout } },
+            { provide: Keycloak, useValue: { logout, hasResourceRole: (role: string) => roles.includes(role) } },
             { provide: Session, useValue: { identity: () => identity } },
-            permissions(manages),
         ],
     });
 
@@ -396,7 +382,7 @@ describe("ShellHeader", () => {
 });
 
 describe("ShellHeader with tenancy on (TNW-06, DD-635)", () => {
-    function setupTenancy(tenant: string | undefined, dashboards?: string, manages = false) {
+    function setupTenancy(tenant: string | undefined, dashboards?: string, groups: readonly string[] = []) {
         const login = vi.fn().mockResolvedValue(undefined);
         window.matchMedia = vi.fn().mockReturnValue({ matches: false });
         TestBed.configureTestingModule({
@@ -409,10 +395,10 @@ describe("ShellHeader with tenancy on (TNW-06, DD-635)", () => {
                     useValue: {
                         logout: vi.fn(),
                         login,
-                        tokenParsed: tenant === undefined ? {} : { organization: { [tenant]: { groups: [] } } },
+                        tokenParsed: tenant === undefined ? {} : { organization: { [tenant]: { groups } } },
+                        hasResourceRole: () => true,
                     },
                 },
-                permissions(manages),
                 { provide: Session, useValue: { identity: () => "ann", tenant: () => tenant } },
                 { provide: DashboardsService, useValue: { url: () => dashboards } },
                 {
@@ -446,7 +432,7 @@ describe("ShellHeader with tenancy on (TNW-06, DD-635)", () => {
         expect(text).toContain("Switch tenant");
     });
 
-    describe("the Classifications entry (CLD-03, CLD-04, CLD-14, DD-1007)", () => {
+    describe("the Classifications entry (CLD-03, CLD-04, DD-1007)", () => {
         const URL = "https://atlas.example/grafana/d/tenant-catalogue?orgId=7";
 
         function classificationsLink(compiled: HTMLElement): HTMLAnchorElement | undefined {
@@ -455,8 +441,8 @@ describe("ShellHeader with tenancy on (TNW-06, DD-635)", () => {
             );
         }
 
-        it("CLD-04: when the server lets the person manage them, sits right under Switch tenant, above Dashboards", () => {
-            setupTenancy("acme", URL, true);
+        it("CLD-04: with the tenant's /atlas-classifications group, sits right under Switch tenant, above Dashboards", () => {
+            setupTenancy("acme", URL, ["/atlas-read", "/atlas-classifications"]);
             const link = classificationsLink(render());
 
             expect(link?.getAttribute("href")).toBe("/classifications");
@@ -464,8 +450,8 @@ describe("ShellHeader with tenancy on (TNW-06, DD-635)", () => {
             expect(link?.nextElementSibling?.textContent).toContain("Dashboards");
         });
 
-        it("CLD-14: when the server does not, offers no entry", () => {
-            setupTenancy("acme", URL, false);
+        it("CLD-03: with neither the /atlas-classifications nor the /atlas-types group, offers no entry, whatever the client roles say", () => {
+            setupTenancy("acme", URL, ["/atlas-read", "/atlas-write"]);
 
             expect(classificationsLink(render())).toBeUndefined();
         });
@@ -512,8 +498,8 @@ describe("the Classifications entry (CLD-04, DD-1007)", () => {
         );
     }
 
-    it("CLD-04: with tenancy off and the server's leave, leads the menu, then a divider", () => {
-        setup("ann", [], {}, true);
+    it("CLD-04: with tenancy off and atlas-types, leads the menu, then a divider", () => {
+        setup("ann", [], {}, ["atlas-types"]);
         const compiled = render();
         const link = classificationsLink(compiled);
 
@@ -524,7 +510,7 @@ describe("the Classifications entry (CLD-04, DD-1007)", () => {
 
     it("CLD-04: following the entry gives up focus, so the hoverable menu closes over the page", () => {
         // A route for the link, so the click's navigation succeeds inside the test.
-        setup("ann", [{ path: "classifications", component: DrawerPanelPlaceholder }], {}, true);
+        setup("ann", [{ path: "classifications", component: DrawerPanelPlaceholder }], {}, ["atlas-classifications"]);
         const link = classificationsLink(render());
         link?.focus();
         expect(document.activeElement).toBe(link);
@@ -534,8 +520,8 @@ describe("the Classifications entry (CLD-04, DD-1007)", () => {
         expect(document.activeElement).not.toBe(link);
     });
 
-    it("CLD-03: with tenancy off and no leave from the server, offers no entry", () => {
-        setup("ann", [], {}, false);
+    it("CLD-03: with tenancy off and neither atlas-classifications nor atlas-types, offers no entry", () => {
+        setup("ann", [], {}, ["atlas-write"]);
 
         expect(classificationsLink(render())).toBeUndefined();
     });

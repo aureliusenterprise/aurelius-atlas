@@ -6,8 +6,8 @@ import { Badge, Header } from "aurelius-atlas-ui";
 import Keycloak from "keycloak-js";
 
 import { AlertsStore } from "../alerts/alerts.store";
+import { canManageClassifications } from "../atlas-roles";
 import { type AppConfig } from "../config";
-import { PermissionsStore } from "../permissions.store";
 import { realmUrl } from "../settings/account-language.service";
 import { SIGN_IN_SCOPE, TENANCY } from "../tenancy";
 import { APP_CONFIG } from "../tokens";
@@ -118,13 +118,10 @@ export class ShellHeader {
     /** Whether the server serves tenants: the menu then shows the tenant and switching (TNW-06). */
     protected readonly tenancy = inject(TENANCY);
 
-    /** Whether the menu offers the Classifications page (CLD-03, CLD-04, CLD-14): the server's answer. */
-    protected readonly canManageClassifications = inject(PermissionsStore).manageClassifications;
+    /** Whether the menu offers the Classifications page (CLD-03, CLD-04, CLD-14): `atlas-classifications` or `atlas-types`. */
+    protected readonly canManageClassifications = canManageClassifications();
 
     constructor() {
-        // The menu's Classifications entry waits on the server's answer
-        // (CLD-14): who may manage them is the tenant's choice, not a role.
-        void inject(PermissionsStore).ensureLoaded();
         // A new alert group rings the bell once (ALR-02a). The effect
         // watches the arrival counter — merges (ALR-03) do not move it,
         // so a burst rings once. The first pass records the starting

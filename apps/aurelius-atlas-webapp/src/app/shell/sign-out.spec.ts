@@ -6,10 +6,9 @@ import { ViewEntityService } from "aurelius-atlas-data-access";
 
 import { AlertsStore } from "../alerts/alerts.store";
 import { TENANCY } from "../tenancy";
-import { CLASSIFICATION_SLICE_URL, PERMISSIONS_URL, VIEW_URL } from "../../testing/api";
+import { CLASSIFICATION_SLICE_URL, VIEW_URL } from "../../testing/api";
 import { provideFakeAppConfig } from "../../testing/config";
 import { view } from "../../testing/view-fixtures";
-import { PermissionsStore } from "../permissions.store";
 import { ClassificationNamesStore } from "../search/meta/classification-names.store";
 import { DashboardsService } from "./dashboards.service";
 import { SignOut } from "./sign-out";
@@ -90,23 +89,6 @@ describe("SignOut (CCH-04)", () => {
         expect(names.display("c_tag")).toBe("c_tag");
         names.ensureLoaded();
         httpMock.expectOne(CLASSIFICATION_SLICE_URL).flush({ classificationDefs: [] }); // asked again
-        httpMock.verify();
-    });
-
-    it("CLD-14: forgets whether this person manages classifications, so the next one is asked again", async () => {
-        const { signOut, httpMock } = setup(false);
-        const permissions = TestBed.inject(PermissionsStore);
-
-        const loaded = permissions.ensureLoaded();
-        httpMock.expectOne(PERMISSIONS_URL).flush({ manageClassifications: true });
-        await loaded;
-        expect(permissions.manageClassifications()).toBe(true);
-
-        signOut.clearAll();
-
-        expect(permissions.manageClassifications()).toBe(false);
-        void permissions.ensureLoaded();
-        httpMock.expectOne(PERMISSIONS_URL).flush({ manageClassifications: false }); // asked again
         httpMock.verify();
     });
 

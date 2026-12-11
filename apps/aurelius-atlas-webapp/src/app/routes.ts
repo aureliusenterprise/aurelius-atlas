@@ -2,7 +2,7 @@ import { inject } from "@angular/core";
 import { ActivatedRouteSnapshot, RouterStateSnapshot, Routes, UrlMatchResult, UrlSegment } from "@angular/router";
 import { AuthGuardData, createAuthGuard } from "keycloak-angular";
 
-import { canManageClassificationsGuard } from "./classifications/can-manage-classifications";
+import { canManageClassificationsGuard } from "./atlas-roles";
 import { NO_TENANCY, SIGN_IN_SCOPE, TENANCY } from "./tenancy";
 
 /**
@@ -112,8 +112,8 @@ export const routes: Routes = [
                 path: "search",
                 loadChildren: () => import("./search/search.routes").then((m) => m.SEARCH_ROUTES),
             },
-            // The Classifications page (CLD-03, CLD-05, DD-1005): a full page
-            // for the holders of `atlas-types`; anyone else lands on search.
+            // The Classifications page (CLD-03, CLD-05, CLD-14, DD-1009): a full page
+            // for the holders of `atlas-classifications` or `atlas-types`; anyone else lands on search.
             {
                 path: "classifications",
                 canActivate: [canManageClassificationsGuard],
