@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from "@angular/core";
 
 import { ClassificationChip } from "aurelius-atlas-ui";
 
-import { nameDisplay } from "../meta/type-display";
+import { ClassificationNamesStore } from "../meta/classification-names.store";
 
 /**
  * The classification box (EDT-05, DD-335, DD-336) as its own component
@@ -34,6 +34,9 @@ import { nameDisplay } from "../meta/type-display";
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClassificationCombobox {
+    /** The tenant's classification names (CLD-02). */
+    private readonly classificationNames = inject(ClassificationNamesStore);
+
     /** Whether the box holds focus (EDT-05, DD-335). */
     private readonly boxFocused = signal(false);
 
@@ -87,12 +90,13 @@ export class ClassificationCombobox {
         if (typed === "") {
             return [...this.suggestions()];
         }
-        const matches = this.suggestions().filter((name) => name.toLowerCase().includes(typed));
+        // A name matches on its raw spelling or on the name it shows (CLD-02), so
+        // a tag renamed on the Classifications page is found by its new name.
+        const spellings = (name: string) => [name.toLowerCase(), this.display(name).toLowerCase()];
+        const matches = this.suggestions().filter((name) => spellings(name).some((s) => s.includes(typed)));
+        const leads = (name: string) => spellings(name).some((s) => s.startsWith(typed));
 
-        return [
-            ...matches.filter((name) => name.toLowerCase().startsWith(typed)),
-            ...matches.filter((name) => !name.toLowerCase().startsWith(typed)),
-        ];
+        return [...matches.filter((name) => leads(name)), ...matches.filter((name) => !leads(name))];
     });
 
     /** Whether the suggestion panel shows (EDT-05, DD-335). */
@@ -132,12 +136,12 @@ export class ClassificationCombobox {
         });
     }
 
-    /** A type or classification name's display name (EDT-05, DD-379): the
-     * legacy `name | translate` — the dictionary display name, raw for a
-     * name the dictionary never saw. The values stored and sent keep the
-     * raw name (EDT-16). */
+    /** A classification name's shown name (EDT-05, DD-379, CLD-02): the
+     * stored name for the active locale, else the legacy `name | translate`
+     * dictionary name, else the stored English name, else the raw name. The
+     * values stored and sent keep the raw name (EDT-16). */
     protected display(name: string): string {
-        return nameDisplay(name);
+        return this.classificationNames.display(name);
     }
 
     /** Enter (the keyup path): the active option when the panel shows, the

@@ -53,3 +53,16 @@ export function nameDisplay(name: string | undefined): string | undefined;
 export function nameDisplay(name: string | undefined): string | undefined {
     return name !== undefined && Object.hasOwn(NAME_DISPLAY, name) ? NAME_DISPLAY[name] : name;
 }
+
+/**
+ * The catalogue's display name of a type or classification name, or
+ * `undefined` when the catalogue never saw it (DD-379). Unlike
+ * {@link nameDisplay} it does not fall back to the raw name, so the
+ * classification names store can put its stored English name between the
+ * two (CLD-02, DD-1008).
+ * @param name the raw type or classification name
+ * @returns the catalogue's display name, or `undefined`
+ */
+export function catalogueName(name: string): string | undefined {
+    return Object.hasOwn(NAME_DISPLAY, name) ? NAME_DISPLAY[name] : undefined;
+}

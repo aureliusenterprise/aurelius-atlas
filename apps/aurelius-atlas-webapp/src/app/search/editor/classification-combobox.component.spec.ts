@@ -10,6 +10,7 @@
 import { TestBed } from "@angular/core/testing";
 import { describe, expect, it } from "vitest";
 
+import { ClassificationNamesStore } from "../meta/classification-names.store";
 import { ClassificationCombobox } from "./classification-combobox.component";
 
 import { normalize } from "../../../testing/dom";
@@ -190,5 +191,42 @@ describe("ClassificationCombobox (EDT-05, DD-335, DD-336, WFE-03)", () => {
         chip.querySelector<HTMLButtonElement>(".aurelius-classification-chip-delete")!.click();
 
         expect(removed).toEqual(["PII"]);
+    });
+});
+
+describe("ClassificationCombobox with stored names (CLD-02)", () => {
+    function setupNamed() {
+        const shown: Record<string, string> = { c_sensitive: "Gevoelig" };
+        TestBed.configureTestingModule({
+            imports: [ClassificationCombobox],
+            providers: [
+                { provide: ClassificationNamesStore, useValue: { display: (name: string) => shown[name] ?? name } },
+            ],
+        });
+        const fixture = TestBed.createComponent(ClassificationCombobox);
+        fixture.componentRef.setInput("suggestions", ["PII", "c_sensitive"]);
+        fixture.componentRef.setInput("chosen", ["c_sensitive"]);
+        fixture.componentRef.setInput("tooltips", {});
+        fixture.detectChanges();
+        const compiled = fixture.nativeElement as HTMLElement;
+        const added: string[] = [];
+        fixture.componentInstance.added.subscribe((name) => added.push(name));
+
+        return { fixture, compiled, added };
+    }
+
+    it("CLD-02: a chip and an option show the stored name; typing it finds the tag, and the raw name is sent", () => {
+        const { fixture, compiled, added } = setupNamed();
+
+        expect(normalize(compiled.querySelector(".aurelius-editor-classification-box")?.textContent)).toContain(
+            "Gevoelig",
+        );
+        focus(fixture, compiled);
+        typeText(fixture, compiled, "gevoel");
+
+        expect(items(compiled).map((item) => normalize(item.textContent))).toEqual(["Gevoelig"]);
+        inputOf(compiled).dispatchEvent(new KeyboardEvent("keyup", { key: "Enter" }));
+        fixture.detectChanges();
+        expect(added).toEqual(["c_sensitive"]);
     });
 });

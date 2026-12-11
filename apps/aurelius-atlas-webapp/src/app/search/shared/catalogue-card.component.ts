@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from "@angular/core";
 import type { EntityCard as ViewCard, EntityRelation, RuleScore } from "aurelius-atlas-data-access";
 import {
     Breadcrumbs,
@@ -12,6 +12,7 @@ import {
     type QualityDimensionRow,
 } from "aurelius-atlas-ui";
 
+import { ClassificationNamesStore } from "../meta/classification-names.store";
 import { nameDisplay } from "../meta/type-display";
 import { typeIcon } from "../meta/type-icons";
 import { hasScoreSource, printableRuleScore, qualityRows } from "./quality-mapping";
@@ -202,6 +203,9 @@ export class CatalogueCard {
     /** The flat row's label — the dictionary's own derived-people name, "People" / "Personen". */
     private static readonly peopleLabel = $localize`:@@derivedperson:People`;
 
+    /** The tenant's classification names (CLD-02): the chips show a stored name before the dictionary's. */
+    private readonly classificationNames = inject(ClassificationNamesStore);
+
     /** The flat people of the card's derived person relations (DD-617), deduped by guid. */
     private readonly persons = computed(() => {
         const seen = new Map<string, { guid: string; displayText: string }>();
@@ -261,11 +265,11 @@ export class CatalogueCard {
     /** The card's trail (VCF-01): the stored breadcrumb plus its own active crumb (VDR-06's rule). */
     protected readonly trail = computed(() => trailOf(this.card(), (typeName) => typeIcon(typeName)));
 
-    /** The chip labels (DD-379): the card's classification names, each by its dictionary display name. */
+    /** The chip labels (DD-379, CLD-02): the card's classification names, each by its shown name. */
     protected readonly classifications = computed(() =>
         (this.card().classificationNames ?? [])
             .filter((name) => typeof name === "string" && name !== "")
-            .map((name) => nameDisplay(name)),
+            .map((name) => this.classificationNames.display(name)),
     );
 
     /**
@@ -279,7 +283,7 @@ export class CatalogueCard {
         (this.card().propagatedClassifications ?? [])
             .filter((entry) => typeof entry.typeName === "string" && entry.typeName !== "")
             .map((entry) => ({
-                label: nameDisplay(entry.typeName),
+                label: this.classificationNames.display(entry.typeName ?? ""),
                 sources: (entry.entities ?? []).filter(
                     (source) => typeof source.guid === "string" && source.guid !== "",
                 ),

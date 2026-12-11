@@ -15,7 +15,8 @@
  *   `test` target's `dependsOn`. This copy exists because the gate has no test of
  *   its own (DD-932): a pattern that stopped matching would keep CI green, and the
  *   BehaviorSubject check beside it is untested for the same reason.
- * - NMG-03: the store set is the twelve the increment spec names.
+ * - NMG-03: the store set is the twelve the increment spec names, and the
+ *   two 7.66 added (CLD-02, CLD-05).
  * - SYM-01: the class a store file exports carries the file's own name, so
  *   grepping either half finds the other (DD-934).
  * - SYM-02: no class is named `*State`. The name said "state holder" while the
@@ -51,7 +52,7 @@ function webappSources(): Source[] {
         .map((entry) => ({ path: entry.split("\\").join("/"), text: readFileSync(join(srcDir, entry), "utf8") }));
 }
 
-/** The twelve stores, as paths relative to `src/app` (NMG-03). */
+/** The thirteen stores, as paths relative to `src/app` (NMG-03; 7.66 added one). */
 const STORES = [
     "alerts/alerts.store.ts",
     "lineage/lineage-read.store.ts",
@@ -64,6 +65,7 @@ const STORES = [
     "search/details/sections/rule-verdicts.store.ts",
     "search/editor/editor.store.ts",
     "search/editor/history/audit.store.ts",
+    "search/meta/classification-names.store.ts",
     "search/search.store.ts",
 ] as const;
 
@@ -99,7 +101,7 @@ describe("the store naming contract (22.6, 22.7)", () => {
         expect(offenders).toEqual([]);
     });
 
-    it("the store set is exactly the named twelve (NMG-03)", () => {
+    it("the store set is exactly the named thirteen (NMG-03, CLD-02)", () => {
         const stores = sources
             .filter(({ path }) => path.endsWith(".store.ts") && !path.endsWith(".store.spec.ts"))
             .map(({ path }) => path.replace(/^app\//, ""))

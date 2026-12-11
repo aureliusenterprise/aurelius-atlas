@@ -6,9 +6,10 @@ import { ViewEntityService } from "aurelius-atlas-data-access";
 
 import { AlertsStore } from "../alerts/alerts.store";
 import { TENANCY } from "../tenancy";
-import { VIEW_URL } from "../../testing/api";
+import { CLASSIFICATION_SLICE_URL, VIEW_URL } from "../../testing/api";
 import { provideFakeAppConfig } from "../../testing/config";
 import { view } from "../../testing/view-fixtures";
+import { ClassificationNamesStore } from "../search/meta/classification-names.store";
 import { DashboardsService } from "./dashboards.service";
 import { SignOut } from "./sign-out";
 
@@ -70,6 +71,24 @@ describe("SignOut (CCH-04)", () => {
         signOut.clearAll();
 
         expect(dashboards.url()).toBeUndefined();
+        httpMock.verify();
+    });
+
+    it("CLD-12: forgets the tenant's classification names, so the next person reads their own", () => {
+        const { signOut, httpMock } = setup(false);
+        const names = TestBed.inject(ClassificationNamesStore);
+
+        names.ensureLoaded();
+        httpMock.expectOne(CLASSIFICATION_SLICE_URL).flush({
+            classificationDefs: [{ name: "c_tag", options: { "displayName.en-US": "Sensitive" } }],
+        });
+        expect(names.display("c_tag")).toBe("Sensitive");
+
+        signOut.clearAll();
+
+        expect(names.display("c_tag")).toBe("c_tag");
+        names.ensureLoaded();
+        httpMock.expectOne(CLASSIFICATION_SLICE_URL).flush({ classificationDefs: [] }); // asked again
         httpMock.verify();
     });
 
