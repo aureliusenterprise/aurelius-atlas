@@ -24,7 +24,7 @@ The command refuses an alias that breaks either rule, before it does anything.
 bash docker/bin/tenant.sh add globex
 ```
 
-This makes the tenant `globex`: its indices and models, its organization with the four role groups, and the operators as read members. It makes the user `globex_atlas`, with every role in globex and globex's administrator. The command ends with a summary:
+This makes the tenant `globex`: its indices and models, its organization with the five role groups, and the operators as read members. It makes the user `globex_atlas`, with every role in globex and globex's administrator. The command ends with a summary:
 
 ```
 Tenant globex: no sample
@@ -59,7 +59,7 @@ bash docker/bin/tenant.sh user globex add jane --role steward --email jane@globe
 
 | Role | What the person may do in the tenant |
 | --- | --- |
-| `atlas` | everything, the four role groups |
+| `atlas` | everything, the five role groups |
 | `steward` | read and write the catalogue |
 | `scientist` | read the catalogue, the default |
 
@@ -101,19 +101,15 @@ It also deletes the Grafana users who are no tenant's Viewer any more and aren't
 
 ## Who manages classifications
 
-An administrator of the tenant, who holds `atlas-types`, creates, renames and deletes its classifications on the Classifications page of the account menu. To let the tenant's stewards do so too:
+The tenant's Classifications page, in the account menu, creates, renames and deletes its classifications. It is open to the members of the tenant's group `atlas-classifications`, which changes classifications and no other kind of type, and to those of `atlas-types`, which changes every kind. A person added with the role `atlas` is in both. To let someone else manage classifications, a steward for example, add them to the tenant's `atlas-classifications` group in Keycloak's admin console, under the tenant's organization; they see the page at their next sign-in.
+
+A tenant made before the group existed gets it with:
 
 ```
-bash docker/bin/tenant.sh classifications globex stewards
+bash docker/bin/tenant.sh operators
 ```
 
-| Choice | Who manages the tenant's classifications |
-| --- | --- |
-| `administrators` | the tenant's administrators only |
-| `stewards` | its stewards too: everyone who holds `atlas-write` |
-| `default` | the server's `AURELIUS_ATLAS_SERVER_CLASSIFICATION_MANAGERS`, `administrators` unless set |
-
-The servers act on the choice within `AURELIUS_ATLAS_SERVER_TENANCY_REFRESH_SECONDS`, 30 seconds by default; a steward who is signed in sees the menu entry after reloading the webapp. Stewards change classifications only: entity and relationship types stay with the administrators. `list` shows each tenant's choice in its last column.
+which keeps every tenant's organization in step. Its existing administrators are not added to the new group: they keep the page through `atlas-types`.
 
 ## Remove a tenant
 

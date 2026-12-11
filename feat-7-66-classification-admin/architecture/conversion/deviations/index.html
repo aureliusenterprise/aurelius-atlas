@@ -9014,8 +9014,8 @@ each tolerated difference to its entry here; a difference without an entry is a 
 <td>DV-213</td>
 <td>Authorization</td>
 <td><code>AtlasSimpleAuthorizer</code> grants <code>TYPE_CREATE</code>, <code>TYPE_UPDATE</code>, and <code>TYPE_DELETE</code> per action, for every kind of definition alike.</td>
-<td>Three Aurelius-only privileges let a holder change classification definitions and no other kind. A tenant's record, or the deployment's <code>classification_managers</code>, grants them to <code>atlas-write</code> holders, so stewards may manage classifications; <code>GET /api/aurelius/v1/permissions</code> tells the webapp (CLD-14, CLD-15, DD-1009). With the default, administrators only, the checks answer as Atlas's.</td>
-<td>The team wants each tenant to choose whether its stewards manage classifications; granting stewards <code>atlas-types</code> would let them change entity and relationship types too.</td>
+<td>A fifth role, <code>atlas-classifications</code>, grants three Aurelius-only privileges that let its holder change classification definitions and no other kind; the typedef routes accept them for classification definitions (CLD-14, CLD-15, DD-1009). For a token without the role the checks answer as Atlas's.</td>
+<td>The team wants to let people manage classifications without <code>atlas-types</code>, which would let them change entity and relationship types too.</td>
 <td>7.66</td>
 </tr>
 </tbody>

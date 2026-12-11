@@ -33,15 +33,6 @@ Deploy the image built from the provided Dockerfile. It listens on port 21000 an
 > ```
 > {
 >   "$defs": {
->     "ClassificationManagers": {
->       "description": "Who creates, renames and deletes a tenant's classifications (CLD-14, DD-1009).",
->       "enum": [
->         "administrators",
->         "stewards"
->       ],
->       "title": "ClassificationManagers",
->       "type": "string"
->     },
 >     "LogLevel": {
 >       "enum": [
 >         "trace",
@@ -614,10 +605,6 @@ Deploy the image built from the provided Dockerfile. It listens on port 21000 an
 >       "title": "Tenancy Operator Role",
 >       "type": "string"
 >     },
->     "classification_managers": {
->       "$ref": "#/$defs/ClassificationManagers",
->       "default": "administrators"
->     },
 >     "tenancy_refresh_seconds": {
 >       "default": 30,
 >       "minimum": 0,
@@ -800,7 +787,6 @@ Deploy the image built from the provided Dockerfile. It listens on port 21000 an
 > - `tenancy_enabled` (`bool`)
 > - `tenancy_operator_organization` (`str`)
 > - `tenancy_operator_role` (`str`)
-> - `classification_managers` (`ClassificationManagers`)
 > - `tenancy_refresh_seconds` (`float`)
 > - `tenancy_admin_client_id` (`str`)
 > - `tenancy_admin_client_secret` (`SecretStr | None`)
@@ -1073,14 +1059,6 @@ Deploy the image built from the provided Dockerfile. It listens on port 21000 an
 > ```
 >
 > The identity provider's root (Keycloak), which tokens are verified against and browsers sign in at (AUT-02, AUT-05; ADR 007).
->
-> ### classification\_managers
->
-> ```
-> classification_managers: ClassificationManagers = ClassificationManagers.ADMINISTRATORS
-> ```
->
-> Who creates, renames and deletes classifications: `administrators` (`atlas-types`) or `stewards` (`atlas-write` too). With tenancy on, it holds for each tenant whose record names no one (CLD-14).
 >
 > ### cluster\_name
 >

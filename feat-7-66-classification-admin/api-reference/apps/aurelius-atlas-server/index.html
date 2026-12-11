@@ -2089,17 +2089,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#aurelius_atlas_server.settings.ServerSettings.classification_managers" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;classification_managers
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#aurelius_atlas_server.settings.ServerSettings.cluster_name" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9646,17 +9635,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#aurelius_atlas_server.settings.ServerSettings.classification_managers" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;classification_managers
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#aurelius_atlas_server.settings.ServerSettings.cluster_name" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -11230,15 +11208,6 @@ Elasticsearch settings; it does not start without its store.</p>
       <details><summary>Show JSON schema:</summary>
         <div class="codehilite"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"$defs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nt">"ClassificationManagers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Who creates, renames and deletes a tenant's classifications (CLD-14, DD-1009)."</span><span class="p">,</span>
-<span class="w">      </span><span class="nt">"enum"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<span class="w">        </span><span class="s2">"administrators"</span><span class="p">,</span>
-<span class="w">        </span><span class="s2">"stewards"</span>
-<span class="w">      </span><span class="p">],</span>
-<span class="w">      </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ClassificationManagers"</span><span class="p">,</span>
-<span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span>
-<span class="w">    </span><span class="p">},</span>
 <span class="w">    </span><span class="nt">"LogLevel"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">      </span><span class="nt">"enum"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
 <span class="w">        </span><span class="s2">"trace"</span><span class="p">,</span>
@@ -11810,10 +11779,6 @@ Elasticsearch settings; it does not start without its store.</p>
 <span class="w">      </span><span class="nt">"default"</span><span class="p">:</span><span class="w"> </span><span class="s2">"atlas-operator"</span><span class="p">,</span>
 <span class="w">      </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Tenancy Operator Role"</span><span class="p">,</span>
 <span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span>
-<span class="w">    </span><span class="p">},</span>
-<span class="w">    </span><span class="nt">"classification_managers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">      </span><span class="nt">"$ref"</span><span class="p">:</span><span class="w"> </span><span class="s2">"#/$defs/ClassificationManagers"</span><span class="p">,</span>
-<span class="w">      </span><span class="nt">"default"</span><span class="p">:</span><span class="w"> </span><span class="s2">"administrators"</span>
 <span class="w">    </span><span class="p">},</span>
 <span class="w">    </span><span class="nt">"tenancy_refresh_seconds"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">      </span><span class="nt">"default"</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="p">,</span>
@@ -12670,15 +12635,6 @@ Elasticsearch settings; it does not start without its store.</p>
       pydantic-field
    (aurelius_atlas_server.settings.ServerSettings.tenancy_operator_role)" href="./#aurelius_atlas_server.settings.ServerSettings.tenancy_operator_role">tenancy_operator_role</a></code>
                 (<code><span title="str">str</span></code>)
-            </li>
-            <li>
-              <code><a class="autorefs autorefs-internal" title="            classification_managers
-
-
-  
-      pydantic-field
-   (aurelius_atlas_server.settings.ServerSettings.classification_managers)" href="./#aurelius_atlas_server.settings.ServerSettings.classification_managers">classification_managers</a></code>
-                (<code><span title="aurelius_atlas_server.tenancy.ClassificationManagers">ClassificationManagers</span></code>)
             </li>
             <li>
               <code><a class="autorefs autorefs-internal" title="            tenancy_refresh_seconds
@@ -13560,31 +13516,6 @@ a write wakes it sooner (ASU-07).</p>
 
         <p>The identity provider's root (Keycloak), which tokens are verified against and browsers sign in at
 (AUT-02, AUT-05; ADR 007).</p>
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-attribute">
-
-
-
-<h3 id="aurelius_atlas_server.settings.ServerSettings.classification_managers" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">classification_managers</span>
-
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-pydantic-field"><code>pydantic-field</code></small>
-  </span>
-
-<a href="#aurelius_atlas_server.settings.ServerSettings.classification_managers" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature codehilite"><pre><span></span><code><span class="n">classification_managers</span><span class="p">:</span> <span class="n"><span title="aurelius_atlas_server.tenancy.ClassificationManagers">ClassificationManagers</span></span> <span class="o">=</span> <span class="n"><span title="aurelius_atlas_server.tenancy.ClassificationManagers">ClassificationManagers</span></span><span class="o">.</span><span class="n"><span title="aurelius_atlas_server.tenancy.ClassificationManagers.ADMINISTRATORS">ADMINISTRATORS</span></span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Who creates, renames and deletes classifications: <code>administrators</code> (<code>atlas-types</code>) or <code>stewards</code>
-(<code>atlas-write</code> too). With tenancy on, it holds for each tenant whose record names no one (CLD-14).</p>
 
     </div>
 
