@@ -1,0 +1,16 @@
+{
+    "mcpServers": {
+        "aurelius-search": {
+            "oauthClientId": "1cb74c27-1a6a-4f3f-8afa-5e8ff479f92b",
+            "tools": ["*"],
+            "type": "http",
+            "url": "https://mcp.search.aureliusenterprise.dev"
+        },
+        "probo": {
+            "oauthClientId": "F9g0CXGnAAEATwAAAaItg_yr3vhpBPZE",
+            "tools": ["*"],
+            "type": "http",
+            "url": "https://probo.aureliusenterprise.dev/api/mcp/v1"
+        }
+    }
+}
