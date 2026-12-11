@@ -5,9 +5,10 @@ owns a chart — the container image, ports, probes, settings, and identity of
 that component — and the chart lives **next to the project it deploys**
 (`apps/<app>/helm/`, `infra/<name>/helm/`, DD-290, ADR-066). This directory holds the
 `aurelius-atlas` umbrella — the one chart without an owning project — which
-composes them into one installable system: the edge (Gateway API), the trust
-model (cert-manager issuers), the generated Secrets, and the `global.*`
-values contract every chart reads.
+composes them into one installable system: the edge (Gateway API, and the
+operator door that fronts the consoles with a company identity, 10.21), the
+trust model (cert-manager issuers), the generated Secrets, and the
+`global.*` values contract every chart reads.
 
 The system's shape — topology, environments, trust, secrets, versioning — is
 documented in the

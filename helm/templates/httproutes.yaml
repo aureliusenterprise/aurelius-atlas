@@ -2,7 +2,11 @@
 One HTTPRoute per listener (CHT-30, DD-285). Routing stays coarse: each route
 is hostname-pinned to its listener's host with a single backend — the webapp's
 /api and /otel proxy is the tested data path (DD-142) and the gateway
-deliberately does not duplicate it with path rules.
+deliberately does not duplicate it with path rules. The one exception is the
+auth listener while the operator door is on (10.21, CHT-163, DD-977): its
+route carries the two console path rules to the door in front of the coarse
+Keycloak rule, because Keycloak's issuer endpoints must stay reachable on
+the sign-in host.
 
 A BackendTLSPolicy attaches to the backend Service and is what makes Envoy
 speak TLS upstream: the webapp (DD-270), the server (dashboard host), and
@@ -24,6 +28,8 @@ as the HTTP variant (DD-653).
 */}}
 {{- if .Values.global.gateway.enabled -}}
 {{- $ns := include "aurelius-atlas.namespace" . -}}
+{{- $door := eq (include "aurelius-atlas.doorEnabled" .) "true" -}}
+{{- $doorService := include "aurelius-atlas.doorService" . -}}
 {{- range $l := fromJsonArray (include "aurelius-atlas.edge.listeners" .) }}
 ---
 apiVersion: gateway.networking.k8s.io/v1
@@ -39,10 +45,36 @@ spec:
           sectionName: {{ index $l "name" }}
     hostnames:
         - {{ index $l "host" | quote }}
+{{- if and $door (eq (index $l "name") "auth") }}
+{{/* The sign-in host's operator paths (10.21, CHT-163, DD-977): Keycloak
+keeps serving the realm endpoints here — the issuer stays reachable for
+customer sign-in — but the console paths and the door's own callback ride
+the console door. The door rules come first: an implementation matches rules
+in order, and every prefix below starts with the same slash. */}}
+    rules:
+        -   matches:
+                -   path:
+                        type: PathPrefix
+                        value: /admin
+            backendRefs:
+                -   name: {{ $doorService }}
+                    port: {{ int $.Values.operatorDoor.ports.console }}
+        -   matches:
+                -   path:
+                        type: PathPrefix
+                        value: /oauth2
+            backendRefs:
+                -   name: {{ $doorService }}
+                    port: {{ int $.Values.operatorDoor.ports.console }}
+        -   backendRefs:
+                -   name: {{ index $l "backend" }}
+                    port: {{ int (index $l "port") }}
+{{- else }}
     rules:
         - backendRefs:
               - name: {{ index $l "backend" }}
                 port: {{ int (index $l "port") }}
+{{- end }}
 {{- if index $l "tlsBackend" }}
 ---
 apiVersion: gateway.networking.k8s.io/v1

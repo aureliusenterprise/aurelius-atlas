@@ -56,13 +56,18 @@ spec:
 {{- if .Values.global.gateway.enabled }}
 {{/* Listener name -> the owning component's pod labels (CHT-70, CHT-135).
 The keys ride the listener names (DD-658: app, auth, dashboard, o11y); the
-chart names are the constants the dependencies block already fixes. */}}
+chart names are the constants the dependencies block already fixes. With the
+operator door on (10.21, CHT-167), the o11y and admin listeners answer from
+the door pods, so their peers point at the umbrella's own door pods. */}}
+{{- $door := dict "name" "aurelius-atlas" "component" "operator-door" -}}
+{{- $grafana := dict "name" "atlas-observability" "component" "grafana" -}}
 {{- $peers := dict
     "app" (dict "name" "atlas-webapp")
     "auth" (dict "name" "atlas-keycloak")
     "dashboard" (dict "name" "atlas-server")
-    "o11y" (dict "name" "atlas-observability" "component" "grafana")
+    "o11y" (ternary $door $grafana (eq (include "aurelius-atlas.doorEnabled" .) "true"))
     "mcp" (dict "name" "atlas-mcp")
+    "admin" $door
 -}}
 {{- range $l := fromJsonArray (include "aurelius-atlas.edge.listeners" .) }}
 {{- $peer := index $peers (index $l "name") }}
@@ -103,6 +108,73 @@ spec:
                 {{- end }}
             ports:
                 -   port: {{ int (index $l "port") }}
+                    protocol: TCP
+{{- end }}
+{{- if eq (include "aurelius-atlas.doorEnabled" .) "true" }}
+{{/* The operator door's own legs (10.21, CHT-167, DD-981). The edge allows
+above already admit the gateway data plane to the door pods (admin) and the
+retargeted o11y leg; two more policies complete the path. The door dials
+Grafana on its own port — with the door on, the edge no longer dials Grafana
+directly, so this replaces that leg's peer, grafana pods selected and door
+pods admitted. The door's token exchange dials the identity provider over
+public 443: the namespace egress deny (CHT-153) would drop it, so the door
+gets the CHT-159 shape (0.0.0.0/0 minus private and link-local), door pods
+only. The dial of Keycloak's 8443 is the keycloak chart's allow's share
+(its peers.operatorDoor peer, additive like every component's). */}}
+{{- $obs := index .Values "atlas-observability" | default dict -}}
+{{- if and .Values.global.hosts.o11y.enabled $obs.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+    name: {{ printf "%s-door-to-grafana" .Release.Name }}
+    namespace: {{ include "aurelius-atlas.namespace" . }}
+    labels:
+        {{- include "aurelius-atlas.labels" . | nindent 8 }}
+spec:
+    podSelector:
+        matchLabels:
+            app.kubernetes.io/name: "atlas-observability"
+            app.kubernetes.io/instance: {{ .Release.Name | quote }}
+            app.kubernetes.io/component: "grafana"
+    policyTypes:
+        - Ingress
+    ingress:
+        -   from:
+                -   podSelector:
+                        matchLabels:
+                            app.kubernetes.io/name: "aurelius-atlas"
+                            app.kubernetes.io/instance: {{ .Release.Name | quote }}
+                            app.kubernetes.io/component: "operator-door"
+            ports:
+                -   port: {{ int .Values.global.hosts.o11y.port }}
+                    protocol: TCP
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+    name: {{ printf "%s-door-egress-external" .Release.Name }}
+    namespace: {{ include "aurelius-atlas.namespace" . }}
+    labels:
+        {{- include "aurelius-atlas.labels" . | nindent 8 }}
+        app.kubernetes.io/component: operator-door
+spec:
+    podSelector:
+        matchLabels:
+            app.kubernetes.io/name: "aurelius-atlas"
+            app.kubernetes.io/instance: {{ .Release.Name | quote }}
+            app.kubernetes.io/component: "operator-door"
+    policyTypes:
+        - Egress
+    egress:
+        -   to:
+                -   ipBlock:
+                        cidr: 0.0.0.0/0
+                        except:
+                            {{- toYaml .Values.operatorDoor.egress.except | nindent 28 }}
+            ports:
+                -   port: 443
                     protocol: TCP
 {{- end }}
 {{- end }}

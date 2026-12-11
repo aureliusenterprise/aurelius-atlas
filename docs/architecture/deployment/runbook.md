@@ -189,6 +189,28 @@ the shorter guided path, see
     install; renaming it later needs a realm rebuild. `master` is the dev
     escape hatch, not a cluster default.)
 
+- **The operator door** (10.21, ADR 075's R10, optional): set
+  `global.hosts.admin.enabled=true` to front the two operator consoles —
+  Grafana and the Keycloak admin console — with a company identity instead
+  of a vendored password. The chart renders the proxy workload and its
+  policies; you bring three things. (1) A public DNS `A` record for
+  `admin.<domain>` (or your `global.hosts.admin.host`) next to the other
+  browser records — ACME validates it with the edge leaf. (2) An app
+  registration at the identity provider: a confidential client (its secret
+  goes to `secrets.operatorDoor.clientSecret`), an OpenID Connect issuer
+  root (`operatorDoor.issuerUrl`), delegated `User.Read` and
+  `GroupMember.Read.All` with admin consent, group claims enabled, and the
+  object id of your operator group in `operatorDoor.allowedGroups`. For
+  Entra ID the issuer reads
+  `https://login.microsoftonline.com/<tenant-id>/v2.0` and the defaults
+  (`operatorDoor.provider=entra-id`, `operatorDoor.tenant`) pin the tenant.
+  (3) Nothing else — the door trusts the private serving CA and the public
+  provider in one pod (DD-979), and its egress to the provider's public 443
+  rides the two named rules in section 2's egress note. When you enable the
+  host on a running release, Keycloak's console URLs move to the admin host
+  while its issuer stays `auth.<domain>` (DD-982); with the host off, every
+  render is the stock one.
+
 ## 1. Install
 
 ```bash
@@ -215,15 +237,16 @@ cosign verify ghcr.io/aureliusenterprise/charts/aurelius-atlas:<chart-version> \
 What that attests, and what pins bytes (CHT-92..94): the published chart's
 nine third-party images (Keycloak, Postgres, Elasticsearch, Prometheus,
 Loki, Tempo, Grafana, the collector, curl) are digest-pinned inside it, so
-an install pulls exactly those manifests. Aurelius images stay
-tag-referenced (`:<release>` tags written only by the signed publish chain)
-— the chart signature names the release, and the chart version itself is
-immutable in the registry. An operator who wants to freeze one own image
-to a digest can set its `image.digest` (e.g. `atlas-server.image.digest=
-sha256:<hex>`); the field exists for that, and a set digest always wins
-over the tag. Enforcing signatures **at admission** (a cluster policy
-rejecting unverified images) is deliberately left to the operator: the
-mechanism is cluster posture, not chart content.
+an install pulls exactly those manifests. With the operator door enabled, a
+tenth pin joins the install: `dhi.io/oauth2-proxy` (CHT-161). Aurelius
+images stay tag-referenced (`:<release>` tags written only by the signed
+publish chain) — the chart signature names the release, and the chart
+version itself is immutable in the registry. An operator who wants to freeze
+one own image to a digest can set its `image.digest` (e.g.
+`atlas-server.image.digest=sha256:<hex>`); the field exists for that, and a
+set digest always wins over the tag. Enforcing signatures **at admission**
+(a cluster policy rejecting unverified images) is deliberately left to the
+operator: the mechanism is cluster posture, not chart content.
 
 The umbrella generates the credentials (Elasticsearch password, Keycloak
 admin/DB passwords, the OTel ingest client secrets, legacy token) at first
@@ -320,7 +343,26 @@ boots with working panels. An air-gapped cluster sets
 `grafana.plugins.catalog.enabled=false` and prefills the Grafana PVC's
 plugin directory by other means (DD-657). Until that download finishes,
 panels answer `plugin.notRegistered` — this is expected on a fresh
-install, not a broken setup.
+install, not a broken setup. With the operator door on, one more public
+egress rule exists (DD-981): the door pods to 443, the same shape, for the
+identity provider's token exchange. Those two rules are the only public
+egress paths a release opens.
+
+### Operator door (optional, 10.21)
+
+With `global.hosts.admin.enabled=true` the two operator surfaces answer
+their logins from the company identity you registered (§0): open
+`https://observability.<domain>` or `https://admin.<domain>` and the door
+redirects to the provider before any vendored login screen appears. The
+sign-in host keeps working for the product's own logins; only its `/admin`
+and `/oauth2` paths ride the door (DD-977). The admin host's Keycloak
+console (`https://admin.<domain>/admin`) is the master-realm console — the
+door's group gate is the check, and the master realm's own brute-force
+lockout (5 failures, CHT-171) stays behind it as the second layer. The Keycloak
+console on `auth.<domain>` is unchanged while the host is off. Diagnose a
+refused operator through the door's `/oauth2/userinfo` (a signed-in browser
+sees its identity JSON) and the door pod's logs, which name the failed
+check (group, domain, or provider).
 
 ## 3. Upgrade
 

@@ -25,6 +25,7 @@ from conftest import (
     helm_render_fails,
     names,
     peer_labels,
+    pinned_ref,
     pod_spec,
 )
 
@@ -515,3 +516,269 @@ def test__environment_overlays_name_the_pod_cidrs() -> None:
         )
         realip = env_value(env_map(init), "AURELIUS_ATLAS_WEBAPP_REALIP_BLOCK")
         assert realip == f"real_ip_header X-Forwarded-For; real_ip_recursive on; set_real_ip_from {cidr};", values
+
+
+# --- The operator door (10.21, CHT-161..169) ----------------------------------
+
+DOOR_SETS = (
+    "global.hosts.admin.enabled=true",
+    "operatorDoor.issuerUrl=https://idp.example/tenant/v2.0",
+    "operatorDoor.clientId=door-client",
+    "operatorDoor.allowedGroups[0]=operators-group",
+    "secrets.operatorDoor.clientSecret=idp-client-secret",
+)
+
+
+def _door_render(extra: tuple[str, ...] = ()) -> list[dict[str, Any]]:
+    return helm_render(UMBRELLA_CHART, value_files=TEST_VALUES, sets=DOOR_SETS + extra)
+
+
+@pytest.mark.covers(rules=["CHT-161"])
+def test__admin_host_off_by_default_renders_no_door(umbrella_docs: list[dict[str, Any]]) -> None:
+    """A stock install has no door (DD-984): every door artifact is gated.
+
+    The admin host ships disabled, and one gate (the doorEnabled helper)
+    feeds the workload, its Secret, the listener, the SAN, the route split,
+    the retargeted allows, and the door policies — so no half-door render
+    exists. The stock edge keeps the coarse auth route, the direct o11y
+    backend, and no admin listener.
+    """
+    assert "atlas-operator-door" not in names(umbrella_docs, "Deployment")
+    assert "atlas-operator-door" not in names(umbrella_docs, "Service")
+    assert "atlas-operator-door" not in names(umbrella_docs, "Secret")
+    listeners = {lst["name"] for lst in find(umbrella_docs, "Gateway", "atlas")["spec"]["listeners"]}
+    assert "admin" not in listeners
+    cert = find(umbrella_docs, "Certificate", "atlas-edge-tls")
+    assert "admin.atlas.example" not in cert["spec"]["dnsNames"]
+    auth = find(umbrella_docs, "HTTPRoute", "atlas-auth")
+    (rule,) = auth["spec"]["rules"]
+    assert rule["backendRefs"] == [{"name": "atlas-keycloak", "port": 8443}]
+    o11y = find(umbrella_docs, "HTTPRoute", "atlas-o11y")
+    assert o11y["spec"]["rules"][0]["backendRefs"] == [{"name": "atlas-observability-grafana", "port": 3000}]
+    assert not [n for n in names(umbrella_docs, "NetworkPolicy") if "door" in n]
+
+
+@pytest.mark.covers(rules=["CHT-162", "CHT-164", "CHT-165", "CHT-167"])
+def test__admin_host_joins_the_edge_and_retargets_the_operator_listeners() -> None:
+    """Door on: the admin and o11y listeners answer from their door containers.
+
+    CHT-162/164: the admin listener rides the console door on 4181 and the
+    o11y listener the observability door on 4180, both plaintext on the
+    shared leaf (CHT-162), with the SAN and the edge allows following
+    (CHT-165/167). The edge never dials Grafana directly while the door is
+    on — the o11y allow retargets to the door pods on 4180 and the admin
+    allow admits the gateway peers to the door pods on 4181. No
+    BackendTLSPolicy joins: both door hops are plaintext (DD-976's shared
+    leaf terminates at the gateway).
+    """
+    docs = _door_render()
+    listeners = {lst["name"]: lst for lst in find(docs, "Gateway", "atlas")["spec"]["listeners"]}
+    assert set(listeners) == {"app", "auth", "o11y", "admin"}
+    admin = listeners["admin"]
+    assert admin["hostname"] == "admin.atlas.example"
+    assert admin["tls"]["certificateRefs"] == [{"name": "atlas-edge-tls", "kind": "Secret"}]
+    cert = find(docs, "Certificate", "atlas-edge-tls")
+    assert cert["spec"]["dnsNames"] == [
+        "atlas.example",
+        "observability.atlas.example",
+        "admin.atlas.example",
+    ]
+    o11y = find(docs, "HTTPRoute", "atlas-o11y")
+    assert o11y["spec"]["rules"][0]["backendRefs"] == [{"name": "atlas-operator-door", "port": 4180}]
+    assert {p["metadata"]["name"] for p in find_all(docs, "BackendTLSPolicy")} == {
+        "atlas-atlas-keycloak",
+        "atlas-atlas-webapp",
+    }
+    door_pods = {
+        "app.kubernetes.io/name": "aurelius-atlas",
+        "app.kubernetes.io/instance": "atlas",
+        "app.kubernetes.io/component": "operator-door",
+    }
+    edge_admin = find(docs, "NetworkPolicy", "atlas-edge-admin")
+    assert edge_admin["spec"]["podSelector"]["matchLabels"] == door_pods
+    assert edge_admin["spec"]["ingress"][0]["ports"] == [{"port": 4181, "protocol": "TCP"}]
+    edge_o11y = find(docs, "NetworkPolicy", "atlas-edge-o11y")
+    assert edge_o11y["spec"]["podSelector"]["matchLabels"] == door_pods
+    assert edge_o11y["spec"]["ingress"][0]["ports"] == [{"port": 4180, "protocol": "TCP"}]
+
+
+@pytest.mark.covers(rules=["CHT-163"])
+def test__auth_route_splits_the_admin_paths_to_the_door() -> None:
+    """Three ordered rules on the sign-in host (CHT-163, DD-977).
+
+    /admin and /oauth2 ride the door, everything else stays Keycloak's. The
+    order is the contract — Envoy evaluates rules in list order, so the
+    door prefixes must precede the catch-all. The keycloak BackendTLSPolicy
+    stands: the coarse leg still dials 8443 over TLS.
+    """
+    auth = find(_door_render(), "HTTPRoute", "atlas-auth")
+    rules = auth["spec"]["rules"]
+    assert [(r.get("matches") or [{}])[0].get("path", {}).get("value") for r in rules] == [
+        "/admin",
+        "/oauth2",
+        None,
+    ]
+    assert rules[0]["backendRefs"] == [{"name": "atlas-operator-door", "port": 4181}]
+    assert rules[1]["backendRefs"] == [{"name": "atlas-operator-door", "port": 4181}]
+    assert rules[2]["backendRefs"] == [{"name": "atlas-keycloak", "port": 8443}]
+    policies = {p["metadata"]["name"] for p in find_all(_door_render(), "BackendTLSPolicy")}
+    assert "atlas-atlas-keycloak" in policies
+
+
+@pytest.mark.covers(rules=["CHT-161", "CHT-166", "CHT-168"])
+def test__door_workload_serves_both_operator_surfaces() -> None:
+    """One pod, two doors (CHT-161): Grafana on 4180, the console on 4181.
+
+    The flag set is the atlas-dev prototype's (CHT-166, DD-984): entra-id
+    pinned to the tenant, the group gate, S256 PKCE, --reverse-proxy behind
+    the Gateway, --pass-basic-auth=false. Both containers trust the private
+    serving CA and the public IdP at once (CHT-168, DD-979) and mount the
+    credentials by file, never env. The image is the digest-pinned chart
+    triple (CHT-92).
+    """
+    docs = _door_render(
+        (
+            "operatorDoor.tenant=tenant-guid",
+            "operatorDoor.emailDomains[0]=aurelius.example",
+        )
+    )
+    deployment = find(docs, "Deployment", "atlas-operator-door")
+    pod = pod_spec(deployment)
+    assert pod["automountServiceAccountToken"] is False
+    assert [(c["name"], c["ports"][0]["containerPort"]) for c in pod["containers"]] == [
+        ("observability-door", 4180),
+        ("console-door", 4181),
+    ]
+    for c in pod["containers"]:
+        assert c["image"] == pinned_ref("dhi.io/oauth2-proxy")
+        assert c["readinessProbe"]["httpGet"]["path"] == "/ping"
+        assert c["livenessProbe"]["httpGet"]["path"] == "/ping"
+        assert c["securityContext"] == {
+            "allowPrivilegeEscalation": False,
+            "capabilities": {"drop": ["ALL"]},
+            "readOnlyRootFilesystem": True,
+        }
+        assert not env_map(c)  # consumed by file, never env (CHT-169)
+    (observability, console) = pod["containers"]
+    assert "--upstream=http://atlas-observability-grafana:3000" in observability["args"]
+    assert "--upstream=https://atlas-keycloak:8443" in console["args"]
+    flags = {
+        "--provider=entra-id",
+        "--oidc-issuer-url=https://idp.example/tenant/v2.0",
+        "--client-id=door-client",
+        "--client-secret-file=/etc/oauth2/client-secret",
+        "--cookie-secret-file=/etc/oauth2/cookie-secret",
+        "--entra-id-allowed-tenant=tenant-guid",
+        "--allowed-group=operators-group",
+        "--email-domain=aurelius.example",
+        "--code-challenge-method=S256",
+        "--provider-ca-file=/etc/oauth2-ca/ca.crt",
+        "--use-system-trust-store=true",
+        "--reverse-proxy=true",
+        "--skip-provider-button=true",
+        "--pass-basic-auth=false",
+    }
+    assert flags <= set(observability["args"])
+    assert {v["name"] for v in pod["volumes"]} == {"credentials", "backend-ca"}
+    service = find(docs, "Service", "atlas-operator-door")
+    assert [(p["name"], p["port"]) for p in service["spec"]["ports"]] == [
+        ("observability", 4180),
+        ("console", 4181),
+    ]
+
+
+@pytest.mark.covers(rules=["CHT-169"])
+def test__door_secret_supplies_the_client_and_generates_the_cookie() -> None:
+    """client-secret verbatim from values; cookie-secret fresh 32 or supplied (DD-980)."""
+    secret = find(_door_render(), "Secret", "atlas-operator-door")
+    assert set(secret["data"]) == {"client-secret", "cookie-secret"}
+    assert base64.b64decode(secret["data"]["client-secret"]).decode() == "idp-client-secret"
+    cookie = base64.b64decode(secret["data"]["cookie-secret"]).decode()
+    assert len(cookie) == 32
+    supplied = find(
+        _door_render(("secrets.operatorDoor.cookieSecret=fixed-cookie",)),
+        "Secret",
+        "atlas-operator-door",
+    )
+    assert base64.b64decode(supplied["data"]["cookie-secret"]).decode() == "fixed-cookie"
+
+
+@pytest.mark.covers(rules=["CHT-167", "DD-981"])
+def test__door_network_legs_are_additive() -> None:
+    """The door's own two policies (CHT-167): Grafana admits it, and it egresses to public 443.
+
+    The edge allows cover the ingress side (tested above); the door dials
+    Grafana itself now, and its token exchange dials the identity provider
+    over public space — the namespace egress deny (CHT-153) needs the
+    CHT-159 ipBlock shape for it (DD-981). Door pods carry the umbrella's
+    own name label with the operator-door component.
+    """
+    docs = _door_render()
+    door_pods = {
+        "app.kubernetes.io/name": "aurelius-atlas",
+        "app.kubernetes.io/instance": "atlas",
+        "app.kubernetes.io/component": "operator-door",
+    }
+    to_grafana = find(docs, "NetworkPolicy", "atlas-door-to-grafana")
+    assert to_grafana["spec"]["podSelector"]["matchLabels"] == peer_labels("atlas-observability", component="grafana")
+    assert to_grafana["spec"]["ingress"][0]["from"] == [{"podSelector": {"matchLabels": door_pods}}]
+    assert to_grafana["spec"]["ingress"][0]["ports"] == [{"port": 3000, "protocol": "TCP"}]
+    egress = find(docs, "NetworkPolicy", "atlas-door-egress-external")
+    assert egress["spec"]["podSelector"]["matchLabels"] == door_pods
+    assert egress["spec"]["policyTypes"] == ["Egress"]
+    assert egress["spec"]["egress"][0]["ports"] == [{"port": 443, "protocol": "TCP"}]
+    assert egress["spec"]["egress"][0]["to"] == [
+        {
+            "ipBlock": {
+                "cidr": "0.0.0.0/0",
+                "except": ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16"],
+            }
+        }
+    ]
+
+
+@pytest.mark.covers(rules=["CHT-164"])
+def test__door_backend_gets_one_health_check_and_the_loop_skips_it() -> None:
+    """One /ping check for the door Service; no per-listener admin/o11y checks (DD-978).
+
+    Both door containers answer /ping on their own address, so the check
+    names no port; the per-listener loop skips any listener whose backend is
+    the door, so one backend never carries two policies.
+    """
+    docs = _door_render(("global.gateway.healthCheck.enabled=true",))
+    policies = {p["metadata"]["name"]: p for p in find_all(docs, "HealthCheckPolicy")}
+    assert set(policies) == {"atlas-app", "atlas-auth", "atlas-operator-door"}
+    door = policies["atlas-operator-door"]
+    assert door["spec"]["targetRef"] == {"group": "", "kind": "Service", "name": "atlas-operator-door"}
+    assert door["spec"]["default"]["config"] == {
+        "type": "HTTP",
+        "httpHealthCheck": {"requestPath": "/ping"},
+    }
+    # Stock renders none (the CRD is GKE-only) even with the door on.
+    assert not find_all(_door_render(), "HealthCheckPolicy")
+
+
+@pytest.mark.covers(rules=["CHT-166"])
+def test__door_without_its_identity_or_edge_fails_loudly() -> None:
+    """Every prerequisite is a render failure, not a door that 502s (CHT-166)."""
+    for missing, needle in (
+        ("operatorDoor.issuerUrl=", "operatorDoor.issuerUrl is required"),
+        ("operatorDoor.clientId=", "operatorDoor.clientId is required"),
+        ("operatorDoor.allowedGroups=", "operatorDoor.allowedGroups is required"),
+        ("secrets.operatorDoor.clientSecret=", "secrets.operatorDoor.clientSecret is required"),
+        ("global.trust.createIssuer=false", "backend-CA ConfigMap"),
+        ("global.gateway.enabled=false", "answers only through the edge"),
+    ):
+        error = helm_render_fails(UMBRELLA_CHART, value_files=TEST_VALUES, sets=(*DOOR_SETS, missing))
+        assert needle in error, missing
+    # With the identity provider gone there is no console to guard, so the
+    # host asks for nothing and the render stays stock (CHT-161's gate).
+    docs = helm_render(
+        UMBRELLA_CHART,
+        value_files=TEST_VALUES,
+        sets=(*DOOR_SETS, "atlas-keycloak.enabled=false"),
+    )
+    assert "atlas-operator-door" not in names(docs, "Deployment")
+    assert not [n for n in names(docs, "Gateway") if "admin" in n]
+    listeners = {lst["name"] for lst in find(docs, "Gateway", "atlas")["spec"]["listeners"]}
+    assert "admin" not in listeners

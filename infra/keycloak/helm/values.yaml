@@ -44,6 +44,12 @@ global:
             host: ""
         o11y:
             host: ""
+        # The operator console host (10.21, CHT-170): not a realm placeholder
+        # role — the umbrella's enabled flag and host switch Keycloak's admin
+        # URLs to the door-guarded name (DD-982).
+        admin:
+            enabled: false
+            host: ""
     # The issuer signing this pod's certificates (DD-286). Namespaced by
     # default — the umbrella's chart-managed chain is an Issuer (DD-259).
     trust:
@@ -67,6 +73,12 @@ image:
 
 # The browser hostname the issuer pins to (KC_HOSTNAME): https://<hostname>.
 hostname: ""
+
+# The operator console's browser hostname (KC_HOSTNAME_ADMIN, CHT-170,
+# DD-982): "" takes global.hosts.admin.host, then admin.<global.domain>.
+# The pair renders only while global.hosts.admin.enabled and the resolved
+# host differs from the sign-in host — the issuer keeps reading hostname.
+hostnameAdmin: ""
 
 # Credentials (CHT-19, DD-254): the umbrella generates each Secret and this
 # chart consumes it by <release>-<purpose> name; set a name to bring your own.
@@ -389,5 +401,8 @@ networkPolicy:
         validateEntity: ""
         observability: ""
         elasticsearchPuller: ""
+        # The umbrella's operator door pods (10.21, CHT-170): the console
+        # upstream dial. Admitted only while the admin host is on.
+        operatorDoor: ""
 
 required: []
