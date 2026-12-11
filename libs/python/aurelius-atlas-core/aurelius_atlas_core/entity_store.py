@@ -36,6 +36,9 @@ from aurelius_atlas_core.typedef_document import DocumentVersion
 from aurelius_atlas_core.unique_key import UniqueKey
 
 LEASE_MILLISECONDS = 60_000
+
+LEFT_OUT_CHUNK = 500
+"""The entities read per ``get`` when counting a narrowed classification's tags (CLD-20)."""
 """How long a write may take before recovery may undo it (DD-046)."""
 
 UNKNOWN_ENTITY_TYPE_ERROR = "{type} is not an entity type"
@@ -461,6 +464,22 @@ class EntityStore:
             if await self._documents.count_linked_type(kind, type_name) > 0:
                 return True
         return False
+
+    async def classification_left_out(self, classification: str, allowed: Collection[str]) -> int:
+        """How many entities the classification is attached to, in any state, whose type ``allowed`` leaves out.
+
+        CLD-20, DD-1010. The typedef store's check before a classification's entity types narrow. The attached
+        instances come from the classification index, each naming its entity; a propagated instance is not one
+        of them (DV-214). An instance whose entity is gone does not count.
+        """
+        instances = await self._documents.classifications_of_types([classification])
+        guids = sorted({instance.entity_guid for instance in instances if instance.entity_guid})
+        keep = set(allowed)
+        left_out = 0
+        for start in range(0, len(guids), LEFT_OUT_CHUNK):
+            found = await self._documents.get(guids[start : start + LEFT_OUT_CHUNK])
+            left_out += sum(1 for read in found.values() if read.entity.type_name not in keep)
+        return left_out
 
     async def _linked_before(
         self, kind: LinkedKind, items: Sequence[tuple[Linked, DocumentVersion | None, bool]]

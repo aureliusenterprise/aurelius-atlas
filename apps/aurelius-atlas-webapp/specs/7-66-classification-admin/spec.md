@@ -9,8 +9,8 @@
   model loader keeps the stored names when it replaces a definition, DV-212),
   DD-1007 (the menu entry sits under "Switch tenant"), DD-1008 (the shown name
   is resolved at run time, not only at build time), DD-1009 (the role
-  `atlas-classifications` manages classifications, DV-213), DD-1010 (narrowing
-  the entity types is refused while in use, DV-214). Relies on ADR 063 (each
+  `atlas-classifications` manages classifications, DV-213), DD-1010 (the entity
+  types change freely unless a tag is left out, DV-214). Relies on ADR 063 (each
   tenant has its own store, so its own type definitions), TYR-10 (the Angular
   twin's typedef create, update, and delete), EDT-09/TNW-07/DD-636 (how the
   webapp reads a role with tenancy on and off), TDL-08/DD-769 (the Dashboards
@@ -53,8 +53,9 @@ This increment delivers:
   CLD-15, DD-1009).
 - **the types it applies to:** the dialog chooses the entity types the
   classification may tag, none meaning every type, as Atlas reads an empty list
-  (CLD-18, CLD-19). The server refuses to narrow the list while an entity of a
-  type it would leave out carries the classification (CLD-20, DD-1010, DV-214).
+  (CLD-18, CLD-19). A save may add or drop types; the server refuses one that
+  leaves out the type of an entity the classification is attached to (CLD-20,
+  DD-1010, DV-214).
 
 Not delivered here:
 
@@ -94,7 +95,7 @@ Playwright test names.
 | CLD-17 | Typing in the tag box finds a classification by its raw name, its shown name, its stored name in any language, and the catalogue's name, case-insensitively, so a person finds it whichever language they type in. A name that starts with the typed text leads, as before (DD-336).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | CLD-18 | The dialog has an "Applies to" field: the entity types the classification may tag. Left empty it reads "All entity types" and the classification applies to every type; with types chosen it applies to those and their subtypes (CLD-16). Create sends the chosen names as `entityTypes`; a save of an existing classification sends the definition as read with its names and `entityTypes` changed and all else kept (DD-1003). The page's list shows each classification's types by their shown names, "All" when none. A classification with super types is held to their list by the server (`CLASSIFICATIONDEF_ENTITYTYPES_NOT_PARENTS_SUBSET`, 400), whose message the dialog shows.                                                                                                                                                           |
 | CLD-19 | The field offers every entity type of the tenant's store, each once, by its shown name (DD-128) and sorted by it, and narrows as the person types, matching the shown and the raw name case-insensitively. A chosen type is a chip with a remove button; a chosen type is not offered again.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| CLD-20 | The server refuses to update a classification definition when its new `entityTypes` leaves out the type of an entity the classification is attached to, in any state (as CLS-12 counts a use): 409 `AURELIUS-409-00-002` "Classification {0} is attached to {1} entities of types its entity types leave out". Widening the list, or narrowing it while every tagged entity stays covered, saves. A propagated instance is not counted: Atlas's propagation already skips a type the classification does not apply to. The dialog shows the message and stays open with the person's choices.                                                                                                                                                                                                                                                          |
+| CLD-20 | A save may add entity types, drop listed ones, or clear the list. The server refuses an update of a classification definition whose new `entityTypes`, resolved to types and subtypes, leaves out the type of an entity the classification is attached to, in any state (as CLS-12 counts a use): 409 `AURELIUS-409-00-002` "Classification {0} is attached to {1} entities of types its entity types leave out". A list that keeps every tagged entity covered saves, whether it grew or shrank. A propagated instance is not counted: Atlas's propagation already skips a type the classification does not apply to. The dialog shows the message and stays open with the person's choices. The model loader and the typedef patches keep Atlas's rule that a listed type is never dropped.                                                          |
 
 ## Java origin
 
@@ -118,9 +119,12 @@ relies on the rest.
   and refuses a list outside them (`CLASSIFICATIONDEF_ENTITYTYPES_NOT_PARENTS_SUBSET`,
   ported in the typesystem's `classification_type.py`); `canApplyToEntityType`
   reads an empty list as every type (CLD-16, CLD-18).
-- `AtlasClassificationDefStoreV2.update` replaces the entity type edges without
-  looking at the instances, so Atlas lets a list narrow under existing tags;
-  CLD-20 departs from that (DV-214).
+- `AtlasTypeDefGraphStoreV2.createEntityTypeEdges`, which
+  `AtlasClassificationDefStoreV2.update` calls, lets a list grow or be cleared
+  and refuses to drop a listed type (`ENTITYTYPE_REMOVAL_NOT_SUPPORTED`, 400,
+  ported in `typedef_store.py`). It never looks at the instances, so a list set
+  on a classification that applied to every type narrows under existing tags.
+  CLD-20 departs from both (DV-214).
 - `AtlasBaseTypeDef.options` is the free `Map<String, String>` the names ride
   (CLD-01).
 - `AtlasTypeDefStoreInitializer.loadBootstrapTypeDefs` replaces a stored
@@ -145,12 +149,14 @@ Aurelius app; they are an Aurelius product screen (ADR 046, ADR 053).
   `atlas-classifications` (CLD-14). For a token without that role every check
   answers as Atlas's.
 
-- **DV-214 (Classification definitions):** Atlas's
-  `AtlasClassificationDefStoreV2.update` replaces a classification's
-  `entityTypes` without looking at its instances, so a narrowed list leaves
-  tags on entities it no longer allows, and only later tags are refused.
-  Aurelius refuses such an update with 409 `AURELIUS-409-00-002` (CLD-20). An
-  update that keeps every tagged entity covered answers as Atlas's.
+- **DV-214 (Classification definitions):** Atlas never drops a listed entity
+  type from a classification (`ENTITYTYPE_REMOVAL_NOT_SUPPORTED`, 400), yet
+  sets a first list without looking at the instances, so that list can leave
+  tags on entities it no longer allows. Through the REST update Aurelius lets a
+  listed type be dropped, and refuses any update, a first list included, that
+  leaves a tagged entity's type out, with 409 `AURELIUS-409-00-002` (CLD-20).
+  An update that keeps every tagged entity covered and drops no listed type
+  answers as Atlas's; the model loader and the patches keep Atlas's rule.
 
 Against Apache Atlas otherwise: none. The REST surface and its answers are
 unchanged; the names are ordinary options.

@@ -120,6 +120,7 @@ async def open_stores(
         registry,
         ElasticsearchTypedefDocument(client, f"{prefix}-typedefs"),
         usage=entity_store.type_in_use,
+        left_out=entity_store.classification_left_out,
         refresh_seconds=typedef_refresh_seconds,
     )
     await typedef_store.load()

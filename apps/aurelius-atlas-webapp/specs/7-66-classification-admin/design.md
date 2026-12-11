@@ -192,7 +192,7 @@ token could not carry it. Granting stewards `atlas-types`: refused, it changes
 every kind of type. Using `atlas-admin`: refused, it maps to export, import,
 purge, and audits.
 
-## DD-1010: Narrowing a classification's entity types is refused while in use
+## DD-1010: A classification's entity types change freely unless a tag is left out
 
 - **Status:** Proposed
 - **Increment:** 7.66
@@ -206,7 +206,10 @@ classification index, each with its entity's guid, and counts those entities
 in the entity index whose type the new list, resolved to types and subtypes,
 does not cover; any entity state counts, as for a delete (CLS-12). The check
 runs only when the list changes and is narrower than every type; a propagated
-instance is not counted (DV-214).
+instance is not counted (DV-214). Through the REST update a listed type may be
+dropped, which Atlas refuses (`ENTITYTYPE_REMOVAL_NOT_SUPPORTED`); the same
+check guards it. The model loader and the typedef patches keep Atlas's refusal,
+as they run no check on the tags.
 
 **Reason.** The team chose to refuse, as delete is refused while a
 classification is in use: a narrowed list must never leave a tag on a type the
@@ -216,7 +219,13 @@ not only in the dialog, so the REST API cannot narrow around it. The
 classification and entity indices are written in the same request (ENS-11);
 the search documents are derived later and are not used.
 
-**Alternatives.** Allowing it, as Atlas does: refused by the team. Saving with a
+Atlas's refusal to drop a listed type, even one no entity carries, would leave
+the dialog with fixed chips and a reset to every type as the only way back; the
+team chose to let an admin drop a type no tag needs.
+
+**Alternatives.** Allowing a first list under existing tags, as Atlas does:
+refused by the team. Keeping Atlas's refusal to drop a listed type: refused by
+the team, the check on the tags makes it unnecessary. Saving with a
 warning and a count: refused, it leaves the same inconsistency behind. A check
 in the dialog alone: refused, any other client could still narrow. Removing the
 tag from the entities left out: deferred, a bulk write with its own audit.
