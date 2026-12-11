@@ -2,6 +2,7 @@ import { inject } from "@angular/core";
 import { ActivatedRouteSnapshot, RouterStateSnapshot, Routes, UrlMatchResult, UrlSegment } from "@angular/router";
 import { AuthGuardData, createAuthGuard } from "keycloak-angular";
 
+import { canManageTypesGuard } from "./atlas-roles";
 import { NO_TENANCY, SIGN_IN_SCOPE, TENANCY } from "./tenancy";
 
 /**
@@ -110,6 +111,14 @@ export const routes: Routes = [
             {
                 path: "search",
                 loadChildren: () => import("./search/search.routes").then((m) => m.SEARCH_ROUTES),
+            },
+            // The Classifications page (CLD-03, CLD-05, DD-1005): a full page
+            // for the holders of `atlas-types`; anyone else lands on search.
+            {
+                path: "classifications",
+                canActivate: [canManageTypesGuard],
+                loadComponent: () =>
+                    import("./classifications/classifications-page.component").then((m) => m.ClassificationsPage),
             },
             // The settings panel, in the `drawer` aux outlet (SPL-14, DD-166):
             // the gear navigates to `(drawer:settings)`, dismissal navigates

@@ -6,6 +6,7 @@ import { Badge, Header } from "aurelius-atlas-ui";
 import Keycloak from "keycloak-js";
 
 import { AlertsStore } from "../alerts/alerts.store";
+import { canManageTypes } from "../atlas-roles";
 import { type AppConfig } from "../config";
 import { realmUrl } from "../settings/account-language.service";
 import { SIGN_IN_SCOPE, TENANCY } from "../tenancy";
@@ -116,6 +117,9 @@ export class ShellHeader {
 
     /** Whether the server serves tenants: the menu then shows the tenant and switching (TNW-06). */
     protected readonly tenancy = inject(TENANCY);
+
+    /** Whether the menu offers the Classifications page (CLD-03, CLD-04): the `atlas-types` grant. */
+    protected readonly canManageTypes = canManageTypes();
 
     constructor() {
         // A new alert group rings the bell once (ALR-02a). The effect

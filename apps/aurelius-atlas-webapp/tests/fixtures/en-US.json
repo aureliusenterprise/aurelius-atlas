@@ -27,6 +27,41 @@
     "childDataset": "Child Dataset",
     "childEntity": " Child Entity",
     "childField": "Child Field",
+    "classifications": {
+        "admin": {
+            "title": "Classifications",
+            "create": "New classification",
+            "dismiss": "Dismiss",
+            "loading": "Loading classifications…",
+            "empty": "There are no classifications yet.",
+            "internalName": "Internal name",
+            "entities": "Entities",
+            "actions": "Actions",
+            "rename": "Rename",
+            "delete": "Delete",
+            "deleteTitle": "Delete classification",
+            "deleteConfirm": "Delete this classification?",
+            "inUse": "This classification is still in use. Remove it from every entity first.",
+            "inUseCount": "Carried by {{count}} entities",
+            "failed": "The change could not be saved. Please try again."
+        },
+        "dialog": {
+            "createTitle": "New classification",
+            "renameTitle": "Rename classification",
+            "close": "Close",
+            "required": "The English name is required.",
+            "taken": "Another classification already has this name.",
+            "fallback": "Optional. Left empty, the English name shows.",
+            "internalName": "Internal name",
+            "internalRequired": "An internal name is required.",
+            "internalPattern": "Start with a letter; use only letters, digits, and underscores.",
+            "internalTaken": "A type with this name already exists.",
+            "internalFixed": "The internal name cannot change: entities and searches use it.",
+            "internalHint": "Made from the English name. It cannot change after saving.",
+            "save": "Save",
+            "cancel": "Cancel"
+        }
+    },
     "collections": "Collections",
     "creator": "Creator",
     "creatorDashboard": "Creator of Dashboard",
@@ -60,13 +95,13 @@
     "fields": "Fields",
     "hasContent": "Has Content",
     "hasParent": "Has Parent",
+    "high_risk": "High risk",
     "holdable": {
         "tooltip": {
             "single": "Hold for {{seconds}} second",
             "plural": "Hold for {{seconds}} seconds"
         }
     },
-    "high_risk": "High risk",
     "input": "Input",
     "inputToProcesses": "Input to Processes",
     "isIncomplete": "Is Incomplete",

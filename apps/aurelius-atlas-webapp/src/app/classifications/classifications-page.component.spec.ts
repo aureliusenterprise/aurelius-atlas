@@ -1,0 +1,155 @@
+import { provideHttpClient } from "@angular/common/http";
+import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
+import { TestBed } from "@angular/core/testing";
+
+import {
+    CLASSIFICATION_SLICE_URL,
+    METRICS_URL,
+    TYPEDEF_HEADERS_URL,
+    TYPEDEF_URL,
+    TYPEDEFS_URL,
+} from "../../testing/api";
+import { provideFakeAppConfig } from "../../testing/config";
+import { ClassificationsPage } from "./classifications-page.component";
+
+/**
+ * The Classifications page (CLD-05..CLD-10): the table, the create and rename
+ * dialog it opens, and the confirmed delete with its in-use answer.
+ */
+
+const DEFINITIONS = [
+    { guid: "g-b", name: "c_beta", options: { "displayName.en-US": "Beta", "displayName.nl-NL": "Bèta" } },
+    { guid: "g-a", name: "c_alpha", options: { "displayName.en-US": "Alpha" } },
+];
+
+function answerLoad(httpMock: HttpTestingController): void {
+    httpMock.expectOne(CLASSIFICATION_SLICE_URL).flush({ classificationDefs: DEFINITIONS });
+    httpMock.expectOne(METRICS_URL).flush({ data: { tag: { tagEntities: { c_beta: 3 } } } });
+    httpMock.expectOne(TYPEDEF_HEADERS_URL).flush([{ name: "c_alpha" }, { name: "c_beta" }]);
+}
+
+async function render() {
+    TestBed.configureTestingModule({
+        providers: [provideHttpClient(), provideHttpClientTesting(), provideFakeAppConfig()],
+    });
+    const fixture = TestBed.createComponent(ClassificationsPage);
+    const httpMock = TestBed.inject(HttpTestingController);
+    answerLoad(httpMock);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    const settle = async () => {
+        await fixture.whenStable();
+        fixture.detectChanges();
+    };
+    const row = (name: string) => element.querySelector<HTMLTableRowElement>(`tr[data-classification="${name}"]`);
+    const button = (scope: ParentNode | null, text: string) =>
+        [...(scope?.querySelectorAll<HTMLButtonElement>("button") ?? [])].find((candidate) =>
+            candidate.textContent?.includes(text),
+        );
+    const type = (id: string, value: string) => {
+        const input = element.querySelector<HTMLInputElement>(`#${id}`);
+        if (input === null) {
+            throw new Error(`no field ${id}`);
+        }
+        input.value = value;
+        input.dispatchEvent(new Event("input"));
+        fixture.detectChanges();
+    };
+
+    return { fixture, element, httpMock, row, button, type, settle };
+}
+
+describe("ClassificationsPage (CLD-05)", () => {
+    it("CLD-05: lists the classifications by shown name, with their names per language and their counts", async () => {
+        const { element } = await render();
+        const rows = [...element.querySelectorAll("tbody tr")].map((tr) =>
+            [...tr.querySelectorAll("td")].slice(0, 4).map((td) => td.textContent?.trim()),
+        );
+        const headings = [...element.querySelectorAll("thead th")].map((th) => th.textContent?.trim());
+
+        expect(headings.slice(0, 4)).toEqual(["Internal name", "English", "Nederlands", "Entities"]);
+        expect(rows).toEqual([
+            ["c_alpha", "Alpha", "", "0"],
+            ["c_beta", "Beta", "Bèta", "3"],
+        ]);
+    });
+
+    it("CLD-10: Delete is disabled while entities carry the classification, and says how many", async () => {
+        const { row, button } = await render();
+
+        const inUse = button(row("c_beta"), "Delete");
+        expect(inUse?.disabled).toBe(true);
+        expect(inUse?.title).toBe("Carried by 3 entities");
+        expect(button(row("c_alpha"), "Delete")?.disabled).toBe(false);
+    });
+});
+
+describe("ClassificationsPage actions (CLD-06..CLD-10)", () => {
+    it("CLD-08: New classification opens the dialog, and a save creates it and closes the dialog", async () => {
+        const { element, httpMock, button, type, settle } = await render();
+
+        button(element, "New classification")?.click();
+        await settle();
+        type("classification-name-en-US", "Gamma");
+        button(element.querySelector("[modal-footer]"), "Save")?.click();
+
+        const request = httpMock.expectOne(TYPEDEFS_URL);
+        expect(request.request.method).toBe("POST");
+        expect(request.request.body.classificationDefs[0].name).toBe("gamma");
+        request.flush({ classificationDefs: [] });
+        await settle();
+        answerLoad(httpMock);
+        await settle();
+
+        expect(element.querySelector("#classification-name-en-US")).toBeNull();
+        httpMock.verify();
+    });
+
+    it("CLD-09: Rename opens the dialog with the row's names and saves them as a rename", async () => {
+        const { element, httpMock, row, button, type, settle } = await render();
+
+        button(row("c_beta"), "Rename")?.click();
+        await settle();
+        expect(element.querySelector<HTMLInputElement>("#classification-name-nl-NL")?.value).toBe("Bèta");
+        type("classification-name-en-US", "Gamma");
+        button(element.querySelector("[modal-footer]"), "Save")?.click();
+
+        const request = httpMock.expectOne(TYPEDEFS_URL);
+        expect(request.request.method).toBe("PUT");
+        expect(request.request.body.classificationDefs[0]).toEqual({
+            ...DEFINITIONS[0],
+            options: { "displayName.en-US": "Gamma", "displayName.nl-NL": "Bèta" },
+        });
+    });
+
+    it("CLD-07, CLD-09: a rename may keep its own name, but not take another's", async () => {
+        const { element, row, button, type, settle } = await render();
+
+        button(row("c_beta"), "Rename")?.click();
+        await settle();
+        const save = () => button(element.querySelector("[modal-footer]"), "Save");
+        expect(save()?.disabled).toBe(false);
+
+        type("classification-name-en-US", "alpha");
+        expect(save()?.disabled).toBe(true);
+    });
+
+    it("CLD-10: Delete asks first, then deletes by name; a 409 says it is still in use", async () => {
+        const { element, httpMock, row, button, settle } = await render();
+
+        button(row("c_alpha"), "Delete")?.click();
+        await settle();
+        expect(element.textContent).toContain("Delete this classification?");
+        button(element.querySelector(".modal-card-foot"), "Delete")?.click();
+
+        const request = httpMock.expectOne(`${TYPEDEF_URL}c_alpha`);
+        expect(request.request.method).toBe("DELETE");
+        request.flush({ errorCode: "ATLAS-409-00-002" }, { status: 409, statusText: "Conflict" });
+        await settle();
+
+        expect(element.querySelector(".notification.is-danger")?.textContent).toContain("still in use");
+        expect(row("c_alpha")).not.toBeNull();
+    });
+});

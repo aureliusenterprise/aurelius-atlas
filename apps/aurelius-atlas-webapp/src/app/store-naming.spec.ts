@@ -52,9 +52,10 @@ function webappSources(): Source[] {
         .map((entry) => ({ path: entry.split("\\").join("/"), text: readFileSync(join(srcDir, entry), "utf8") }));
 }
 
-/** The thirteen stores, as paths relative to `src/app` (NMG-03; 7.66 added one). */
+/** The fourteen stores, as paths relative to `src/app` (NMG-03; 7.66 added two). */
 const STORES = [
     "alerts/alerts.store.ts",
+    "classifications/classifications-page.store.ts",
     "lineage/lineage-read.store.ts",
     "lineage/lineage.store.ts",
     "search/details/details-breadcrumb.store.ts",
@@ -101,7 +102,7 @@ describe("the store naming contract (22.6, 22.7)", () => {
         expect(offenders).toEqual([]);
     });
 
-    it("the store set is exactly the named thirteen (NMG-03, CLD-02)", () => {
+    it("the store set is exactly the named fourteen (NMG-03, CLD-02, CLD-05)", () => {
         const stores = sources
             .filter(({ path }) => path.endsWith(".store.ts") && !path.endsWith(".store.spec.ts"))
             .map(({ path }) => path.replace(/^app\//, ""))

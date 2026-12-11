@@ -32,7 +32,7 @@ describe("App", () => {
                 { provide: APP_CONFIG, useValue: config },
                 // The header's session identity reads the Keycloak token; the
                 // root spec keeps the chrome's plumbing out of scope.
-                { provide: Keycloak, useValue: { tokenParsed: {} } },
+                { provide: Keycloak, useValue: { tokenParsed: {}, hasResourceRole: () => false } },
                 versionStub,
             ],
         }).compileComponents();
