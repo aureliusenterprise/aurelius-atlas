@@ -209,7 +209,7 @@ def test__the_generic_door_creates_a_rule(
         expect(section).to_contain_text(rule_name)
     finally:
         for type_name in _M4I_PURGE:
-            _purge_type(authenticated, root_url, fresh_user_token(), type_name)
+            _purge_type(authenticated, root_url, fresh_user_token, type_name)
 
 
 # impact=major, likelihood=high (a young screen with churn on its path)
@@ -326,4 +326,4 @@ def test__the_editor_edits_a_stored_rule(
         assert attributes["active"] is False
     finally:
         for type_name in _M4I_PURGE:
-            _purge_type(authenticated, root_url, fresh_user_token(), type_name)
+            _purge_type(authenticated, root_url, fresh_user_token, type_name)

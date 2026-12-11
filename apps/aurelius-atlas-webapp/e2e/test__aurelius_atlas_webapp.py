@@ -1354,7 +1354,9 @@ def _deep_link_lands_its_section(page: Page, root_url: str, entity_guid: str, ru
 
 
 @pytest.mark.critical
-def test__m4i_details_render_the_seeded_sections(authenticated: Page, root_url: str, user_token: str) -> None:
+def test__m4i_details_render_the_seeded_sections(
+    authenticated: Page, root_url: str, user_token: str, fresh_user_token: Callable[[], str]
+) -> None:
     """The m4i details layout renders from a seeded mini-graph (DET-15..DET-20, DET-23, DET-27, VCF-15).
 
     The 7.21a screen on real data: the dispatch picks the m4i layout for the
@@ -1483,12 +1485,14 @@ def test__m4i_details_render_the_seeded_sections(authenticated: Page, root_url: 
             "m4i_dataset",
             "m4i_person",
         ]:
-            _purge_type(authenticated, root_url, user_token, type_name)
-        _delete_entity(authenticated, root_url, user_token, dataset_guid)
+            _purge_type(authenticated, root_url, fresh_user_token, type_name)
+        _delete_entity(authenticated, root_url, fresh_user_token, dataset_guid)
 
 
 @pytest.mark.critical
-def test__the_details_trail_follows_the_seeded_parentage(authenticated: Page, root_url: str, user_token: str) -> None:
+def test__the_details_trail_follows_the_seeded_parentage(
+    authenticated: Page, root_url: str, user_token: str, fresh_user_token: Callable[[], str]
+) -> None:
     """The seeded entity's details show the filled trail, its own crumb active (VDR-06, DD-606).
 
     16.5b fills the 7.20 seam (DD-317): the read door answers the view with
@@ -1549,12 +1553,15 @@ def test__the_details_trail_follows_the_seeded_parentage(authenticated: Page, ro
             "m4i_dataset",
             "m4i_person",
         ]:
-            _purge_type(authenticated, root_url, user_token, type_name)
+            _purge_type(authenticated, root_url, fresh_user_token, type_name)
 
 
 @pytest.mark.critical
 def test__the_dataset_and_process_pages_render_their_lineage_sections(
-    authenticated: Page, root_url: str, user_token: str
+    authenticated: Page,
+    root_url: str,
+    user_token: str,
+    fresh_user_token: Callable[[], str],
 ) -> None:
     """Producers/Consumers on the m4i dataset, and the eighth layout on its process (DET-32..DET-34).
 
@@ -1713,13 +1720,15 @@ def test__the_dataset_and_process_pages_render_their_lineage_sections(
             "m4i_dataset",
             "m4i_person",
         ]:
-            _purge_type(authenticated, root_url, user_token, type_name)
+            _purge_type(authenticated, root_url, fresh_user_token, type_name)
 
 
 # impact=major, likelihood=high (a rules box in a young screen, churn on its path)
 @pytest.mark.high
 @pytest.mark.covers(rules=["DET-35", "DET-36"])
-def test__the_field_page_shows_its_data_quality_rules(authenticated: Page, root_url: str, user_token: str) -> None:
+def test__the_field_page_shows_its_data_quality_rules(
+    authenticated: Page, root_url: str, user_token: str, fresh_user_token: Callable[[], str]
+) -> None:
     """The field page's rules box, stat, and link over a seeded rule (DET-35, DET-36).
 
     The 7.24 field layout on real data: the third box (``#related-rules``) seeds
@@ -1825,13 +1834,16 @@ def test__the_field_page_shows_its_data_quality_rules(authenticated: Page, root_
             "m4i_dataset",
             "m4i_person",
         ]:
-            _purge_type(authenticated, root_url, user_token, type_name)
+            _purge_type(authenticated, root_url, fresh_user_token, type_name)
 
 
 # impact=major, likelihood=medium (the data-domain promise in browse; churn on the search path)
 @pytest.mark.high
 def test__business_explore_lists_data_domain_entities_without_a_url_query(
-    authenticated: Page, root_url: str, user_token: str
+    authenticated: Page,
+    root_url: str,
+    user_token: str,
+    fresh_user_token: Callable[[], str],
 ) -> None:
     """The business card's explore button lists data domains, type-filtered (SRH-08, DV-84).
 
@@ -1849,7 +1861,7 @@ def test__business_explore_lists_data_domain_entities_without_a_url_query(
     """
     run = secrets.token_hex(4)
     name = f"zz{run}domain"
-    _purge_type(authenticated, root_url, user_token, "m4i_data_domain")
+    _purge_type(authenticated, root_url, fresh_user_token, "m4i_data_domain")
     _seed_entities(authenticated, root_url, user_token, "m4i_data_domain", [name])
 
     authenticated.goto(urljoin(root_url, "/en-US/search"))
