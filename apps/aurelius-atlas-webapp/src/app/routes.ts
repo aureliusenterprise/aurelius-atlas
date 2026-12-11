@@ -2,7 +2,7 @@ import { inject } from "@angular/core";
 import { ActivatedRouteSnapshot, RouterStateSnapshot, Routes, UrlMatchResult, UrlSegment } from "@angular/router";
 import { AuthGuardData, createAuthGuard } from "keycloak-angular";
 
-import { canManageTypesGuard } from "./atlas-roles";
+import { canManageClassificationsGuard } from "./classifications/can-manage-classifications";
 import { NO_TENANCY, SIGN_IN_SCOPE, TENANCY } from "./tenancy";
 
 /**
@@ -116,7 +116,7 @@ export const routes: Routes = [
             // for the holders of `atlas-types`; anyone else lands on search.
             {
                 path: "classifications",
-                canActivate: [canManageTypesGuard],
+                canActivate: [canManageClassificationsGuard],
                 loadComponent: () =>
                     import("./classifications/classifications-page.component").then((m) => m.ClassificationsPage),
             },

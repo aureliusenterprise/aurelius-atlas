@@ -1,5 +1,4 @@
 import { Signal, inject, signal } from "@angular/core";
-import { type CanActivateFn, Router } from "@angular/router";
 import Keycloak from "keycloak-js";
 
 import { DEFAULT_ATLAS_CLIENT_ID } from "./config";
@@ -7,16 +6,17 @@ import { type Tenancy, TENANCY, type TenantClaims, tenantGroups, tenantOf } from
 import { APP_CONFIG } from "./tokens";
 
 /**
- * The Atlas client roles the webapp gates on: `atlas-write` for the entity
- * write affordances (EDT-09), `atlas-types` for the Classifications page
- * (CLD-03, DD-1005). Each pairs with the server's privilege map
+ * The Atlas client role the webapp gates on: `atlas-write` for the entity
+ * write affordances (EDT-09). It pairs with the server's privilege map
  * (`authorization.py`), so the webapp shows a control to exactly the people
- * the server lets use it.
+ * the server lets use it. Who manages classifications is a tenant's choice the
+ * token does not carry, so that gate asks the server instead (CLD-14,
+ * `PermissionsStore`).
  */
-export type AtlasRole = "atlas-write" | "atlas-types";
+export type AtlasRole = "atlas-write";
 
 /**
- * Whether the signed-in token holds an Atlas role (EDT-09, CLD-03).
+ * Whether the signed-in token holds an Atlas role (EDT-09).
  *
  * With tenancy off it is the role among the `resource_access.<atlasClientId>.roles`
  * of the browser's token, with `atlasClientId` from the runtime config
@@ -44,7 +44,7 @@ export function holdsAtlasRole(role: AtlasRole): Signal<boolean> {
 }
 
 /**
- * Whether a token holds a role in its tenant (TNW-07, CLD-03): the tenant's
+ * Whether a token holds a role in its tenant (TNW-07): the tenant's
  * groups hold `/<role>`, and an operator holds it only in the operator
  * organization.
  *
@@ -63,24 +63,3 @@ export function holdsInTenant(tenancy: Tenancy, token: TenantClaims | undefined,
 
     return !operator || tenant === tenancy.operatorOrganization;
 }
-
-/**
- * Whether the signed-in token may manage types: create, rename, and delete
- * classifications (CLD-03, DD-1005). Call inside an injection context.
- *
- * @returns a signal holding whether the token holds `atlas-types`
- */
-export function canManageTypes(): Signal<boolean> {
-    return holdsAtlasRole("atlas-types");
-}
-
-/**
- * The Classifications route's guard (CLD-03, DD-1005): a token without
- * `atlas-types` is sent to the search page. Unlike the editor's routes
- * (EDT-09) the page is guarded, because a page of actions the server would
- * refuse helps nobody. The server stays the real gate.
- *
- * @returns true, or the search page's URL
- */
-export const canManageTypesGuard: CanActivateFn = () =>
-    canManageTypes()() || inject(Router).createUrlTree(["/search/browse"]);

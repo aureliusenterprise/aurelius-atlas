@@ -120,7 +120,7 @@
                         Switch tenant
                     </button>
                     <!-- The tenant's classifications, for the holders of atlas-types (CLD-04, DD-1007). -->
-                    @if (canManageTypes()) {
+                    @if (canManageClassifications()) {
                         <a
                             class="navbar-item"
                             routerLink="/classifications"
@@ -142,7 +142,7 @@
                         >
                     }
                     <hr class="navbar-divider" />
-                } @else if (canManageTypes()) {
+                } @else if (canManageClassifications()) {
                     <!-- Without tenancy there is no tenant block: the entry leads the menu (CLD-04, DD-1007). -->
                     <a
                         class="navbar-item"

@@ -1,6 +1,7 @@
 import { inject, Injectable } from "@angular/core";
 import { EntityViewCache } from "aurelius-atlas-data-access";
 
+import { PermissionsStore } from "../permissions.store";
 import { ClassificationNamesStore } from "../search/meta/classification-names.store";
 import { DashboardsService } from "./dashboards.service";
 
@@ -34,6 +35,8 @@ export class SignOut {
         inject(DashboardsService),
         // The tenant's classification names (CLD-12): the next person may sign in to another tenant.
         inject(ClassificationNamesStore),
+        // Whether this person manages classifications (CLD-14): the next one may not.
+        inject(PermissionsStore),
     ];
 
     /**

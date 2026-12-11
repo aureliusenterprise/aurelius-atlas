@@ -5,6 +5,7 @@ import Keycloak from "keycloak-js";
 
 import { AlertsStore } from "./alerts/alerts.store";
 import { AppConfig } from "./config";
+import { PermissionsStore } from "./permissions.store";
 import { APP_CONFIG } from "./tokens";
 import { App } from "./app.component";
 import { VersionService } from "./shell/version.service";
@@ -23,6 +24,12 @@ const config: AppConfig = {
  */
 const versionStub = { provide: VersionService, useValue: { version: signal("7.34.0#abc1234") } };
 
+// The header asks the server who manages classifications (CLD-14); the root spec keeps that out of scope.
+const permissionsStub = {
+    provide: PermissionsStore,
+    useValue: { ensureLoaded: () => Promise.resolve(), manageClassifications: signal(false), clear: () => undefined },
+};
+
 describe("App", () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
@@ -32,8 +39,9 @@ describe("App", () => {
                 { provide: APP_CONFIG, useValue: config },
                 // The header's session identity reads the Keycloak token; the
                 // root spec keeps the chrome's plumbing out of scope.
-                { provide: Keycloak, useValue: { tokenParsed: {}, hasResourceRole: () => false } },
+                { provide: Keycloak, useValue: { tokenParsed: {} } },
                 versionStub,
+                permissionsStub,
             ],
         }).compileComponents();
     });

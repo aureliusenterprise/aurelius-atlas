@@ -18,6 +18,7 @@ export * from "./lib/atlas/atlas-typedef";
 export * from "./lib/atlas/atlas-view";
 export * from "./lib/aurelius/atlas-tenancy";
 export * from "./lib/aurelius/entity-view-cache";
+export * from "./lib/aurelius/permissions.service";
 export * from "./lib/aurelius/quality-rule.service";
 export * from "./lib/aurelius/rule-verdicts.service";
 export * from "./lib/aurelius/search-by-meaning.service";

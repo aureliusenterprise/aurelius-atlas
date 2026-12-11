@@ -58,6 +58,9 @@ export const TENANCY_URL = "/api/aurelius/v1/tenancy";
 /** The tenant's dashboards (TDL-01). */
 export const DASHBOARDS_URL = "/api/aurelius/v1/tenancy/dashboards";
 
+/** What the signed-in person may do beyond their roles (CLD-14). */
+export const PERMISSIONS_URL = "/api/aurelius/v1/permissions";
+
 /** The live governance verdicts (VEV-01). */
 export const VERDICTS_URL = "/api/aurelius/v1/rule/verdicts";
 

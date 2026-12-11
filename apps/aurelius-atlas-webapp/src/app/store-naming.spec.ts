@@ -16,7 +16,7 @@
  *   its own (DD-932): a pattern that stopped matching would keep CI green, and the
  *   BehaviorSubject check beside it is untested for the same reason.
  * - NMG-03: the store set is the twelve the increment spec names, and the
- *   two 7.66 added (CLD-02, CLD-05).
+ *   three 7.66 added (CLD-02, CLD-05, CLD-14).
  * - SYM-01: the class a store file exports carries the file's own name, so
  *   grepping either half finds the other (DD-934).
  * - SYM-02: no class is named `*State`. The name said "state holder" while the
@@ -52,12 +52,13 @@ function webappSources(): Source[] {
         .map((entry) => ({ path: entry.split("\\").join("/"), text: readFileSync(join(srcDir, entry), "utf8") }));
 }
 
-/** The fourteen stores, as paths relative to `src/app` (NMG-03; 7.66 added two). */
+/** The fifteen stores, as paths relative to `src/app` (NMG-03; 7.66 added three). */
 const STORES = [
     "alerts/alerts.store.ts",
     "classifications/classifications-page.store.ts",
     "lineage/lineage-read.store.ts",
     "lineage/lineage.store.ts",
+    "permissions.store.ts",
     "search/details/details-breadcrumb.store.ts",
     "search/details/details.store.ts",
     "search/details/sections/gov-quality.store.ts",
