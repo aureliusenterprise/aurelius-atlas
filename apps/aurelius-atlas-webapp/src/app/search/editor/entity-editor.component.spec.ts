@@ -47,6 +47,7 @@ import {
     VIEW_POST_URL,
     VIEW_URL,
 } from "../../../testing/api";
+import { preloadClassificationNames } from "../../../testing/classification-names";
 import { provideFakeKeycloak } from "../../../testing/auth";
 import { provideFakeAppConfig } from "../../../testing/config";
 import { normalize } from "../../../testing/dom";
@@ -753,6 +754,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
             ],
         });
 
+        preloadClassificationNames();
         const fixture = TestBed.createComponent(EditorTestHost);
         const compiled = fixture.nativeElement as HTMLElement;
         const router = TestBed.inject(Router);

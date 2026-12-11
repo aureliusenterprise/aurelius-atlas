@@ -128,6 +128,9 @@ export class ClassificationCombobox {
     protected readonly noClassifications = $localize`:@@search.components.editor.components.classificationsInput.noClassificationsAvailable:No classifications available`;
 
     constructor() {
+        // The tenant's classification names, read once per page load where a
+        // classification is shown (CLD-02); the landing shows none and reads nothing (BRW-01).
+        this.classificationNames.ensureLoaded();
         // The active option re-clamps as the filter narrows (DD-336): a
         // typed prefix can shrink the list under the current index.
         effect(() => {

@@ -365,6 +365,12 @@ export class CatalogueCard {
     protected readonly peopleRows = computed<PeopleRow[]>(() =>
         cardPeopleRows(this.card().relations ?? [], this.persons(), CatalogueCard.peopleLabel),
     );
+
+    constructor() {
+        // The tenant's classification names, read once per page load where a
+        // classification is shown (CLD-02); the landing shows none and reads nothing (BRW-01).
+        this.classificationNames.ensureLoaded();
+    }
 }
 
 /**

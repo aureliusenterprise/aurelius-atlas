@@ -412,6 +412,9 @@ export class Details {
         // relay (DD-871): DetailsStore's failed read and RelatedSectionsStore's
         // failed chunk each alert once, from the screen that shows them.
         alertOnFailure(this.state);
+        // The tenant's classification names, read once per page load where a
+        // classification is shown (CLD-02); the landing shows none and reads nothing (BRW-01).
+        this.classificationNames.ensureLoaded();
         alertOnFailure(this.sections);
 
         // The fetch follows the URL (DET-08): on arrival and on every guid

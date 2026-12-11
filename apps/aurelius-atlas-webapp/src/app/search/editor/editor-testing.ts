@@ -37,6 +37,7 @@ import {
     VALIDATE_URL,
     VIEW_URL,
 } from "../../../testing/api";
+import { preloadClassificationNames } from "../../../testing/classification-names";
 import { provideScreenTest } from "../../../testing/providers";
 
 /** The test host for the routed-editor specs that need a real router: the
@@ -364,6 +365,7 @@ export function setup({
             },
         ],
     });
+    preloadClassificationNames();
     const fixture = TestBed.createComponent(EntityEditor);
     if (!create) {
         paramMap.next(convertToParamMap({ guid }));

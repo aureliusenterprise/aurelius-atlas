@@ -209,6 +209,7 @@ describe("ClassificationCombobox with stored names (CLD-02)", () => {
                     useValue: {
                         display: (name: string) => shown[name] ?? name,
                         searchNames: (name: string) => [name, ...(stored[name] ?? [])],
+                        ensureLoaded: () => undefined,
                     },
                 },
             ],

@@ -7,7 +7,6 @@ import { faPlus } from "@fortawesome/free-solid-svg-icons";
 import { Hero, SearchField } from "aurelius-atlas-ui";
 
 import { alertOnFailure } from "./shared/alert-on-failure";
-import { ClassificationNamesStore } from "./meta/classification-names.store";
 import { canWriteEntities } from "./shared/can-write-entities";
 import { SearchStore } from "./search.store";
 
@@ -98,9 +97,6 @@ export class SearchLayout {
         // SearchStore's held failures reach the drawer through the shared
         // relay (DD-871) — the one place this screen's store alerts.
         alertOnFailure(this.search);
-        // The tenant's classification names, read once per page load (CLD-02):
-        // every search screen shows a classification by its stored name.
-        inject(ClassificationNamesStore).ensureLoaded();
     }
 
     /**
