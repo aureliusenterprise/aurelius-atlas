@@ -9,7 +9,8 @@
   model loader keeps the stored names when it replaces a definition, DV-212),
   DD-1007 (the menu entry sits under "Switch tenant"), DD-1008 (the shown name
   is resolved at run time, not only at build time), DD-1009 (the role
-  `atlas-classifications` manages classifications, DV-213). Relies on ADR 063 (each
+  `atlas-classifications` manages classifications, DV-213), DD-1010 (narrowing
+  the entity types is refused while in use, DV-214). Relies on ADR 063 (each
   tenant has its own store, so its own type definitions), TYR-10 (the Angular
   twin's typedef create, update, and delete), EDT-09/TNW-07/DD-636 (how the
   webapp reads a role with tenancy on and off), TDL-08/DD-769 (the Dashboards
@@ -50,17 +51,22 @@ This increment delivers:
   other roles, lets its holders manage classifications and no other kind of
   type; administrators get it, and `atlas-types` still does it all (CLD-14,
   CLD-15, DD-1009).
+- **the types it applies to:** the dialog chooses the entity types the
+  classification may tag, none meaning every type, as Atlas reads an empty list
+  (CLD-18, CLD-19). The server refuses to narrow the list while an entity of a
+  type it would leave out carries the classification (CLD-20, DD-1010, DV-214).
 
 Not delivered here:
 
-| Deferred                                                                         | Lands with | Why                                                                                                                                             |
-| -------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Changing a classification's internal name                                        | –          | Atlas has no type rename: the name is the type's identity, stored on every entity that carries it (DD-1003).                                    |
-| Deleting a classification together with its uses                                 | –          | The team chose refuse: removing a tag from every entity first is a bulk write with its own audit and propagation story.                         |
-| Editing a classification's description, attributes, super types, or entity types | –          | The ask is the name. The dialog creates a classification with none of these, so it applies to every entity type (Atlas's default).              |
-| Searching by a shown name                                                        | –          | Search matches the internal name today. Indexing the per-language names is a store change of its own.                                           |
-| Two admins editing the same classification at once                               | –          | Typedef updates carry no version check in Atlas either; the later save wins. The page re-reads after every save, so each admin sees the result. |
-| A language list read at run time                                                 | –          | The languages are the image's builds (`LOCALES`, DD-128). A new language is a new build, so a constant is the truth.                            |
+| Deferred                                                           | Lands with | Why                                                                                                                                             |
+| ------------------------------------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Changing a classification's internal name                          | –          | Atlas has no type rename: the name is the type's identity, stored on every entity that carries it (DD-1003).                                    |
+| Deleting a classification together with its uses                   | –          | The team chose refuse: removing a tag from every entity first is a bulk write with its own audit and propagation story.                         |
+| Editing a classification's description, attributes, or super types | –          | The ask is the names and the types it applies to. The dialog creates a classification with none of these.                                       |
+| Searching by a shown name                                          | –          | Search matches the internal name today. Indexing the per-language names is a store change of its own.                                           |
+| Narrowing a classification together with its uses                  | –          | The team chose refuse (CLD-20), as for delete: removing the tag from the entities left out first is a bulk write of its own.                    |
+| Two admins editing the same classification at once                 | –          | Typedef updates carry no version check in Atlas either; the later save wins. The page re-reads after every save, so each admin sees the result. |
+| A language list read at run time                                   | –          | The languages are the image's builds (`LOCALES`, DD-128). A new language is a new build, so a constant is the truth.                            |
 
 ## Semantics
 
@@ -86,6 +92,9 @@ Playwright test names.
 | CLD-15 | Every tenant organization has the group `/atlas-classifications`, beside the four role groups, and the realm files seed it for the operator organization. The provisioning command makes the group for a new tenant and adds it to a tenant made before 7.66 the next time it keeps the tenant in step (`operators` does every tenant). A person made with the role `atlas` gets it; `steward` and `scientist` do not, and an administrator adds anyone else to the group in Keycloak. The dev realm's `aurelius-writer` holds the client role.                                                                                                                                                                                                                                                                                                        |
 | CLD-16 | The editor's tag box offers a classification whose definition lists no `entityTypes` for every entity type, as Atlas's `AtlasClassificationType.canApplyToEntityType` reads an empty list; one that lists types applies to those and their subtypes, as before. A classification the dialog creates lists none (CLD-06), so the tag box offers it on every create and edit screen.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | CLD-17 | Typing in the tag box finds a classification by its raw name, its shown name, its stored name in any language, and the catalogue's name, case-insensitively, so a person finds it whichever language they type in. A name that starts with the typed text leads, as before (DD-336).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| CLD-18 | The dialog has an "Applies to" field: the entity types the classification may tag. Left empty it reads "All entity types" and the classification applies to every type; with types chosen it applies to those and their subtypes (CLD-16). Create sends the chosen names as `entityTypes`; a save of an existing classification sends the definition as read with its names and `entityTypes` changed and all else kept (DD-1003). The page's list shows each classification's types by their shown names, "All" when none. A classification with super types is held to their list by the server (`CLASSIFICATIONDEF_ENTITYTYPES_NOT_PARENTS_SUBSET`, 400), whose message the dialog shows.                                                                                                                                                           |
+| CLD-19 | The field offers every entity type of the tenant's store, each once, by its shown name (DD-128) and sorted by it, and narrows as the person types, matching the shown and the raw name case-insensitively. A chosen type is a chip with a remove button; a chosen type is not offered again.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| CLD-20 | The server refuses to update a classification definition when its new `entityTypes` leaves out the type of an entity the classification is attached to, in any state (as CLS-12 counts a use): 409 `AURELIUS-409-00-002` "Classification {0} is attached to {1} entities of types its entity types leave out". Widening the list, or narrowing it while every tagged entity stays covered, saves. A propagated instance is not counted: Atlas's propagation already skips a type the classification does not apply to. The dialog shows the message and stays open with the person's choices.                                                                                                                                                                                                                                                          |
 
 ## Java origin
 
@@ -104,6 +113,14 @@ relies on the rest.
 - `AtlasTypeUtil.TRAIT_NAME_REGEX` (`[a-zA-Z][a-zA-Z0-9_ .]*`) bounds a
   classification name; CLD-08's pattern is the subset without space and dot,
   so a derived name never needs quoting in DSL.
+- `AtlasClassificationType.resolveReferencesPhase3` resolves `entityTypes` to
+  the types and all their subtypes, intersected with the super types' lists,
+  and refuses a list outside them (`CLASSIFICATIONDEF_ENTITYTYPES_NOT_PARENTS_SUBSET`,
+  ported in the typesystem's `classification_type.py`); `canApplyToEntityType`
+  reads an empty list as every type (CLD-16, CLD-18).
+- `AtlasClassificationDefStoreV2.update` replaces the entity type edges without
+  looking at the instances, so Atlas lets a list narrow under existing tags;
+  CLD-20 departs from that (DV-214).
 - `AtlasBaseTypeDef.options` is the free `Map<String, String>` the names ride
   (CLD-01).
 - `AtlasTypeDefStoreInitializer.loadBootstrapTypeDefs` replaces a stored
@@ -127,6 +144,13 @@ Aurelius app; they are an Aurelius product screen (ADR 046, ADR 053).
   classification definitions only, granted by its own role
   `atlas-classifications` (CLD-14). For a token without that role every check
   answers as Atlas's.
+
+- **DV-214 (Classification definitions):** Atlas's
+  `AtlasClassificationDefStoreV2.update` replaces a classification's
+  `entityTypes` without looking at its instances, so a narrowed list leaves
+  tags on entities it no longer allows, and only later tags are refused.
+  Aurelius refuses such an update with 409 `AURELIUS-409-00-002` (CLD-20). An
+  update that keeps every tagged entity covered answers as Atlas's.
 
 Against Apache Atlas otherwise: none. The REST surface and its answers are
 unchanged; the names are ordinary options.
@@ -170,12 +194,21 @@ libs/python/aurelius-atlas-core/tests apps/aurelius-atlas-server/tests`.
   classification without entity types (CLD-16) and finds one by the name of
   another language (CLD-17); the names store answers every stored name once
   (CLD-17).
+- `libs/python/aurelius-atlas-core/tests/` — an update that narrows the list
+  under a tagged entity is refused with the count, a soft-deleted entity counts,
+  a propagated instance does not, and a widening or a still-covering update
+  saves (CLD-20). A parity scenario cites `AtlasClassificationDefStoreV2.update`
+  for the update that keeps every tag covered.
+- `apps/aurelius-atlas-webapp/src/app/classifications/` — the "Applies to"
+  field's offers, filter, chips, and the `entityTypes` each save sends
+  (CLD-18, CLD-19); the 409 message in the open dialog (CLD-20).
 - `i18n-completeness.spec.ts` — every new string has its `nl-NL` unit.
 - Playwright, level 2 (`nx e2e aurelius-atlas-webapp`): an admin creates a
   classification with an English and a Dutch name, tags an entity with it and
   sees the English name on its chip, sees the Dutch name in the `nl-NL` build,
   renames it and sees the new name on the chip, cannot delete it while the
-  entity carries it, removes the tag, and deletes it. A reader, whom the server
+  entity carries it, limits it to the tagged entity's type and sees it saved,
+  is refused when limiting it to another type, removes the tag, and deletes it. A reader, whom the server
   does not let manage classifications, sees no menu entry and is sent away from
   `/classifications`
   (CLD-03, CLD-04, CLD-06..CLD-10). The test names its classification uniquely
