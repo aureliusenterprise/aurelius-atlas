@@ -1,6 +1,6 @@
 # 7.66 Admins create, rename, and delete classifications
 
-- **Status:** planned
+- **Status:** in review
 - **Pull request:** –
 - **Records:** DD-1002 (the per-language names ride the classification
   definition's `options`), DD-1003 (a rename changes the shown names, never the
