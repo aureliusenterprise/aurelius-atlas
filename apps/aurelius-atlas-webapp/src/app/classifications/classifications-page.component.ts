@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
+import { Router } from "@angular/router";
 import { Modal } from "aurelius-atlas-ui";
 
 import { ClassificationNamesStore, SOURCE_LOCALE } from "../search/meta/classification-names.store";
@@ -8,23 +9,37 @@ import { ClassificationDialog, type ClassificationDraft } from "./classification
 import { type ClassificationRow, ClassificationsPageStore } from "./classifications-page.store";
 
 /**
- * The Classifications page (CLD-03..CLD-10): the tenant's classifications
- * with their names in each language and how many entities carry each one,
- * and the create, rename, and delete actions. Reached from the account menu
- * under "Switch tenant" (CLD-04, DD-1007), and only by a holder of
- * `atlas-types` (CLD-03, DD-1005: the route's guard).
+ * The Classifications overview (CLD-03..CLD-10, CLD-22): the tenant's
+ * classifications with their names in each language, the types they apply
+ * to, and how many entities carry each one, and the create, edit, and delete
+ * actions. A modal in the `admin` aux outlet over the current screen
+ * (DD-1012), reached from the account menu under "Switch tenant" (CLD-04,
+ * DD-1007), and only by a holder of `atlas-classifications` or `atlas-types`
+ * (CLD-03, CLD-14: the route's guard).
  */
 @Component({
     imports: [ClassificationDialog, Modal],
     selector: "aurelius-atlas-webapp-classifications-page",
     templateUrl: "./classifications-page.component.html",
+    styleUrl: "./classifications-page.component.scss",
     changeDetection: ChangeDetectionStrategy.OnPush,
     providers: [ClassificationsPageStore],
 })
 export class ClassificationsPage {
     private readonly names = inject(ClassificationNamesStore);
 
+    private readonly router = inject(Router);
+
     protected readonly store = inject(ClassificationsPageStore);
+
+    /** Whether the overview modal shows (CLD-22); closing it leaves the outlet. */
+    protected readonly active = signal(true);
+
+    /** The overview modal's title. */
+    protected readonly overviewTitle = $localize`:@@classifications.admin.title:Classifications`;
+
+    /** The overview modal's close control. */
+    protected readonly closeLabel = $localize`:@@classifications.dialog.close:Close`;
 
     /** Which dialog is open: create, or rename of one row (CLD-06). */
     protected readonly editing = signal<{ mode: "create" | "rename"; name: string } | undefined>(undefined);
@@ -93,14 +108,15 @@ export class ClassificationsPage {
 
     /**
      * A row's "Applies to" cell (CLD-18): its entity types by shown name, or
-     * "All" when it has none.
+     * "All" when it has none. Each name is its own item, so the cell wraps
+     * between names and never inside one (CLD-22: the modal's narrower table).
      * @param row the row
-     * @returns the cell's text
+     * @returns the cell's items
      */
-    protected appliesTo(row: ClassificationRow): string {
+    protected appliesTo(row: ClassificationRow): string[] {
         return row.entityTypes.length === 0
-            ? $localize`:@@classifications.admin.allEntityTypes:All`
-            : row.entityTypes.map((name) => nameDisplay(name)).join(", ");
+            ? [$localize`:@@classifications.admin.allEntityTypes:All`]
+            : row.entityTypes.map((name) => nameDisplay(name));
     }
 
     /**
@@ -110,6 +126,12 @@ export class ClassificationsPage {
      */
     protected inUseTitle(count: number): string {
         return $localize`:@@classifications.admin.inUseCount:Carried by ${count}:count: entities`;
+    }
+
+    /** Close the overview (CLD-22): the `admin` outlet empties and the screen underneath stays. */
+    protected close(): void {
+        this.active.set(false);
+        void this.router.navigate([{ outlets: { admin: null } }], { queryParamsHandling: "preserve" });
     }
 
     /** Open the dialog for a new classification (CLD-08). */

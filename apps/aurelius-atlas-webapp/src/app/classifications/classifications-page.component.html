@@ -1,27 +1,23 @@
 <!--
-  The Classifications page (CLD-05): one row per classification of the
-  tenant, sorted by its shown name, with its stored name per language and
-  its entity count; Create, Rename, and Delete (CLD-06..CLD-10). Strings
-  bound into inputs live in TypeScript as $localize (BRW-02).
+  The Classifications overview (CLD-05, CLD-22, DD-1012): a wide modal in the
+  `admin` aux outlet, over whatever screen is underneath, the entity
+  editor's shape. One row per classification of the tenant, sorted by its
+  shown name, with its stored name per language, the types it applies to,
+  and its entity count; New classification, Edit, and Delete
+  (CLD-06..CLD-10) open their dialogs on top of it. The X and Escape close
+  it; the backdrop does not, so a click beside a nested dialog never
+  closes the overview. Strings bound into inputs live in TypeScript as
+  $localize (BRW-02).
 -->
-<section class="section aurelius-classifications">
-    <div class="container">
-        <div class="level">
-            <div class="level-left">
-                <h1 class="title level-item" i18n="@@classifications.admin.title">Classifications</h1>
-            </div>
-            <div class="level-right">
-                <button
-                    type="button"
-                    class="button is-primary level-item"
-                    (click)="openCreate()"
-                    i18n="@@classifications.admin.create"
-                >
-                    New classification
-                </button>
-            </div>
-        </div>
-
+<aurelius-atlas-ui-modal
+    [(active)]="active"
+    [title]="overviewTitle"
+    [ariaLabel]="closeLabel"
+    size="wide"
+    [backdropDismiss]="false"
+    (cancelRequested)="close()"
+>
+    <div class="aurelius-classifications">
         @if (!dialogOpen() && store.error(); as message) {
             <div class="notification is-danger is-light" role="alert">
                 <button
@@ -62,10 +58,15 @@
                                 @for (locale of store.locales; track locale) {
                                     <td [attr.lang]="locale">{{ row.names[locale] ?? "" }}</td>
                                 }
-                                <td class="aurelius-classification-applies-to">{{ appliesTo(row) }}</td>
+                                <td class="aurelius-classification-applies-to">
+                                    @for (name of appliesTo(row); track name; let last = $last) {
+                                        <span class="aurelius-classification-type">{{ name }}{{ last ? "" : "," }}</span
+                                        >{{ last ? "" : " " }}
+                                    }
+                                </td>
                                 <td class="has-text-right aurelius-classification-count">{{ row.count }}</td>
                                 <td class="has-text-right">
-                                    <div class="buttons is-right are-small">
+                                    <div class="buttons is-right are-small aurelius-classification-actions">
                                         <button
                                             type="button"
                                             class="button"
@@ -93,7 +94,12 @@
             </div>
         }
     </div>
-</section>
+    <div modal-footer class="buttons is-right aurelius-classifications-foot">
+        <button type="button" class="button is-primary" (click)="openCreate()" i18n="@@classifications.admin.create">
+            New classification
+        </button>
+    </div>
+</aurelius-atlas-ui-modal>
 
 @if (editing(); as open) {
     <aurelius-atlas-webapp-classification-dialog

@@ -54,7 +54,7 @@ def _limit_types(page: Page, internal: str, shown: str) -> Locator:
         The dialog, open on a refusal and hidden after a save.
     """
     _row(page, internal).get_by_role("button", name="Edit").click()
-    dialog = page.locator(".aurelius-modal")
+    dialog = _dialog(page)
     field = dialog.locator(".aurelius-classification-entity-types")
     field.locator("input[role=combobox]").fill(shown)
     field.locator('[role="option"]', has_text=re.compile(rf"^\s*{re.escape(shown)}\s*$")).dispatch_event("mousedown")
@@ -88,6 +88,11 @@ def _chip(page: Page, root_url: str, locale: str, guid: str, text: str) -> None:
     """The entity's details header shows a chip with the text, in the locale's build (CLD-02)."""
     _goto_app(page, urljoin(root_url, f"/{locale}/search/details/{guid}"))
     expect(page.locator(".aurelius-details-classifications")).to_contain_text(text, timeout=15_000)
+
+
+def _dialog(page: Page) -> Locator:
+    """The create and edit dialog, apart from the overview modal it opens over (CLD-21, CLD-22)."""
+    return page.locator("dialog.aurelius-modal", has=page.locator("form.aurelius-classification-form"))
 
 
 def _row(page: Page, internal: str) -> Locator:
@@ -126,6 +131,8 @@ def _wait_count(page: Page, root_url: str, internal: str, count: str, *, timeout
         "CLD-18",
         "CLD-19",
         "CLD-20",
+        "CLD-21",
+        "CLD-22",
     ]
 )
 def test__an_admin_creates_renames_and_deletes_a_classification(
@@ -141,11 +148,13 @@ def test__an_admin_creates_renames_and_deletes_a_classification(
     try:
         _goto_app(page, urljoin(root_url, "/en-US/search/browse"))
         _open_menu_entry(page)
-        expect(page).to_have_url(re.compile(r"/en-US/classifications$"))
+        # CLD-22: the overview opens as a modal over the screen underneath.
+        expect(page).to_have_url(re.compile(r"/en-US/search/browse\(admin:classifications\)$"))
+        expect(page.get_by_role("dialog", name="Classifications", exact=True)).to_be_visible()
 
         # CLD-06..CLD-08: one field per language, the internal name derived from the English one.
         page.get_by_role("button", name="New classification").click()
-        dialog = page.locator(".aurelius-modal")
+        dialog = _dialog(page)
         save = dialog.locator("[modal-footer] button", has_text="Save")
         expect(save).to_be_disabled()
         dialog.locator("#classification-name-en-US").fill(english)
@@ -192,8 +201,9 @@ def test__an_admin_creates_renames_and_deletes_a_classification(
         _untag(page, root_url, user_token, guid, internal)
         _wait_count(page, root_url, internal, "0")
         _row(page, internal).get_by_role("button", name="Delete").click()
-        expect(page.locator(".aurelius-modal")).to_contain_text("Delete this classification?")
-        page.locator(".aurelius-modal .modal-card-foot button", has_text="Delete").click()
+        confirm = page.locator("dialog.aurelius-modal", has_text="Delete this classification?")
+        expect(confirm).to_be_visible()
+        confirm.locator(".modal-card-foot button", has_text="Delete").click()
         expect(_row(page, internal)).to_have_count(0)
     finally:
         _untag(page, root_url, user_token, guid, internal)

@@ -123,8 +123,7 @@
                     @if (canManageClassifications()) {
                         <a
                             class="navbar-item"
-                            routerLink="/classifications"
-                            routerLinkActive="is-active"
+                            [routerLink]="[{ outlets: { admin: ['classifications'] } }]"
                             (click)="leaveMenu($event)"
                             i18n="@@shell.header.classifications"
                             >Classifications</a
@@ -146,8 +145,7 @@
                     <!-- Without tenancy there is no tenant block: the entry leads the menu (CLD-04, DD-1007). -->
                     <a
                         class="navbar-item"
-                        routerLink="/classifications"
-                        routerLinkActive="is-active"
+                        [routerLink]="[{ outlets: { admin: ['classifications'] } }]"
                         (click)="leaveMenu($event)"
                         i18n="@@shell.header.classifications"
                         >Classifications</a

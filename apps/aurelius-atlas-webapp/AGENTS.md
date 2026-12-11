@@ -148,7 +148,7 @@ The fourteen stores, and who provides them:
 | `search/editor/history/audit.store.ts`              | `EntityEditor`        | the audit trail and the open rows                                |
 | `alerts/alerts.store.ts`                            | **root**              | the alert groups the drawer shows                                |
 | `search/meta/classification-names.store.ts`         | **root**              | the tenant's classification names (CLD-02; on the sign-out list) |
-| `classifications/classifications-page.store.ts`     | `ClassificationsPage` | the Classifications page's counts and last write (CLD-05)        |
+| `classifications/classifications-page.store.ts`     | `ClassificationsPage` | the Classifications overview's counts and last write (CLD-05)    |
 
 Three answers live outside `src/app`, and each is the reason a details question
 has no single file:

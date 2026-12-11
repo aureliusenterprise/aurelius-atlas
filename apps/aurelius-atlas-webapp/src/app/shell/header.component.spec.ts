@@ -445,7 +445,7 @@ describe("ShellHeader with tenancy on (TNW-06, DD-635)", () => {
             setupTenancy("acme", URL, ["/atlas-read", "/atlas-classifications"]);
             const link = classificationsLink(render());
 
-            expect(link?.getAttribute("href")).toBe("/classifications");
+            expect(link?.getAttribute("href")).toBe("/(admin:classifications)");
             expect(link?.previousElementSibling?.textContent).toContain("Switch tenant");
             expect(link?.nextElementSibling?.textContent).toContain("Dashboards");
         });
@@ -503,14 +503,16 @@ describe("the Classifications entry (CLD-04, DD-1007)", () => {
         const compiled = render();
         const link = classificationsLink(compiled);
 
-        expect(link?.getAttribute("href")).toBe("/classifications");
+        expect(link?.getAttribute("href")).toBe("/(admin:classifications)");
         expect(compiled.querySelector(".navbar-dropdown")?.firstElementChild).toBe(link);
         expect(link?.nextElementSibling?.matches("hr.navbar-divider")).toBe(true);
     });
 
     it("CLD-04: following the entry gives up focus, so the hoverable menu closes over the page", () => {
         // A route for the link, so the click's navigation succeeds inside the test.
-        setup("ann", [{ path: "classifications", component: DrawerPanelPlaceholder }], {}, ["atlas-classifications"]);
+        setup("ann", [{ path: "classifications", outlet: "admin", component: DrawerPanelPlaceholder }], {}, [
+            "atlas-classifications",
+        ]);
         const link = classificationsLink(render());
         link?.focus();
         expect(document.activeElement).toBe(link);

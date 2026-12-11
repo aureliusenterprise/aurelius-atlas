@@ -1,6 +1,7 @@
 import { provideHttpClient } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
+import { Router } from "@angular/router";
 
 import {
     CLASSIFICATION_SLICE_URL,
@@ -100,7 +101,7 @@ describe("ClassificationsPage actions (CLD-06..CLD-10)", () => {
         button(element, "New classification")?.click();
         await settle();
         type("classification-name-en-US", "Gamma");
-        button(element.querySelector("[modal-footer]"), "Save")?.click();
+        button(element.querySelector("aurelius-atlas-webapp-classification-dialog [modal-footer]"), "Save")?.click();
 
         const request = httpMock.expectOne(TYPEDEFS_URL);
         expect(request.request.method).toBe("POST");
@@ -121,7 +122,7 @@ describe("ClassificationsPage actions (CLD-06..CLD-10)", () => {
         await settle();
         expect(element.querySelector<HTMLInputElement>("#classification-name-nl-NL")?.value).toBe("Bèta");
         type("classification-name-en-US", "Gamma");
-        button(element.querySelector("[modal-footer]"), "Save")?.click();
+        button(element.querySelector("aurelius-atlas-webapp-classification-dialog [modal-footer]"), "Save")?.click();
 
         const request = httpMock.expectOne(TYPEDEFS_URL);
         expect(request.request.method).toBe("PUT");
@@ -137,7 +138,8 @@ describe("ClassificationsPage actions (CLD-06..CLD-10)", () => {
 
         button(row("c_beta"), "Edit")?.click();
         await settle();
-        const save = () => button(element.querySelector("[modal-footer]"), "Save");
+        const save = () =>
+            button(element.querySelector("aurelius-atlas-webapp-classification-dialog [modal-footer]"), "Save");
         expect(save()?.disabled).toBe(false);
 
         type("classification-name-en-US", "alpha");
@@ -150,7 +152,7 @@ describe("ClassificationsPage actions (CLD-06..CLD-10)", () => {
         button(row("c_alpha"), "Delete")?.click();
         await settle();
         expect(element.textContent).toContain("Delete this classification?");
-        button(element.querySelector(".modal-card-foot"), "Delete")?.click();
+        button([...element.querySelectorAll(".modal-card-foot")].at(-1) ?? null, "Delete")?.click();
 
         const request = httpMock.expectOne(`${TYPEDEF_URL}c_alpha`);
         expect(request.request.method).toBe("DELETE");
@@ -213,7 +215,7 @@ describe("ClassificationsPage entity types (CLD-18..CLD-20)", () => {
         const chips = [...element.querySelectorAll(".aurelius-classification-entity-types .aurelius-editor-tag")];
         expect(chips.map((chip) => chip.textContent?.trim())).toEqual([nameDisplay("m4i_generic_process")]);
         expect(element.textContent).toContain("Only these types and their subtypes.");
-        button(element.querySelector("[modal-footer]"), "Save")?.click();
+        button(element.querySelector("aurelius-atlas-webapp-classification-dialog [modal-footer]"), "Save")?.click();
 
         const request = httpMock.expectOne(TYPEDEFS_URL);
         expect(request.request.method).toBe("POST");
@@ -231,7 +233,7 @@ describe("ClassificationsPage entity types (CLD-18..CLD-20)", () => {
         expect(remove).not.toBeNull();
         remove?.click();
         await settle();
-        button(element.querySelector("[modal-footer]"), "Save")?.click();
+        button(element.querySelector("aurelius-atlas-webapp-classification-dialog [modal-footer]"), "Save")?.click();
 
         const request = httpMock.expectOne(TYPEDEFS_URL);
         expect(request.request.method).toBe("PUT");
@@ -245,7 +247,7 @@ describe("ClassificationsPage entity types (CLD-18..CLD-20)", () => {
         await settle();
         chooseType(element, "datas");
         await settle();
-        button(element.querySelector("[modal-footer]"), "Save")?.click();
+        button(element.querySelector("aurelius-atlas-webapp-classification-dialog [modal-footer]"), "Save")?.click();
         httpMock
             .expectOne(TYPEDEFS_URL)
             .flush(
@@ -259,5 +261,22 @@ describe("ClassificationsPage entity types (CLD-18..CLD-20)", () => {
             "Entities of a type this list leaves out carry this classification.",
         );
         expect(element.querySelector(".aurelius-classifications .notification")).toBeNull(); // not twice
+    });
+});
+
+describe("ClassificationsPage as a modal (CLD-22)", () => {
+    it("CLD-22: the overview is a wide modal titled Classifications; its X empties the admin outlet", async () => {
+        const { element, settle } = await render();
+        const navigate = vi.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
+
+        expect(element.querySelector("dialog.aurelius-modal .modal-card-title")?.textContent?.trim()).toBe(
+            "Classifications",
+        );
+        expect(element.querySelector("dialog.aurelius-modal .modal-card")?.classList).toContain("is-wide");
+        element.querySelector<HTMLButtonElement>("dialog.aurelius-modal .modal-card-head .delete")?.click();
+        await settle();
+
+        expect(navigate).toHaveBeenCalledWith([{ outlets: { admin: null } }], { queryParamsHandling: "preserve" });
+        expect(element.querySelector("dialog.aurelius-modal")).toBeNull();
     });
 });

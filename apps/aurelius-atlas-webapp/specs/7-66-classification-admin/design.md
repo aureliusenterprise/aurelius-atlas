@@ -252,3 +252,27 @@ product and give the type box the width the editor's tag box has.
 scoped to the editor's own component and carry its field renderer's cases. A
 narrow modal with a heading above the type box only: refused, the request was
 the editor's shape.
+
+## DD-1012: The Classifications overview is a modal in an `admin` aux outlet
+
+- **Status:** Proposed
+- **Increment:** 7.66
+- **Date:** 2026-12-11
+
+**Decision.** The overview leaves the primary outlet for a named `admin` aux
+outlet at the app's root, beside `drawer` and `editor`, and renders as the
+ui-lib modal at its wide size (CLD-22). The menu entry navigates to
+`(admin:classifications)`; closing navigates the outlet to nothing and keeps
+the screen underneath and its query. The old `/classifications` path
+redirects to `/search/browse(admin:classifications)`. The backdrop does not
+dismiss it, as the create, edit, and delete dialogs open over it.
+
+**Reason.** The team asked for the overview as a modal, like entering a new
+entity. An aux outlet is how the editor became one (DD-996): the open state
+rides the URL, a reload reopens it, and the screen underneath stays put. Its
+own outlet keeps the overview and an entity editor from replacing each other;
+in the `editor` outlet, opening one would close the other.
+
+**Alternatives.** The `editor` outlet: refused, as above. The `drawer` outlet:
+refused, it holds reading panels as side drawers. A modal on the old full
+page: refused, it would still leave the screen the person came from.
