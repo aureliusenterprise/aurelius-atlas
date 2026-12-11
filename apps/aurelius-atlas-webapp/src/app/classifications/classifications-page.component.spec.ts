@@ -20,7 +20,7 @@ import { ClassificationsPage } from "./classifications-page.component";
 
 const DEFINITIONS = [
     { guid: "g-b", name: "c_beta", options: { "displayName.en-US": "Beta", "displayName.nl-NL": "Bèta" } },
-    { guid: "g-a", name: "c_alpha", options: { "displayName.en-US": "Alpha" }, entityTypes: ["Process"] },
+    { guid: "g-a", name: "c_alpha", options: { "displayName.en-US": "Alpha" }, entityTypes: ["m4i_generic_process"] },
 ];
 
 function answerLoad(httpMock: HttpTestingController): void {
@@ -29,8 +29,9 @@ function answerLoad(httpMock: HttpTestingController): void {
     httpMock.expectOne(TYPEDEF_HEADERS_URL).flush([
         { name: "c_alpha", category: "CLASSIFICATION" },
         { name: "c_beta", category: "CLASSIFICATION" },
-        { name: "Process", category: "ENTITY" },
-        { name: "DataSet", category: "ENTITY" },
+        { name: "m4i_generic_process", category: "ENTITY" },
+        { name: "m4i_dataset", category: "ENTITY" },
+        { name: "DataSet", category: "ENTITY" }, // not one of the offered types (CLD-19)
     ]);
 }
 
@@ -77,7 +78,7 @@ describe("ClassificationsPage (CLD-05)", () => {
 
         expect(headings.slice(0, 5)).toEqual(["Internal name", "English", "Nederlands", "Applies to", "Entities"]);
         expect(rows).toEqual([
-            ["c_alpha", "Alpha", "", nameDisplay("Process"), "0"],
+            ["c_alpha", "Alpha", "", nameDisplay("m4i_generic_process"), "0"],
             ["c_beta", "Beta", "Bèta", "All", "3"],
         ]);
     });
@@ -181,7 +182,21 @@ describe("ClassificationsPage entity types (CLD-18..CLD-20)", () => {
 
         expect(row("c_beta")?.querySelector(".aurelius-classification-applies-to")?.textContent?.trim()).toBe("All");
         expect(row("c_alpha")?.querySelector(".aurelius-classification-applies-to")?.textContent?.trim()).toBe(
-            nameDisplay("Process"),
+            nameDisplay("m4i_generic_process"),
+        );
+    });
+
+    it("CLD-19: the field offers only the data dictionary's types", async () => {
+        const { element, button, settle } = await render();
+
+        button(element, "New classification")?.click();
+        await settle();
+        typesBox(element)?.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+        await settle();
+
+        const options = [...element.querySelectorAll(".aurelius-classification-entity-types [role=option]")];
+        expect(options.map((option) => option.textContent?.trim()).sort()).toEqual(
+            [nameDisplay("m4i_dataset"), nameDisplay("m4i_generic_process")].sort(),
         );
     });
 
@@ -192,17 +207,17 @@ describe("ClassificationsPage entity types (CLD-18..CLD-20)", () => {
         await settle();
         type("classification-name-en-US", "Gamma");
         expect(element.textContent).toContain("All entity types.");
-        chooseType(element, "proc");
+        chooseType(element, "generic");
         await settle();
 
         const chips = [...element.querySelectorAll(".aurelius-classification-entity-types .aurelius-editor-tag")];
-        expect(chips.map((chip) => chip.textContent?.trim())).toEqual([nameDisplay("Process")]);
+        expect(chips.map((chip) => chip.textContent?.trim())).toEqual([nameDisplay("m4i_generic_process")]);
         expect(element.textContent).toContain("Only these types and their subtypes.");
         button(element.querySelector("[modal-footer]"), "Save")?.click();
 
         const request = httpMock.expectOne(TYPEDEFS_URL);
         expect(request.request.method).toBe("POST");
-        expect(request.request.body.classificationDefs[0].entityTypes).toEqual(["Process"]);
+        expect(request.request.body.classificationDefs[0].entityTypes).toEqual(["m4i_generic_process"]);
     });
 
     it("CLD-18: Edit opens with the stored types, and a removed one leaves the list sent", async () => {
@@ -228,7 +243,7 @@ describe("ClassificationsPage entity types (CLD-18..CLD-20)", () => {
 
         button(element.querySelector('tr[data-classification="c_beta"]'), "Edit")?.click();
         await settle();
-        chooseType(element, "data");
+        chooseType(element, "datas");
         await settle();
         button(element.querySelector("[modal-footer]"), "Save")?.click();
         httpMock

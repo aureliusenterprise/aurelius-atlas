@@ -25,6 +25,23 @@ export interface ClassificationRow {
 /** The answer `TYPE_HAS_REFERENCES` gives (CLD-10). */
 const IN_USE_STATUS = 409;
 
+/**
+ * The entity types the "Applies to" field offers (CLD-19): the data
+ * dictionary's own, which people tag. Atlas's base types and the rest of the
+ * model stay off the list.
+ */
+export const OFFERED_ENTITY_TYPES: ReadonlySet<string> = new Set([
+    "m4i_data_domain",
+    "m4i_data_entity",
+    "m4i_data_attribute",
+    "m4i_collection",
+    "m4i_system",
+    "m4i_person",
+    "m4i_dataset",
+    "m4i_field",
+    "m4i_generic_process",
+]);
+
 /** The code of the server's refusal to leave a tagged entity's type out (CLD-20, DV-214). */
 const ENTITY_TYPES_IN_USE = "AURELIUS-409-00-002";
 
@@ -83,7 +100,7 @@ export class ClassificationsPageStore {
     /** The names of every type definition of the tenant, of any category (CLD-08). */
     readonly typeNames = this.allTypeNames.asReadonly();
 
-    /** The tenant's entity types, each once, sorted by their shown name (CLD-19). */
+    /** The entity types the field offers, each once, sorted by their shown name (CLD-19). */
     readonly entityTypes = this.allEntityTypes.asReadonly();
 
     /** The message of the last failed save or delete, until the next one starts (CLD-10). */
@@ -224,14 +241,18 @@ export function tagCounts(data: Record<string, Record<string, unknown>> | null |
 }
 
 /**
- * The tenant's entity type names (CLD-19): the `ENTITY` headers, each once,
- * sorted by their shown name (DD-128).
+ * The entity types the field offers (CLD-19): the tenant's `ENTITY` headers
+ * among {@link OFFERED_ENTITY_TYPES}, each once, sorted by their shown name
+ * (DD-128). A type the tenant has not loaded is not offered.
  * @param headers the typedef headers
  * @returns the names
  */
 export function entityTypeNames(headers: readonly { name?: string | null; category?: string | null }[]): string[] {
     const names = new Set(
-        headers.filter((header) => header.category === "ENTITY").flatMap((header) => header.name ?? []),
+        headers
+            .filter((header) => header.category === "ENTITY")
+            .flatMap((header) => header.name ?? [])
+            .filter((name) => OFFERED_ENTITY_TYPES.has(name)),
     );
 
     return [...names].sort((a, b) => nameDisplay(a).localeCompare(nameDisplay(b)) || a.localeCompare(b));

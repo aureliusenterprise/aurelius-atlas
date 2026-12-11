@@ -12,7 +12,13 @@ import {
 } from "../../testing/api";
 import { provideFakeAppConfig } from "../../testing/config";
 import { nameDisplay } from "../search/meta/type-display";
-import { ClassificationsPageStore, entityTypeNames, failureMessage, tagCounts } from "./classifications-page.store";
+import {
+    ClassificationsPageStore,
+    entityTypeNames,
+    failureMessage,
+    OFFERED_ENTITY_TYPES,
+    tagCounts,
+} from "./classifications-page.store";
 
 /**
  * The Classifications page's state (CLD-05, CLD-08..CLD-10): the rows and
@@ -206,20 +212,23 @@ describe("tagCounts (CLD-05)", () => {
 });
 
 describe("entityTypeNames (CLD-19)", () => {
-    it("CLD-19: keeps the entity headers, each once, sorted by their shown name", () => {
+    it("CLD-19: offers the nine data dictionary types the tenant has, each once, sorted by shown name", () => {
         const names = entityTypeNames([
-            { name: "Process", category: "ENTITY" },
+            { name: "m4i_person", category: "ENTITY" },
             { name: "PII", category: "CLASSIFICATION" },
+            { name: "m4i_dataset", category: "ENTITY" },
+            { name: "m4i_dataset", category: "ENTITY" },
             { name: "DataSet", category: "ENTITY" },
-            { name: "DataSet", category: "ENTITY" },
+            { name: "m4i_kafka_topic", category: "ENTITY" },
             { name: null, category: "ENTITY" },
             { name: "m4i_field", category: "ENTITY" },
         ]);
-        const sorted = ["Process", "DataSet", "m4i_field"].sort(
+        const sorted = ["m4i_person", "m4i_dataset", "m4i_field"].sort(
             (a, b) => nameDisplay(a).localeCompare(nameDisplay(b)) || a.localeCompare(b),
         );
 
         expect(names).toEqual(sorted);
+        expect([...OFFERED_ENTITY_TYPES]).toHaveLength(9);
     });
 });
 
