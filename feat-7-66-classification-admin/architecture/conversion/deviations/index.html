@@ -9018,6 +9018,14 @@ each tolerated difference to its entry here; a difference without an entry is a 
 <td>The team wants to let people manage classifications without <code>atlas-types</code>, which would let them change entity and relationship types too.</td>
 <td>7.66</td>
 </tr>
+<tr>
+<td>DV-214</td>
+<td>Types</td>
+<td><code>AtlasTypeDefGraphStoreV2.createEntityTypeEdges</code> never drops a listed entity type from a classification (<code>ENTITYTYPE_REMOVAL_NOT_SUPPORTED</code>, 400), and sets a first list without looking at the instances, so it can leave tags on entities it no longer allows.</td>
+<td>Through the REST update a listed type may be dropped; any update, a first list included, that leaves out the type of an entity the classification is attached to, in any state, is refused with 409 <code>AURELIUS-409-00-002</code> and the count (CLD-20, DD-1010). The model loader and the patches keep Atlas's rule.</td>
+<td>The team chose to refuse while in use, as for delete, and to let an admin drop a type no tag needs.</td>
+<td>7.66</td>
+</tr>
 </tbody>
 </table>
 

@@ -7806,7 +7806,9 @@ organization, with the stack's own telemetry.</p>
 <p>It also deletes the Grafana users who are no tenant's Viewer any more and aren't operators. A role changed in
 Keycloak's console reaches Grafana the same way, and the webapp's menu at the person's next sign-in.</p>
 <h2 id="who-manages-classifications">Who manages classifications<a class="headerlink" href="#who-manages-classifications" title="Permanent link">&para;</a></h2>
-<p>The tenant's Classifications page, in the account menu, creates, renames and deletes its classifications.
+<p>The tenant's Classifications page, in the account menu, creates, renames and deletes its classifications,
+and limits each to the entity types it may tag. A type can be dropped from that list only while no entity of
+that type carries the classification.
 It is open to the members of the tenant's group <code>atlas-classifications</code>, which changes classifications and
 no other kind of type, and to those of <code>atlas-types</code>, which changes every kind. A person added with the role
 <code>atlas</code> is in both. To let someone else manage classifications, a steward for example, add them to the

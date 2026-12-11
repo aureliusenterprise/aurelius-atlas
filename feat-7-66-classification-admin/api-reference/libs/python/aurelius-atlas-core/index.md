@@ -42,6 +42,9 @@ Ported from `AtlasTypeDefGraphStore` and its def stores (`Atlas*DefStoreV2`) of 
 
 Type Aliases:
 
+- **`ClassificationLeftOut`** –
+
+  How many entities a classification is attached to whose type the allowed set leaves out (CLD-20, DD-1010).
 - **`TypeUsage`** –
 
   Whether entities, classifications or relationships of a type exist (DD-030).
@@ -72,6 +75,9 @@ Functions:
 - **`never_in_use`** –
 
   The type usage until the entity store exists (2.2): no type is in use (DD-030).
+- **`never_left_out`** –
+
+  The count until the entity store exists: no classification is attached anywhere (CLD-20).
 - **`rectify`** –
 
   Repair what older stores allowed, as `rectifyTypeErrorsIfAny` does on load (TDS-12).
@@ -134,6 +140,14 @@ The prefix of the options that hold a type's name per locale, `displayName.<loca
 LOGGER = logging.getLogger(__name__)
 ```
 
+### ClassificationLeftOut
+
+```
+ClassificationLeftOut = Callable[[str, frozenset[str]], Awaitable[int]]
+```
+
+How many entities a classification is attached to whose type the allowed set leaves out (CLD-20, DD-1010).
+
 ### TypeUsage
 
 ```
@@ -184,6 +198,7 @@ TypedefStore(
     document: TypedefDocument,
     *,
     usage: TypeUsage = never_in_use,
+    left_out: ClassificationLeftOut = never_left_out,
     refresh_seconds: float = DEFAULT_REFRESH_SECONDS,
     clock: Callable[[], float] = monotonic,
     now: Callable[[], datetime] = lambda: now(UTC),
@@ -497,6 +512,14 @@ never_in_use(_type_name: str) -> bool
 
 The type usage until the entity store exists (2.2): no type is in use (DD-030).
 
+### never\_left\_out
+
+```
+never_left_out(_classification: str, _allowed: frozenset[str]) -> int
+```
+
+The count until the entity store exists: no classification is attached anywhere (CLD-20).
+
 ### rectify
 
 ```
@@ -588,9 +611,10 @@ Classes:
 Attributes:
 
 - **`LEASE_MILLISECONDS`** –
-
-  How long a write may take before recovery may undo it (DD-046).
 - **`LEASE_PASSED_ERROR`** –
+- **`LEFT_OUT_CHUNK`** –
+
+  The entities read per `get` when counting a narrowed classification's tags (CLD-20).
 - **`REMOVE_UNREAD_ERROR`** –
 - **`UNIQUE_VALUE_TAKEN_ERROR`** –
 - **`UNKNOWN_ENTITY_TYPE_ERROR`** –
@@ -603,13 +627,19 @@ Attributes:
 LEASE_MILLISECONDS = 60000
 ```
 
-How long a write may take before recovery may undo it (DD-046).
-
 ### LEASE\_PASSED\_ERROR
 
 ```
 LEASE_PASSED_ERROR = 'write {write_id} took longer than its lease'
 ```
+
+### LEFT\_OUT\_CHUNK
+
+```
+LEFT_OUT_CHUNK = 500
+```
+
+The entities read per `get` when counting a narrowed classification's tags (CLD-20).
 
 ### REMOVE\_UNREAD\_ERROR
 
@@ -727,6 +757,9 @@ Entities of the registry's entity types, and the relationships between them, in 
 
 Methods:
 
+- **`classification_left_out`** –
+
+  How many entities the classification is attached to, in any state, whose type `allowed` leaves out.
 - **`classification_type_counts`** –
 
   How many classification instances there are of each type (MET-02).
@@ -835,6 +868,16 @@ write_listeners: list[Callable[[], None]] = []
 ```
 
 Called after every committed write, to wake the workers that derive from entities (ASU-07, DD-678).
+
+#### classification\_left\_out
+
+```
+classification_left_out(classification: str, allowed: Collection[str]) -> int
+```
+
+How many entities the classification is attached to, in any state, whose type `allowed` leaves out.
+
+CLD-20, DD-1010. The typedef store's check before a classification's entity types narrow. The attached instances come from the classification index, each naming its entity; a propagated instance is not one of them (DV-214). An instance whose entity is gone does not count.
 
 #### classification\_type\_counts
 
