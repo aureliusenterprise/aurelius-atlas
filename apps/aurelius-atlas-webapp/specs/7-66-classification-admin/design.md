@@ -9,7 +9,7 @@ is a new entry that supersedes the old one.
 
 ### DD-1002. The per-language names ride the classification definition's `options`
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Increment:** 7.66
 - **Date:** 2026-12-10
 
@@ -32,7 +32,7 @@ the catalogue is compiled into each build (DD-128).
 
 ### DD-1003. A rename changes the shown names, never the internal name
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Increment:** 7.66
 - **Date:** 2026-12-10
 
@@ -52,7 +52,7 @@ type.
 
 ### DD-1004. The internal name is derived from the English name
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Increment:** 7.66
 - **Date:** 2026-12-10
 
@@ -115,7 +115,7 @@ definition: refused, it would block the dictionary's real changes.
 
 ### DD-1007. The menu entry sits under "Switch tenant"
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Increment:** 7.66
 - **Date:** 2026-12-10
 
@@ -134,7 +134,7 @@ drawer: refused, the settings are per person and per browser.
 
 ### DD-1008. The shown name is resolved at run time
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Increment:** 7.66
 - **Date:** 2026-12-10
 
@@ -232,7 +232,7 @@ tag from the entities left out: deferred, a bulk write with its own audit.
 
 ### DD-1011. The classification dialog takes the entity editor's modal shape
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Increment:** 7.66
 - **Date:** 2026-12-11
 
@@ -255,7 +255,7 @@ the editor's shape.
 
 ### DD-1012. The Classifications overview is a modal in an `admin` aux outlet
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Increment:** 7.66
 - **Date:** 2026-12-11
 
@@ -279,7 +279,7 @@ page: refused, it would still leave the screen the person came from.
 
 ### DD-1013. The ui-lib modal gains an extra-wide card for the overview
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Increment:** 7.66
 - **Date:** 2026-12-12
 
