@@ -7997,7 +7997,7 @@ truth about what has been ported. Status values: <em>not started</em>, <em>in pr
 </tr>
 <tr>
 <td><code>AtlasPrivilege</code>, <code>AtlasAuthorizationUtils#verifyAccess</code>, <code>#isAccessAllowed</code>, <code>AtlasSimpleAuthorizer</code> (roles in place of its policy), the type-definition stores' and <code>purgeByIds</code>' checks, <code>AdminResource#getUserProfile</code> (permissions)</td>
-<td><code>aurelius_atlas_server.authorization</code>, <code>aurelius_atlas_server.routes.types</code>, <code>aurelius_atlas_server.routes.admin</code>, <code>aurelius_atlas_auth.client_roles</code></td>
+<td><code>aurelius_atlas_server.authorization</code>, <code>aurelius_atlas_server.routes.types</code>, <code>aurelius_atlas_server.routes.admin</code>, <code>aurelius_atlas_auth.client_roles</code>; the role <code>atlas-classifications</code> and its classification-definition privileges (7.66, DV-213)</td>
 <td>6.2a</td>
 <td>in progress</td>
 </tr>
@@ -8014,16 +8014,16 @@ truth about what has been ported. Status values: <em>not started</em>, <em>in pr
 <td>in progress</td>
 </tr>
 <tr>
-<td><code>AtlasTypeDefGraphStore</code>, <code>AtlasTypeDefGraphStoreV2</code>, <code>Atlas*DefStoreV2</code> (checks and stored form; graph replaced, DD-028)</td>
+<td><code>AtlasTypeDefGraphStore</code>, <code>AtlasTypeDefGraphStoreV2</code>, <code>Atlas*DefStoreV2</code> (checks and stored form; graph replaced, DD-028; <code>AtlasClassificationDefStoreV2.update</code> lets a listed entity type go and refuses a narrowed <code>entityTypes</code> in use, DV-214)</td>
 <td><code>aurelius_atlas_core.typedef_store</code></td>
-<td>1.4</td>
+<td>1.4, 7.66</td>
 <td>in progress</td>
 </tr>
 <tr>
 <td><code>AtlasTypeDefStoreInitializer</code> (model loading and typedef patches), <code>AtlasPatchRegistry</code> (typedef patches, DD-031), <code>AtlasPatch</code></td>
 <td><code>aurelius_atlas_core.model_loader</code>, <code>aurelius_atlas_model.patches</code></td>
-<td>1.5</td>
-<td>in progress</td>
+<td><code>aurelius_atlas_core.model_loader</code>, <code>aurelius_atlas_model.patches</code>, <code>aurelius_atlas_core.typedef_store.keeping_display_names</code> (7.66: a newer version keeps the stored <code>displayName.*</code> options, DD-1006, DV-212)</td>
+<td>1.5, 7.66</td>
 </tr>
 <tr>
 <td>— (<code>m4i_atlas_core</code>'s data dictionary types and <code>scripts/load_type_defs.py</code>)</td>

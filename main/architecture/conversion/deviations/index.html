@@ -9002,6 +9002,30 @@ each tolerated difference to its entry here; a difference without an entry is a 
 <td>A deleted data entity would otherwise stay counted under <strong>Used By</strong> of each entity it used, with no card to show for it; a person deleting an entity expects its usage links to go.</td>
 <td>18.9</td>
 </tr>
+<tr>
+<td>DV-212</td>
+<td>Types</td>
+<td><code>AtlasTypeDefStoreInitializer.loadBootstrapTypeDefs</code> replaces a stored definition whole, its <code>options</code> included, when a model file carries a newer <code>typeVersion</code>.</td>
+<td>The start-up loader keeps the stored definition's <code>displayName.&lt;locale&gt;</code> options that the file does not set; a key the file sets wins, and every other option is the file's (CLD-13, DD-1006). A REST update replaces the options as Atlas does.</td>
+<td>An admin may rename a dictionary classification such as <code>PII</code> in the webapp (7.66); without this, the dictionary's next version would undo that rename in every tenant at the next start.</td>
+<td>7.66</td>
+</tr>
+<tr>
+<td>DV-213</td>
+<td>Authorization</td>
+<td><code>AtlasSimpleAuthorizer</code> grants <code>TYPE_CREATE</code>, <code>TYPE_UPDATE</code>, and <code>TYPE_DELETE</code> per action, for every kind of definition alike.</td>
+<td>A fifth role, <code>atlas-classifications</code>, grants three Aurelius-only privileges that let its holder change classification definitions and no other kind; the typedef routes accept them for classification definitions (CLD-14, CLD-15, DD-1009). For a token without the role the checks answer as Atlas's.</td>
+<td>The team wants to let people manage classifications without <code>atlas-types</code>, which would let them change entity and relationship types too.</td>
+<td>7.66</td>
+</tr>
+<tr>
+<td>DV-214</td>
+<td>Types</td>
+<td><code>AtlasTypeDefGraphStoreV2.createEntityTypeEdges</code> never drops a listed entity type from a classification (<code>ENTITYTYPE_REMOVAL_NOT_SUPPORTED</code>, 400), and sets a first list without looking at the instances, so it can leave tags on entities it no longer allows.</td>
+<td>Through the REST update a listed type may be dropped; any update, a first list included, that leaves out the type of an entity the classification is attached to, in any state, is refused with 409 <code>AURELIUS-409-00-002</code> and the count (CLD-20, DD-1010). The model loader and the patches keep Atlas's rule.</td>
+<td>The team chose to refuse while in use, as for delete, and to let an admin drop a type no tag needs.</td>
+<td>7.66</td>
+</tr>
 </tbody>
 </table>
 

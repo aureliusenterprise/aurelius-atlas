@@ -8623,6 +8623,13 @@ checks a PR must pass:</p>
 <td>in progress</td>
 </tr>
 <tr>
+<td>7.66</td>
+<td>Admins create, rename, and delete classifications</td>
+<td>a holder of <code>atlas-classifications</code> (a new role, administrators get it; CLD-14, CLD-15, DD-1009, DV-213) or <code>atlas-types</code> gets a Classifications modal under "Switch tenant" in the account menu (CLD-03, CLD-04, DD-1007) that lists the tenant's classifications with their names per language and entity counts (CLD-05); one dialog creates and edits with a name per locale, the internal name derived from the English one (CLD-06..09, DD-1003, DD-1004), and limits entity types, refused while that leaves a tagged entity out (CLD-16, CLD-18..20, DD-1010, DV-214); delete is refused while in use (CLD-10); the names ride the definition's <code>options</code> (CLD-01, DD-1002), shown on every screen, else the catalogue's, else English (CLD-02, DD-1008); per tenant (CLD-11, CLD-12); the model loader keeps them (CLD-13, DD-1006, DV-212)</td>
+<td><code>TypesREST</code> create/update/delete, <code>AtlasClassificationDefStoreV2.deleteByName</code>, <code>AtlasTypeDefStoreInitializer</code></td>
+<td>in review</td>
+</tr>
+<tr>
 <td>8.0</td>
 <td>Auxiliary API foundation</td>
 <td>Shared foundation for the ADR 055 data surface: <code>aurelius-atlas-otel</code> + <code>aurelius-atlas-auth</code> libs, per-service ingest clients (AUX-01..05, DD-108)</td>
@@ -9474,7 +9481,7 @@ checks a PR must pass:</p>
 <td>A data entity uses other data entities</td>
 <td>The dictionary gains <code>m4i_data_entity_usage</code>, an association with two <code>SET</code> ends on the data entity, <code>uses</code> and <code>usedBy</code>, both editable; the loader creates it in an existing store. A type option refuses an entity that uses itself, and another makes a soft delete end the link from either end (DV-211). The details page draws <strong>Uses</strong> and <strong>Used By</strong> boxes with stats and navigation, the editor labels both pickers, <code>sample_data.zip</code> ships eight links, and the search derivation walks no usage link (EUS-01..10, DD-997..1001).</td>
 <td>Usage links for other types; search filters on usage (derivation version <code>5</code>); a graph view; governance rules over usage.</td>
-<td>in review</td>
+<td>done</td>
 </tr>
 <tr>
 <td>19.1</td>

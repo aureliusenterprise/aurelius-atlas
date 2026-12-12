@@ -42,6 +42,9 @@ Ported from `AtlasTypeDefGraphStore` and its def stores (`Atlas*DefStoreV2`) of 
 
 Type Aliases:
 
+- **`ClassificationLeftOut`** –
+
+  How many entities a classification is attached to whose type the allowed set leaves out (CLD-20, DD-1010).
 - **`TypeUsage`** –
 
   Whether entities, classifications or relationships of a type exist (DD-030).
@@ -66,9 +69,15 @@ Functions:
 - **`java_compare`** –
 
   Compare as Java's `String.compareTo` does: by UTF-16 code unit (MDL-01, MDL-02).
+- **`keeping_display_names`** –
+
+  Carry `old`'s `displayName.*` options that `update` does not set over to `update` (CLD-13, DD-1006).
 - **`never_in_use`** –
 
   The type usage until the entity store exists (2.2): no type is in use (DD-030).
+- **`never_left_out`** –
+
+  The count until the entity store exists: no classification is attached anywhere (CLD-20).
 - **`rectify`** –
 
   Repair what older stores allowed, as `rectifyTypeErrorsIfAny` does on load (TDS-12).
@@ -96,6 +105,9 @@ Attributes:
 - **`DEFAULT_REFRESH_SECONDS`** –
 
   How long a process answers from its registry before it checks for another process's change (DD-029).
+- **`DISPLAY_NAME_OPTION`** –
+
+  The prefix of the options that hold a type's name per locale, `displayName.<locale>` (CLD-01, DD-1002).
 - **`LOGGER`** –
 
 ### ADD\_MANDATORY\_ATTRIBUTE
@@ -114,11 +126,27 @@ DEFAULT_REFRESH_SECONDS = 5.0
 
 How long a process answers from its registry before it checks for another process's change (DD-029).
 
+### DISPLAY\_NAME\_OPTION
+
+```
+DISPLAY_NAME_OPTION = 'displayName.'
+```
+
+The prefix of the options that hold a type's name per locale, `displayName.<locale>` (CLD-01, DD-1002).
+
 ### LOGGER
 
 ```
 LOGGER = logging.getLogger(__name__)
 ```
+
+### ClassificationLeftOut
+
+```
+ClassificationLeftOut = Callable[[str, frozenset[str]], Awaitable[int]]
+```
+
+How many entities a classification is attached to whose type the allowed set leaves out (CLD-20, DD-1010).
 
 ### TypeUsage
 
@@ -170,6 +198,7 @@ TypedefStore(
     document: TypedefDocument,
     *,
     usage: TypeUsage = never_in_use,
+    left_out: ClassificationLeftOut = never_left_out,
     refresh_seconds: float = DEFAULT_REFRESH_SECONDS,
     clock: Callable[[], float] = monotonic,
     now: Callable[[], datetime] = lambda: now(UTC),
@@ -459,6 +488,22 @@ java_compare(left: str, right: str) -> int
 
 Compare as Java's `String.compareTo` does: by UTF-16 code unit (MDL-01, MDL-02).
 
+### keeping\_display\_names
+
+```
+keeping_display_names(update: AtlasBaseTypeDef, old: AtlasBaseTypeDef) -> AtlasBaseTypeDef
+```
+
+Carry `old`'s `displayName.*` options that `update` does not set over to `update` (CLD-13, DD-1006).
+
+A model file's newer version replaces a stored definition whole in Java, options included (`AtlasTypeDefStoreInitializer`), which would undo an admin's rename at the next start. A key the file sets wins; every other option is the file's.
+
+Returns:
+
+- `AtlasBaseTypeDef` –
+
+  `update`, its options merged.
+
 ### never\_in\_use
 
 ```
@@ -466,6 +511,14 @@ never_in_use(_type_name: str) -> bool
 ```
 
 The type usage until the entity store exists (2.2): no type is in use (DD-030).
+
+### never\_left\_out
+
+```
+never_left_out(_classification: str, _allowed: frozenset[str]) -> int
+```
+
+The count until the entity store exists: no classification is attached anywhere (CLD-20).
 
 ### rectify
 
@@ -517,7 +570,7 @@ types_to_update(types_def: AtlasTypesDef, registry: TypeRegistry, *, check_type_
 
 The definitions registered as the same kind, when newer (`getTypesToUpdate`, MDL-02).
 
-With `check_type_version`, only those whose `typeVersion` is greater than the registered one. Each keeps the registered attributes, or an enum the registered elements, that it lacks.
+With `check_type_version`, only those whose `typeVersion` is greater than the registered one, each also keeping the registered `displayName.*` options it does not set (CLD-13, DV-212). Each keeps the registered attributes, or an enum the registered elements, that it lacks.
 
 ## aurelius\_atlas\_core.entity\_store
 
@@ -558,9 +611,10 @@ Classes:
 Attributes:
 
 - **`LEASE_MILLISECONDS`** –
-
-  How long a write may take before recovery may undo it (DD-046).
 - **`LEASE_PASSED_ERROR`** –
+- **`LEFT_OUT_CHUNK`** –
+
+  The entities read per `get` when counting a narrowed classification's tags (CLD-20).
 - **`REMOVE_UNREAD_ERROR`** –
 - **`UNIQUE_VALUE_TAKEN_ERROR`** –
 - **`UNKNOWN_ENTITY_TYPE_ERROR`** –
@@ -573,13 +627,19 @@ Attributes:
 LEASE_MILLISECONDS = 60000
 ```
 
-How long a write may take before recovery may undo it (DD-046).
-
 ### LEASE\_PASSED\_ERROR
 
 ```
 LEASE_PASSED_ERROR = 'write {write_id} took longer than its lease'
 ```
+
+### LEFT\_OUT\_CHUNK
+
+```
+LEFT_OUT_CHUNK = 500
+```
+
+The entities read per `get` when counting a narrowed classification's tags (CLD-20).
 
 ### REMOVE\_UNREAD\_ERROR
 
@@ -697,6 +757,9 @@ Entities of the registry's entity types, and the relationships between them, in 
 
 Methods:
 
+- **`classification_left_out`** –
+
+  How many entities the classification is attached to, in any state, whose type `allowed` leaves out.
 - **`classification_type_counts`** –
 
   How many classification instances there are of each type (MET-02).
@@ -805,6 +868,16 @@ write_listeners: list[Callable[[], None]] = []
 ```
 
 Called after every committed write, to wake the workers that derive from entities (ASU-07, DD-678).
+
+#### classification\_left\_out
+
+```
+classification_left_out(classification: str, allowed: Collection[str]) -> int
+```
+
+How many entities the classification is attached to, in any state, whose type `allowed` leaves out.
+
+CLD-20, DD-1010. The typedef store's check before a classification's entity types narrow. The attached instances come from the classification index, each naming its entity; a propagated instance is not one of them (DV-214). An instance whose entity is gone does not count.
 
 #### classification\_type\_counts
 
