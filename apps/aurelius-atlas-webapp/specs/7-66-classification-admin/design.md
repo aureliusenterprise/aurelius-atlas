@@ -95,7 +95,7 @@ above.
 
 ### DD-1006. The model loader keeps the stored names when it replaces a definition
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Increment:** 7.66
 - **Date:** 2026-12-10
 
@@ -162,7 +162,7 @@ a save: refused, it throws away the page state the admin is in.
 
 ### DD-1009. The role `atlas-classifications` manages classifications
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Increment:** 7.66
 - **Date:** 2026-12-11
 
@@ -173,7 +173,7 @@ organization with tenancy on, like the other four. The server maps it to three
 Aurelius-only privileges, `CLASSIFICATION_DEF_CREATE`, `_UPDATE`, and `_DELETE`,
 plus `TYPE_READ`; the typedef routes accept them for a classification definition
 in place of the type privileges (DV-213). `atlas-types` keeps every type change.
-The webapp shows the page to a holder of either role, read from the token the
+The webapp shows the overview to a holder of either role, read from the token the
 way `atlas-write` is. The provisioning command makes the group in every tenant
 and gives it to the tenant's administrators (CLD-15). This supersedes DD-1005's
 `atlas-types`-only gate.
@@ -192,9 +192,9 @@ token could not carry it. Granting stewards `atlas-types`: refused, it changes
 every kind of type. Using `atlas-admin`: refused, it maps to export, import,
 purge, and audits.
 
-## DD-1010: A classification's entity types change freely unless a tag is left out
+### DD-1010. A classification's entity types change freely unless a tag is left out
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Increment:** 7.66
 - **Date:** 2026-12-11
 
@@ -230,7 +230,7 @@ warning and a count: refused, it leaves the same inconsistency behind. A check
 in the dialog alone: refused, any other client could still narrow. Removing the
 tag from the entities left out: deferred, a bulk write with its own audit.
 
-## DD-1011: The classification dialog takes the entity editor's modal shape
+### DD-1011. The classification dialog takes the entity editor's modal shape
 
 - **Status:** Proposed
 - **Increment:** 7.66
@@ -253,7 +253,7 @@ scoped to the editor's own component and carry its field renderer's cases. A
 narrow modal with a heading above the type box only: refused, the request was
 the editor's shape.
 
-## DD-1012: The Classifications overview is a modal in an `admin` aux outlet
+### DD-1012. The Classifications overview is a modal in an `admin` aux outlet
 
 - **Status:** Proposed
 - **Increment:** 7.66
@@ -261,7 +261,7 @@ the editor's shape.
 
 **Decision.** The overview leaves the primary outlet for a named `admin` aux
 outlet at the app's root, beside `drawer` and `editor`, and renders as the
-ui-lib modal at its wide size (CLD-22). The menu entry navigates to
+ui-lib modal, at its extra-wide size since DD-1013 (CLD-22, CLD-23). The menu entry navigates to
 `(admin:classifications)`; closing navigates the outlet to nothing and keeps
 the screen underneath and its query. The old `/classifications` path
 redirects to `/search/browse(admin:classifications)`. The backdrop does not
@@ -277,7 +277,7 @@ in the `editor` outlet, opening one would close the other.
 refused, it holds reading panels as side drawers. A modal on the old full
 page: refused, it would still leave the screen the person came from.
 
-## DD-1013: The ui-lib modal gains an extra-wide card for the overview
+### DD-1013. The ui-lib modal gains an extra-wide card for the overview
 
 - **Status:** Proposed
 - **Increment:** 7.66
