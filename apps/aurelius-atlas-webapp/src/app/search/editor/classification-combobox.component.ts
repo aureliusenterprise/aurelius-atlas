@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from "@angular/core";
 
 import { ClassificationChip } from "aurelius-atlas-ui";
 
-import { nameDisplay } from "../meta/type-display";
+import { ClassificationNamesStore } from "../meta/classification-names.store";
 
 /**
  * The classification box (EDT-05, DD-335, DD-336) as its own component
@@ -34,6 +34,9 @@ import { nameDisplay } from "../meta/type-display";
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClassificationCombobox {
+    /** The tenant's classification names (CLD-02). */
+    private readonly classificationNames = inject(ClassificationNamesStore);
+
     /** Whether the box holds focus (EDT-05, DD-335). */
     private readonly boxFocused = signal(false);
 
@@ -64,6 +67,20 @@ export class ClassificationCombobox {
      * caller — the box keeps its own label and names itself through it. */
     readonly externalLabelId = input<string>();
 
+    /** How a name shows, for a box that offers other names than classifications
+     * (CLD-19: the dialog's entity types). Unset, a classification's shown name (CLD-02). */
+    readonly nameOf = input<((name: string) => string) | undefined>(undefined);
+
+    /** The spellings typing matches a name on (CLD-19). Unset, a classification's
+     * raw name and its stored name in every language (CLD-17). */
+    readonly spellingsOf = input<((name: string) => readonly string[]) | undefined>(undefined);
+
+    /** The input's placeholder; unset, the editor's "Add a classification...". */
+    readonly placeholder = input<string | undefined>(undefined);
+
+    /** The help line when nothing is left to add; unset, "No classifications available". */
+    readonly emptyText = input<string | undefined>(undefined);
+
     /** A type the person chose (a pick, Enter, or the exact typed name). */
     readonly added = output<string>();
 
@@ -87,12 +104,15 @@ export class ClassificationCombobox {
         if (typed === "") {
             return [...this.suggestions()];
         }
-        const matches = this.suggestions().filter((name) => name.toLowerCase().includes(typed));
+        // A name matches on its raw spelling, the name it shows (CLD-02), and
+        // its stored name in every language (CLD-17): a tag renamed on the
+        // Classifications page is found by any of its names.
+        const others = this.spellingsOf() ?? ((name: string) => this.classificationNames.searchNames(name));
+        const spellings = (name: string) => [this.display(name), ...others(name)].map((s) => s.toLowerCase());
+        const matches = this.suggestions().filter((name) => spellings(name).some((s) => s.includes(typed)));
+        const leads = (name: string) => spellings(name).some((s) => s.startsWith(typed));
 
-        return [
-            ...matches.filter((name) => name.toLowerCase().startsWith(typed)),
-            ...matches.filter((name) => !name.toLowerCase().startsWith(typed)),
-        ];
+        return [...matches.filter((name) => leads(name)), ...matches.filter((name) => !leads(name))];
     });
 
     /** Whether the suggestion panel shows (EDT-05, DD-335). */
@@ -117,11 +137,20 @@ export class ClassificationCombobox {
 
     protected readonly classificationsLabel = $localize`:@@search.components.editor.attribute.classifications:Classifications`;
 
+    /** The placeholder the input shows: the caller's, else the editor's. */
+    protected readonly shownPlaceholder = computed(() => this.placeholder() ?? this.classificationsPlaceholder);
+
+    /** The help line with nothing left to add: the caller's, else the editor's. */
+    protected readonly shownEmptyText = computed(() => this.emptyText() ?? this.noClassifications);
+
     protected readonly classificationsPlaceholder = $localize`:@@search.components.editor.components.classificationsInput.addPlaceholder:Add a classification...`;
 
     protected readonly noClassifications = $localize`:@@search.components.editor.components.classificationsInput.noClassificationsAvailable:No classifications available`;
 
     constructor() {
+        // The tenant's classification names, read once per page load where a
+        // classification is shown (CLD-02); the landing shows none and reads nothing (BRW-01).
+        this.classificationNames.ensureLoaded();
         // The active option re-clamps as the filter narrows (DD-336): a
         // typed prefix can shrink the list under the current index.
         effect(() => {
@@ -132,12 +161,12 @@ export class ClassificationCombobox {
         });
     }
 
-    /** A type or classification name's display name (EDT-05, DD-379): the
-     * legacy `name | translate` — the dictionary display name, raw for a
-     * name the dictionary never saw. The values stored and sent keep the
-     * raw name (EDT-16). */
+    /** A classification name's shown name (EDT-05, DD-379, CLD-02): the
+     * stored name for the active locale, else the legacy `name | translate`
+     * dictionary name, else the stored English name, else the raw name. The
+     * values stored and sent keep the raw name (EDT-16). */
     protected display(name: string): string {
-        return nameDisplay(name);
+        return this.nameOf()?.(name) ?? this.classificationNames.display(name);
     }
 
     /** Enter (the keyup path): the active option when the panel shows, the

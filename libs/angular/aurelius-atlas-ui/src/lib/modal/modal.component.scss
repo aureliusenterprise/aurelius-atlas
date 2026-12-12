@@ -105,6 +105,17 @@
 }
 
 /*
+ * The extra-wide card (CLD-23, DD-1013): a table, not a form, so it grows to
+ * four fifths of the viewport and stops at 80rem; the floor and the mobile
+ * margins are the wide card's. Three lengths for the reason above.
+ */
+.modal-card.is-extra-wide {
+    max-width: min(80rem, calc(100vw - 2.5rem));
+    min-width: min(80vw, 80rem);
+    width: 44rem;
+}
+
+/*
  * The foot bar hides when it carries nothing — no confirm/cancel label and
  * nothing projected into `modal-footer` (the drawer's empty-foot rule,
  * UIC-25): the entity editor's History tab shows no commit pair (HST-07),

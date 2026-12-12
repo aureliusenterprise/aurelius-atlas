@@ -6,6 +6,7 @@ import { Badge, Header } from "aurelius-atlas-ui";
 import Keycloak from "keycloak-js";
 
 import { AlertsStore } from "../alerts/alerts.store";
+import { canManageClassifications } from "../atlas-roles";
 import { type AppConfig } from "../config";
 import { realmUrl } from "../settings/account-language.service";
 import { SIGN_IN_SCOPE, TENANCY } from "../tenancy";
@@ -117,6 +118,9 @@ export class ShellHeader {
     /** Whether the server serves tenants: the menu then shows the tenant and switching (TNW-06). */
     protected readonly tenancy = inject(TENANCY);
 
+    /** Whether the menu offers the Classifications page (CLD-03, CLD-04, CLD-14): `atlas-classifications` or `atlas-types`. */
+    protected readonly canManageClassifications = canManageClassifications();
+
     constructor() {
         // A new alert group rings the bell once (ALR-02a). The effect
         // watches the arrival counter — merges (ALR-03) do not move it,
@@ -155,6 +159,16 @@ export class ShellHeader {
      * page shown: Keycloak asks the person to choose an organization (TNW-06,
      * DD-635).
      */
+    /**
+     * Close the account menu behind a followed in-app entry (CLD-04): the
+     * hoverable dropdown also opens while focus is inside it, so the
+     * followed link would keep it open over the page it led to.
+     * @param event the entry's click
+     */
+    protected leaveMenu(event: Event): void {
+        (event.currentTarget as HTMLElement | null)?.blur();
+    }
+
     protected switchTenant(): void {
         // The navigation starts at once; the promise resolves on Keycloak's page.
         void this.keycloak.login({ redirectUri: globalThis.location.href, scope: SIGN_IN_SCOPE });

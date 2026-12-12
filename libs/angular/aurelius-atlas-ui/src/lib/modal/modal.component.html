@@ -41,6 +41,7 @@
             [class.modal-card]="_isCard"
             [class.modal-content]="!_isCard"
             [class.is-wide]="_isCard && size() === 'wide'"
+            [class.is-extra-wide]="_isCard && size() === 'extra-wide'"
         >
             @if (_isCard) {
                 <header class="modal-card-head">

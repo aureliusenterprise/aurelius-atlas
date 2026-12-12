@@ -1,0 +1,39 @@
+/*
+ * The classification dialog (CLD-21, DD-1011): the entity editor's rhythm
+ * (EDT-39, EDT-40, DD-988, DD-989) — named sections a wider beat apart, and
+ * the general section's fields on a two-column grid with the internal name
+ * across the row.
+ */
+
+.aurelius-classification-section + .aurelius-classification-section {
+    margin-top: 2rem;
+}
+
+.aurelius-classification-section-title {
+    margin-bottom: 0.75rem;
+}
+
+.aurelius-classification-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.25rem;
+    row-gap: 0.75rem;
+}
+
+.aurelius-classification-grid .aurelius-classification-section-title,
+.aurelius-classification-grid .aurelius-classification-full-row {
+    grid-column: 1 / -1;
+}
+
+.aurelius-classification-grid .aurelius-classification-section-title {
+    margin-bottom: 0;
+}
+
+/* Bulma's field margin would double the grid's row gap. */
+.aurelius-classification-grid > .field {
+    margin-bottom: 0;
+}
+
+.aurelius-classification-foot {
+    flex-grow: 1;
+}

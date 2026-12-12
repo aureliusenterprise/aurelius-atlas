@@ -209,10 +209,12 @@ export class EditorStore {
     });
 
     /**
-     * The classification types the tag box offers (EDT-05, VDE-02): the defs
-     * whose `entityTypes` include the entity's type or one of its supertypes
-     * — the chain's own names answer the lineage (AVW-11) — minus the chosen
-     * ones.
+     * The classification types the tag box offers (EDT-05, VDE-02, CLD-16):
+     * the defs whose `entityTypes` include the entity's type or one of its
+     * supertypes — the chain's own names answer the lineage (AVW-11) — and
+     * those with no `entityTypes`, which apply to every type, as Atlas's
+     * `AtlasClassificationType.canApplyToEntityType` reads an empty list;
+     * minus the chosen ones.
      */
     readonly applicableClassifications = computed<readonly AtlasClassificationDef[]>(() => {
         const typeName = this.typeName();
@@ -232,7 +234,7 @@ export class EditorStore {
             }
             const applies = def.entityTypes ?? [];
 
-            return applies.some((type) => lineage.has(type));
+            return applies.length === 0 || applies.some((type) => lineage.has(type));
         });
     });
 

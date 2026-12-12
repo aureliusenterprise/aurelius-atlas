@@ -10,7 +10,14 @@ from pathlib import Path
 
 import pytest
 from aurelius_atlas_core.testing.memory import MemoryTypedefDocument
-from aurelius_atlas_core.typedef_store import TypedefStore, is_valid_name, never_in_use, rectify, referenced_type_names
+from aurelius_atlas_core.typedef_store import (
+    TypedefStore,
+    is_valid_name,
+    never_in_use,
+    never_left_out,
+    rectify,
+    referenced_type_names,
+)
 from aurelius_atlas_model.errors import AtlasError, AtlasErrorCode
 from aurelius_atlas_model.typedef import (
     AtlasAttributeDef,
@@ -413,7 +420,7 @@ async def test__a_relationship_keeps_its_category_and_ends(store: TypedefStore) 
     )
 
 
-@pytest.mark.covers(rules=["TDS-08"])
+@pytest.mark.covers(rules=["TDS-08", "CLD-20"])
 async def test__classification_entity_types_and_business_metadata_applicability_may_only_grow(
     store: TypedefStore,
 ) -> None:
@@ -428,7 +435,7 @@ async def test__classification_entity_types_and_business_metadata_applicability_
         )
     )
 
-    fewer = await failure(store.update_types_def(types(AtlasClassificationDef(name="c", entity_types=["a"]))))
+    fewer = await failure(store.create_update_types_def(types(AtlasClassificationDef(name="c", entity_types=["a"]))))
     unknown = await failure(
         store.update_types_def(types(AtlasClassificationDef(name="c", entity_types=["a", "b", "zzz"])))
     )
@@ -442,11 +449,13 @@ async def test__classification_entity_types_and_business_metadata_applicability_
             )
         )
     )
+    dropped = await store.update_types_def(types(AtlasClassificationDef(name="c", entity_types=["a"])))
     cleared = await store.update_types_def(types(AtlasClassificationDef(name="c", entity_types=[])))
 
-    assert fewer.code is AtlasErrorCode.ENTITYTYPE_REMOVAL_NOT_SUPPORTED
+    assert fewer.code is AtlasErrorCode.ENTITYTYPE_REMOVAL_NOT_SUPPORTED  # the model loader keeps Atlas's rule
     assert unknown.code is AtlasErrorCode.BAD_REQUEST
     assert narrowed.code is AtlasErrorCode.APPLICABLE_ENTITY_TYPES_DELETION_NOT_SUPPORTED
+    assert (dropped.classification_defs or [])[0].entity_types == ["a"]  # a REST update may drop one (CLD-20, DV-214)
     assert (cleared.classification_defs or [])[0].entity_types == []
 
 
@@ -518,6 +527,63 @@ async def test__a_type_in_use_may_not_be_deleted(document: MemoryTypedefDocument
 
     assert (await failure(store.delete_type_by_name("t"))).code is AtlasErrorCode.TYPE_HAS_REFERENCES
     assert not await never_in_use("t")
+
+
+@pytest.mark.covers(
+    "aurelius_atlas_core.typedef_store.TypedefStore.update_types_def",
+    "aurelius_atlas_core.typedef_store.never_left_out",
+    rules=["CLD-20"],
+)
+async def test__a_classification_narrows_its_entity_types_only_where_no_tag_is_left_out(
+    document: MemoryTypedefDocument,
+) -> None:
+    """The ``ClassificationLeftOut`` seam is asked for each narrowed classification, a child included (DD-1010)."""
+    asked: list[tuple[str, frozenset[str]]] = []
+    tagged = {"k": 2, "k_child": 0}
+
+    async def left_out(classification: str, allowed: frozenset[str]) -> int:
+        asked.append((classification, allowed))
+        return tagged[classification] if "c" not in allowed else 0
+
+    store = TypedefStore(TypeRegistry(), document, left_out=left_out)
+    await store.load()
+    await store.create_types_def(
+        types(
+            AtlasEntityDef(name="a"),
+            AtlasEntityDef(name="a_sub", super_types=["a"]),
+            AtlasEntityDef(name="c"),
+            AtlasClassificationDef(name="k"),
+            AtlasClassificationDef(name="k_child", super_types=["k"]),
+        )
+    )
+
+    def resolved() -> list[str]:
+        found = store.registry.classification_type("k")
+        assert found is not None
+        return found.entity_types
+
+    def k(*entity_types: str) -> AtlasTypesDef:
+        return types(AtlasClassificationDef(name="k", entity_types=list(entity_types)))
+
+    refused = await failure(store.update_types_def(k("a")))
+
+    assert refused.code is AtlasErrorCode.CLASSIFICATION_ENTITY_TYPES_IN_USE
+    assert refused.message == "Classification k is attached to 2 entities of types its entity types leave out"
+    assert ("k", frozenset({"a", "a_sub"})) in asked  # the resolved set: the type and its subtypes
+    assert resolved() == []  # nothing changed
+
+    asked.clear()
+    await store.update_types_def(k("c"))  # every tag stays covered: saved
+
+    assert sorted(name for name, _ in asked) == ["k", "k_child"]  # the child narrows through its parent
+    assert resolved() == ["c"]
+
+    asked.clear()
+    await store.update_types_def(k("c", "a"))  # widening
+    await store.update_types_def(k())  # every type again
+
+    assert asked == []
+    assert await never_left_out("k", frozenset({"a"})) == 0
 
 
 @pytest.mark.covers("aurelius_atlas_core.typedef_store.TypedefStore.delete_type_by_name", rules=["TDS-09"])

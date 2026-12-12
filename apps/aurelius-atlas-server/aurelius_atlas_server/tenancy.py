@@ -14,8 +14,9 @@ from aurelius_atlas_model.errors import AtlasError, AtlasErrorCode
 
 __all__ = ["ALIAS", "TENANT_ROLES", "Tenancy", "organizations", "tenant_of", "tenant_roles"]
 
-TENANT_ROLES = frozenset({"atlas-read", "atlas-write", "atlas-types", "atlas-admin"})
-"""The four roles a tenant's groups grant (AUZ-02): the group ``/<role>`` of the organization grants ``<role>``."""
+TENANT_ROLES = frozenset({"atlas-read", "atlas-write", "atlas-types", "atlas-admin", "atlas-classifications"})
+"""The five roles a tenant's groups grant (AUZ-02, CLD-14): the group ``/<role>`` of the organization grants
+``<role>``."""
 
 READ_ROLE = "atlas-read"
 """All an operator holds outside the operator organization (TEN-06)."""
@@ -73,7 +74,7 @@ def tenant_of(claims: Mapping[str, Any], tenancy: Tenancy, user: str) -> tuple[s
 
 
 def tenant_roles(claims: Mapping[str, Any], tenancy: Tenancy, tenant: str, entry: object) -> frozenset[str]:
-    """The user's roles in the tenant: its own top-level groups among the four roles (TEN-05), capped at read for
+    """The user's roles in the tenant: its own top-level groups among the five roles (TEN-05), capped at read for
     an operator outside the operator organization (TEN-06).
     """  # noqa: D205 - one sentence
     groups = entry.get("groups") if isinstance(entry, dict) else None

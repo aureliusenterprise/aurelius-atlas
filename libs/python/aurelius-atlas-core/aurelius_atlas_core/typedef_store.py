@@ -83,12 +83,20 @@ _DONE = {PatchStatus.APPLIED, PatchStatus.SKIPPED}
 type TypeUsage = Callable[[str], Awaitable[bool]]
 """Whether entities, classifications or relationships of a type exist (DD-030)."""
 
+type ClassificationLeftOut = Callable[[str, frozenset[str]], Awaitable[int]]
+"""How many entities a classification is attached to whose type the allowed set leaves out (CLD-20, DD-1010)."""
+
 LOGGER = logging.getLogger(__name__)
 
 
 async def never_in_use(_type_name: str) -> bool:  # NOSONAR - the TypeUsage seam awaits it
     """The type usage until the entity store exists (2.2): no type is in use (DD-030)."""
     return False
+
+
+async def never_left_out(_classification: str, _allowed: frozenset[str]) -> int:  # NOSONAR - the seam awaits it
+    """The count until the entity store exists: no classification is attached anywhere (CLD-20)."""
+    return 0
 
 
 def is_valid_name(name: str | None) -> bool:
@@ -204,8 +212,9 @@ def types_to_create(types_def: AtlasTypesDef, registry: TypeRegistry) -> AtlasTy
 def types_to_update(types_def: AtlasTypesDef, registry: TypeRegistry, *, check_type_version: bool) -> AtlasTypesDef:
     """The definitions registered as the same kind, when newer (``getTypesToUpdate``, MDL-02).
 
-    With ``check_type_version``, only those whose ``typeVersion`` is greater than the registered one. Each keeps
-    the registered attributes, or an enum the registered elements, that it lacks.
+    With ``check_type_version``, only those whose ``typeVersion`` is greater than the registered one, each also
+    keeping the registered ``displayName.*`` options it does not set (CLD-13, DV-212). Each keeps the registered
+    attributes, or an enum the registered elements, that it lacks.
     """
     result: list[AtlasBaseTypeDef] = []
     for kind in _KINDS:
@@ -215,8 +224,34 @@ def types_to_update(types_def: AtlasTypesDef, registry: TypeRegistry, *, check_t
                 continue
             if check_type_version and not is_newer_version(new.type_version, old.type_version):
                 continue
-            result.append(_keeping_registered(new.model_copy(deep=True), old))
+            update = _keeping_registered(new.model_copy(deep=True), old)
+            result.append(keeping_display_names(update, old) if check_type_version else update)
     return types_def_of(result)
+
+
+DISPLAY_NAME_OPTION = "displayName."
+"""The prefix of the options that hold a type's name per locale, ``displayName.<locale>`` (CLD-01, DD-1002)."""
+
+
+def keeping_display_names(update: AtlasBaseTypeDef, old: AtlasBaseTypeDef) -> AtlasBaseTypeDef:
+    """Carry ``old``'s ``displayName.*`` options that ``update`` does not set over to ``update`` (CLD-13, DD-1006).
+
+    A model file's newer version replaces a stored definition whole in Java, options included
+    (``AtlasTypeDefStoreInitializer``), which would undo an admin's rename at the next start. A key the file sets
+    wins; every other option is the file's.
+
+    Returns:
+        ``update``, its options merged.
+    """
+    own = update.options or {}
+    kept = {
+        key: value
+        for key, value in (old.options or {}).items()
+        if key.startswith(DISPLAY_NAME_OPTION) and key not in own
+    }
+    if kept:
+        update.options = {**own, **kept}
+    return update
 
 
 def _keeping_registered(update: AtlasBaseTypeDef, old: AtlasBaseTypeDef) -> AtlasBaseTypeDef:
@@ -317,6 +352,7 @@ class TypedefStore:
         document: TypedefDocument,
         *,
         usage: TypeUsage = never_in_use,
+        left_out: ClassificationLeftOut = never_left_out,
         refresh_seconds: float = DEFAULT_REFRESH_SECONDS,
         clock: Callable[[], float] = time.monotonic,
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -324,6 +360,7 @@ class TypedefStore:
         self.registry = registry
         self._document = document
         self._usage = usage
+        self._left_out = left_out
         self._refresh_seconds = refresh_seconds
         self._clock = clock
         self._now = now
@@ -428,21 +465,48 @@ class TypedefStore:
             AtlasError: A definition is not found, or changes what may not change.
         """
 
-        async def apply(transient: TransientTypeRegistry) -> _Outcome[AtlasTypesDef]:  # NOSONAR - _change awaits it
+        async def apply(transient: TransientTypeRegistry) -> _Outcome[AtlasTypesDef]:
             stored = self._stored.copy()
-            return _Outcome(self._update(transient, stored, types_def, user), stored)
+            updated = self._update(transient, stored, types_def, user, entity_types_may_shrink=True)
+            await self._refuse_narrowing_in_use(transient)
+            return _Outcome(updated, stored)
 
         updated = await self._change(apply)
         await self._notify(ChangedTypeDefs(updated=_all(updated)))
         return updated
 
-    def _update(
+    async def _refuse_narrowing_in_use(self, transient: TransientTypeRegistry) -> None:
+        """Refuse an update that narrows a classification's entity types under its tags (CLD-20, DD-1010, DV-214).
+
+        Each classification's resolved types, subtypes and super types' limits included, are compared before
+        and after: one that applied to every type, or to types the new set drops, is checked, so a child narrowed
+        through its parent is too. An empty set applies to every type and narrows nothing.
+
+        Raises:
+            AtlasError: An entity of a type the new set leaves out carries the classification.
+        """
+        for atlas_type in transient.all_types():
+            name = atlas_type.type_name
+            after = transient.classification_type(name)
+            before = self.registry.classification_type(name)
+            if name is None or after is None or before is None or not after.entity_types:
+                continue
+            allowed = frozenset(after.entity_types)
+            if before.entity_types and allowed >= set(before.entity_types):
+                continue
+            left_out = await self._left_out(name, allowed)
+            if left_out > 0:
+                raise AtlasError(AtlasErrorCode.CLASSIFICATION_ENTITY_TYPES_IN_USE, name, left_out)
+
+    def _update(  # noqa: PLR0913 - the update's registries, its user, and the two ways it may differ from Atlas's
         self,
         transient: TransientTypeRegistry,
         stored: _Stored,
         types_def: AtlasTypesDef,
         user: str | None,
         patching: str | None = None,
+        *,
+        entity_types_may_shrink: bool = False,
     ) -> AtlasTypesDef:
         try:
             transient.update_types(types_def)
@@ -450,7 +514,7 @@ class TypedefStore:
             if error.code is AtlasErrorCode.TYPE_NAME_NOT_FOUND:
                 raise AtlasError(AtlasErrorCode.BAD_REQUEST, error.message) from error
             raise
-        updated = _Update(transient, stored, self._now(), user, patching).run(types_def)
+        updated = _Update(transient, stored, self._now(), user, patching, entity_types_may_shrink).run(types_def)
         transient.update_types(updated)
         return updated
 
@@ -729,6 +793,8 @@ class _Update:
     now: datetime
     user: str | None
     patching: str | None = None
+    entity_types_may_shrink: bool = False
+    """A REST update may drop a classification's listed entity types; its tags are checked instead (CLD-20)."""
 
     def run(self, types_def: AtlasTypesDef) -> AtlasTypesDef:
         return types_def_of(self._updated(typedef) for typedef in _all(types_def))
@@ -772,7 +838,7 @@ class _Update:
         if isinstance(typedef, AtlasClassificationDef | AtlasEntityDef):
             _check_super_types(typedef, current)
         if isinstance(typedef, AtlasClassificationDef) and isinstance(current, AtlasClassificationDef):
-            _check_entity_types_update(typedef, current, self.stored)
+            _check_entity_types_update(typedef, current, self.stored, may_shrink=self.entity_types_may_shrink)
         return skipped
 
     def _check_struct_update(self, typedef: AtlasBaseTypeDef, current: AtlasBaseTypeDef) -> set[str]:
@@ -899,10 +965,14 @@ def _check_super_types(typedef: AtlasClassificationDef | AtlasEntityDef, current
 
 
 def _check_entity_types_update(
-    typedef: AtlasClassificationDef, current: AtlasClassificationDef, stored: _Stored
+    typedef: AtlasClassificationDef, current: AtlasClassificationDef, stored: _Stored, *, may_shrink: bool = False
 ) -> None:
-    """``createEntityTypeEdges``: entity types may be added, or all removed, not some (TDS-08)."""
-    if typedef.entity_types and not set(current.entity_types) <= set(typedef.entity_types):
+    """``createEntityTypeEdges``: entity types may be added, or all removed, not some (TDS-08).
+
+    A REST update may also drop some (``may_shrink``, CLD-20, DV-214): the store then refuses it only while a
+    tag would be left out. The model loader and the patches keep Atlas's rule.
+    """
+    if not may_shrink and typedef.entity_types and not set(current.entity_types) <= set(typedef.entity_types):
         raise AtlasError(AtlasErrorCode.ENTITYTYPE_REMOVAL_NOT_SUPPORTED, typedef.name)
     _check_entity_types(typedef, stored)
 

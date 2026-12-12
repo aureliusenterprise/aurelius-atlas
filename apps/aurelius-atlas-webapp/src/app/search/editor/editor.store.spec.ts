@@ -374,6 +374,24 @@ describe("EditorStore on the view doors (VDE-01, VDE-05..VDE-11)", () => {
         );
     });
 
+    it("CLD-16: the tag box offers a classification with no entity types, which applies to every type", () => {
+        const { state, httpMock } = setup();
+        state.beginCreate("DataSet");
+        state.loadChain("DataSet");
+        httpMock
+            .expectOne("/api/aurelius/v1/types/for-type/DataSet")
+            .flush({ type: { name: "DataSet" }, superTypes: [{ name: "Asset" }] });
+        state.classificationDefs.set([
+            { name: "c_everywhere" },
+            { name: "c_empty", entityTypes: [] },
+            { name: "PII", entityTypes: ["Asset"] },
+            { name: "c_elsewhere", entityTypes: ["Process"] },
+        ]);
+        state.chosen.set(["PII"]);
+
+        expect(state.applicableClassifications().map((def) => def.name)).toEqual(["c_everywhere", "c_empty"]);
+    });
+
     it("the chain read caches by name so a re-pick asks nothing (VDE-02, DD-611)", () => {
         const { state, httpMock } = setup();
 

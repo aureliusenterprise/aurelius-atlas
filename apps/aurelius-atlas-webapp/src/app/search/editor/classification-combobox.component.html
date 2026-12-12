@@ -40,7 +40,7 @@
             [value]="classificationText()"
             [disabled]="classificationDisabled()"
             (input)="classificationText.set($any($event.target).value)"
-            [attr.placeholder]="classificationsPlaceholder"
+            [attr.placeholder]="shownPlaceholder()"
             [attr.aria-labelledby]="externalLabelId() ?? 'editor-classifications-label'"
             [attr.aria-describedby]="helpLineShown() ? 'editor-classifications-help' : null"
             [attr.aria-expanded]="dropdownShown()"
@@ -89,7 +89,7 @@
     </div>
     @if (helpLineShown()) {
         <p class="help aurelius-editor-no-classifications" id="editor-classifications-help">
-            {{ noClassifications }}
+            {{ shownEmptyText() }}
         </p>
     }
 </div>

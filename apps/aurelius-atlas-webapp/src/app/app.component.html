@@ -42,3 +42,10 @@
     `(editor:create/…)` and `(editor:edit/…)`.
 -->
 <router-outlet name="editor" />
+<!--
+    The admin aux outlet (CLD-22, DD-1012): the Classifications overview, a
+    modal over whatever screen is underneath, the editor's shape. It has an
+    outlet of its own so the overview and an entity editor never replace each
+    other; the URL reads `(admin:classifications)`.
+-->
+<router-outlet name="admin" />
