@@ -32,7 +32,7 @@ describe("App", () => {
                 { provide: APP_CONFIG, useValue: config },
                 // The header's session identity reads the Keycloak token; the
                 // root spec keeps the chrome's plumbing out of scope.
-                { provide: Keycloak, useValue: { tokenParsed: {} } },
+                { provide: Keycloak, useValue: { tokenParsed: {}, hasResourceRole: () => false } },
                 versionStub,
             ],
         }).compileComponents();
@@ -73,8 +73,9 @@ describe("App", () => {
         // band is the main landmark (LANDMARK-001) wearing the legacy
         // .is-tall-container (flex + 100vh), so the footer begins below the
         // fold (SHM-05, SHM-07, DD-150). The named aux outlets (SPL-14,
-        // DD-166, DD-996) are the root's last two children: the `drawer`
-        // outlet for the reading panels, the `editor` outlet for the modal.
+        // DD-166, DD-996, DD-1012) are the root's last three children: the
+        // `drawer` outlet for the reading panels, the `editor` outlet for the
+        // entity modal, the `admin` outlet for the Classifications overview.
         expect([...compiled.children].map((child) => child.tagName.toLowerCase())).toEqual([
             "a",
             "aurelius-atlas-webapp-header",
@@ -82,6 +83,7 @@ describe("App", () => {
             "main",
             "aurelius-atlas-webapp-footer",
             "output",
+            "router-outlet",
             "router-outlet",
             "router-outlet",
         ]);
@@ -94,7 +96,7 @@ describe("App", () => {
         const auxOutlets = [...compiled.querySelectorAll(":scope > router-outlet")].map((outlet) =>
             outlet.getAttribute("name"),
         );
-        expect(auxOutlets).toEqual(["drawer", "editor"]);
+        expect(auxOutlets).toEqual(["drawer", "editor", "admin"]);
         // The skip link targets the landmark (LANDMARK-002).
         expect(compiled.querySelector("a.skip-link")?.getAttribute("href")).toBe("#main");
     });

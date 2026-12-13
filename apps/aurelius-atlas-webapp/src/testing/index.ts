@@ -11,6 +11,7 @@
  */
 export * from "./api";
 export * from "./auth";
+export * from "./classification-names";
 export * from "./config";
 export * from "./dom";
 export * from "./providers";

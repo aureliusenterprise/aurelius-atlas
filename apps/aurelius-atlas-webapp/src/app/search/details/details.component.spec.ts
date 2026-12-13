@@ -20,6 +20,7 @@ import { Details } from "./details.component";
 import { DetailsFirstRow } from "./first-row.component";
 
 import { TYPEDEF_URL, VIEW_URL } from "../../../testing/api";
+import { preloadClassificationNames } from "../../../testing/classification-names";
 import { normalize, settleTypeDefs } from "../../../testing/dom";
 import { provideScreenTest } from "../../../testing/providers";
 import { ends, sectionsOf, view } from "../../../testing/view-fixtures";
@@ -94,6 +95,7 @@ function setup(guid = "7a1b", { atlasWrite = true }: { atlasWrite?: boolean } = 
             { provide: VersionService, useValue: { version: signal("7.34.0#abc1234") } },
         ],
     });
+    preloadClassificationNames();
     const fixture = TestBed.createComponent(Details);
     paramMap.next(convertToParamMap({ guid }));
     fixture.detectChanges(); // the URL effect runs, the request fires

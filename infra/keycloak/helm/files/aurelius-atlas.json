@@ -46,7 +46,7 @@
         "aurelius-atlas-server": [
             {
                 "client": "aurelius",
-                "roles": ["atlas-read", "atlas-write", "atlas-types", "atlas-admin"]
+                "roles": ["atlas-read", "atlas-write", "atlas-types", "atlas-admin", "atlas-classifications"]
             }
         ]
     },
@@ -1047,6 +1047,10 @@
                 {
                     "id": "a00e0000-0000-4000-8000-000000000004",
                     "name": "atlas-admin"
+                },
+                {
+                    "id": "a00e0000-0000-4000-8000-000000000005",
+                    "name": "atlas-classifications"
                 }
             ],
             "members": [],
@@ -1172,6 +1176,13 @@
                     "attributes": {},
                     "clientRole": true,
                     "composite": false,
+                    "description": "Aurelius: create, rename and delete classification definitions, and no other kind (7.66, DD-1009)",
+                    "name": "atlas-classifications"
+                },
+                {
+                    "attributes": {},
+                    "clientRole": true,
+                    "composite": false,
                     "description": "Atlas: purge, export, import and admin audits (6.2a, DD-300)",
                     "name": "atlas-admin"
                 }
@@ -1265,7 +1276,13 @@
         },
         {
             "clientRoles": {
-                "aurelius-atlas-server": ["atlas-read", "atlas-write", "atlas-types", "atlas-admin"]
+                "aurelius-atlas-server": [
+                    "atlas-read",
+                    "atlas-write",
+                    "atlas-types",
+                    "atlas-admin",
+                    "atlas-classifications"
+                ]
             },
             "enabled": true,
             "serviceAccountClientId": "aurelius-atlas-admin",

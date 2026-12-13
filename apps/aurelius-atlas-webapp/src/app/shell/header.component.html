@@ -119,6 +119,16 @@
                     >
                         Switch tenant
                     </button>
+                    <!-- The tenant's classifications, for the holders of atlas-types (CLD-04, DD-1007). -->
+                    @if (canManageClassifications()) {
+                        <a
+                            class="navbar-item"
+                            [routerLink]="[{ outlets: { admin: ['classifications'] } }]"
+                            (click)="leaveMenu($event)"
+                            i18n="@@shell.header.classifications"
+                            >Classifications</a
+                        >
+                    }
                     <!-- The tenant's dashboards in Grafana, for those the server says may see them (TDL-08, DD-769). -->
                     @if (dashboards.url(); as url) {
                         <a
@@ -130,6 +140,16 @@
                             >Dashboards</a
                         >
                     }
+                    <hr class="navbar-divider" />
+                } @else if (canManageClassifications()) {
+                    <!-- Without tenancy there is no tenant block: the entry leads the menu (CLD-04, DD-1007). -->
+                    <a
+                        class="navbar-item"
+                        [routerLink]="[{ outlets: { admin: ['classifications'] } }]"
+                        (click)="leaveMenu($event)"
+                        i18n="@@shell.header.classifications"
+                        >Classifications</a
+                    >
                     <hr class="navbar-divider" />
                 }
                 <!-- Account-security: the Keycloak account console. -->

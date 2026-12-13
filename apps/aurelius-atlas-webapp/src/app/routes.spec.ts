@@ -53,6 +53,15 @@ describe("routes", () => {
         await expect(loadComponent()).resolves.toBe(SettingsPanel);
     });
 
+    it("CLD-22: routes the Classifications overview into the admin aux outlet, the old path to it (DD-1012)", () => {
+        const children = routes[0].children ?? [];
+        const overview = children.find((route) => route.path === "classifications" && route.outlet === "admin");
+        const old = children.find((route) => route.path === "classifications" && route.outlet === undefined);
+
+        expect(overview?.canActivate?.length).toBe(1);
+        expect(old?.redirectTo).toBe("/search/browse(admin:classifications)");
+    });
+
     it("routes the alerts panel into the drawer aux outlet (ALR-01)", async () => {
         // The one named outlet carries both drawers (ALR-01): the bell
         // navigates to `(drawer:alerts)`, and the outlet swaps the panels.

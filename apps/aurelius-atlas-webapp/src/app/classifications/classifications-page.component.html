@@ -1,0 +1,135 @@
+<!--
+  The Classifications overview (CLD-05, CLD-22, CLD-23, DD-1012, DD-1013): an extra-wide modal in the
+  `admin` aux outlet, over whatever screen is underneath, the entity
+  editor's shape. One row per classification of the tenant, sorted by its
+  shown name, with its stored name per language, the types it applies to,
+  and its entity count; New classification, Edit, and Delete
+  (CLD-06..CLD-10) open their dialogs on top of it. The X and Escape close
+  it; the backdrop does not, so a click beside a nested dialog never
+  closes the overview. Strings bound into inputs live in TypeScript as
+  $localize (BRW-02).
+-->
+<aurelius-atlas-ui-modal
+    [(active)]="active"
+    [title]="overviewTitle"
+    [ariaLabel]="closeLabel"
+    size="extra-wide"
+    [backdropDismiss]="false"
+    (cancelRequested)="close()"
+>
+    <div class="aurelius-classifications">
+        @if (!dialogOpen() && store.error(); as message) {
+            <div class="notification is-danger is-light" role="alert">
+                <button
+                    type="button"
+                    class="delete"
+                    aria-label="Dismiss"
+                    i18n-aria-label="@@classifications.admin.dismiss"
+                    (click)="store.dismissError()"
+                ></button>
+                {{ message }}
+            </div>
+        }
+
+        @if (!store.loaded()) {
+            <p class="has-text-grey" i18n="@@classifications.admin.loading">Loading classifications…</p>
+        } @else if (store.rows().length === 0) {
+            <p class="has-text-grey" i18n="@@classifications.admin.empty">There are no classifications yet.</p>
+        } @else {
+            <div class="table-container">
+                <table class="table is-fullwidth is-striped is-hoverable">
+                    <thead>
+                        <tr>
+                            <th scope="col" i18n="@@classifications.admin.internalName">Internal name</th>
+                            @for (locale of store.locales; track locale) {
+                                <th scope="col" [attr.lang]="locale">{{ languageName(locale) }}</th>
+                            }
+                            <th scope="col" i18n="@@classifications.admin.appliesTo">Applies to</th>
+                            <th scope="col" class="has-text-right" i18n="@@classifications.admin.entities">Entities</th>
+                            <th scope="col">
+                                <span class="is-sr-only" i18n="@@classifications.admin.actions">Actions</span>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (row of store.rows(); track row.name) {
+                            <tr [attr.data-classification]="row.name">
+                                <td class="is-family-monospace">{{ row.name }}</td>
+                                @for (locale of store.locales; track locale) {
+                                    <td [attr.lang]="locale">{{ row.names[locale] ?? "" }}</td>
+                                }
+                                <td class="aurelius-classification-applies-to">
+                                    @for (name of appliesTo(row); track name; let last = $last) {
+                                        <span class="aurelius-classification-type">{{ name }}{{ last ? "" : "," }}</span
+                                        >{{ last ? "" : " " }}
+                                    }
+                                </td>
+                                <td class="has-text-right aurelius-classification-count">{{ row.count }}</td>
+                                <td class="has-text-right">
+                                    <div class="buttons is-right are-small aurelius-classification-actions">
+                                        <button
+                                            type="button"
+                                            class="button"
+                                            (click)="openRename(row)"
+                                            i18n="@@classifications.admin.rename"
+                                        >
+                                            Edit
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="button is-danger is-outlined"
+                                            [disabled]="row.count > 0 || store.busy()"
+                                            [attr.title]="row.count > 0 ? inUseTitle(row.count) : null"
+                                            (click)="askDelete(row)"
+                                            i18n="@@classifications.admin.delete"
+                                        >
+                                            Delete
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+    <div modal-footer class="buttons is-right aurelius-classifications-foot">
+        <button type="button" class="button is-primary" (click)="openCreate()" i18n="@@classifications.admin.create">
+            New classification
+        </button>
+    </div>
+</aurelius-atlas-ui-modal>
+
+@if (editing(); as open) {
+    <aurelius-atlas-webapp-classification-dialog
+        [(active)]="dialogOpen"
+        [mode]="open.mode"
+        [locales]="store.locales"
+        [initialNames]="dialogNames()"
+        [internalName]="open.name"
+        [taken]="taken()"
+        [typeNames]="store.typeNames()"
+        [entityTypes]="store.entityTypes()"
+        [initialEntityTypes]="dialogEntityTypes()"
+        [error]="store.error()"
+        [pending]="store.busy()"
+        (saved)="onSaved($event)"
+    />
+}
+
+<aurelius-atlas-ui-modal
+    [(active)]="confirmOpen"
+    [title]="confirmTitle"
+    [confirmLabel]="deleteLabel"
+    [cancelLabel]="cancelLabel"
+    [confirmPending]="store.busy()"
+    (confirmRequested)="onDeleteConfirmed()"
+>
+    @if (confirming(); as row) {
+        <p>
+            <span i18n="@@classifications.admin.deleteConfirm">Delete this classification?</span>
+            <strong>{{ row.shown }}</strong> <span class="is-family-monospace has-text-grey">({{ row.name }})</span>
+        </p>
+    }
+</aurelius-atlas-ui-modal>

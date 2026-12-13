@@ -351,7 +351,7 @@ def test__the_roles_in_a_tenant_are_its_own_top_level_role_groups() -> None:
 @pytest.mark.covers(f"{TN}.tenant_roles", rules=["TEN-06"])
 def test__an_operator_only_reads_outside_the_operator_organization() -> None:
     """The operator role caps another tenant's roles at ``atlas-read``; in the operator organization it doesn't."""
-    every = ["/atlas-read", "/atlas-write", "/atlas-types", "/atlas-admin"]
+    every = ["/atlas-read", "/atlas-write", "/atlas-types", "/atlas-admin", "/atlas-classifications"]
     operator = {"roles": ["atlas-operator"]}
     assert tenant_user(organization={"acme": {"groups": every}}, realm_access=operator).roles == {"atlas-read"}
     assert tenant_user(organization={"acme": {"groups": ["/atlas-write"]}}, realm_access=operator).roles == set()

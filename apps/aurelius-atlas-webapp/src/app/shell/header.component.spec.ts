@@ -33,7 +33,12 @@ const DOC_HREF = `${DOCS_ROOT}main/`;
 @Component({ selector: "aurelius-atlas-webapp-lib-drawer-panel", template: "" })
 class DrawerPanelPlaceholder {}
 
-function setup(identity = "aurelius-writer", routes: Routes = [], configOverrides: Partial<AppConfig> = {}) {
+function setup(
+    identity = "aurelius-writer",
+    routes: Routes = [],
+    configOverrides: Partial<AppConfig> = {},
+    roles: readonly string[] = [],
+) {
     const logout = vi.fn();
 
     // jsdom ships no matchMedia (the reduced-motion probe, ALR-02a).
@@ -44,7 +49,7 @@ function setup(identity = "aurelius-writer", routes: Routes = [], configOverride
         providers: [
             provideRouter(routes),
             { provide: APP_CONFIG, useValue: fakeAppConfig({ ...config, ...configOverrides }) },
-            { provide: Keycloak, useValue: { logout } },
+            { provide: Keycloak, useValue: { logout, hasResourceRole: (role: string) => roles.includes(role) } },
             { provide: Session, useValue: { identity: () => identity } },
         ],
     });
@@ -377,7 +382,7 @@ describe("ShellHeader", () => {
 });
 
 describe("ShellHeader with tenancy on (TNW-06, DD-635)", () => {
-    function setupTenancy(tenant: string | undefined, dashboards?: string) {
+    function setupTenancy(tenant: string | undefined, dashboards?: string, groups: readonly string[] = []) {
         const login = vi.fn().mockResolvedValue(undefined);
         window.matchMedia = vi.fn().mockReturnValue({ matches: false });
         TestBed.configureTestingModule({
@@ -385,7 +390,15 @@ describe("ShellHeader with tenancy on (TNW-06, DD-635)", () => {
             providers: [
                 provideRouter([]),
                 { provide: APP_CONFIG, useValue: config },
-                { provide: Keycloak, useValue: { logout: vi.fn(), login } },
+                {
+                    provide: Keycloak,
+                    useValue: {
+                        logout: vi.fn(),
+                        login,
+                        tokenParsed: tenant === undefined ? {} : { organization: { [tenant]: { groups } } },
+                        hasResourceRole: () => true,
+                    },
+                },
                 { provide: Session, useValue: { identity: () => "ann", tenant: () => tenant } },
                 { provide: DashboardsService, useValue: { url: () => dashboards } },
                 {
@@ -419,6 +432,31 @@ describe("ShellHeader with tenancy on (TNW-06, DD-635)", () => {
         expect(text).toContain("Switch tenant");
     });
 
+    describe("the Classifications entry (CLD-03, CLD-04, DD-1007)", () => {
+        const URL = "https://atlas.example/grafana/d/tenant-catalogue?orgId=7";
+
+        function classificationsLink(compiled: HTMLElement): HTMLAnchorElement | undefined {
+            return [...compiled.querySelectorAll<HTMLAnchorElement>(".navbar-dropdown a.navbar-item")].find((item) =>
+                item.textContent?.includes("Classifications"),
+            );
+        }
+
+        it("CLD-04: with the tenant's /atlas-classifications group, sits right under Switch tenant, above Dashboards", () => {
+            setupTenancy("acme", URL, ["/atlas-read", "/atlas-classifications"]);
+            const link = classificationsLink(render());
+
+            expect(link?.getAttribute("href")).toBe("/(admin:classifications)");
+            expect(link?.previousElementSibling?.textContent).toContain("Switch tenant");
+            expect(link?.nextElementSibling?.textContent).toContain("Dashboards");
+        });
+
+        it("CLD-03: with neither the /atlas-classifications nor the /atlas-types group, offers no entry, whatever the client roles say", () => {
+            setupTenancy("acme", URL, ["/atlas-read", "/atlas-write"]);
+
+            expect(classificationsLink(render())).toBeUndefined();
+        });
+    });
+
     describe("the dashboards item (TDL-08, TDL-09, TDL-10)", () => {
         const URL = "https://atlas.example/grafana/d/tenant-catalogue?orgId=7";
 
@@ -450,6 +488,44 @@ describe("ShellHeader with tenancy on (TNW-06, DD-635)", () => {
 
             expect(normalize(dashboardsLink(render())?.textContent)).toBe("Dashboards");
         });
+    });
+});
+
+describe("the Classifications entry (CLD-04, DD-1007)", () => {
+    function classificationsLink(compiled: HTMLElement): HTMLAnchorElement | undefined {
+        return [...compiled.querySelectorAll<HTMLAnchorElement>(".navbar-dropdown a.navbar-item")].find((item) =>
+            item.textContent?.includes("Classifications"),
+        );
+    }
+
+    it("CLD-04: with tenancy off and atlas-types, leads the menu, then a divider", () => {
+        setup("ann", [], {}, ["atlas-types"]);
+        const compiled = render();
+        const link = classificationsLink(compiled);
+
+        expect(link?.getAttribute("href")).toBe("/(admin:classifications)");
+        expect(compiled.querySelector(".navbar-dropdown")?.firstElementChild).toBe(link);
+        expect(link?.nextElementSibling?.matches("hr.navbar-divider")).toBe(true);
+    });
+
+    it("CLD-04: following the entry gives up focus, so the hoverable menu closes over the page", () => {
+        // A route for the link, so the click's navigation succeeds inside the test.
+        setup("ann", [{ path: "classifications", outlet: "admin", component: DrawerPanelPlaceholder }], {}, [
+            "atlas-classifications",
+        ]);
+        const link = classificationsLink(render());
+        link?.focus();
+        expect(document.activeElement).toBe(link);
+
+        link?.click();
+
+        expect(document.activeElement).not.toBe(link);
+    });
+
+    it("CLD-03: with tenancy off and neither atlas-classifications nor atlas-types, offers no entry", () => {
+        setup("ann", [], {}, ["atlas-write"]);
+
+        expect(classificationsLink(render())).toBeUndefined();
     });
 });
 

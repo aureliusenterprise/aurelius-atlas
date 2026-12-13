@@ -16,7 +16,7 @@ from conftest import ES_CHART, WORKSPACE, container, helm_render, pod_spec
 DEV_REALM = WORKSPACE / "infra/keycloak/import/master.json"
 PROD_REALM = WORKSPACE / "infra/keycloak/helm/files/aurelius-atlas.json"
 DEMO_REALM = WORKSPACE / "docker/keycloak/aurelius-atlas.json"
-ROLES = ["atlas-read", "atlas-write", "atlas-types", "atlas-admin"]
+ROLES = ["atlas-read", "atlas-write", "atlas-types", "atlas-admin", "atlas-classifications"]
 MAPPER = "oidc-organization-group-membership-mapper"
 SERVICE_CLIENTS = (
     "aurelius-atlas-db-scanner",

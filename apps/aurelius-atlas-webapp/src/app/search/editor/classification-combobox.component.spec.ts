@@ -10,6 +10,7 @@
 import { TestBed } from "@angular/core/testing";
 import { describe, expect, it } from "vitest";
 
+import { ClassificationNamesStore } from "../meta/classification-names.store";
 import { ClassificationCombobox } from "./classification-combobox.component";
 
 import { normalize } from "../../../testing/dom";
@@ -190,5 +191,89 @@ describe("ClassificationCombobox (EDT-05, DD-335, DD-336, WFE-03)", () => {
         chip.querySelector<HTMLButtonElement>(".aurelius-classification-chip-delete")!.click();
 
         expect(removed).toEqual(["PII"]);
+    });
+});
+
+describe("ClassificationCombobox with stored names (CLD-02)", () => {
+    function setupNamed() {
+        const shown: Record<string, string> = { c_sensitive: "Gevoelig" };
+        const stored: Record<string, string[]> = {
+            c_sensitive: ["Gevoelig"],
+            c_secret: ["Geheim", "Secret"],
+        };
+        TestBed.configureTestingModule({
+            imports: [ClassificationCombobox],
+            providers: [
+                {
+                    provide: ClassificationNamesStore,
+                    useValue: {
+                        display: (name: string) => shown[name] ?? name,
+                        searchNames: (name: string) => [name, ...(stored[name] ?? [])],
+                        ensureLoaded: () => undefined,
+                    },
+                },
+            ],
+        });
+        const fixture = TestBed.createComponent(ClassificationCombobox);
+        fixture.componentRef.setInput("suggestions", ["PII", "c_sensitive", "c_secret"]);
+        fixture.componentRef.setInput("chosen", ["c_sensitive"]);
+        fixture.componentRef.setInput("tooltips", {});
+        fixture.detectChanges();
+        const compiled = fixture.nativeElement as HTMLElement;
+        const added: string[] = [];
+        fixture.componentInstance.added.subscribe((name) => added.push(name));
+
+        return { fixture, compiled, added };
+    }
+
+    it("CLD-02: a chip and an option show the stored name; typing it finds the tag, and the raw name is sent", () => {
+        const { fixture, compiled, added } = setupNamed();
+
+        expect(normalize(compiled.querySelector(".aurelius-editor-classification-box")?.textContent)).toContain(
+            "Gevoelig",
+        );
+        focus(fixture, compiled);
+        typeText(fixture, compiled, "gevoel");
+
+        expect(items(compiled).map((item) => normalize(item.textContent))).toEqual(["Gevoelig"]);
+        inputOf(compiled).dispatchEvent(new KeyboardEvent("keyup", { key: "Enter" }));
+        fixture.detectChanges();
+        expect(added).toEqual(["c_sensitive"]);
+    });
+
+    it("CLD-17: typing the name of another language finds the tag too", () => {
+        const { fixture, compiled, added } = setupNamed();
+        focus(fixture, compiled);
+        typeText(fixture, compiled, "secr");
+
+        expect(items(compiled).map((item) => normalize(item.textContent))).toEqual(["c_secret"]);
+        inputOf(compiled).dispatchEvent(new KeyboardEvent("keyup", { key: "Enter" }));
+        fixture.detectChanges();
+        expect(added).toEqual(["c_secret"]);
+    });
+});
+
+describe("ClassificationCombobox for other names (CLD-19)", () => {
+    it("CLD-19: the caller's names, spellings, placeholder, and empty line replace the classification's", () => {
+        const { fixture, compiled, added } = setup(["Process", "DataSet"], []);
+        const shown: Record<string, string> = { Process: "Proces", DataSet: "Gegevensset" };
+        fixture.componentRef.setInput("nameOf", (name: string) => shown[name] ?? name);
+        fixture.componentRef.setInput("spellingsOf", (name: string) => [name, `alias-${name}`]);
+        fixture.componentRef.setInput("placeholder", "Add an entity type...");
+        fixture.componentRef.setInput("emptyText", "Every entity type is chosen.");
+        fixture.detectChanges();
+
+        expect(inputOf(compiled).getAttribute("placeholder")).toBe("Add an entity type...");
+        focus(fixture, compiled);
+        typeText(fixture, compiled, "alias-data");
+        expect(items(compiled).map((item) => normalize(item.textContent))).toEqual(["Gegevensset"]);
+        inputOf(compiled).dispatchEvent(new KeyboardEvent("keyup", { key: "Enter" }));
+        expect(added).toEqual(["DataSet"]);
+
+        fixture.componentRef.setInput("suggestions", []);
+        fixture.detectChanges();
+        expect(normalize(compiled.querySelector(".aurelius-editor-no-classifications")?.textContent)).toBe(
+            "Every entity type is chosen.",
+        );
     });
 });

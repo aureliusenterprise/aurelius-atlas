@@ -22,6 +22,7 @@ import { alertOnFailure } from "../shared/alert-on-failure";
 import { canWriteEntities } from "../shared/can-write-entities";
 import { FACET_SHOW_LESS, FACET_SHOW_MORE, FILTER_NOT_AVAILABLE, LOAD_NEXT_PAGE } from "../shared/labels";
 import { EntityWritten } from "../shared/entity-written";
+import { ClassificationNamesStore } from "../meta/classification-names.store";
 import { nameDisplay } from "../meta/type-display";
 import { typeIcon } from "../meta/type-icons";
 import { APP_CONFIG } from "../../tokens";
@@ -115,6 +116,9 @@ export class Details {
     /** The router's own scroll seam (DD-381): the anchor jump with the navbar offset. */
     private readonly viewportScroller = inject(ViewportScroller);
 
+    /** The tenant's classification names (CLD-02): the chips show a stored name before the dictionary's. */
+    private readonly classificationNames = inject(ClassificationNamesStore);
+
     /** The address this screen has landed its anchor on once (DD-381). */
     private landedKey = "";
 
@@ -203,14 +207,14 @@ export class Details {
 
     /**
      * The classification chips' labels (DET-09, DD-379, VDR-05): the view's
-     * attached classification names, each by its dictionary display name —
-     * the legacy chip's `name | translate`. These are the entity's own, and
+     * attached classification names, each by its shown name (CLD-02: the
+     * stored name, else the dictionary's — the legacy chip's `name | translate`). These are the entity's own, and
      * the only ones the editor can change (DD-326).
      */
     protected readonly classifications = computed(() =>
         (this.entity()?.classificationNames ?? [])
             .filter((name) => typeof name === "string" && name !== "")
-            .map((name) => nameDisplay(name)),
+            .map((name) => this.classificationNames.display(name)),
     );
 
     /**
@@ -224,7 +228,7 @@ export class Details {
         (this.entity()?.propagatedClassifications ?? [])
             .filter((entry) => typeof entry.typeName === "string" && entry.typeName !== "")
             .map((entry) => ({
-                label: nameDisplay(entry.typeName),
+                label: this.classificationNames.display(entry.typeName ?? ""),
                 sources: (entry.entities ?? []).filter(
                     (source) => typeof source.guid === "string" && source.guid !== "",
                 ),
@@ -408,6 +412,9 @@ export class Details {
         // relay (DD-871): DetailsStore's failed read and RelatedSectionsStore's
         // failed chunk each alert once, from the screen that shows them.
         alertOnFailure(this.state);
+        // The tenant's classification names, read once per page load where a
+        // classification is shown (CLD-02); the landing shows none and reads nothing (BRW-01).
+        this.classificationNames.ensureLoaded();
         alertOnFailure(this.sections);
 
         // The fetch follows the URL (DET-08): on arrival and on every guid

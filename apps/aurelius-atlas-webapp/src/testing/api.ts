@@ -75,3 +75,9 @@ export const LINEAGE_MODEL_URL = "/lineage-model";
 
 /** The server version the footer and the lineage PNG read (VER-01, DD-725). */
 export const VERSION_URL = "/api/atlas/admin/version";
+
+/** Every type definition's header, of any kind (CLD-08: the names a new classification may not repeat). */
+export const TYPEDEF_HEADERS_URL = `${TYPEDEFS_URL}/headers`;
+
+/** The server's metrics, whose `tag.tagEntities` counts each classification's entities (CLD-05). */
+export const METRICS_URL = "/api/atlas/admin/metrics";

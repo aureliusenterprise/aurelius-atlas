@@ -14,6 +14,7 @@ with its cache at zero; self-cleaned like the other m4i suites (DD-223).
 import json
 import re
 import secrets
+from collections.abc import Callable
 from urllib.parse import urljoin
 
 import pytest
@@ -109,7 +110,9 @@ def _person_stat(page: Page, group_heading: str, label: str) -> str:
 
 @pytest.mark.critical
 @pytest.mark.covers(rules=["DET-39", "DET-40", "DET-41", "DET-43"])
-def test__the_person_page_draws_roles_and_counts(authenticated: Page, root_url: str, user_token: str) -> None:
+def test__the_person_page_draws_roles_and_counts(
+    authenticated: Page, root_url: str, user_token: str, fresh_user_token: Callable[[], str]
+) -> None:
     """The tenth layout: no description box, four stat boxes, the merged roles box (DET-39..DET-41, DET-43).
 
     The legacy person page's anatomy over seeded relationships: the five
@@ -195,15 +198,18 @@ def test__the_person_page_draws_roles_and_counts(authenticated: Page, root_url: 
         expect(authenticated).to_have_url(re.compile(rf"/en-US/search/details/{guid}#governance-roles$"))
         expect(roles.locator(".title.is-4 a")).to_have_count(5)  # still unfiltered
     finally:
-        _delete_entity(authenticated, root_url, user_token, guid)
+        _delete_entity(authenticated, root_url, fresh_user_token, guid)
         for type_name in _M4I_PURGE:
-            _purge_type(authenticated, root_url, user_token, type_name)
+            _purge_type(authenticated, root_url, fresh_user_token, type_name)
 
 
 @pytest.mark.critical
 @pytest.mark.covers(rules=["DET-42"])
 def test__the_person_page_shows_the_quality_rules_with_verdicts(
-    authenticated: Page, root_url: str, user_token: str
+    authenticated: Page,
+    root_url: str,
+    user_token: str,
+    fresh_user_token: Callable[[], str],
 ) -> None:
     """The #gov-quality box lists the type's rules and flips the verdict line (DET-42, DV-155).
 
@@ -296,15 +302,17 @@ def test__the_person_page_shows_the_quality_rules_with_verdicts(
         expect(authenticated.locator("#properties-details")).to_contain_text("email")
         assert _person_stat(authenticated, "Other", "Properties") == "1"
     finally:
-        _delete_entity(authenticated, root_url, user_token, guid)
-        _delete_entity(authenticated, root_url, user_token, rule_guid)
+        _delete_entity(authenticated, root_url, fresh_user_token, guid)
+        _delete_entity(authenticated, root_url, fresh_user_token, rule_guid)
         for type_name in _M4I_PURGE:
-            _purge_type(authenticated, root_url, user_token, type_name)
+            _purge_type(authenticated, root_url, fresh_user_token, type_name)
 
 
 @pytest.mark.critical
 @pytest.mark.covers(rules=["VCF-08", "VCF-09", "VCF-10", "VCF-11", "VCF-12", "VCF-13"])
-def test__the_roles_box_funnel_filters_the_cards_by_type(authenticated: Page, root_url: str, user_token: str) -> None:
+def test__the_roles_box_funnel_filters_the_cards_by_type(
+    authenticated: Page, root_url: str, user_token: str, fresh_user_token: Callable[[], str]
+) -> None:
     """The roles box's funnel filters its cards: rows, counts, tick, and reset (VCF-08..VCF-13).
 
     The person's five responsibility ends (two Data Entities, two Data
@@ -391,6 +399,6 @@ def test__the_roles_box_funnel_filters_the_cards_by_type(authenticated: Page, ro
         funnel.click()  # the reset click closed the popover (a click outside it)
         assert row_texts(menus.first) == ["Data Attribute (2)", "Data Entity (2)", "Data Domain (1)"]
     finally:
-        _delete_entity(authenticated, root_url, user_token, guid)
+        _delete_entity(authenticated, root_url, fresh_user_token, guid)
         for type_name in _M4I_PURGE:
-            _purge_type(authenticated, root_url, user_token, type_name)
+            _purge_type(authenticated, root_url, fresh_user_token, type_name)

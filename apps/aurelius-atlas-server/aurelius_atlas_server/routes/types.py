@@ -154,9 +154,11 @@ async def delete_typedefs(types_def: Body, store: Store, authorized: Authorizer)
     responses=no_content_response("The named definition is deleted (TYR-10)."),
 )
 async def delete_typedef_by_name(type_name: str, store: Store, authorized: Authorizer) -> Response:
-    """``deleteAtlasTypeByName``: delete the named definition (TYR-10, AUZ-04)."""
+    """``deleteAtlasTypeByName``: delete the named definition (TYR-10, AUZ-04, CLD-14)."""
     found = store.get_by_name(type_name)
-    verify_access(authorized, AtlasPrivilege.TYPE_DELETE, f"delete {KIND_TEXT[found.category]} ", type_name)
+    _verify_kind(
+        authorized, AtlasPrivilege.TYPE_DELETE, found.category, f"delete {KIND_TEXT[found.category]} ", type_name
+    )
     await store.delete_type_by_name(type_name)
     return Response(status_code=204)
 
@@ -236,4 +238,26 @@ def _verify_each(types_def: AtlasTypesDef, privilege: AtlasPrivilege, verb: str,
         (TypeCategory.BUSINESS_METADATA, types_def.business_metadata_defs),
     ):
         for definition in definitions or []:
-            verify_access(authorized, privilege, f"{verb} {KIND_TEXT[kind]} ", definition.name)
+            _verify_kind(authorized, privilege, kind, f"{verb} {KIND_TEXT[kind]} ", definition.name)
+
+
+CLASSIFICATION_DEF_PRIVILEGE = {
+    AtlasPrivilege.TYPE_CREATE: AtlasPrivilege.CLASSIFICATION_DEF_CREATE,
+    AtlasPrivilege.TYPE_UPDATE: AtlasPrivilege.CLASSIFICATION_DEF_UPDATE,
+    AtlasPrivilege.TYPE_DELETE: AtlasPrivilege.CLASSIFICATION_DEF_DELETE,
+}
+"""The privilege that also allows a type privilege's change, for a classification definition alone (CLD-14)."""
+
+
+def _verify_kind(
+    authorized: Granted, privilege: AtlasPrivilege, kind: TypeCategory, action: str, name: str | None
+) -> None:
+    """The privilege for a definition of the kind; a classification's own privilege also allows it (AUZ-04, CLD-14).
+
+    Raises:
+        AtlasError: ``UNAUTHORIZED_ACCESS`` when the user holds neither.
+    """
+    own = CLASSIFICATION_DEF_PRIVILEGE.get(privilege)
+    if kind is TypeCategory.CLASSIFICATION and own is not None and authorized.is_access_allowed(own):
+        return
+    verify_access(authorized, privilege, action, name)

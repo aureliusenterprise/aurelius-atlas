@@ -1,0 +1,10 @@
+// The overview modal's table (CLD-22, DD-1012): Edit and Delete stay on one
+// line, so the row keeps its height in the modal's narrower width.
+.aurelius-classification-actions {
+    flex-wrap: nowrap;
+}
+
+// A type name never breaks inside itself; the list wraps between names.
+.aurelius-classification-type {
+    white-space: nowrap;
+}

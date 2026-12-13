@@ -11,6 +11,7 @@ services: browser token -> aux -> Atlas lineage -> data2model -> ar3 model.
 import json
 import re
 import secrets
+from collections.abc import Callable
 from urllib.parse import urljoin
 
 import pytest
@@ -75,7 +76,9 @@ def test__lineage_model_unknown_guid_answers_no_content(authenticated: Page, roo
 # impact=major, likelihood=high (a young screen with churn on its path)
 @pytest.mark.high
 @pytest.mark.covers(rules=["LDG-06"])
-def test__lineage_model_answers_the_seeded_chain(authenticated: Page, root_url: str, user_token: str) -> None:
+def test__lineage_model_answers_the_seeded_chain(
+    authenticated: Page, root_url: str, user_token: str, fresh_user_token: Callable[[], str]
+) -> None:
     """The seeded m4i graph comes back as an ar3 model through the whole chain (LDG-06, LM-04).
 
     The DET-34 mini-graph seeded through the /api/ proxy, then read through
@@ -133,7 +136,7 @@ def test__lineage_model_answers_the_seeded_chain(authenticated: Page, root_url: 
         assert f"zz{run}warehouse" in names
     finally:
         for type_name in _M4I_TYPES:
-            _purge_type(authenticated, root_url, user_token, type_name)
+            _purge_type(authenticated, root_url, fresh_user_token, type_name)
 
 
 def _selection_reads_the_chain_metadata(
@@ -226,7 +229,9 @@ def _edge_click_selects_the_relation(drawer: Locator, box: Locator) -> None:
 # impact=major, likelihood=high (a young panel with churn on its path)
 @pytest.mark.high
 @pytest.mark.covers(rules=["LDG-17", "LDG-19", "LDG-21", "LDG-23", "LDG-25"])
-def test__the_quickview_panel_opens_on_a_node_click(authenticated: Page, root_url: str, user_token: str) -> None:
+def test__the_quickview_panel_opens_on_a_node_click(
+    authenticated: Page, root_url: str, user_token: str, fresh_user_token: Callable[[], str]
+) -> None:
     """The 7.22c quickview panel: a node click opens it, live metadata lands in Properties (LDG-19/LDG-21/LDG-25).
 
     The DET-34 mini-graph again: clicking the process node opens the drawer
@@ -326,13 +331,15 @@ def test__the_quickview_panel_opens_on_a_node_click(authenticated: Page, root_ur
         expect(authenticated.locator("h1.aurelius-details-title")).to_have_text(f"zz{run}pipeline")
     finally:
         for type_name in _M4I_TYPES:
-            _purge_type(authenticated, root_url, user_token, type_name)
+            _purge_type(authenticated, root_url, fresh_user_token, type_name)
 
 
 # impact=major, likelihood=high (a young box, churn on the details path)
 @pytest.mark.high
 @pytest.mark.covers(rules=["LDG-09", "LDG-10", "LDG-17", "LDG-18"])
-def test__the_details_page_draws_the_lineage_box(authenticated: Page, root_url: str, user_token: str) -> None:
+def test__the_details_page_draws_the_lineage_box(
+    authenticated: Page, root_url: str, user_token: str, fresh_user_token: Callable[[], str]
+) -> None:
     """The Lineage Model box draws the seeded chain on the details page (LDG-09/LDG-10/LDG-17/LDG-18).
 
     The 7.22b screen over the DET-34 mini-graph and the real aux chain: the
@@ -428,14 +435,17 @@ def test__the_details_page_draws_the_lineage_box(authenticated: Page, root_url: 
         expect(lonely_box.locator("aurelius-atlas-webapp-lineage-viewer")).to_have_count(0)
     finally:
         for type_name in _M4I_TYPES:
-            _purge_type(authenticated, root_url, user_token, type_name)
+            _purge_type(authenticated, root_url, fresh_user_token, type_name)
 
 
 # impact=minor, likelihood=medium (toolbar chrome: a download and a toggle)
 @pytest.mark.medium
 @pytest.mark.covers(rules=["LDG-28", "LDG-30", "LDG-31"])
 def test__the_toolbar_saves_the_view_and_toggles_fullscreen(
-    authenticated: Page, root_url: str, user_token: str
+    authenticated: Page,
+    root_url: str,
+    user_token: str,
+    fresh_user_token: Callable[[], str],
 ) -> None:
     """The 7.22d toolbar: the save downloads the PNG, fullscreen fixes the drawing (LDG-28/LDG-30/LDG-31).
 
@@ -499,4 +509,4 @@ def test__the_toolbar_saves_the_view_and_toggles_fullscreen(
         expect(box.locator(".controls .aurelius-lineage-browse")).to_have_count(0)
     finally:
         for type_name in _M4I_TYPES:
-            _purge_type(authenticated, root_url, user_token, type_name)
+            _purge_type(authenticated, root_url, fresh_user_token, type_name)

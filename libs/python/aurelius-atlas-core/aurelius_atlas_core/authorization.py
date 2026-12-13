@@ -45,6 +45,12 @@ class AtlasPrivilege(StrEnum):
     ADMIN_PURGE = "admin-purge"
     ADMIN_AUDITS = "admin-audits"
     SERVICE_NOTIFICATION_POST = "service-notification-post"
+    CLASSIFICATION_DEF_CREATE = "classification-def-create"
+    """Aurelius's own, not Atlas's: create a classification definition, and no other kind (CLD-14, DD-1009)."""
+    CLASSIFICATION_DEF_UPDATE = "classification-def-update"
+    """Aurelius's own: update a classification definition (CLD-14, DD-1009)."""
+    CLASSIFICATION_DEF_DELETE = "classification-def-delete"
+    """Aurelius's own: delete a classification definition (CLD-14, DD-1009)."""
 
 
 class Authorizer(Protocol):

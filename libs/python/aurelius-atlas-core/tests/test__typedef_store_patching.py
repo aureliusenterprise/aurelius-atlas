@@ -15,6 +15,7 @@ from aurelius_atlas_core.typedef_store import (
     TypedefStore,
     is_newer_version,
     java_compare,
+    keeping_display_names,
     types_def_of,
     types_to_create,
     types_to_update,
@@ -24,6 +25,7 @@ from aurelius_atlas_model.patches import TYPEDEF_PATCH_TYPE, AtlasPatch, PatchSt
 from aurelius_atlas_model.typedef import (
     AtlasAttributeDef,
     AtlasBaseTypeDef,
+    AtlasClassificationDef,
     AtlasEntityDef,
     AtlasEnumDef,
     AtlasEnumElementDef,
@@ -178,6 +180,43 @@ async def test__a_model_creates_new_names_and_updates_newer_versions(store: Type
     enum_update = (updated.enum_defs or [])[0]
     assert [element.value for element in enum_update.element_defs] == ["both", "NEW", "OLD"]
     assert (model.entity_defs or [])[0].attribute_defs[-1].name == "added"
+
+
+@pytest.mark.covers("aurelius_atlas_core.typedef_store.keeping_display_names", rules=["CLD-13"])
+def test__an_update_keeps_the_stored_names_it_does_not_set() -> None:
+    """A stored ``displayName.*`` the update lacks is kept; one it sets wins; other options are the update's."""
+    old = AtlasClassificationDef(
+        name="PII",
+        options={"displayName.en-US": "Personal", "displayName.nl-NL": "Persoonlijk", "stale": "old"},
+    )
+    update = AtlasClassificationDef(name="PII", options={"displayName.en-US": "From file", "fresh": "new"})
+
+    kept = keeping_display_names(update, old)
+
+    assert kept.options == {"displayName.en-US": "From file", "fresh": "new", "displayName.nl-NL": "Persoonlijk"}
+    assert keeping_display_names(AtlasClassificationDef(name="x"), AtlasClassificationDef(name="x")).options is None
+
+
+@pytest.mark.covers(
+    "aurelius_atlas_core.typedef_store.types_to_update",
+    "aurelius_atlas_core.typedef_store.TypedefStore.create_update_types_def",
+    rules=["CLD-13"],
+)
+async def test__a_newer_model_version_keeps_an_admins_names(store: TypedefStore) -> None:
+    """The loader's versioned update keeps the stored names; a REST update (unchecked) replaces the options."""
+    await store.create_types_def(
+        types(AtlasClassificationDef(name="PII", type_version="1.0", options={"displayName.nl-NL": "Gevoelig"}))
+    )
+    model = types(AtlasClassificationDef(name="PII", type_version="1.1", options={"source": "m4i"}))
+
+    unchecked = types_to_update(model, store.registry, check_type_version=False)
+    await store.create_update_types_def(model, check_type_version=True)
+
+    assert (unchecked.classification_defs or [])[0].options == {"source": "m4i"}
+    stored = store.registry.typedef_by_name("PII")
+    assert stored is not None
+    assert stored.options == {"source": "m4i", "displayName.nl-NL": "Gevoelig"}
+    assert stored.type_version == "1.1"
 
 
 @pytest.mark.covers("aurelius_atlas_core.typedef_store.TypedefStore.create_update_types_def", rules=["MDL-03"])

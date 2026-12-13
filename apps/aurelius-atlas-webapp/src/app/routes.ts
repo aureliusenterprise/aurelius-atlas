@@ -2,6 +2,7 @@ import { inject } from "@angular/core";
 import { ActivatedRouteSnapshot, RouterStateSnapshot, Routes, UrlMatchResult, UrlSegment } from "@angular/router";
 import { AuthGuardData, createAuthGuard } from "keycloak-angular";
 
+import { canManageClassificationsGuard } from "./atlas-roles";
 import { NO_TENANCY, SIGN_IN_SCOPE, TENANCY } from "./tenancy";
 
 /**
@@ -111,6 +112,19 @@ export const routes: Routes = [
                 path: "search",
                 loadChildren: () => import("./search/search.routes").then((m) => m.SEARCH_ROUTES),
             },
+            // The Classifications overview (CLD-03, CLD-05, CLD-14, CLD-22, DD-1009,
+            // DD-1012): a modal in its own `admin` aux outlet, opened over whatever
+            // screen is underneath, for the holders of `atlas-classifications` or
+            // `atlas-types`; anyone else lands on search. The old full-page path
+            // opens it over the search page, so a saved link keeps working.
+            {
+                path: "classifications",
+                outlet: "admin",
+                canActivate: [canManageClassificationsGuard],
+                loadComponent: () =>
+                    import("./classifications/classifications-page.component").then((m) => m.ClassificationsPage),
+            },
+            { path: "classifications", redirectTo: "/search/browse(admin:classifications)", pathMatch: "full" },
             // The settings panel, in the `drawer` aux outlet (SPL-14, DD-166):
             // the gear navigates to `(drawer:settings)`, dismissal navigates
             // away, and the segment rides the URL — the language switch's

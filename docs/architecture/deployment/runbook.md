@@ -423,7 +423,7 @@ curl -sk -X POST "$KC/admin/realms/aurelius-atlas/users" -H "Authorization: Bear
   \"requiredActions\": [\"UPDATE_PASSWORD\"],
     \"credentials\": [{\"type\": \"password\", \"value\": \"$PASS\", \"temporary\": true}],
   \"clientRoles\": {\"grafana\": [\"admin\"],
-    \"aurelius-atlas-server\": [\"atlas-read\", \"atlas-write\", \"atlas-types\", \"atlas-admin\"]}
+    \"aurelius-atlas-server\": [\"atlas-read\", \"atlas-write\", \"atlas-types\", \"atlas-admin\", \"atlas-classifications\"]}
 }"
 echo "$USER $PASS" >>/tmp/admin-accounts.txt
 ```
@@ -449,7 +449,7 @@ ORG_ID=$(curl -sk -X POST "$KC/admin/realms/aurelius-atlas/organizations" \
     -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
     -d '{"name": "aurelius", "alias": "aurelius", "enabled": true}' \
     | cut -d/ -f9)
-for GROUP in atlas-read atlas-write atlas-types atlas-admin; do
+for GROUP in atlas-read atlas-write atlas-types atlas-admin atlas-classifications; do
     curl -sk -X POST "$KC/admin/realms/aurelius-atlas/organizations/$ORG_ID/groups" \
         -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
         -d "{\"name\": \"$GROUP\"}"

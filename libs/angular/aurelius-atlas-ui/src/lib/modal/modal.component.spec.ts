@@ -213,6 +213,20 @@ describe("Modal", () => {
             expect(style.maxWidth).toBe("min(60rem, 100vw - 2.5rem)");
         });
 
+        it("CLD-23: sizes the card extra-wide on request, for a table (DD-1013)", () => {
+            component.open();
+            fixture.componentRef.setInput("size", "extra-wide");
+            fixture.detectChanges();
+            const card = fixture.nativeElement.querySelector(".modal-card") as HTMLElement;
+
+            expect(card.classList.contains("is-extra-wide")).toBe(true);
+            expect(card.classList.contains("is-wide")).toBe(false);
+            const style = getComputedStyle(card);
+            expect(style.width).toBe("44rem");
+            expect(style.minWidth).toBe("min(80vw, 80rem)");
+            expect(style.maxWidth).toBe("min(80rem, 100vw - 2.5rem)");
+        });
+
         it("projects modal-subhead content below the head and modal-footer content into the foot (UIC-46, DD-986)", () => {
             const hosted = TestBed.createComponent(CardSlotHostComponent);
             hosted.detectChanges();

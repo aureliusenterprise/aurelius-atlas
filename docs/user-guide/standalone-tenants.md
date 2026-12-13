@@ -27,7 +27,7 @@ The command refuses an alias that breaks either rule, before it does anything.
 bash docker/bin/tenant.sh add globex
 ```
 
-This makes the tenant `globex`: its indices and models, its organization with the four role groups, and the
+This makes the tenant `globex`: its indices and models, its organization with the five role groups, and the
 operators as read members. It makes the user `globex_atlas`, with every role in globex and globex's administrator.
 The command ends with a summary:
 
@@ -67,7 +67,7 @@ bash docker/bin/tenant.sh user globex add jane --role steward --email jane@globe
 
 | Role        | What the person may do in the tenant |
 | ----------- | ------------------------------------ |
-| `atlas`     | everything, the four role groups     |
+| `atlas`     | everything, the five role groups     |
 | `steward`   | read and write the catalogue         |
 | `scientist` | read the catalogue, the default      |
 
@@ -116,6 +116,26 @@ bash docker/bin/tenant.sh grafana sync
 
 It also deletes the Grafana users who are no tenant's Viewer any more and aren't operators. A role changed in
 Keycloak's console reaches Grafana the same way, and the webapp's menu at the person's next sign-in.
+
+## Who manages classifications
+
+The tenant's Classifications overview, a window the account menu opens over the current screen, creates,
+renames and deletes its classifications, and limits each to the entity types it may tag. A type can be dropped
+from that list only while no entity of that type carries the classification.
+It is open to the members of the tenant's group `atlas-classifications`, which changes classifications and
+no other kind of type, and to those of `atlas-types`, which changes every kind. A person added with the role
+`atlas` is in both. To let someone else manage classifications, a steward for example, add them to the
+tenant's `atlas-classifications` group in Keycloak's admin console, under the tenant's organization; they
+see the page at their next sign-in.
+
+A tenant made before the group existed gets it with:
+
+```bash
+bash docker/bin/tenant.sh operators
+```
+
+which keeps every tenant's organization in step. Its existing administrators are not added to the new group:
+they keep the page through `atlas-types`.
 
 ## Remove a tenant
 

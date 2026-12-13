@@ -47,7 +47,7 @@ The command refuses an alias that breaks either rule, before it does anything.
 helm/bin/tenant.sh -n atlas add globex
 ```
 
-This makes the tenant `globex`: its indices and models, its organization with the four role groups, and the
+This makes the tenant `globex`: its indices and models, its organization with the five role groups, and the
 operators as read members. It makes the user `globex_atlas`, with every role in globex and globex's
 administrator. The Job's summary and the password follow:
 
@@ -95,7 +95,7 @@ helm/bin/tenant.sh -n atlas user globex add jane --role steward --email jane@glo
 
 | Role        | What the person may do in the tenant |
 | ----------- | ------------------------------------ |
-| `atlas`     | everything, the four role groups     |
+| `atlas`     | everything, the five role groups     |
 | `steward`   | read and write the catalogue         |
 | `scientist` | read the catalogue, the default      |
 

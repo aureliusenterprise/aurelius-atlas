@@ -17,7 +17,8 @@
             "alerts": "Meldingen",
             "tenant": "Tenant",
             "switchTenant": "Andere tenant kiezen",
-            "dashboards": "Dashboards"
+            "dashboards": "Dashboards",
+            "classifications": "Classificaties"
         },
         "pipeline": {
             "error": "Er is iets misgegaan tijden",

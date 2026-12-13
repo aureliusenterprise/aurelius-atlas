@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
 import { Field, FieldTree, FormField } from "@angular/forms/signals";
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import { faXmark } from "@fortawesome/free-solid-svg-icons";
@@ -6,7 +6,7 @@ import { faXmark } from "@fortawesome/free-solid-svg-icons";
 import { MarkdownEditor, Select } from "aurelius-atlas-ui";
 import { type GovernanceVerdict } from "aurelius-atlas-data-access";
 
-import { type EditorField, type EnumRow, type EditorValue, isWideField } from "./form-fields";
+import { type EditorField, type EnumRow, type EditorValue, isProseField, isWideField } from "./form-fields";
 import { GovernanceLines } from "./governance-lines.component";
 
 /**
@@ -30,21 +30,13 @@ import { GovernanceLines } from "./governance-lines.component";
     selector: "aurelius-atlas-webapp-entity-fields",
     styleUrl: "./entity-fields.component.scss",
     template: `
-        @for (field of fields(); track field.name) {
+        @for (field of shortFields(); track field.name) {
             <div
                 class="field aurelius-editor-field"
                 [class.aurelius-editor-field-wide]="wide(field)"
                 [attr.data-field]="field.name"
             >
-                @if (field.kind === "boolean") {
-                    <!-- Bulma's checkbox anatomy (EDT-03): the label wraps
-                     the input and a bare text node — no wrapper span,
-                     which would drop the gap Bulma gives the text. -->
-                    <label class="checkbox aurelius-editor-checkbox">
-                        <input type="checkbox" [formField]="booleanField(field.name)" />
-                        {{ field.label }}
-                    </label>
-                } @else if (field.kind === "enum") {
+                @if (field.kind === "enum") {
                     <aurelius-atlas-ui-select
                         [options]="enumRows(field)"
                         displayField="value"
@@ -188,6 +180,81 @@ import { GovernanceLines } from "./governance-lines.component";
                 ></aurelius-atlas-webapp-governance-lines>
             </div>
         }
+        @if (checkboxFields().length > 0) {
+            <!-- The checkbox grid (EDT-40 as amended, DD-1015): the boolean
+                 fields render together in their own two-column grid, after
+                 every short field and before the prose key. The group
+                 carries the grid's class so the section's rules reach it,
+                 and each checkbox stays a grid item of it. -->
+            <div class="aurelius-editor-checkbox-grid aurelius-editor-grid">
+                @for (field of checkboxFields(); track field.name) {
+                    <div
+                        class="field aurelius-editor-field"
+                        [class.aurelius-editor-field-wide]="wide(field)"
+                        [attr.data-field]="field.name"
+                    >
+                        <!-- Bulma's checkbox anatomy (EDT-03): the label wraps
+                         the input and a bare text node — no wrapper span,
+                         which would drop the gap Bulma gives the text. -->
+                        <label class="checkbox aurelius-editor-checkbox">
+                            <input type="checkbox" [formField]="booleanField(field.name)" />
+                            {{ field.label }}
+                        </label>
+                        <!-- The error line under the control (EDT-07). -->
+                        @if (errorFor()(field)) {
+                            <p class="help is-danger aurelius-editor-error" [id]="'editor-' + field.name + '-error'">
+                                {{ nameRequired() }}
+                            </p>
+                        }
+                        <!-- The governance banner lines under the control
+                         (EDT-24, DD-446, DD-874). -->
+                        <aurelius-atlas-webapp-governance-lines
+                            [verdicts]="verdictsFor()(field.name)"
+                        ></aurelius-atlas-webapp-governance-lines>
+                    </div>
+                }
+            </div>
+        }
+        @if (proseField(); as field) {
+            <!-- The prose field closes the section (DD-990): the tallest
+                 control rides last, after the checkbox grid, so no short
+                 field waits behind its two rows. -->
+            <div
+                class="field aurelius-editor-field"
+                [class.aurelius-editor-field-wide]="wide(field)"
+                [attr.data-field]="field.name"
+            >
+                @if (field.kind === "markdown") {
+                    <label class="label" [for]="'editor-' + field.name">
+                        {{ field.label }}
+                        @if (field.required) {
+                            <span class="has-text-danger" aria-hidden="true">*</span>
+                            <span class="is-sr-only" i18n="@@search.components.editor.attribute.requiredMark"
+                                >(required)</span
+                            >
+                        }
+                    </label>
+                    <div class="control">
+                        <aurelius-atlas-ui-markdown-editor
+                            [formField]="textField(field.name)"
+                            [textareaId]="'editor-' + field.name"
+                            [writeLabel]="markdownWriteLabel"
+                            [previewLabel]="markdownPreviewLabel"
+                            [placeholder]="markdownPlaceholder"
+                            [describedBy]="errorFor()(field) ? 'editor-' + field.name + '-error' : undefined"
+                        ></aurelius-atlas-ui-markdown-editor>
+                    </div>
+                }
+                @if (errorFor()(field)) {
+                    <p class="help is-danger aurelius-editor-error" [id]="'editor-' + field.name + '-error'">
+                        {{ nameRequired() }}
+                    </p>
+                }
+                <aurelius-atlas-webapp-governance-lines
+                    [verdicts]="verdictsFor()(field.name)"
+                ></aurelius-atlas-webapp-governance-lines>
+            </div>
+        }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -224,6 +291,24 @@ export class EntityFields {
 
     /** A multi row's delete (EDT-03). The drawer splices the list. */
     readonly multiDelete = output<{ field: EditorField; index: number }>();
+
+    /** The short fields — every non-boolean field except the prose key, in
+     * the resolved order (EDT-40 as amended, DD-1015): the loop answers them,
+     * and the checkbox grid renders after the whole loop, so the checkboxes
+     * always sit after the free-text fields and before the description. */
+    protected readonly shortFields = computed(() =>
+        this.fields().filter((field) => field.kind !== "boolean" && !isProseField(field)),
+    );
+
+    /** The checkbox fields — the boolean kinds, in the resolved order
+     * (EDT-40 as amended, DD-1015): they render together in their own
+     * two-column grid after every short field, before the prose key. */
+    protected readonly checkboxFields = computed(() => this.fields().filter((field) => field.kind === "boolean"));
+
+    /** The prose field — the description key (EDT-20, DD-352), answered last
+     * of the section (DD-990): it rides the loop's tail, after the checkbox
+     * grid. */
+    protected readonly proseField = computed(() => this.fields().find((field) => isProseField(field)) ?? null);
 
     /** The banner line's verdict icons live in {@link GovernanceLines}. */
     protected readonly faXmark = faXmark;

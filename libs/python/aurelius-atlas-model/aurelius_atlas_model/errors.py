@@ -468,6 +468,12 @@ class AtlasErrorCode(Enum):
     NO_DASHBOARDS = (404, "AURELIUS-404-00-002", "Tenant {0} has no dashboards to show")
     DASHBOARDS_FORBIDDEN = (403, "AURELIUS-403-00-006", "{0} is not authorized to see tenant {1}'s dashboards")
     NO_EMBEDDING = (409, "AURELIUS-409-00-001", "Entity {0} has no embedding yet")
+    # Aurelius's own: Atlas lets a classification's entity types narrow under its tags (CLD-20, DV-214).
+    CLASSIFICATION_ENTITY_TYPES_IN_USE = (
+        409,
+        "AURELIUS-409-00-002",
+        "Classification {0} is attached to {1} entities of types its entity types leave out",
+    )
     EMBEDDER_UNAVAILABLE = (503, "AURELIUS-503-00-001", "The embedding service could not embed the query: {0}")
     # Aurelius's own, for a tenant a token doesn't name or isn't provisioned: Atlas has no tenants (TEN-03, TEN-04).
     NO_TENANT = (403, "AURELIUS-403-00-001", "{0} acts in no tenant: the token names no organization")

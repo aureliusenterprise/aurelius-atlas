@@ -9,6 +9,7 @@ import { SearchStore } from "../search.store";
 import { Results } from "./results.component";
 
 import { SEARCH_URL as DOOR } from "../../../testing/api";
+import { preloadClassificationNames } from "../../../testing/classification-names";
 import { normalize } from "../../../testing/dom";
 import { card } from "../../../testing/view-fixtures";
 
@@ -61,6 +62,7 @@ function setup() {
             { provide: ActivatedRoute, useValue: { queryParamMap } },
         ],
     });
+    preloadClassificationNames();
     const fixture = TestBed.createComponent(Results);
     fixture.detectChanges();
     return {

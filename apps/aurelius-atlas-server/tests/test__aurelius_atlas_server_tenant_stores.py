@@ -4,7 +4,9 @@ Apache Atlas has no tenants (ADR 063); the expected answers are the spec's. Toke
 provider (``fake_issuer``), with the organization claim Keycloak's Organization Group Membership mapper writes.
 """
 
+import json
 from collections.abc import AsyncIterator, Awaitable, Callable
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -14,7 +16,7 @@ from aurelius_atlas_core.index_setup import INDEX_PREFIX
 from aurelius_atlas_server import ServerSettings, create_app
 from aurelius_atlas_server.errors import AtlasError, AtlasErrorCode
 from aurelius_atlas_server.tenancy import Tenancy
-from aurelius_atlas_server.tenant_stores import index_prefix, store_aliases, stores
+from aurelius_atlas_server.tenant_stores import index_prefix, load_models, store_aliases, stores
 from aurelius_atlas_server.tenants import TENANTS_INDEX
 from aurelius_atlas_store_es.testing.fake import FakeClient
 from fake_issuer import FakeIssuer
@@ -102,6 +104,52 @@ async def test__a_tenants_types_and_entities_are_its_own(
     assert registries[f"{INDEX_PREFIX}-tenant-acme"].entity_type("t_acme") is not None
     assert registries[f"{INDEX_PREFIX}-tenant-globex"].entity_type("t_acme") is None
     assert registries[INDEX_PREFIX].entity_type("t_acme") is None
+
+
+def tagged(names: dict[str, str], version: str = "1.0") -> dict[str, Any]:
+    """A ``c_tag`` classification whose ``displayName.<locale>`` options are ``names`` (CLD-01)."""
+    options = {f"displayName.{locale}": name for locale, name in names.items()}
+    return {"name": "c_tag", "typeVersion": version, "attributeDefs": [], "superTypes": [], "options": options}
+
+
+async def options_of(client: httpx.AsyncClient, headers: dict[str, str]) -> dict[str, str]:
+    """The stored options of ``c_tag`` in the tenant of ``headers``."""
+    found = await client.get(f"{TYPEDEF}/c_tag", headers=headers)
+    assert found.status_code == 200
+    return found.json()["options"]
+
+
+@pytest.mark.covers(f"{S}.stores", f"{S}.load_models", rules=["CLD-01", "CLD-09", "CLD-11", "CLD-13"])
+async def test__a_tenants_classification_names_are_its_own(
+    served: tuple[FastAPI, httpx.AsyncClient], issuer: FakeIssuer, tmp_path: Path
+) -> None:
+    """Each tenant keeps its own names for one classification name; a rename and a newer model touch one tenant's."""
+    app, client = served
+    acme, globex = member(issuer, "acme"), member(issuer, "globex")
+    acme_tag = tagged({"en-US": "Sensitive", "nl-NL": "Gevoelig"})
+    assert (await client.post(TYPEDEFS, json={"classificationDefs": [acme_tag]}, headers=acme)).status_code == 200
+    assert (await client.get(f"{TYPEDEF}/c_tag", headers=globex)).status_code == 404
+    globex_tag = tagged({"en-US": "Private"})
+    assert (await client.post(TYPEDEFS, json={"classificationDefs": [globex_tag]}, headers=globex)).status_code == 200
+
+    renamed = {**(await client.get(f"{TYPEDEF}/c_tag", headers=acme)).json(), "options": acme_tag["options"].copy()}
+    renamed["options"]["displayName.en-US"] = "Confidential"
+    del renamed["options"]["displayName.nl-NL"]
+    assert (await client.put(TYPEDEFS, json={"classificationDefs": [renamed]}, headers=acme)).status_code == 200
+
+    assert await options_of(client, acme) == {"displayName.en-US": "Confidential"}
+    assert await options_of(client, globex) == {"displayName.en-US": "Private"}
+
+    models = tmp_path / "models"
+    models.mkdir()
+    newer = {**tagged({}, version="1.1"), "options": {"source": "model"}}
+    (models / "0010-tag.json").write_text(json.dumps({"classificationDefs": [newer]}))
+    for prefix in (f"{INDEX_PREFIX}-tenant-acme", f"{INDEX_PREFIX}-tenant-globex"):
+        opened = app.state.tenant_stores[prefix]
+        await load_models(opened.typedef_store, opened.admin_audits, [models])
+
+    assert await options_of(client, acme) == {"source": "model", "displayName.en-US": "Confidential"}
+    assert await options_of(client, globex) == {"source": "model", "displayName.en-US": "Private"}
 
 
 @pytest.mark.covers(f"{S}.stores", rules=["TSS-06"])

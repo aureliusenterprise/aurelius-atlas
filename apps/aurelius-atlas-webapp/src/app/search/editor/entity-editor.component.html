@@ -165,10 +165,13 @@
             @if (conflictShown()) {
                 <output class="help is-warning aurelius-editor-conflict">{{ conflictLine }}</output>
             }
-            <!-- The required-fields notification (EDT-07): shown at the top of
-             the form when a Save was attempted and the form is invalid —
-             never below the fold of a long form. Its delete (Bulma's
-             notification anatomy) dismisses it until the next Save (DD-331). -->
+            <!-- The required-fields notification (EDT-07, EDT-28): shown at the
+             top of the form when a Save was attempted and the form is invalid,
+             or when a quality Save carried the draft to the engine and the
+             engine refused it — never below the fold of a long form (DD-1017
+             keeps it the drawer's one box, the rule section carries none). Its
+             delete (Bulma's notification anatomy) dismisses it until the next
+             Save (DD-331). -->
             @if (notificationShown()) {
                 <div class="notification is-warning is-light aurelius-editor-notification" role="alert">
                     <button
@@ -177,10 +180,15 @@
                         [attr.aria-label]="closeLabel"
                         (click)="dismissNotification()"
                     ></button>
-                    {{ notificationLine }}
+                    {{ notificationLineText() }}
                 </div>
             }
             <section class="aurelius-editor-section aurelius-editor-grid" data-section="general">
+                <!-- The heading and the type field ride the drawer for every
+                 type, a quality rule included (DD-1017): the rule's two shared
+                 fields render through the same field renderer as every other
+                 type's, so the type field and the Name field share the grid's
+                 first row here too. -->
                 <h3 class="title is-5 aurelius-editor-section-title" i18n="@@search.components.editor.sections.general">
                     General information
                 </h3>
@@ -201,31 +209,18 @@
                     (picked)="pickType($event)"
                 />
                 @if (formVisible()) {
-                    <!-- The quality rule form (EDT-25, DD-477): for a vocabulary
-                     rule, the served vocabulary's kind form replaces the generic
-                     attribute list (EDT-27: the save stays the editor's, the
-                     notification's place the child's). A legacy rule (no kind)
-                     and every other type keep the field set below (EDT-29). -->
-                    @if (qualityMode()) {
-                        <aurelius-atlas-webapp-quality-fields
-                            [entity]="state.entity()"
-                            [mode]="state.mode()"
-                            [saveAttempted]="saveAttempted()"
-                            [notificationDismissed]="notificationDismissed()"
-                            [loadingLabel]="loadingLine"
-                            (dismissed)="dismissNotification()"
-                        ></aurelius-atlas-webapp-quality-fields>
-                    }
                     <!-- The plain attribute fields (EDT-03, EDT-07, EDT-20): the
                      field kinds, their required stars, error lines, and banner
                      lines moved out with the loop at 7.49 (DD-875). The form tree,
                      its values, and the Save-attempted state behind the error
                      decision stay the editor's; the field renderer is fed them
                      and answers the enum pick and the multi-row delete back here.
-                     Quality mode renders none (EDT-25), and a type with no plain
-                     attributes mounts nothing. The renderer lays its fields on
-                     the section's two-column grid (EDT-40, DD-989). -->
-                    @if (!qualityMode() && fields().length > 0) {
+                     A quality rule renders its two shared fields here too
+                     (EDT-27, DD-1017): the resolver answers name and rule
+                     description, and the renderer lays them on the same grid as
+                     every other type's — the type field's top row included. A
+                     type with no plain attributes mounts nothing. -->
+                    @if (fields().length > 0) {
                         <aurelius-atlas-webapp-entity-fields
                             [fields]="fields()"
                             [form]="form()"
@@ -240,6 +235,32 @@
                     }
                 }
             </section>
+            @if (formVisible() && qualityMode()) {
+                <!-- The quality rule form (EDT-25, DD-477, DD-1017): for a
+                 vocabulary rule, the served vocabulary's kind form rides its
+                 own "Rule configuration" section, apart from the shared name
+                 and rule description the general section above carries (EDT-27).
+                 The section and its heading are the drawer's, the way every
+                 section is (EDT-39); the rule's controls stack in their own
+                 sheet's rhythm, the threshold pair keeping its side-by-side
+                 shape (DD-494). The notification stays the drawer's single box
+                 above the form (EDT-28). A legacy rule (no kind) and every
+                 other type keep the field set above (EDT-29). -->
+                <section class="aurelius-editor-section" data-section="rule">
+                    <h3
+                        class="title is-5 aurelius-editor-section-title"
+                        i18n="@@search.components.editor.sections.rule"
+                    >
+                        Rule configuration
+                    </h3>
+                    <aurelius-atlas-webapp-quality-fields
+                        [entity]="state.entity()"
+                        [mode]="state.mode()"
+                        [loadingLabel]="loadingLine"
+                        (edits)="clearQualityVerdict()"
+                    ></aurelius-atlas-webapp-quality-fields>
+                </section>
+            }
             @if (formVisible()) {
                 <section class="aurelius-editor-section" data-section="classification">
                     <h3

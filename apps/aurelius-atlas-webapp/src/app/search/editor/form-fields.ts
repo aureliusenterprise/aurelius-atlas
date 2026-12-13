@@ -65,6 +65,72 @@ export const NUMERIC_TYPES = new Set(["int", "long", "float", "double", "byte", 
 /** The name that never renders and the header field that is never an attribute. */
 const DROPPED_ATTRIBUTES = new Set(["qualifiedName", "guid"]);
 
+/** The static reading order of the editor's fields (EDT-03/EDT-13 as amended,
+ * DD-1014): the fields that logically sit side by side, in the order the team
+ * reads them — the identity pair (`typeAlias` beside `name`, the shape the
+ * data domain's mockup drew), then the relationships the team has pinned:
+ * the data entity's (domain, attributes, parent, child, owner, steward,
+ * source), the data attribute's (entity, fields, owner, steward, source),
+ * the dataset's (collections, fields, parent, child, input, output, source),
+ * and the data domain's (domain lead, source, entity) — the source tail is
+ * shared by every pinned form, so the list carries it once and each type's
+ * own ends ride ahead of it. The remaining relationship ends and plain
+ * attributes follow, and the prose field closes the form. The order is keyed
+ * by attribute name and shared by both builders (the pickers read the same
+ * list), so a translation never moves a field away from its logical
+ * neighbour. A field the list does not name is not dropped: it still renders,
+ * after every named one and in the alphabetical order of its label
+ * (DD-727's rule kept as the tail), so an installed type's own attributes
+ * keep a readable place. The list holds every attribute the shipped
+ * metamodel renders plus the legacy model's people/lineage names the
+ * catalogue still labels. */
+export const STATIC_FIELD_ORDER = [
+    // Identity: the alias names the type, the name names the entity.
+    "typeAlias",
+    "name",
+    // The data entity's relationships, in the order the team reads them.
+    "dataDomain",
+    "attributes",
+    "parentEntity",
+    "childEntity",
+    // The data attribute's relationships: its entity and fields ride ahead
+    // of the people pair the three forms share.
+    "dataEntity",
+    "fields",
+    // The dataset's relationships: its collections, parent and child ride
+    // ahead of the people pair and the source the pinned forms share.
+    "collections",
+    "parentDataset",
+    "childDataset",
+    "inputToProcesses",
+    "outputFromProcesses",
+    // The people pair, shared by the domain, entity and attribute forms.
+    "businessOwner",
+    "steward",
+    // The source tail, shared by every pinned form.
+    "source",
+    // The data domain's own ends (its lead rides the people block).
+    "domainLead",
+    // The remaining relationship ends and the type's own attributes.
+    "processOwner",
+    "attributeType",
+    "fieldType",
+    "optionalField",
+    "childField",
+    "childSystem",
+    "systems",
+    "datasets",
+    "processes",
+    // The prose field closes the form (DD-990): it is the tallest control,
+    // so nothing short waits behind its two rows.
+    "description",
+] as const;
+
+/** Whether one field name sits in {@link STATIC_FIELD_ORDER}. */
+function isNamedField(name: string): boolean {
+    return staticRank(name) < STATIC_FIELD_ORDER.length;
+}
+
 /** Relationship ends the editor never offers a picker for (EDT-36, DD-828).
  * `meanings` is the glossary model's term assignments — the `Referenceable`
  * end every shipped type inherits. No Aurelius screen reads term assignments
@@ -203,12 +269,132 @@ function labelOf(def: AtlasAttributeDef, labels: EditorLabels): string {
     return fieldLabel(def.name ?? "", labels, def.displayName);
 }
 
+/** The per-type relationship order overrides (EDT-13 as amended, DD-1016): a
+ * type whose relationships read in an order the shared list cannot carry —
+ * the dataset's Collections ahead of Fields, the data field's Dataset ahead
+ * of its attributes — names its own sequence here, keyed by the type's name.
+ * The override replaces the shared list's slots for the names it carries;
+ * every other name keeps the shared list's rank, and a name no list carries
+ * keeps the alphabetical tail. An override is a list of the type's own
+ * relationship-attribute names, in reading order. */
+const TYPE_RELATIONSHIP_ORDER: Readonly<Record<string, readonly string[]>> = {
+    // The dataset reads Collections → Fields → Parent → Child → Input →
+    // Output → Source; the shared list carries Fields ahead of Collections
+    // for the data attribute's sake, so the dataset overrides the pair.
+    m4i_dataset: [
+        "collections",
+        "fields",
+        "parentDataset",
+        "childDataset",
+        "inputToProcesses",
+        "outputFromProcesses",
+        "source",
+    ],
+    // The data field reads Dataset → Data Attributes → Parent → Child →
+    // Data Quality → Source; the shared list carries `attributes` and
+    // `datasets` far apart, so the field overrides its own six.
+    m4i_field: ["datasets", "attributes", "parentField", "childField", "dataQuality", "source"],
+    // The collection reads Systems → Datasets → Source; the shared list
+    // carries `datasets` ahead of `systems`, so the collection overrides
+    // its own three.
+    m4i_collection: ["systems", "datasets", "source"],
+    // The system reads Collections → Processes → Parent → Child → Source;
+    // the shared list carries `processes` far from `collections`, so the
+    // system overrides its own five.
+    m4i_system: ["collections", "processes", "parentSystem", "childSystem", "source"],
+    // The person reads Domain Lead → Process Owner → Business Owner Entity
+    // → Business Owner Attribute → Steward Entity → Steward Attribute →
+    // Source; the shared list carries the owner/steward names far apart, so
+    // the person overrides its own seven. `ProcessOwner` is the metamodel's
+    // own spelling (capital P) — the picker's name, not the list's.
+    m4i_person: [
+        "domainLead",
+        "ProcessOwner",
+        "businessOwnerEntity",
+        "businessOwnerAttribute",
+        "stewardEntity",
+        "stewardAttribute",
+        "source",
+    ],
+    // The process reads System → Process Owner → Inputs → Outputs → Source;
+    // `inputs` and `outputs` are not in the shared list at all, so the
+    // process overrides its own five.
+    m4i_generic_process: ["system", "processOwner", "inputs", "outputs", "source"],
+};
+
+/** The static order rank of one field name (DD-1014): its position in
+ * {@link STATIC_FIELD_ORDER}, or a rank past every named field so an
+ * unnamed field sorts after them all.
+ * @param name the field's attribute name
+ * @returns the rank the sort reads
+ */
+function staticRank(name: string): number {
+    const rank = STATIC_FIELD_ORDER.indexOf(name as (typeof STATIC_FIELD_ORDER)[number]);
+
+    return rank === -1 ? STATIC_FIELD_ORDER.length : rank;
+}
+
+/** The per-type rank of one relationship name (DD-1016): its position in the
+ * type's override list, or null when the type carries no override or the
+ * name is not in it — the shared list's rank then reads.
+ * @param typeName the entity type being edited
+ * @param name the relationship's attribute name
+ * @returns the override rank, or null
+ */
+function typeRank(typeName: string, name: string): number | null {
+    const override = TYPE_RELATIONSHIP_ORDER[typeName];
+    if (!override) {
+        return null;
+    }
+
+    const rank = override.indexOf(name);
+
+    return rank === -1 ? null : rank;
+}
+
 /**
- * The editor's form fields for an entity definition, ordered `name` first,
- * then the rest by the label the reader sees, and the prose field last
- * (EDT-03, amended by 7.65 / DD-990). The name only breaks a tie between two
- * identical labels (DD-727). The prose field sits last so a short control
- * never waits behind the markdown editor's two rows in the two-column grid
+ * The editor's field sort (EDT-03/EDT-13 as amended, DD-1014/DD-1016): both
+ * builders ride one comparator, so a plain field and a picker answer the
+ * same reading order. A field the static list names sits at its listed slot;
+ * a type with an override list (DD-1016) reads its own names in that list's
+ * order, ahead of the shared list's ranks. A field no list names keeps an
+ * affordance of its own — it still renders, after every named one and in the
+ * alphabetical order of the label the reader sees (DD-727's rule kept as the
+ * tail), with the raw name only breaking a tie — so an installed type's own
+ * attributes never disappear from the form.
+ * @param a the first field
+ * @param b the second field
+ * @param typeName the entity type being edited (the override lookup's key)
+ * @returns the sort comparison
+ */
+function compareFields(
+    a: { name: string; label: string },
+    b: { name: string; label: string },
+    typeName: string,
+): number {
+    const rankA = typeRank(typeName, a.name) ?? staticRank(a.name);
+    const rankB = typeRank(typeName, b.name) ?? staticRank(b.name);
+    const namedA = typeRank(typeName, a.name) !== null || isNamedField(a.name);
+    const namedB = typeRank(typeName, b.name) !== null || isNamedField(b.name);
+    if (namedA && namedB) {
+        return rankA - rankB;
+    }
+    if (namedA !== namedB) {
+        return namedA ? -1 : 1;
+    }
+
+    return a.label.localeCompare(b.label) || a.name.localeCompare(b.name);
+}
+
+/**
+ * The editor's form fields for an entity definition, in the static reading
+ * order {@link STATIC_FIELD_ORDER} states (EDT-03 as amended, DD-1014): the
+ * identity pair, the people pairs, the type's own attributes, the prose field
+ * last. A field the list does not name falls back to DD-727's rule — by the
+ * label the reader sees, the name only breaking a tie — so an installed
+ * type's own fields still read alphabetically after the named ones. The
+ * prose field rides the list's last slot, so a short control never waits
+ * behind the markdown editor's two rows in the two-column grid
  * (EDT-40, DD-989/DD-990).
  * @param entityDef the entity's own definition
  * @param defsByName every entity definition by name (the supertype walk)
@@ -252,23 +438,51 @@ export function buildFields(
         });
     }
 
-    // Three ranks, so the reading order is `name` first, the short fields by
-    // label, and the tall prose field last (EDT-03, DD-990): a short control
-    // never waits behind the markdown editor's two rows in the grid.
-    const rank = (field: EditorField): number => {
-        if (field.name === "name") {
-            return 0;
-        }
+    // The static reading order (EDT-03 as amended, DD-1014), with the
+    // alphabetical fallback the shared comparator carries: a field the list
+    // does not name still renders — after every named one, by the label the
+    // reader sees — so an installed type's own attributes are never dropped
+    // from the form. The type's override list (DD-1016) reads first for the
+    // names it carries.
+    return fields.sort((a, b) => compareFields(a, b, entityDef.name ?? ""));
+}
 
-        return isProseField(field) ? 2 : 1;
-    };
+/** The shared fields a quality rule edits beside its own configuration
+ * (EDT-27): the rule's name and its rule description. Every other attribute
+ * of `m4i_data_quality` belongs to the rule form's own controls (EDT-25/26)
+ * or stays out of the editor (EDT-27's body rule). */
+const QUALITY_GENERAL_FIELDS = ["name", "ruleDescription"] as const;
 
-    // By label, so a translated field sits where its word sorts — "Business
-    // Data Owner" and "Business Data Steward" stay together even though the
-    // attributes are `businessOwner` and `steward` (EDT-03 as amended, DD-727).
-    // The name breaks a tie, which keeps the order deterministic when two
-    // fields share a label or both fall back to an unmapped name.
-    return fields.sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label) || a.name.localeCompare(b.name));
+/**
+ * The general section's fields for a quality rule (EDT-27, DD-1017): the two
+ * shared attributes — `name` and `ruleDescription` — built exactly as
+ * {@link buildFields} builds them, so the rule's general half rides the same
+ * renderer, the same grid and the same save merge as every other type's. The
+ * rule description is the prose key of this type, so it rides the markdown
+ * editor (EDT-20's shape) and takes the grid's full row (EDT-40).
+ * @param entityDef the rule type's own definition
+ * @param defsByName every entity definition by name (the supertype walk)
+ * @param enumsByName every enum definition by name
+ * @param labels the localized strings for the catalogue-named attributes
+ * @returns the two fields, name first
+ */
+export function buildQualityGeneralFields(
+    entityDef: AtlasEntityDef,
+    defsByName: ReadonlyMap<string, AtlasEntityDef>,
+    enumsByName: ReadonlyMap<string, AtlasEnumDef>,
+    labels: EditorLabels = {},
+): EditorField[] {
+    const wanted = new Set<string>(QUALITY_GENERAL_FIELDS);
+
+    return (
+        buildFields(entityDef, defsByName, enumsByName, labels)
+            .filter((field) => wanted.has(field.name))
+            // `ruleDescription` is the rule's prose key (EDT-27): it rides the
+            // markdown editor and the grid's full row, the way `description`
+            // does for every other type (EDT-20, DD-352). The kind is the only
+            // difference; the label, the required mark and the merge do not move.
+            .map((field) => (field.name === "ruleDescription" ? { ...field, kind: "markdown" as const } : field))
+    );
 }
 
 /**
@@ -440,7 +654,8 @@ function collectRelationshipAttributeDefs(
  * @param labels the localized strings, shared with the plain fields (EDT-34)
  * @param relationshipDefs every relationship definition by name — the parent-side
  * test reads the opposite end from them (RPS-07); without them no picker filters
- * @returns the picker fields, in label order (the plain fields keep the top)
+ * @returns the picker fields, in the static order {@link STATIC_FIELD_ORDER}
+ * states (DD-1014); a name the list does not carry falls back to label order
  */
 export function buildRelationshipFields(
     entityDef: AtlasEntityDef,
@@ -488,9 +703,13 @@ export function buildRelationshipFields(
             : field,
     );
 
-    // Same rule as the plain fields: the label the reader sorts on, the name
-    // only as the tie-break (EDT-13 as amended, DD-727).
-    return enforced.sort((a, b) => a.label.localeCompare(b.label) || a.name.localeCompare(b.name));
+    // The same static reading order as the plain fields, on the same
+    // comparator (EDT-13 as amended, DD-1014/DD-1016): the pickers sit where
+    // {@link STATIC_FIELD_ORDER} places them — or where the type's override
+    // list (DD-1016) places the names it carries — and a picker name no list
+    // carries still renders, after every named one, by the label the reader
+    // sees, so an installed type's own end is never dropped.
+    return enforced.sort((a, b) => compareFields(a, b, entityDef.name ?? ""));
 }
 
 /**

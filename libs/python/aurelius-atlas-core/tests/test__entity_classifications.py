@@ -255,6 +255,26 @@ async def test__a_delete_removes_the_instance_and_the_type_is_free_again(store: 
     assert not await store.type_in_use("c_pii")
 
 
+@pytest.mark.covers("aurelius_atlas_core.entity_store.EntityStore.classification_left_out", rules=["CLD-20"])
+async def test__the_tagged_entities_a_narrowed_list_leaves_out_are_counted_in_any_state(store: EntityStore) -> None:
+    """Attached instances only, each by its entity's type; a soft-deleted entity still counts (DD-1010)."""
+    await write(store, entity("s_table", "-1", qualifiedName="t1@cl"), entity("s_table", "-2", qualifiedName="t2@cl"))
+    await write(store, entity("s_database", "-3", qualifiedName="d@cl"))
+    classifier = EntityClassifications(store)
+    for request_guid in ("-1", "-2", "-3"):
+        await classifier.add_classifications(g(request_guid), [tag("c_pii")])
+    await write(store, entity("s_table", "-4", qualifiedName="t4@cl"))  # untagged
+
+    assert await store.classification_left_out("c_pii", {"s_table", "s_database"}) == 0
+    assert await store.classification_left_out("c_pii", {"s_table"}) == 1
+    assert await store.classification_left_out("c_pii", {"s_column"}) == 3
+    assert await store.classification_left_out("c_other", {"s_column"}) == 0
+
+    await EntityWriter(store).delete_by_id(g("-3"), DeleteType.SOFT)
+
+    assert await store.classification_left_out("c_pii", {"s_table"}) == 1  # soft-deleted, still tagged
+
+
 @pytest.mark.covers("aurelius_atlas_core.search_fields.own_classifications", rules=["RUL-01", "RUL-02"])
 async def test__one_owner_answers_the_own_classifications_of_a_stored_entity(store: EntityStore) -> None:
     """The owner reads the stored field: what the user set stays, propagation's names never join (RUL-01, RUL-02)."""

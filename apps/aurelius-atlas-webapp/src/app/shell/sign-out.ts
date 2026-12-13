@@ -1,6 +1,7 @@
 import { inject, Injectable } from "@angular/core";
 import { EntityViewCache } from "aurelius-atlas-data-access";
 
+import { ClassificationNamesStore } from "../search/meta/classification-names.store";
 import { DashboardsService } from "./dashboards.service";
 
 /** What a member of the sign-out list must offer (CCH-03). */
@@ -28,7 +29,12 @@ export class SignOut {
      * The list. The order carries no rule today: each member empties its own
      * memory and reads none of the others.
      */
-    private readonly stores: readonly ClearOnSignOut[] = [inject(EntityViewCache), inject(DashboardsService)];
+    private readonly stores: readonly ClearOnSignOut[] = [
+        inject(EntityViewCache),
+        inject(DashboardsService),
+        // The tenant's classification names (CLD-12): the next person may sign in to another tenant.
+        inject(ClassificationNamesStore),
+    ];
 
     /**
      * Empty every store on the list, so the next person to sign in reads the

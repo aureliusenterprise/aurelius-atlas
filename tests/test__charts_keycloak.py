@@ -908,7 +908,7 @@ def test__prod_asset_carries_only_the_application_surface(kc_docs: list[dict[str
     roles = asset["roles"]["client"]
     assert {r["name"] for r in roles["aurelius"]} == {"aurelius-write"}
     assert {r["name"] for r in roles["grafana"]} == {"admin", "editor"}  # CHT-81
-    atlas = {"atlas-read", "atlas-write", "atlas-types", "atlas-admin"}
+    atlas = {"atlas-read", "atlas-write", "atlas-types", "atlas-admin", "atlas-classifications"}
     assert {r["name"] for r in roles["aurelius-atlas-server"]} == atlas  # 6.2c, DD-300
     # IRT-06: Keycloak's built-in account roles, so the default role's composites
     # and the console's scope mapping resolve at import.
