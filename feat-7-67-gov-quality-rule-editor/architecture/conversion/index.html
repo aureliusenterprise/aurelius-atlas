@@ -8624,15 +8624,22 @@ checks a PR must pass:</p>
 </tr>
 <tr>
 <td>7.66</td>
-<td>Editor fields ride a static order, side by side</td>
-<td>the editor's fields ride one static reading order instead of the label sort (EDT-03/EDT-13 amended in place, DD-997): the identity pair (Type alias beside Name) first, then the people pairs (owner, steward, domain lead), then each type's own attributes, and the prose field last; a field the static list does not name keeps an affordance and still renders — after every named one, in the alphabetical order of the label the reader sees (DD-727's rule as the tail), so an installed type's own fields are never dropped and keep a readable place, and both builders ride the one list so a plain field and a picker answer the same order; the rule's shared fields ride the grid (DD-1000)</td>
-<td>– (Aurelius chrome: the legacy editor prints one flat field list per type in its own hand-kept order, so the static order is neither port (ADR 046, ADR 053)</td>
+<td>Admins create, rename, and delete classifications</td>
+<td>a holder of <code>atlas-classifications</code> (a new role, administrators get it; CLD-14, CLD-15, DD-1009, DV-213) or <code>atlas-types</code> gets a Classifications modal under "Switch tenant" in the account menu (CLD-03, CLD-04, DD-1007) that lists the tenant's classifications with their names per language and entity counts (CLD-05); one dialog creates and edits with a name per locale, the internal name derived from the English one (CLD-06..09, DD-1003, DD-1004), and limits entity types, refused while that leaves a tagged entity out (CLD-16, CLD-18..20, DD-1010, DV-214); delete is refused while in use (CLD-10); the names ride the definition's <code>options</code> (CLD-01, DD-1002), shown on every screen, else the catalogue's, else English (CLD-02, DD-1008); per tenant (CLD-11, CLD-12); the model loader keeps them (CLD-13, DD-1006, DV-212)</td>
+<td><code>TypesREST</code> create/update/delete, <code>AtlasClassificationDefStoreV2.deleteByName</code>, <code>AtlasTypeDefStoreInitializer</code></td>
 <td>in review</td>
 </tr>
 <tr>
 <td>7.67</td>
+<td>Editor fields ride a static order, side by side</td>
+<td>the editor's fields ride one static reading order instead of the label sort (EDT-03/EDT-13 amended in place, DD-1014): the identity pair (Type alias beside Name) first, then the people pairs (owner, steward, domain lead), then each type's own attributes, and the prose field last; a field the static list does not name keeps an affordance and still renders — after every named one, in the alphabetical order of the label the reader sees (DD-727's rule as the tail), so an installed type's own fields are never dropped and keep a readable place, and both builders ride the one list so a plain field and a picker answer the same order; the rule's shared fields ride the grid (DD-1017)</td>
+<td>– (Aurelius chrome: the legacy editor prints one flat field list per type in its own hand-kept order, so the static order is neither port (ADR 046, ADR 053)</td>
+<td>in review</td>
+</tr>
+<tr>
+<td>7.68</td>
 <td>The governance rule editor</td>
-<td>the drawer renders the governance rule form (<code>m4i_gov_data_quality</code>) from the engine's served vocabulary instead of the flat attribute list: a kind picker over the two presence kinds, the kind's dimension, its two parameters, the <code>active</code> checkbox and the rule's two verdict messages, and no threshold — a governance verdict is boolean (EDT-41..45, DD-1001/DD-1002); the two shared fields ride the general section through the generic renderer and the Save validates through 12.10's endpoint before the POST (EDT-44)</td>
+<td>the drawer renders the governance rule form (<code>m4i_gov_data_quality</code>) from the engine's served vocabulary instead of the flat attribute list: a kind picker over the two presence kinds, the kind's dimension, its two parameters, the <code>active</code> checkbox and the rule's two verdict messages, and no threshold — a governance verdict is boolean (EDT-41..45, DD-1018/DD-1019); the two shared fields ride the general section through the generic renderer and the Save validates through 12.10's endpoint before the POST (EDT-44)</td>
 <td>– (Aurelius chrome: the legacy editor is one flat field list per type, so the vocabulary form is neither port (ADR 046, ADR 053))</td>
 <td>in review</td>
 </tr>
@@ -9199,7 +9206,7 @@ checks a PR must pass:</p>
 <tr>
 <td>12.10</td>
 <td>The governance rule vocabulary endpoint</td>
-<td><code>GET /api/aurelius/v1/quality/gov/kinds</code> serves the engine's closed governance vocabulary (the two presence kinds, their dimension, parameters and reason lines) and <code>POST /api/aurelius/v1/quality/gov/rules/validate</code> checks a stored governance-rule shape through the engine's parser, answering 200 with the engine's own reason (QRE-06..08, DD-1003). The governance rule editor (7.67) renders its form from these answers</td>
+<td><code>GET /api/aurelius/v1/quality/gov/kinds</code> serves the engine's closed governance vocabulary (the two presence kinds, their dimension, parameters and reason lines) and <code>POST /api/aurelius/v1/quality/gov/rules/validate</code> checks a stored governance-rule shape through the engine's parser, answering 200 with the engine's own reason (QRE-06..08, DD-1020). The governance rule editor (7.68) renders its form from these answers</td>
 <td>– (the legacy editor kept its rule form's fields in the browser, DV-146)</td>
 <td>in review</td>
 </tr>
@@ -9489,6 +9496,13 @@ checks a PR must pass:</p>
 <td>The model drops the m4i <code>definition</code> prose attribute for Apache Atlas's <code>description</code>, which <code>Asset</code> gives every type. The eight types that declared it lose it and move a version, and the six no supertype gives <code>description</code> declare it (SPA-01, DD-832). The bundles move 181 prose texts to <code>description</code> and keep 65 rules, and the scanners write reflected prose there (SPA-02, SPA-04). Server readers name one key, and the document and card keep their <code>definition</code> field names, so <code>DERIVATION_VERSION</code> becomes 4 (SPA-05, DD-833). The webapp reads <code>description</code> alone, and the editor builds no field for <code>owner</code>, <code>displayName</code> or <code>userDescription</code> (SPA-06, SPA-07, EDT-37).</td>
 <td>Migration of a store at the old shape (nothing removes a stored attribute, SPA-03). Renaming the document's or card's <code>definition</code> field (DD-833).</td>
 <td>in review</td>
+</tr>
+<tr>
+<td>18.9</td>
+<td>A data entity uses other data entities</td>
+<td>The dictionary gains <code>m4i_data_entity_usage</code>, an association with two <code>SET</code> ends on the data entity, <code>uses</code> and <code>usedBy</code>, both editable; the loader creates it in an existing store. A type option refuses an entity that uses itself, and another makes a soft delete end the link from either end (DV-211). The details page draws <strong>Uses</strong> and <strong>Used By</strong> boxes with stats and navigation, the editor labels both pickers, <code>sample_data.zip</code> ships eight links, and the search derivation walks no usage link (EUS-01..10, DD-997..1001).</td>
+<td>Usage links for other types; search filters on usage (derivation version <code>5</code>); a graph view; governance rules over usage.</td>
+<td>done</td>
 </tr>
 <tr>
 <td>19.1</td>

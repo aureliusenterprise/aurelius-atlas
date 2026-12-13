@@ -7754,6 +7754,10 @@ newer, <code>az</code> (logged in), <code>dig</code>, <code>curl</code> and <cod
 <td><code>GHCR_USER</code>, <code>GHCR_TOKEN</code></td>
 <td>A GitHub username and classic token with <code>read:packages</code></td>
 </tr>
+<tr>
+<td><code>SERVER_IMAGE_TAG</code>, <code>WEBAPP_IMAGE_TAG</code></td>
+<td>Optional image tags for the server and the webapp; empty takes the chart's version</td>
+</tr>
 </tbody>
 </table>
 <p><code>aks.env</code> is gitignored because it holds the registry tokens. The script uses

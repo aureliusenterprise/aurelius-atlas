@@ -8115,7 +8115,7 @@ curl<span class="w"> </span>-sk<span class="w"> </span>-X<span class="w"> </span
 <span class="s2">  \"requiredActions\": [\"UPDATE_PASSWORD\"],</span>
 <span class="s2">    \"credentials\": [{\"type\": \"password\", \"value\": \"</span><span class="nv">$PASS</span><span class="s2">\", \"temporary\": true}],</span>
 <span class="s2">  \"clientRoles\": {\"grafana\": [\"admin\"],</span>
-<span class="s2">    \"aurelius-atlas-server\": [\"atlas-read\", \"atlas-write\", \"atlas-types\", \"atlas-admin\"]}</span>
+<span class="s2">    \"aurelius-atlas-server\": [\"atlas-read\", \"atlas-write\", \"atlas-types\", \"atlas-admin\", \"atlas-classifications\"]}</span>
 <span class="s2">}"</span>
 <span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$USER</span><span class="s2"> </span><span class="nv">$PASS</span><span class="s2">"</span><span class="w"> </span>&gt;&gt;/tmp/admin-accounts.txt
 </code></pre></div>
@@ -8137,7 +8137,7 @@ ADR 063), so enabling tenancy finds the tenant already staged:</p>
 <span class="w">    </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$TOKEN</span><span class="s2">"</span><span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>-d<span class="w"> </span><span class="s1">'{"name": "aurelius", "alias": "aurelius", "enabled": true}'</span><span class="w"> </span><span class="se">\</span>
 <span class="w">    </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-d/<span class="w"> </span>-f9<span class="k">)</span>
-<span class="k">for</span><span class="w"> </span>GROUP<span class="w"> </span><span class="k">in</span><span class="w"> </span>atlas-read<span class="w"> </span>atlas-write<span class="w"> </span>atlas-types<span class="w"> </span>atlas-admin<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="k">for</span><span class="w"> </span>GROUP<span class="w"> </span><span class="k">in</span><span class="w"> </span>atlas-read<span class="w"> </span>atlas-write<span class="w"> </span>atlas-types<span class="w"> </span>atlas-admin<span class="w"> </span>atlas-classifications<span class="p">;</span><span class="w"> </span><span class="k">do</span>
 <span class="w">    </span>curl<span class="w"> </span>-sk<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">"</span><span class="nv">$KC</span><span class="s2">/admin/realms/aurelius-atlas/organizations/</span><span class="nv">$ORG_ID</span><span class="s2">/groups"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">        </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$TOKEN</span><span class="s2">"</span><span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
 <span class="w">        </span>-d<span class="w"> </span><span class="s2">"{\"name\": \"</span><span class="nv">$GROUP</span><span class="s2">\"}"</span>

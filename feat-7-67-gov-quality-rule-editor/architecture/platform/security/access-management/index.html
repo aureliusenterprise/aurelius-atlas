@@ -7714,15 +7714,20 @@ holds a role is decided in the identity provider only. What a role grants is fix
 <td><code>atlas-admin</code></td>
 <td>Purge, export, import and the admin audits</td>
 </tr>
+<tr>
+<td><code>atlas-classifications</code></td>
+<td>Creating, renaming and deleting classification definitions, no other kind, and reading types (7.66, DV-213)</td>
+</tr>
 </tbody>
 </table>
 <p>A person usually holds several roles. A data steward needs <code>atlas-read</code> and <code>atlas-write</code>, and a modeller
-also needs <code>atlas-types</code>. The roles are read from the access token's <code>resource_access.aurelius-atlas-server.roles</code>.
+also needs <code>atlas-types</code>; someone who only looks after the classifications needs
+<code>atlas-classifications</code>. The roles are read from the access token's <code>resource_access.aurelius-atlas-server.roles</code>.
 They are mapped into the webapp client's (<code>aurelius</code>) scope, so a browser session's token carries them,
 as does a token the auxiliary APIs forward.</p>
 <p>Atlas's own authorizer takes a policy file of regular expressions over types, entities and classifications.
-This one has four fixed roles instead (DV-114). A role grants its privileges on every type and entity or on
-none.</p>
+This one has five fixed roles instead (DV-114, DV-213). A role grants its privileges on every type and entity
+or on none; <code>atlas-classifications</code> grants its own on classification definitions alone.</p>
 <h2 id="what-is-checked">What is checked<a class="headerlink" href="#what-is-checked" title="Permanent link">&para;</a></h2>
 <p>The checks sit where Apache Atlas 2.4.0's sit, with the same action texts:</p>
 <ul>
@@ -7746,10 +7751,10 @@ keeps its roles until it expires, at most the realm's access-token lifespan (15 
 refused: the arrangement fails closed.</p>
 <h2 id="where-it-runs">Where it runs<a class="headerlink" href="#where-it-runs" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Development</strong> — the dev realm (<code>infra/keycloak/import/master.json</code>) gives <code>aurelius-writer</code> all four roles
+<li><strong>Development</strong> — the dev realm (<code>infra/keycloak/import/master.json</code>) gives <code>aurelius-writer</code> all five roles
   and <code>aurelius-reader</code> <code>atlas-read</code>. The parity suites run as the writer, and the authorization tests run
   as the reader and as users with no role.</li>
-<li><strong>Clusters</strong> — the production realm asset carries the four roles and their scope mapping, but no users.
+<li><strong>Clusters</strong> — the production realm asset carries the five roles and their scope mapping, but no users.
   An operator grants the roles. Until then, a fresh install refuses every catalogue request.</li>
 </ul>
 
