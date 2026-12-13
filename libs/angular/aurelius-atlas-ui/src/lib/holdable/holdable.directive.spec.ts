@@ -59,6 +59,15 @@ describe("Holdable (7.7c)", () => {
         expect(host.cancelled).toBe(1);
     });
 
+    it("confirms on elapsed time even when the timer ticks late", () => {
+        button.dispatchEvent(pointer("pointerdown"));
+        // One late tick after 2s of wall time: a tick count would read 1/40.
+        vi.setSystemTime(Date.now() + 2000);
+        vi.advanceTimersToNextTimer();
+
+        expect(host.completed).toBe(1);
+    });
+
     it("confirms once the hold passes its time (held true)", () => {
         button.dispatchEvent(pointer("pointerdown"));
         // The host sets holdFor 2 → the fill reaches 1 at 2s.

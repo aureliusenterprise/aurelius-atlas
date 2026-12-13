@@ -2075,10 +2075,11 @@ def test__the_editor_deletes_an_entity(authenticated: Page, root_url: str, user_
         # shape) and the details screen underneath is gone with it.
         authenticated.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
         authenticated.mouse.down()
-        authenticated.wait_for_timeout(4_200)
+        # The hold completes on the page's own clock, which a loaded CI runner
+        # stretches: wait for the navigation with the pointer still down.
+        expect(authenticated).to_have_url(re.compile(r"/en-US/search/browse$"), timeout=20_000)
         authenticated.mouse.up()
 
-        expect(authenticated).to_have_url(re.compile(r"/en-US/search/browse$"), timeout=15_000)
         expect(authenticated.locator(".aurelius-modal")).to_have_count(0)
         expect(authenticated.locator("#browse-placeholder")).to_be_visible()
 
