@@ -261,6 +261,33 @@
                     ></aurelius-atlas-webapp-quality-fields>
                 </section>
             }
+            @if (formVisible() && govQualityMode()) {
+                <!-- The governance rule form (EDT-41, DD-1018/DD-1019): for a
+                 governance vocabulary rule, the served vocabulary's kind form
+                 rides its own "Rule configuration" section, apart from the
+                 shared name and rule description the general section above
+                 carries (EDT-41). The section and its heading are the
+                 drawer's, the way every section is (EDT-39); the rule's
+                 controls stack in their own sheet's rhythm. There is no
+                 threshold pair: a governance verdict is boolean (GQ-01). The
+                 notification stays the drawer's single box above the form
+                 (EDT-44). A legacy rule (no kind) and every other type keep
+                 the field set above (EDT-45). -->
+                <section class="aurelius-editor-section" data-section="rule">
+                    <h3
+                        class="title is-5 aurelius-editor-section-title"
+                        i18n="@@search.components.editor.sections.rule"
+                    >
+                        Rule configuration
+                    </h3>
+                    <aurelius-atlas-webapp-gov-quality-fields
+                        [entity]="state.entity()"
+                        [mode]="state.mode()"
+                        [loadingLabel]="loadingLine"
+                        (edits)="clearQualityVerdict()"
+                    ></aurelius-atlas-webapp-gov-quality-fields>
+                </section>
+            }
             @if (formVisible()) {
                 <section class="aurelius-editor-section" data-section="classification">
                     <h3

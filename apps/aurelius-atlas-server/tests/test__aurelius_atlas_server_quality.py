@@ -1,15 +1,23 @@
-"""The rule vocabulary endpoints of the server (QRE-01 to QRE-05), on the fake store.
+"""The rule vocabulary endpoints of the server (QRE-01 to QRE-08), on the fake store.
 
 The routes hold no store call (QRE-04): the tests compare the kinds answer with the engine's own
 ``KINDS`` map, pair each validate answer with a rule ``rule_from_atlas_attributes`` parses or
 raises on, and check the posture (signed-in, the same for every user) and Atlas's own endpoints.
+12.10 adds the governance pair (QRE-06..08) over ``GOV_KINDS`` and ``rule_from_gov_attributes``.
 """
 
 from typing import Any
 
 import httpx2 as httpx
 import pytest
-from aurelius_atlas_quality import CASTABLE_TYPES, KINDS, QualityRuleError, rule_from_atlas_attributes
+from aurelius_atlas_quality import (
+    CASTABLE_TYPES,
+    GOV_KINDS,
+    KINDS,
+    QualityRuleError,
+    rule_from_atlas_attributes,
+    rule_from_gov_attributes,
+)
 from fake_issuer import FakeIssuer
 from fastapi import FastAPI
 
@@ -148,3 +156,89 @@ async def test__atlas_s_own_endpoints_answer_as_before(client: httpx.AsyncClient
 
     assert response.status_code == 200
     assert response.json()["enumDefs"] == []
+
+
+# --- 12.10: the governance vocabulary endpoints (QRE-06..08, DD-1020) ---
+
+GOV_KINDS_PATH = "/api/aurelius/v1/quality/gov/kinds"
+GOV_VALIDATE_PATH = "/api/aurelius/v1/quality/gov/rules/validate"
+
+GOV_VALID_RULE: dict[str, Any] = {
+    "name": "name is present",
+    "active": True,
+    "dqcheckkind": "ATTRIBUTE_PRESENT",
+    "dqattribute": "name",
+}
+"""A governance rule of the vocabulary (GQ-01's new names): the engine parses it."""
+
+GOV_BROKEN_RULE: dict[str, Any] = {
+    "name": "bad kind",
+    "dqcheckkind": "ATTRIBUTE_NICE",
+}
+"""A kind the governance vocabulary does not hold (GQ-02): the engine raises, the endpoint answers the reason."""
+
+
+@pytest.mark.covers(f"{R}.gov_quality_kinds", rules=["QRE-06"])
+async def test__the_gov_kinds_answer_the_vocabulary_the_engine_holds(client: httpx.AsyncClient) -> None:
+    """Every ``GOV_KINDS`` entry, sorted, with no castable types and no threshold bounds (DD-1020)."""
+    response = await client.get(GOV_KINDS_PATH)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [entry["name"] for entry in body["kinds"]] == sorted(kind.value for kind in GOV_KINDS)
+    for entry in body["kinds"]:
+        spec = GOV_KINDS[entry["name"]]
+        assert (entry["dimension"], entry["required"], entry["optional"], entry["reason"]) == (
+            spec.dimension.value,
+            sorted(spec.required),
+            sorted(spec.optional),
+            spec.reason,
+        )
+    # A governance rule is a boolean verdict, not a score (GQ-01): the answer
+    # carries no castable types and no threshold bounds.
+    assert body["castableTypes"] == []
+    assert body["thresholdMin"] == 0.0
+    assert body["thresholdMax"] == 1.0
+
+
+@pytest.mark.covers(f"{R}.validate_gov_quality_rule", rules=["QRE-07"])
+async def test__a_governance_rule_of_the_vocabulary_validates(client: httpx.AsyncClient) -> None:
+    """The engine's parse decides: the answer names the kind and dimension it read (DD-476)."""
+    response = await client.post(GOV_VALIDATE_PATH, json=GOV_VALID_RULE)
+
+    assert response.status_code == 200
+    assert response.json() == {"valid": True, "kind": "ATTRIBUTE_PRESENT", "dimension": "COMPLETENESS"}
+
+
+@pytest.mark.covers(f"{R}.validate_gov_quality_rule", rules=["QRE-08"])
+async def test__an_unreadable_governance_rule_answers_the_engine_reason_as_200(client: httpx.AsyncClient) -> None:
+    """The engine's own sentence, on a 200: an unreadable rule is the product, not a rejected request."""
+    response = await client.post(GOV_VALIDATE_PATH, json=GOV_BROKEN_RULE)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["valid"] is False
+    assert "ATTRIBUTE_NICE" in body["reason"]
+    with pytest.raises(QualityRuleError, match="ATTRIBUTE_NICE") as raised:  # the same text (DD-476)
+        rule_from_gov_attributes(GOV_BROKEN_RULE)
+    assert body["reason"] == str(raised.value)
+
+
+@pytest.mark.covers(f"{R}.validate_gov_quality_rule", rules=["QRE-08"])
+async def test__a_governance_rule_without_its_attribute_names_the_parameter(client: httpx.AsyncClient) -> None:
+    """The parse-time check is the engine's: a kind without its attribute answers the engine's missing text."""
+    response = await client.post(GOV_VALIDATE_PATH, json={"name": "no attribute", "dqcheckkind": "ATTRIBUTE_PRESENT"})
+
+    assert response.status_code == 200
+    assert response.json()["valid"] is False
+    assert "attribute" in response.json()["reason"]
+
+
+@pytest.mark.covers(f"{R}.gov_quality_kinds", rules=["QRE-06"])
+@pytest.mark.covers(f"{R}.validate_gov_quality_rule", rules=["QRE-07"])
+async def test__the_gov_routes_need_a_signed_in_user(client: httpx.AsyncClient) -> None:
+    """Without a token: 401, as every API path (the middleware, not the route)."""
+    kinds = await client.get(GOV_KINDS_PATH, headers={"authorization": ""})
+    validate = await client.post(GOV_VALIDATE_PATH, json=GOV_VALID_RULE, headers={"authorization": ""})
+
+    assert (kinds.status_code, validate.status_code) == (401, 401)

@@ -1932,3 +1932,278 @@ describe("EntityEditor quality mode (EDT-25, EDT-28, EDT-29, VDE-11)", () => {
         );
     });
 });
+
+/* ------------------------------------------------------------------ */
+/* The governance quality mode (EDT-41, EDT-44, EDT-45, DD-1019/1003). */
+/* ------------------------------------------------------------------ */
+
+const GOV_KINDS_URL = "/api/aurelius/v1/quality/gov/kinds";
+const GOV_RULE_VALIDATE_URL = "/api/aurelius/v1/quality/gov/rules/validate";
+
+/** The governance vocabulary answer the gov form draws (a subset of QRE-06's,
+ * GQ-01/02): the two completeness kinds over one attribute. */
+const GOV_QUALITY_KINDS = {
+    kinds: [
+        {
+            name: "ATTRIBUTE_NOT_EMPTY",
+            dimension: "COMPLETENESS",
+            required: ["attribute"],
+            optional: ["anyOf"],
+            reason: "the attribute holds no value to show",
+        },
+        {
+            name: "ATTRIBUTE_PRESENT",
+            dimension: "COMPLETENESS",
+            required: ["attribute"],
+            optional: ["anyOf"],
+            reason: "the record does not carry the attribute",
+        },
+    ],
+    castableTypes: [],
+    thresholdMin: 0,
+    thresholdMax: 1,
+};
+
+/** The types the gov drawer's chain answers (the 7.68 twin of
+ * QUALITY_TYPEDEFS): the gov rule type on the DataSet/m4i_referenceable
+ * lineage, whose ends the gov form must not draw (EDT-41). */
+const GOV_QUALITY_TYPEDEFS: AtlasTypesDef = {
+    entityDefs: [
+        {
+            name: "Referenceable",
+            attributeDefs: [{ name: "qualifiedName", typeName: "string", isUnique: true, isOptional: false }],
+        },
+        {
+            name: "Asset",
+            superTypes: ["Referenceable"],
+            attributeDefs: [
+                { name: "name", typeName: "string", isOptional: false },
+                { name: "description", typeName: "string" },
+            ],
+        },
+        { name: "DataSet", superTypes: ["Asset"] },
+        {
+            name: "m4i_referenceable",
+            superTypes: ["Referenceable"],
+            relationshipAttributeDefs: [{ name: "meanings", typeName: "array<m4i_field>", cardinality: "SET" }],
+        },
+        {
+            name: "m4i_gov_data_quality",
+            superTypes: ["DataSet", "m4i_referenceable"],
+            attributeDefs: [{ name: "ruleDescription", typeName: "string" }],
+            relationshipAttributeDefs: [
+                {
+                    name: "sources",
+                    typeName: "array<m4i_system>",
+                    cardinality: "SET",
+                    relationshipTypeName: "m4i_gov_data_quality_source_assignment",
+                },
+            ],
+        },
+        { name: "m4i_field", attributeDefs: [{ name: "name", typeName: "string" }] },
+        { name: "m4i_system", attributeDefs: [{ name: "name", typeName: "string" }] },
+    ],
+    classificationDefs: [],
+    enumDefs: [],
+    structDefs: [],
+    businessMetadataDefs: [],
+    relationshipDefs: [],
+};
+
+/** The stored vocabulary gov rule as a view (EDT-45's seed source): a kind,
+ * its parameters, its two verdict messages, and foreign leftovers the gov
+ * body must not carry back. */
+const GOV_RULE_ANSWER: EntityView = {
+    guid: "g-1",
+    typeName: "m4i_gov_data_quality",
+    qualifiedName: "email_present@cluster",
+    name: "email_present",
+    displayText: "email_present",
+    status: "ACTIVE",
+    updateTime: 1_700_000_000_000,
+    stale: false,
+    attributes: {
+        name: "email_present",
+        id: 12,
+        ruleDescription: "The e-mail must be carried.",
+        dqcheckkind: "ATTRIBUTE_PRESENT",
+        dqattribute: "email",
+        dqanyOf: ["backupEmail"],
+        compliantMessage: "The e-mail is there.",
+        nonCompliantMessage: "The e-mail is missing.",
+        active: true,
+        expression: "length('email', 1)", // the legacy pair read (GQ-07): a leftover
+    },
+    sections: [],
+};
+
+/** The legacy gov rule as a view (EDT-45): no kind — the generic form and no validate. */
+const GOV_LEGACY_RULE_ANSWER: EntityView = {
+    guid: "g-2",
+    typeName: "m4i_gov_data_quality",
+    qualifiedName: "legacy_gov@cluster",
+    name: "legacy_gov",
+    displayText: "legacy_gov",
+    status: "ACTIVE",
+    updateTime: 1_700_000_000_000,
+    stale: false,
+    attributes: {
+        name: "legacy_gov",
+        id: 13,
+        expression: "completeness('email')",
+        ruleType: "completeness",
+    },
+    sections: [],
+};
+
+const GOV_QUALITY_CHAIN = chainFor(GOV_QUALITY_TYPEDEFS, "m4i_gov_data_quality");
+
+describe("EntityEditor governance quality mode (EDT-41, EDT-44, EDT-45)", () => {
+    it("opens a vocabulary gov rule in the gov form, not the attribute list (EDT-41, EDT-45)", () => {
+        const { fixture, compiled, httpMock } = setup({ guid: "g-1" });
+        arrive(fixture, httpMock, GOV_RULE_ANSWER, GOV_QUALITY_CHAIN);
+        httpMock.expectOne(GOV_KINDS_URL).flush(GOV_QUALITY_KINDS);
+        fixture.detectChanges();
+
+        // The kind Select stands where the attribute list would; the generic
+        // form is gone. The dataset kinds endpoint stays unasked (the two
+        // vocabularies are separate resources, QRE-01 vs QRE-06).
+        expect(compiled.querySelector(".aurelius-quality-kind")).toBeTruthy();
+        httpMock.expectNone(KINDS_URL);
+        // The two shared fields ride the drawer's general section through the
+        // generic renderer (DD-1017), and the rule's own controls ride the
+        // drawer-owned "Rule configuration" section.
+        expect(compiled.querySelector<HTMLInputElement>("#editor-name")?.value).toBe("email_present");
+        expect(compiled.querySelector("textarea#editor-ruleDescription")).toBeTruthy();
+        const sectionTitles = [...compiled.querySelectorAll<HTMLElement>(".aurelius-editor-section-title")].map(
+            (title) => normalize(title.textContent),
+        );
+        expect(sectionTitles).toEqual(["General information", "Rule configuration", "Classification"]);
+        // The DataSet/m4i_referenceable lineage ends stay out of the gov form
+        // (EDT-41, EDT-25's rule for the dataset twin): no picker renders.
+        expect(compiled.querySelectorAll(".aurelius-editor-relationship")).toHaveLength(0);
+        // No threshold pair (GQ-01): the slider the dataset form carries is absent.
+        expect(compiled.querySelector("#editor-threshold-slider")).toBeFalsy();
+    });
+
+    it("opens a legacy gov rule in the generic form, unchecked (EDT-45)", () => {
+        const { fixture, compiled, httpMock } = setup({ guid: "g-2" });
+        arrive(fixture, httpMock, GOV_LEGACY_RULE_ANSWER, GOV_QUALITY_CHAIN);
+
+        // No gov form, no kinds call: a rule without a kind stays readable
+        // (EDT-45) and its Save rides the door path with no validate.
+        expect(compiled.querySelector(".aurelius-quality-kind")).toBeFalsy();
+        httpMock.expectNone(GOV_KINDS_URL);
+
+        const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
+        compiled.querySelector<HTMLButtonElement>("button.aurelius-editor-save")!.click();
+        fixture.detectChanges();
+        httpMock.expectNone(GOV_RULE_VALIDATE_URL);
+        const post = httpMock.expectOne(VIEW_POST_URL);
+        const body = post.request.body as ViewSaveRequest;
+        expect(body.attributes["expression"]).toBe("completeness('email')"); // the pass-through
+        post.flush({ ...GOV_LEGACY_RULE_ANSWER, updateTime: 1_700_000_090_000 });
+        expect(navigate).toHaveBeenCalled();
+    });
+
+    it("validates before the POST, and posts the minimal gov body without a threshold (EDT-44, EDT-42)", () => {
+        const { fixture, compiled, httpMock } = setup({ guid: "g-1" });
+        arrive(fixture, httpMock, GOV_RULE_ANSWER, GOV_QUALITY_CHAIN);
+        httpMock.expectOne(GOV_KINDS_URL).flush(GOV_QUALITY_KINDS);
+        fixture.detectChanges();
+        const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
+
+        compiled.querySelector<HTMLButtonElement>("button.aurelius-editor-save")!.click();
+        fixture.detectChanges();
+
+        // The gov validate first (EDT-44, mirroring EDT-28): the draft's
+        // stored-rule shape — the shared fields from the drawer (DD-1017),
+        // the rule's own half from the child.
+        const validate = httpMock.expectOne(GOV_RULE_VALIDATE_URL);
+        expect(validate.request.method).toBe("POST");
+        expect(validate.request.body).toMatchObject({
+            name: "email_present",
+            ruleDescription: "The e-mail must be carried.",
+            id: 12,
+            qualifiedName: "email_present@cluster",
+            dqcheckkind: "ATTRIBUTE_PRESENT",
+            dqattribute: "email",
+            dqanyOf: ["backupEmail"],
+            compliantMessage: "The e-mail is there.",
+            nonCompliantMessage: "The e-mail is missing.",
+            active: true,
+        });
+        // No threshold, no expression leftover (EDT-42, GQ-01/GQ-07).
+        expect((validate.request.body as Record<string, unknown>)["threshold"]).toBeUndefined();
+        expect((validate.request.body as Record<string, unknown>)["expression"]).toBeUndefined();
+        validate.flush({ valid: true, kind: "ATTRIBUTE_PRESENT", dimension: "COMPLETENESS" });
+        fixture.detectChanges();
+
+        // The door save rides (VDE-05): the minimal body, foreign leftovers out.
+        const post = httpMock.expectOne(VIEW_POST_URL);
+        const body = post.request.body as ViewSaveRequest;
+        expect(body.attributes["expression"]).toBeUndefined();
+        expect(body.attributes["dqcheckkind"]).toBe("ATTRIBUTE_PRESENT");
+        post.flush({ ...GOV_RULE_ANSWER, updateTime: 1_700_000_090_000 });
+        fixture.detectChanges();
+        expect(navigate).toHaveBeenCalledWith([
+            { outlets: { primary: ["search", "details", "g-1"], editor: null, drawer: null } },
+        ]);
+    });
+
+    it("an engine refusal keeps the line and posts nothing (EDT-44)", () => {
+        const { fixture, compiled, httpMock } = setup({ guid: "g-1" });
+        arrive(fixture, httpMock, GOV_RULE_ANSWER, GOV_QUALITY_CHAIN);
+        httpMock.expectOne(GOV_KINDS_URL).flush(GOV_QUALITY_KINDS);
+        fixture.detectChanges();
+
+        compiled.querySelector<HTMLButtonElement>("button.aurelius-editor-save")!.click();
+        fixture.detectChanges();
+        httpMock.expectOne(GOV_RULE_VALIDATE_URL).flush({ valid: false, reason: "The rule needs an attribute." });
+        fixture.detectChanges();
+
+        // The reason rides the notification place (EDT-07's) and no POST fires.
+        expect(normalize(compiled.querySelector(".aurelius-editor-notification")?.textContent)).toBe(
+            "The rule needs an attribute.",
+        );
+        httpMock.expectNone(VIEW_POST_URL);
+
+        // A later edit to the general half clears the line (EDT-44, DD-1017).
+        typeRuleName(compiled, fixture, "email_present_v2");
+        expect(compiled.querySelector(".aurelius-editor-notification")).toBeFalsy();
+        httpMock.verify();
+    });
+
+    it("a gov validate transport failure answers the generic line (EDT-44)", () => {
+        const { fixture, compiled, httpMock } = setup({ guid: "g-1" });
+        arrive(fixture, httpMock, GOV_RULE_ANSWER, GOV_QUALITY_CHAIN);
+        httpMock.expectOne(GOV_KINDS_URL).flush(GOV_QUALITY_KINDS);
+        fixture.detectChanges();
+
+        compiled.querySelector<HTMLButtonElement>("button.aurelius-editor-save")!.click();
+        fixture.detectChanges();
+        httpMock.expectOne(GOV_RULE_VALIDATE_URL).flush({}, { status: 502, statusText: "Bad Gateway" });
+        fixture.detectChanges();
+
+        expect(normalize(compiled.querySelector(".aurelius-editor-notification")?.textContent)).toBe(
+            "The rule could not be checked against the server. Try again.",
+        );
+        httpMock.expectNone(VIEW_POST_URL);
+        httpMock.verify();
+    });
+
+    it("an incomplete gov form bails before the call (EDT-44/EDT-07)", () => {
+        const { fixture, compiled, httpMock } = setup({ create: true, createType: "m4i_gov_data_quality" });
+        arriveTypeDefs(fixture, httpMock, "m4i_gov_data_quality", GOV_QUALITY_CHAIN);
+        httpMock.expectOne(GOV_KINDS_URL).flush(GOV_QUALITY_KINDS);
+        fixture.detectChanges();
+
+        compiled.querySelector<HTMLButtonElement>("button.aurelius-editor-save")!.click();
+        fixture.detectChanges();
+
+        httpMock.expectNone(GOV_RULE_VALIDATE_URL); // nothing drafted — nothing to check
+        expect(normalize(compiled.querySelector(".aurelius-editor-notification")?.textContent)).toBe(
+            "This entity can't be saved because one or more required fields are missing.",
+        );
+    });
+});

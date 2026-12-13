@@ -2178,6 +2178,16 @@ The technical data governance model consists of the following types of entities:
         <target>Geldigheid</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.dataQualityRule.dimension.VALIDITY</note>
       </trans-unit>
+      <trans-unit id="search.components.editor.dataQualityRule.kind.ATTRIBUTE_NOT_EMPTY" datatype="html">
+        <source>Attribute not empty</source>
+        <target>Attribuut niet leeg</target>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.editor.dataQualityRule.kind.ATTRIBUTE_NOT_EMPTY</note>
+      </trans-unit>
+      <trans-unit id="search.components.editor.dataQualityRule.kind.ATTRIBUTE_PRESENT" datatype="html">
+        <source>Attribute present</source>
+        <target>Attribuut aanwezig</target>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.editor.dataQualityRule.kind.ATTRIBUTE_PRESENT</note>
+      </trans-unit>
       <trans-unit id="search.components.editor.dataQualityRule.kind.COLUMN_COMPOSITE_UNIQUE" datatype="html">
         <source>Composite unique</source>
         <target>Samen uniek</target>
@@ -2227,6 +2237,16 @@ The technical data governance model consists of the following types of entities:
         <source>Row filled</source>
         <target>Rij gevuld</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.dataQualityRule.kind.ROW_NOT_EMPTY</note>
+      </trans-unit>
+      <trans-unit id="search.components.editor.dataQualityRule.kindDescription.ATTRIBUTE_NOT_EMPTY" datatype="html">
+        <source>The attribute holds a value to show.</source>
+        <target>Het attribuut bevat een waarde om te tonen.</target>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.editor.dataQualityRule.kindDescription.ATTRIBUTE_NOT_EMPTY</note>
+      </trans-unit>
+      <trans-unit id="search.components.editor.dataQualityRule.kindDescription.ATTRIBUTE_PRESENT" datatype="html">
+        <source>The record carries the attribute.</source>
+        <target>De Data Entiteit bevat het attribuut.</target>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.editor.dataQualityRule.kindDescription.ATTRIBUTE_PRESENT</note>
       </trans-unit>
       <trans-unit id="search.components.editor.dataQualityRule.kindDescription.COLUMN_COMPOSITE_UNIQUE" datatype="html">
         <source>The chosen columns together never repeat across rows.</source>

@@ -1,0 +1,148 @@
+<!--
+  The governance rule form (EDT-41..EDT-45, DD-1018/DD-1019): the drawer's
+  "Rule configuration" section for `m4i_gov_data_quality`. The vocabulary
+  drives it (QRE-06 through QualityRuleService.govKinds): the kind Select,
+  the kind's own dimension as read-only text, one control per parameter of
+  the chosen kind, the rule's own `active` checkbox, and its two verdict
+  messages (EDT-42). The threshold pair (EDT-32) does not render: a
+  governance verdict is boolean (GQ-01). The drawer's Save button stays the
+  drawer's; this form answers the rule half's validity and its own `dq` and
+  message attributes.
+
+  The shared fields (name, rule description) are not here (DD-1017): the
+  drawer's own general section renders them through the generic field
+  renderer, the way every other type's do. The engine's verdict line and the
+  required-fields line ride the drawer's one notification (EDT-44, EDT-07's
+  spot at the top of the form), not a box of this section's own.
+
+  i18n ids are the catalogue bridge keys (DV-148: the surviving legacy
+  `govQuality.*` keys carry over; the new ones are
+  `search.components.editor.dataQualityRule.*`). Strings bound into component
+  inputs live in TypeScript as $localize (BRW-02), so only plain text carries
+  markers here.
+-->
+@if (kindsState() === "loading") {
+<output class="help aurelius-editor-loading">{{ loadingLabel() }}</output>
+} @else if (kindsState() === "failed") {
+<p class="help is-danger aurelius-quality-kinds-failed">{{ kindsFailedLine }}</p>
+} @else {
+<!-- Plain controls, not a form: the drawer wraps the field set in its own
+         form element (nested forms are invalid HTML), and this branch's
+         controls carry plain handlers (DD-491's explicit-Field note) —
+         validity is the component's `valid()`, EDT-44's engine call the
+         drawer's. The section, its heading and its grid are the drawer's
+         (DD-1017), so the host carries `display: contents` and every field
+         below is a direct item of the section's grid (EDT-40, DD-989). -->
+<!-- The kind Select (EDT-41, EDT-43): each row labelled by its human
+                 name and ordered by that label — the raw engine name never
+                 shows. The plain dropdown, EDT-04's shape. -->
+<div class="field aurelius-editor-field aurelius-quality-kind" data-field="dqcheckkind">
+    <aurelius-atlas-ui-select
+        [options]="kindRows()"
+        displayField="label"
+        [label]="kindLabel"
+        [value]="kindSelected()"
+        [searchVisible]="false"
+        (valueChange)="kindPicked($event)"
+    ></aurelius-atlas-ui-select>
+</div>
+@if (selectedKind()) {
+<!-- The kind's description (EDT-43): the catalogue's one-line
+                     plain-English read of the check, above the dimension.
+                     A kind the catalogue does not name shows no line. -->
+@if (kindDescription()) {
+<p class="help aurelius-quality-kind-description">{{ kindDescription() }}</p>
+}
+<!-- The dimension (EDT-41, EDT-43): the kind's own, read-only and
+                     localized — the engine derives it from the kind (GQ-03). -->
+<div class="field aurelius-editor-field aurelius-quality-dimension" data-field="dimension">
+    <p class="label">{{ dimensionLabel }}</p>
+    <p class="is-size-7 aurelius-quality-dimension-value">{{ dimensionText() }}</p>
+</div>
+<!-- The chosen kind's parameters (EDT-41), required then
+                     optional, in the resource's order. -->
+@for (field of paramFields(); track field.name) {
+<div class="field aurelius-editor-field aurelius-quality-param" [attr.data-field]="field.stored">
+    @if (field.kind === "chips") {
+    <p class="label" [id]="'editor-' + field.stored + '-label'">
+        {{ field.label }} @if (field.required) {
+        <span class="has-text-danger">*</span>
+        }
+    </p>
+    <!-- The chips box (EDT-41): the classification
+                                 box's anatomy (DD-335) minus the suggestions
+                                 — a typed value commits on Enter, the chips
+                                 carry the value list. -->
+    <div class="control aurelius-quality-chips-box">
+        @for (value of chipsOf(field.name); track value; let i = $index) {
+        <aurelius-atlas-ui-classification-chip
+            class="aurelius-quality-chip"
+            [label]="value"
+            [deletable]="true"
+            [deleteLabel]="deleteLabel"
+            (remove)="removeChip(field.name, i)"
+        ></aurelius-atlas-ui-classification-chip>
+        }
+        <input
+            type="text"
+            class="aurelius-quality-chips-input"
+            [id]="'editor-' + field.stored"
+            [value]="chipText()"
+            [attr.placeholder]="addValueLabel"
+            [attr.aria-labelledby]="'editor-' + field.stored + '-label'"
+            autocomplete="off"
+            (input)="chipTextChanged($any($event.target).value)"
+            (keyup.enter)="addChip(field.name)"
+        />
+    </div>
+    } @else {
+    <label class="label" [for]="'editor-' + field.stored">
+        {{ field.label }} @if (field.required) {
+        <span class="has-text-danger">*</span>
+        }
+    </label>
+    <div class="control">
+        <input
+            type="text"
+            class="input aurelius-editor-text"
+            [id]="'editor-' + field.stored"
+            [value]="paramText(field.name)"
+            (input)="paramChanged(field.name, $any($event.target).value)"
+        />
+    </div>
+    }
+</div>
+} }
+<!-- The rule's own controls below the parameters (EDT-42): the
+                 active checkbox (Bulma's anatomy, EDT-03's shape) and the
+                 rule's two verdict messages (GQ-06). No threshold: a
+                 governance verdict is boolean (GQ-01). -->
+<div class="field aurelius-editor-field aurelius-quality-active" data-field="active">
+    <label class="checkbox aurelius-editor-checkbox">
+        <input type="checkbox" [checked]="values().active" (change)="activeChanged($any($event.target).checked)" />
+        {{ activeLabel }}
+    </label>
+</div>
+<div class="field aurelius-editor-field" data-field="compliantMessage">
+    <label class="label" for="editor-compliantMessage">{{ compliantMessageLabel }}</label>
+    <div class="control">
+        <textarea
+            class="textarea aurelius-editor-text"
+            id="editor-compliantMessage"
+            [value]="values().compliantMessage"
+            (input)="compliantMessageChanged($any($event.target).value)"
+        ></textarea>
+    </div>
+</div>
+<div class="field aurelius-editor-field" data-field="nonCompliantMessage">
+    <label class="label" for="editor-nonCompliantMessage">{{ nonCompliantMessageLabel }}</label>
+    <div class="control">
+        <textarea
+            class="textarea aurelius-editor-text"
+            id="editor-nonCompliantMessage"
+            [value]="values().nonCompliantMessage"
+            (input)="nonCompliantMessageChanged($any($event.target).value)"
+        ></textarea>
+    </div>
+</div>
+}
