@@ -8634,7 +8634,7 @@ checks a PR must pass:</p>
 <td>The governance rule editor</td>
 <td>the drawer renders the governance rule form (<code>m4i_gov_data_quality</code>) from the engine's served vocabulary instead of the flat attribute list: a kind picker over the two presence kinds, the kind's dimension, its two parameters, the <code>active</code> checkbox and the rule's two verdict messages, and no threshold — a governance verdict is boolean (EDT-41..45, DD-1001/DD-1002); the two shared fields ride the general section through the generic renderer and the Save validates through 12.10's endpoint before the POST (EDT-44)</td>
 <td>– (Aurelius chrome: the legacy editor is one flat field list per type, so the vocabulary form is neither port (ADR 046, ADR 053))</td>
-<td>in progress</td>
+<td>in review</td>
 </tr>
 <tr>
 <td>8.0</td>
@@ -9201,7 +9201,7 @@ checks a PR must pass:</p>
 <td>The governance rule vocabulary endpoint</td>
 <td><code>GET /api/aurelius/v1/quality/gov/kinds</code> serves the engine's closed governance vocabulary (the two presence kinds, their dimension, parameters and reason lines) and <code>POST /api/aurelius/v1/quality/gov/rules/validate</code> checks a stored governance-rule shape through the engine's parser, answering 200 with the engine's own reason (QRE-06..08, DD-1003). The governance rule editor (7.67) renders its form from these answers</td>
 <td>– (the legacy editor kept its rule form's fields in the browser, DV-146)</td>
-<td>in progress</td>
+<td>in review</td>
 </tr>
 <tr>
 <td>13.1</td>
