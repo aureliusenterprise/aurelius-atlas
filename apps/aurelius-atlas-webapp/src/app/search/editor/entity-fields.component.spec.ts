@@ -34,11 +34,12 @@ describe("EntityEditor field controls (EDT-03, EDT-20)", () => {
         const names = [...compiled.querySelectorAll<HTMLInputElement>("input.aurelius-editor-text")].map((input) =>
             input.id.replace("editor-", ""),
         );
-        // The text inputs, in the resolved order: name first, then the rest
-        // by name; the description key rides the markdown field now (EDT-20)
-        // and the unique qualifiedName is dropped entirely (the form never
-        // edits it). The base owner, displayName and userDescription are
-        // hidden too (EDT-37), so only name is left of the base four.
+        // The text inputs, in the resolved order: `name` rides the static
+        // list's slot (DD-1014); the description key rides the markdown field
+        // now (EDT-20) and the unique qualifiedName is dropped entirely (the
+        // form never edits it). The base owner, displayName and
+        // userDescription are hidden too (EDT-37), so only name is left of
+        // the base four.
         expect(names).toEqual(["name"]);
 
         const nameField = compiled.querySelector<HTMLInputElement>("#editor-name");
@@ -332,22 +333,37 @@ describe("EntityEditor field controls (EDT-03, EDT-20)", () => {
         }
     });
 
-    it("lays the fields in one grid in the resolver's order (EDT-40, EDT-03)", () => {
+    it("lays the short fields in one grid, the checkboxes in their own grid, and the prose last (EDT-40, DD-1015)", () => {
         const { fixture, compiled, httpMock } = setup();
         arrive(fixture, httpMock, ALL_KINDS_ANSWER, ALL_KINDS_CHAIN, true, undefined, TIER_ENUM_SLICE);
 
-        // The renderer emits its fields as the grid's own items in the
-        // resolved order (EDT-03: name first, then the rest by label, then
-        // the prose key — DD-990; none of these six carry a catalogue key, so
-        // the labels are the names and the sort is a name sort). The grid
+        // The renderer emits its short fields as the grid's own items in the
+        // resolved order (EDT-03 as amended, DD-1014): `name` rides the
+        // static list's slot; the four names the list does not carry keep an
+        // affordance of their own and render after every named one, in the
+        // alphabetical order of their labels (DD-727's rule as the tail;
+        // none of them carry a catalogue key, so the labels are the names).
+        // The checkbox grid (DD-1015) renders after the whole short-field
+        // loop, so the boolean kind always sits after the free-text fields,
+        // and the prose key closes the section under it (DD-990). The grid
         // never reorders them, so the document order is the reading order.
-        // The renderer host carries `display: contents` (the editor's rule),
-        // so the fields are the section grid's items, not wrapped in a cell.
+        // The renderer host carries `display: contents` (the editor's
+        // rule), so the fields are the section grid's items, not wrapped in
+        // a cell — the checkbox grid is one grid item of the section that
+        // carries its own two-column grid inside.
         const order = [
             ...compiled.querySelectorAll<HTMLElement>("aurelius-atlas-webapp-entity-fields > [data-field]"),
         ].map((field) => field.dataset["field"]);
 
-        expect(order).toEqual(["name", "retired", "score", "tags", "tier", "when", "description"]);
+        expect(order).toEqual(["name", "score", "tags", "tier", "when", "description"]);
+
+        // The checkbox grid: its own two-column grid holds the boolean kind,
+        // after every short field and before the prose key.
+        const checkboxGrid = compiled.querySelector<HTMLElement>(".aurelius-editor-checkbox-grid")!;
+        expect(checkboxGrid.classList).toContain("aurelius-editor-grid");
+        expect([...checkboxGrid.querySelectorAll<HTMLElement>("[data-field]")].map((f) => f.dataset["field"])).toEqual([
+            "retired",
+        ]);
 
         // A field's own parts never split across columns: the label, the
         // control, and its error line sit inside the one grid cell. The

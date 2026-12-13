@@ -621,6 +621,7 @@
                 "nameTaken": "Die naam wordt al door een andere entiteit gebruikt.",
                 "sections": {
                     "general": "Algemene informatie",
+                    "rule": "Regelconfiguratie",
                     "classification": "Classificatie",
                     "relationships": "Relaties"
                 }
