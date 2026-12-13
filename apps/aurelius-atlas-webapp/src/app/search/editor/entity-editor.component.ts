@@ -52,6 +52,7 @@ import {
     type RelationshipPick,
     blockedRelationshipNames,
     buildFields,
+    buildQualityGeneralFields,
     buildRelationshipFields,
     fieldLabel,
     mergeOntoEntity,
@@ -177,6 +178,17 @@ export class EntityEditor {
     /** The History tab button. */
     private readonly historyTabRef = viewChild<ElementRef<HTMLButtonElement>>("historyTab");
 
+    /** The quality rule's verdict line (EDT-28): the engine's refusal reason,
+     * or the generic "could not check" line when the validate call itself
+     * failed. It rides the drawer's one notification (EDT-07's place at the
+     * top of the form, DD-1017), never a box of the rule section's own; an
+     * edit in either half clears it, and the next Save re-arms it. */
+    private readonly qualityVerdict = signal<string | null>(null);
+
+    /** The generic line for a validate call that failed on transport or a
+     * non-2xx (EDT-28): a rule never saves unchecked. */
+    private readonly couldNotCheckLine = $localize`:@@search.components.editor.dataQualityRule.couldNotCheck:The rule could not be checked against the server. Try again.`;
+
     /** The modal's open state — true for the panel's whole life (EDT-01). */
     readonly active = signal(true);
 
@@ -208,13 +220,22 @@ export class EntityEditor {
      * cannot come from the path anymore. */
     protected readonly isCreate = this.route.snapshot.data["editorMode"] === "create";
 
-    /** The fields the form renders (EDT-03), from the store's typedefs. */
+    /** The fields the form renders (EDT-03), from the store's typedefs. A
+     * quality rule answers only its two shared fields (EDT-27, DD-1017) —
+     * the rule's own controls live in the quality form's section — so the
+     * general section, its grid, and its save merge read one field set for
+     * every type, the type field's top row included. */
     protected readonly fields = computed(() => {
         const typeName = this.state.typeName();
         const defs = this.state.entityDefsByName();
         const def = typeName ? defs.get(typeName) : undefined;
+        if (!def) {
+            return [];
+        }
 
-        return def ? buildFields(def, defs, this.state.enumsByName(), this.labels) : [];
+        return this.qualityMode()
+            ? buildQualityGeneralFields(def, defs, this.state.enumsByName(), this.labels)
+            : buildFields(def, defs, this.state.enumsByName(), this.labels);
     });
 
     // The form trio sits below `fields` on purpose: `form()` compiles the
@@ -331,15 +352,16 @@ export class EntityEditor {
      * create shape — a lone half-width picker reads as a mistake — so the
      * picker spans both columns whenever it is alone: on the bare route
      * (no type yet, EDT-04), during a type switch (the fields un-mount
-     * while the picker survives, DD-330), in quality mode (the rule form
-     * takes the full row of its own, EDT-25), and for a type whose
+     * while the picker survives, DD-330), and for a type whose
      * attributes all stay out of the editor (EDT-37). Once the plain fields
      * render, the picker shares its row with the Name field — the mockup's
-     * top row. The edit-mode badge never asks to grow: the type always
+     * top row. A quality rule rides the same rule: its two shared fields
+     * (EDT-27, DD-1017) bring the picker back to the half row beside Name.
+     * The edit-mode badge never asks to grow: the type always
      * exists to badge once the read answers, so fields ride beside it.
      */
     protected readonly typeFieldFullRow = computed(
-        () => this.isCreate && (!this.formVisible() || this.qualityMode() || this.fields().length === 0),
+        () => this.isCreate && (!this.formVisible() || this.fields().length === 0),
     );
 
     protected readonly modalTitle = computed(() => (this.isCreate ? this.createTitle : this.editTitle));
@@ -607,6 +629,19 @@ export class EntityEditor {
             }
         });
 
+        // The verdict line's clear (EDT-28, DD-1017): an edit to the general
+        // half's fields drops the quality rule's verdict line. The rule half's
+        // own controls raise the form's `edits` output and clear it there.
+        // The verdict is read untracked: the effect wakes on a values change
+        // only — reading it as a dependency would make the clear its own
+        // trigger and no line could ever show.
+        effect(() => {
+            this.values();
+            if (untracked(() => this.qualityVerdict()) !== null) {
+                this.qualityVerdict.set(null);
+            }
+        });
+
         // The governance validation (EDT-23, DD-446): the draft rides the
         // validate-entity aux API when the form opens — the legacy's
         // entityDetails merge, immediate — and after every change debounced
@@ -730,6 +765,13 @@ export class EntityEditor {
         this.notificationDismissed.set(true);
     }
 
+    /** An edit in the rule's own half (EDT-28's "a later edit clears the
+     * line"): the verdict line is the drawer's to hold (DD-1017), so the rule
+     * form's `edits` output lands here. */
+    protected clearQualityVerdict(): void {
+        this.qualityVerdict.set(null);
+    }
+
     /** The chips a picker holds (the template's seed + the editor's store). */
     protected picksOf(field: RelationshipField): readonly RelationshipPick[] {
         return this.relationshipValues().get(field.name) ?? [];
@@ -754,16 +796,24 @@ export class EntityEditor {
         return this.relationshipInvalid(field) && this.saveAttempted();
     }
 
-    /** Whether the required-fields notification shows (EDT-07/EDT-17). The
-     * quality form carries its own notification (EDT-28: the engine's line
-     * leads there), so the drawer's stands down in quality mode. */
+    /** Whether the notification shows (EDT-07/EDT-17, EDT-28). One box, the
+     * drawer's own at the top of the form (DD-1017): the quality rule's
+     * verdict line leads when a Save carried the draft to the engine and the
+     * engine refused it (or the call failed), and the required-fields line
+     * answers a Save over an incomplete form — in quality mode that reads
+     * both halves, the two shared fields and the rule's own controls. */
     protected notificationShown(): boolean {
-        return (
-            !this.qualityMode() &&
-            this.saveAttempted() &&
-            (this.formInvalid() || this.relationshipsMissing()) &&
-            !this.notificationDismissed()
-        );
+        if (this.notificationDismissed()) {
+            return false;
+        }
+
+        return this.qualityVerdict() !== null || (this.saveAttempted() && this.formIncomplete());
+    }
+
+    /** The notification's line (EDT-07, EDT-28): the engine's verdict when
+     * one is held, the required-fields line otherwise. */
+    protected notificationLineText(): string {
+        return this.qualityVerdict() ?? this.notificationLine;
     }
 
     /**
@@ -777,6 +827,7 @@ export class EntityEditor {
     protected save(): void {
         this.saveAttempted.set(true);
         this.notificationDismissed.set(false);
+        this.qualityVerdict.set(null);
         const qualityForm = this.qualityForm();
         if (this.qualityMode() && qualityForm) {
             this.saveQualityRule(qualityForm);
@@ -922,6 +973,20 @@ export class EntityEditor {
         void this.router.navigate([{ outlets: { editor: null } }]);
     }
 
+    /** Whether the form cannot be saved as it stands: a control the generic
+     * half leaves invalid, a required picker with no chip, or (quality mode)
+     * the rule's own half incomplete (EDT-07's rule, split across the two
+     * components since DD-1017). */
+    private formIncomplete(): boolean {
+        const qualityForm = this.qualityForm();
+
+        return (
+            this.formInvalid() ||
+            this.relationshipsMissing() ||
+            (this.qualityMode() && qualityForm !== undefined && !qualityForm.valid())
+        );
+    }
+
     /** The restore outcome's attribute name (HST-14): the field's localized
      * label, the same word the change list and the form show for it.
      * @param name the attribute's wire name */
@@ -1034,15 +1099,14 @@ export class EntityEditor {
      * before the call: an incomplete draft has nothing to check.
      */
     private saveQualityRule(qualityForm: QualityFields): void {
-        qualityForm.clearEngineError();
-        if (!qualityForm.valid()) {
+        if (!qualityForm.valid() || this.formInvalid() || this.relationshipsMissing()) {
             return;
         }
         const entity = this.state.entity();
         if (!entity?.typeName) {
             return;
         }
-        const attributes = qualityForm.draftAttributes();
+        const attributes = { ...this.qualitySharedAttributes(), ...qualityForm.ruleAttributes() };
         this.qualityRule.validateRule(attributes).subscribe({
             next: (answer) => {
                 if (answer.valid) {
@@ -1053,10 +1117,30 @@ export class EntityEditor {
                         }),
                     );
                 } else {
-                    qualityForm.showEngineReason(answer.reason ?? "");
+                    this.qualityVerdict.set(answer.reason ?? "");
                 }
             },
-            error: () => qualityForm.showTransportFailure(),
+            error: () => this.qualityVerdict.set(this.couldNotCheckLine),
         });
+    }
+
+    /**
+     * The quality draft's shared fields (EDT-27), read from the drawer's own
+     * value model: the general section holds `name` and `ruleDescription`
+     * since DD-1017, and the rule's validate body and save body carry them
+     * from there — the minimal body EDT-27 keeps, built from nothing rather
+     * than merged onto the read, so no foreign stored attribute rides it.
+     * @returns the shared attributes the draft carries
+     */
+    private qualitySharedAttributes(): Record<string, unknown> {
+        const attributes: Record<string, unknown> = {};
+        for (const name of ["name", "ruleDescription"]) {
+            const raw = this.values()[name];
+            if (typeof raw === "string" && raw.trim() !== "") {
+                attributes[name] = raw.trim();
+            }
+        }
+
+        return attributes;
     }
 }

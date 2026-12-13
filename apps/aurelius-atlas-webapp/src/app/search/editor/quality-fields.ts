@@ -93,12 +93,11 @@ export type QualityParamField = {
     readonly required: boolean;
 };
 
-/** The values the quality form holds (EDT-26/27): the shared fields and the
- * chosen kind's parameters, as the controls hold them (texts and numbers as
- * typed strings, the chips as lists). */
+/** The values the quality form holds (EDT-26/27): the rule's own fields — the
+ * chosen kind, `active`, `threshold` and its parameters — as the controls hold
+ * them (texts and numbers as typed strings, the chips as lists). The shared
+ * name and rule description ride the drawer's own value model (DD-1017). */
 type QualityValues = {
-    readonly name: string;
-    readonly ruleDescription: string;
     readonly kind: string;
     readonly active: boolean;
     readonly threshold: string;
@@ -116,20 +115,28 @@ export function storedCheckKind(entity: AtlasEntity | null): string {
 }
 
 /**
- * The quality rule form (EDT-25..EDT-27/29, DD-477/DD-491): the drawer's
- * branch for `m4i_data_quality`. It replaces the generic attribute form —
- * the field set would draw all twelve `dq` attributes for every kind and
- * accept a shape the engine rejects (DQS-08). The kind list, the dimension,
- * and the parameter set come from the served vocabulary (QRE-01 through
+ * The quality rule form (EDT-25..EDT-26/29, DD-477/DD-491/DD-1017): the body
+ * of the drawer's "Rule configuration" section for `m4i_data_quality`. It
+ * replaces the generic attribute form for the rule's own controls — the field
+ * set would draw all twelve `dq` attributes for every kind and accept a shape
+ * the engine rejects (DQS-08). The kind list, the dimension, and the parameter
+ * set come from the served vocabulary (QRE-01 through
  * {@link QualityRuleService}, the only caller of the route); the typedefs
- * draw nothing here (DD-491). The editor drawer owns the Save button: this
- * component answers {@link valid} and {@link draftAttributes}, and renders
- * the engine's verdict line the drawer hands it (EDT-28).
+ * draw nothing here (DD-491).
+ *
+ * The section, its heading, its grid and its notification are the drawer's
+ * (DD-1017), as are the two shared fields (name, rule description), which the
+ * general section renders through the generic field renderer like every other
+ * type's (EDT-27). The editor drawer owns the Save button: this component
+ * answers {@link valid} for the rule half and {@link ruleAttributes} for the
+ * rule's own attributes, and raises {@link edits} so the drawer can clear the
+ * verdict line on any edit (EDT-28).
  *
  * The values ride one signal record and plain handlers, not the signals
  * schema (DD-491): the field set changes with every kind switch, which a
  * static schema cannot express. The Save's required rule (EDT-07's, shared):
- * a name, a kind, and every required parameter of that kind.
+ * the drawer's half carries the name, this one a kind and every required
+ * parameter of that kind.
  */
 @Component({
     imports: [ClassificationChip, Select],
@@ -164,22 +171,13 @@ export class QualityFields {
     /** The drawer's mode: create defaults `active` to checked (EDT-27). */
     readonly mode = input.required<"create" | "edit">();
 
-    /** Whether a Save was attempted — shows the required line (EDT-07). */
-    readonly saveAttempted = input(false);
-
-    /** Whether the notification's X hid it (DD-331, the drawer's state). */
-    readonly notificationDismissed = input(false);
-
     /** The loading line's text, the drawer's (EDT-25's "the drawer's loading line"). */
     readonly loadingLabel = input("");
 
-    /** The notification's X (the drawer's dismissal, DD-331). */
-    readonly dismissed = output<void>();
-
-    /** The engine's or the transport's line (EDT-28): set by the drawer after
-     * the validate call, cleared by any edit (EDT-28's "a later edit") and
-     * by the next Save. */
-    readonly engineError = signal<string | null>(null);
+    /** An edit in the rule's own half (EDT-28's "a later edit clears the
+     * line"): the drawer holds the verdict line, so it hears the edit here
+     * and drops the line itself (DD-1017). */
+    readonly edits = output<void>();
 
     /** The vocabulary's load state (EDT-25): while it loads the form is the
      * loading line; a failure says so and offers nothing (the save stays
@@ -188,8 +186,6 @@ export class QualityFields {
 
     /** The form's values (EDT-26/27). */
     protected readonly values = signal<QualityValues>({
-        name: "",
-        ruleDescription: "",
         kind: "",
         active: true,
         threshold: "",
@@ -300,17 +296,6 @@ export class QualityFields {
     /** Whether the kind is chosen (a required half of EDT-07's rule here). */
     protected readonly kindMissing = computed(() => this.values().kind === "");
 
-    /** The required-fields line (EDT-07's, the drawer's key: the quality
-     * form's gaps are the same kind of gap). */
-    protected readonly requiredLine = $localize`:@@search.components.editor.attribute.notification:This entity can't be saved because one or more required fields are missing.`;
-
-    /** The shared-field labels (DV-148: the legacy's quality keys carry
-     * over). The trailing star the catalogue bakes into `govQuality.name`
-     * drops — the template paints its own red one (DD-356). */
-    protected readonly nameLabel = $localize`:@@search.components.editor.govQuality.name:Name`;
-
-    protected readonly ruleDescriptionLabel = $localize`:@@search.components.editor.govQuality.ruleDescription:Rule description`;
-
     protected readonly dimensionLabel = $localize`:@@search.components.editor.govQuality.dimension:Dimension`;
 
     /** The vocabulary's own labels (EDT-25/27). */
@@ -326,23 +311,8 @@ export class QualityFields {
     /** The kinds load failed (EDT-25): the form says so and offers nothing. */
     protected readonly kindsFailedLine = $localize`:@@search.components.editor.dataQualityRule.kindsFailed:The rule kinds could not be loaded.`;
 
-    /** The notification's X label (the drawer's, DD-331). */
-    protected readonly closeLabel = $localize`:@@components.modal.close:Close`;
-
     /** The chips' delete label (the drawer's, UIC-24). */
     protected readonly deleteLabel = $localize`:@@search.components.editor.delete:Delete`;
-
-    /** The name label without the catalogue's baked-in star (DD-356): the
-     * backward scan of `form-fields.ts`, no regex (S5852). */
-    protected readonly nameLabelStripped = computed(() => {
-        const trimmed = this.nameLabel.trimEnd();
-        let end = trimmed.length;
-        while (end > 0 && (trimmed.charAt(end - 1) === "*" || trimmed.charAt(end - 1) === " ")) {
-            end -= 1;
-        }
-
-        return trimmed.slice(0, end);
-    });
 
     constructor() {
         // The vocabulary loads on open (EDT-25); the service caches after its
@@ -386,9 +356,6 @@ export class QualityFields {
             const threshold = attributes["threshold"];
             this.thresholdBox.set("");
             this.values.set({
-                name: typeof attributes["name"] === "string" ? (attributes["name"] as string) : "",
-                ruleDescription:
-                    typeof attributes["ruleDescription"] === "string" ? (attributes["ruleDescription"] as string) : "",
                 kind,
                 active: this.mode() === "create" ? true : attributes["active"] === true,
                 threshold: typeof threshold === "number" ? String(threshold) : "",
@@ -397,13 +364,14 @@ export class QualityFields {
         });
     }
 
-    /** Whether the form can draft a rule the engine could read (EDT-07's
-     * quality-mode shape): a name, a kind, and every required parameter. */
+    /** Whether the rule's own half can draft what the engine could read
+     * (EDT-07's quality-mode shape): a kind and every required parameter of
+     * that kind. The name is the general section's half of the rule (DD-1017),
+     * so the drawer's own form validity answers it. */
     valid(): boolean {
         const values = this.values();
 
         return (
-            values.name.trim() !== "" &&
             values.kind !== "" &&
             this.paramFields()
                 .filter((field) => field.required)
@@ -412,23 +380,23 @@ export class QualityFields {
     }
 
     /**
-     * The draft's stored-rule attributes for the validate call and the save
-     * (EDT-27): the shared fields, `active`, `threshold`, `dqcheckkind`, and
-     * only the chosen kind's `dq` parameters — never an attribute the kind
-     * does not name, so no foreign or stale parameter rides a rule (DD-461
-     * keeps the stored ones out of the engine anyway). The mandatory
-     * `qualifiedName` and `id` ride the entity (EVL-02: a full update demands
-     * them; the legacy editor's create seeds `id` -1, the same idiom,
-     * `gov-quality-editor.component.ts:67`). An empty threshold means the
-     * engine's default 1.0 — sent as 1.0, because the store would otherwise
-     * materialize the omitted double to 0.0 (EWR-09).
+     * The rule's own attributes for the validate call and the save (EDT-27):
+     * `active`, `threshold`, `dqcheckkind`, and only the chosen kind's `dq`
+     * parameters — never an attribute the kind does not name, so no foreign
+     * or stale parameter rides a rule (DD-461 keeps the stored ones out of the
+     * engine anyway). The mandatory `qualifiedName` and `id` ride the entity
+     * (EVL-02: a full update demands them; the legacy editor's create seeds
+     * `id` -1, the same idiom, `gov-quality-editor.component.ts:67`). An empty
+     * threshold means the engine's default 1.0 — sent as 1.0, because the
+     * store would otherwise materialize the omitted double to 0.0 (EWR-09).
+     * The shared `name` and `ruleDescription` are the drawer's to carry
+     * (DD-1017).
      * @returns the attributes, in the names the store keeps (DQ-01)
      */
-    draftAttributes(): Record<string, unknown> {
+    ruleAttributes(): Record<string, unknown> {
         const values = this.values();
         const entity = this.entity();
         const attributes: Record<string, unknown> = {
-            name: values.name.trim(),
             id: this.mode() === "create" ? -1 : (entity?.attributes?.["id"] ?? -1),
             active: values.active,
             threshold: values.threshold.trim() === "" ? 1.0 : Number(values.threshold),
@@ -438,40 +406,8 @@ export class QualityFields {
         if (typeof qualifiedName === "string" && qualifiedName !== "") {
             attributes["qualifiedName"] = qualifiedName;
         }
-        if (values.ruleDescription.trim() !== "") {
-            attributes["ruleDescription"] = values.ruleDescription.trim();
-        }
 
         return Object.assign(attributes, this.paramAttributes());
-    }
-
-    /** The engine's verdict line (EDT-28): the drawer hands it the reason. */
-    showEngineReason(reason: string): void {
-        this.engineError.set(reason);
-    }
-
-    /** The generic "could not check" line (EDT-28): a validate call that
-     * failed on transport or a non-2xx. The string rides the catalogue. */
-    showTransportFailure(): void {
-        this.engineError.set(
-            $localize`:@@search.components.editor.dataQualityRule.couldNotCheck:The rule could not be checked against the server. Try again.`,
-        );
-    }
-
-    /** The next Save re-arms the line (EDT-28: the line answers the last try). */
-    clearEngineError(): void {
-        this.engineError.set(null);
-    }
-
-    /** The name field's text (EDT-27). */
-    protected nameChanged(text: string): void {
-        this.touch((current) => ({ ...current, name: text }));
-    }
-
-    /** The rule-description field's text (EDT-27, the legacy's
-     * `ruleDescription`, label carried from `govQuality.ruleDescription`). */
-    protected ruleDescriptionChanged(text: string): void {
-        this.touch((current) => ({ ...current, ruleDescription: text }));
     }
 
     /** Choose or switch the kind (EDT-26): the old kind's parameters clear,
@@ -572,22 +508,6 @@ export class QualityFields {
         return typeof current === "string" ? current : "";
     }
 
-    /** Whether the notification shows (EDT-07 as DD-331): the engine line, or
-     * a Save tried over an incomplete form, until the X hides it. */
-    protected notificationShown(): boolean {
-        if (this.notificationDismissed()) {
-            return false;
-        }
-
-        return this.engineError() !== null || (this.saveAttempted() && !this.valid());
-    }
-
-    /** The notification's line: the engine's answer leads, the required
-     * line answers a Save over the incomplete form. */
-    protected notificationLine(): string {
-        return this.engineError() ?? this.requiredLine;
-    }
-
     /** The chosen kind's `dq` parameters as stored attributes: only the kind
      * names (EDT-27), empty controls absent. A number parses; an unparsed
      * number text never reaches the body (the engine reads numbers). */
@@ -615,11 +535,12 @@ export class QualityFields {
         return Math.min(Math.max(value, this.thresholdMin()), this.thresholdMax());
     }
 
-    /** One edit: write the values and drop the verdict line (EDT-28's
-     * "a later edit clears the line"). */
+    /** One edit: write the values and tell the drawer (EDT-28's "a later
+     * edit clears the line") — the verdict line is the drawer's to hold
+     * since DD-1017, so it hears the edit and drops the line itself. */
     private touch(edit: (current: QualityValues) => QualityValues): void {
         this.values.update(edit);
-        this.engineError.set(null);
+        this.edits.emit();
     }
 
     /** The chosen kind's parameter names (required then optional). */

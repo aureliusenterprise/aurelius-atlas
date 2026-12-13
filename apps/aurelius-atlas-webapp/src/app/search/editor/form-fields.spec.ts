@@ -10,6 +10,7 @@ import type {
 import {
     blockedRelationshipNames,
     buildFields,
+    buildQualityGeneralFields,
     buildRelationshipFields,
     isProseField,
     isWideField,
@@ -180,7 +181,7 @@ describe("buildFields (EDT-03)", () => {
         ]);
     });
 
-    it("orders name, then the rest by label, then the prose key (EDT-03, DD-727, DD-990)", () => {
+    it("orders the static list's fields, and the unnamed ones by label after them (EDT-03, DD-1014)", () => {
         const defs = new Map<string, AtlasEntityDef>([
             [
                 "E",
@@ -189,27 +190,33 @@ describe("buildFields (EDT-03)", () => {
                     attr({ name: "description", isOptional: true }),
                     attr({ name: "name" }),
                     attr({ name: "alpha", isOptional: true }),
+                    attr({ name: "typeAlias", isOptional: true }),
                 ]),
             ],
         ]);
 
-        // No catalogue key, so each label falls back to the name and the
-        // reader sees name order — the fallback keeps today's behaviour.
-        // The prose key sits last (DD-990): its two-row anatomy never pushes
-        // a short field down the grid.
+        // The static order carries `typeAlias` and `name` (the identity pair)
+        // and holds the prose key last (DD-990). The two names the list does
+        // not carry keep an affordance of their own: they still render, after
+        // every named one and in the alphabetical order of their label
+        // (DD-727's rule as the tail) — "alpha" before "zeta" — and the tail
+        // rides before the prose key, which the list holds last whatever the
+        // set carries.
         expect(buildFields(defs.get("E")!, defs, new Map()).map((f) => f.name)).toEqual([
+            "typeAlias",
             "name",
+            "description",
             "alpha",
             "zeta",
-            "description",
         ]);
     });
 
-    it("orders the rest by the label a reader sees, not the raw name (EDT-03, DD-727)", () => {
-        // The shipped metamodel's people attributes: `steward` sorts after
-        // `source` by name, but its catalogue word "Business Data Steward"
-        // belongs beside "Business Data Owner" — the label is what the reader
-        // scans, so it is what sorts (7.33's labels made the mismatch visible).
+    it("keeps the people pair together without the label sort moving them (EDT-03, DD-1014)", () => {
+        // The shipped metamodel's people attributes: `steward` and
+        // `source` sort apart by name, but the static list keeps the people
+        // pair together (`businessOwner` then `steward`) — the order is by
+        // attribute name, so a translated label cannot pull a field away from
+        // its logical neighbour.
         const defs = new Map<string, AtlasEntityDef>([
             [
                 "E",
@@ -230,6 +237,33 @@ describe("buildFields (EDT-03)", () => {
         const fields = buildFields(defs.get("E")!, defs, new Map(), labels);
 
         expect(fields.map((f) => f.name)).toEqual(["name", "businessOwner", "steward", "source"]);
+    });
+
+    it("orders the unnamed fields by the label a reader sees, not the raw name (EDT-03, DD-727 tail)", () => {
+        // The tail rule still reads the label: two attributes the static list
+        // does not name, whose labels sort the opposite way from their names,
+        // land in label order after every named one.
+        const defs = new Map<string, AtlasEntityDef>([
+            [
+                "E",
+                entityDef("E", [
+                    attr({ name: "steward", isOptional: true }),
+                    attr({ name: "source", isOptional: true }),
+                    attr({ name: "name" }),
+                ]),
+            ],
+        ]);
+        const labels = {
+            steward: "Business Data Steward",
+            source: "Source",
+        };
+
+        const fields = buildFields(defs.get("E")!, defs, new Map(), labels);
+
+        // By name `source` sorts after `steward`; by label "Business Data
+        // Steward" sorts before "Source" ("B" < "S"), and the tail reads the
+        // label — so the steward rides first.
+        expect(fields.map((f) => f.name)).toEqual(["name", "steward", "source"]);
     });
 
     it("labels an enum from its elementDefs, by ordinal", () => {
@@ -270,9 +304,11 @@ describe("buildFields (EDT-03)", () => {
 
         const fields = buildFields(defs.get("E")!, defs, new Map(), { name: "Name*" });
 
-        // The fields ride EDT-03's order (name, then by label: "plain" before
-        // "Shown attr"), each with its own label source. The catalogue's
-        // baked-in star is dropped — the template paints the red one (DD-356).
+        // `name` rides the static list's slot; the two names the list does
+        // not carry fall to the tail, in the label order the reader sees
+        // ("plain" before "Shown attr"). Each field keeps its own label
+        // source, and the catalogue's baked-in star is dropped — the
+        // template paints the red one (DD-356).
         expect(fields.map((f) => f.label)).toEqual(["Name", "plain", "Shown attr"]);
     });
 });
@@ -372,14 +408,119 @@ describe("isProseField (EDT-03, DD-990)", () => {
         expect(isProseField(byName.get("name")!)).toBe(false);
     });
 
-    it("answers the prose field last, so no short field waits behind it", () => {
-        // The two-column grid lays the set out in this order (EDT-40), so
-        // `note` pairs with the picker row above and the two-row markdown
-        // editor closes the section (DD-990).
+    it("answers the named fields in the static order, the unnamed one by label after them (EDT-03, DD-1014)", () => {
+        // The static list holds `name` and the prose key (last, DD-990);
+        // `note` is not listed, so it keeps an affordance of its own and
+        // renders after every named one, in the alphabetical order of its
+        // label (DD-727's rule as the tail). The two-column grid lays the
+        // set out in this order (EDT-40).
         expect(buildFields(defs.get("Prose")!, defs, new Map()).map((field) => field.name)).toEqual([
             "name",
-            "note",
             "description",
+            "note",
+        ]);
+    });
+});
+
+describe("buildQualityGeneralFields (EDT-27, DD-1017)", () => {
+    // The rule type as the shipped vocabulary carries it: the shared
+    // `name` inherited from the asset lineage, its own prose key
+    // `ruleDescription`, and the rule parameters the quality form's own
+    // controls edit (EDT-25/26) — none of which belong to the general
+    // section. `description` is the other type's prose key; a rule does
+    // not carry it in its general half.
+    const RULE_DEFS = new Map<string, AtlasEntityDef>([
+        ["Asset", entityDef("Asset", [attr({ name: "name" }), attr({ name: "description", isOptional: true })])],
+        [
+            "m4i_data_quality",
+            entityDef(
+                "m4i_data_quality",
+                [
+                    attr({ name: "ruleDescription", isOptional: true }),
+                    attr({ name: "dqcolumn", isOptional: true }),
+                    attr({ name: "dqcheckkind", isOptional: true }),
+                    attr({ name: "active", typeName: "boolean", isOptional: true }),
+                    attr({ name: "threshold", typeName: "double", isOptional: true }),
+                ],
+                ["Asset"],
+            ),
+        ],
+    ]);
+    const RULE = RULE_DEFS.get("m4i_data_quality")!;
+
+    it("answers the two shared fields, name first, and nothing else (EDT-27, DD-1017)", () => {
+        const fields = buildQualityGeneralFields(RULE, RULE_DEFS, new Map());
+
+        // The rule's own parameters (EDT-25/26's controls) and the asset's
+        // plain description stay out: the general half is exactly the pair
+        // the drawer renders through the generic field renderer.
+        expect(fields.map((field) => field.name)).toEqual(["name", "ruleDescription"]);
+    });
+
+    it("keeps the name required and makes the rule description the prose field (EDT-07, EDT-20, EDT-40)", () => {
+        const byName = new Map(
+            buildQualityGeneralFields(RULE, RULE_DEFS, new Map()).map((field) => [field.name, field]),
+        );
+
+        // The name is required the way every type's is (EDT-07's star),
+        // even though the vocabulary marks it optional; the rule
+        // description rides the markdown editor and takes the grid's
+        // full row, the way `description` does for every other type
+        // (DD-1017: the kind moves, the label and merge do not).
+        expect(byName.get("name")!.required).toBe(true);
+        expect(byName.get("name")!.kind).toBe("text");
+        expect(byName.get("ruleDescription")!.kind).toBe("markdown");
+        expect(isProseField(byName.get("ruleDescription")!)).toBe(true);
+        expect(isWideField(byName.get("ruleDescription")!)).toBe(true);
+    });
+
+    it("leaves a non-quality type's field set to buildFields alone (DD-1017)", () => {
+        // The resolver answers nothing for a type without the pair: the
+        // generic form is untouched by the quality mode's existence.
+        const plain = entityDef("Plain", [attr({ name: "name" }), attr({ name: "note", isOptional: true })]);
+
+        expect(buildQualityGeneralFields(plain, new Map([["Plain", plain]]), new Map()).map((f) => f.name)).toEqual([
+            "name",
+        ]);
+    });
+
+    it("answers the same pair for the governance type as for the dataset type (EDT-41, DD-1017)", () => {
+        // The governance rule type as the shipped vocabulary carries it
+        // (12.10/7.68): the inherited `name`, its own prose key
+        // `ruleDescription`, and the fields the governance form's own
+        // controls edit — the two verdict messages among them, which are the
+        // rule half's, not the general section's (EDT-42).
+        const defs = new Map<string, AtlasEntityDef>([
+            ["Asset", entityDef("Asset", [attr({ name: "name" }), attr({ name: "description", isOptional: true })])],
+            [
+                "m4i_gov_data_quality",
+                entityDef(
+                    "m4i_gov_data_quality",
+                    [
+                        attr({ name: "ruleDescription", isOptional: true }),
+                        attr({ name: "expression", isOptional: true }),
+                        attr({ name: "active", typeName: "boolean", isOptional: true }),
+                        attr({ name: "compliantMessage", isOptional: true }),
+                        attr({ name: "nonCompliantMessage", isOptional: true }),
+                        attr({ name: "dqcheckkind", isOptional: true }),
+                        attr({ name: "dqattribute", isOptional: true }),
+                    ],
+                    ["Asset"],
+                ),
+            ],
+        ]);
+
+        // One resolver, both rule types (DD-1017 unchanged): the general half
+        // is the same pair, in the same order, with the same kinds.
+        expect(
+            buildQualityGeneralFields(defs.get("m4i_gov_data_quality")!, defs, new Map()).map((field) => [
+                field.name,
+                field.kind,
+                field.required,
+            ]),
+        ).toEqual([
+            ["name", "text", true],
+            ["ruleDescription", "markdown", false],
         ]);
     });
 });
@@ -509,9 +650,11 @@ describe("buildRelationshipFields (EDT-13, DD-338)", () => {
         expect(fields["model"].single).toBe(true);
     });
 
-    it("orders the pickers by label, the name only as tie-break (EDT-13, DD-727)", () => {
-        // The people pair from the shipped store: raw names put `steward`
-        // after `source`, the labels keep the two people pickers together.
+    it("orders the pickers by the static list, the unnamed ones by label after (EDT-13, DD-1014)", () => {
+        // The pickers ride the same static list as the plain fields: the
+        // people pair keeps its listed order (`businessOwner` then
+        // `steward`), and `source` — a name the list does carry — follows
+        // the people block where the list places it.
         const people = raDef("People", [
             ra({ name: "steward", typeName: "Person" }),
             ra({ name: "source", typeName: "Person" }),
@@ -528,6 +671,68 @@ describe("buildRelationshipFields (EDT-13, DD-338)", () => {
             "steward",
             "source",
         ]);
+    });
+
+    it("keeps an unnamed picker in the form, by label after every named one (EDT-13, DD-1014 tail)", () => {
+        // An installed type's own end the static list does not name still
+        // renders — after every named one, in the label order the reader
+        // sees (DD-727's rule as the tail), so the picker is never dropped.
+        const custom = raDef("Custom", [
+            ra({ name: "zebraEnd", typeName: "Person" }),
+            ra({ name: "appleEnd", typeName: "Person" }),
+            ra({ name: "source", typeName: "Person" }),
+        ]);
+        const labels = { zebraEnd: "Zebra", appleEnd: "Apple", source: "Source" };
+
+        expect(buildRelationshipFields(custom, new Map([["Custom", custom]]), labels).map((f) => f.name)).toEqual([
+            "source",
+            "appleEnd",
+            "zebraEnd",
+        ]);
+    });
+
+    it("reads the dataset's own order where the shared list cannot carry it (EDT-13, DD-1016)", () => {
+        // The dataset reads Collections ahead of Fields, while the shared
+        // list carries Fields ahead of Collections for the data attribute's
+        // sake — the type's override list (DD-1016) reads first for the names
+        // it carries, so the dataset answers Collections → Fields → Parent
+        // → Child → Input → Output → Source without moving the data
+        // attribute's Fields.
+        const dataset = raDef("m4i_dataset", [
+            ra({ name: "fields", typeName: "array<m4i_field>" }),
+            ra({ name: "collections", typeName: "array<m4i_collection>" }),
+            ra({ name: "parentDataset", typeName: "m4i_dataset" }),
+            ra({ name: "childDataset", typeName: "array<m4i_dataset>" }),
+            ra({ name: "inputToProcesses", typeName: "array<Process>" }),
+            ra({ name: "outputFromProcesses", typeName: "array<Process>" }),
+            ra({ name: "source", typeName: "array<m4i_source>" }),
+        ]);
+
+        expect(buildRelationshipFields(dataset, new Map([["m4i_dataset", dataset]])).map((f) => f.name)).toEqual([
+            "collections",
+            "fields",
+            "parentDataset",
+            "childDataset",
+            "inputToProcesses",
+            "outputFromProcesses",
+            "source",
+        ]);
+    });
+
+    it("leaves a type without an override on the shared list (EDT-13, DD-1016)", () => {
+        // The data attribute carries no override, so its Fields keep the
+        // shared list's slot — ahead of the people pair, behind its entity.
+        const attribute = raDef("m4i_data_attribute", [
+            ra({ name: "fields", typeName: "array<m4i_field>" }),
+            ra({ name: "dataEntity", typeName: "array<m4i_data_entity>" }),
+            ra({ name: "businessOwner", typeName: "array<m4i_person>" }),
+            ra({ name: "steward", typeName: "array<m4i_person>" }),
+            ra({ name: "source", typeName: "array<m4i_source>" }),
+        ]);
+
+        expect(
+            buildRelationshipFields(attribute, new Map([["m4i_data_attribute", attribute]])).map((f) => f.name),
+        ).toEqual(["dataEntity", "fields", "businessOwner", "steward", "source"]);
     });
 
     it("labels the attribute name alone, with no target-type bracket (EDT-34, DD-724)", () => {

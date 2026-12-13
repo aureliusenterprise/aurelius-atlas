@@ -77,12 +77,14 @@
     grid-column: 1 / -1;
 }
 
-/* The quality form (EDT-25) keeps its own stacked layout — its parameters
-   are not the EDT-03 field set the grid pairs — so it takes the full row
-   and stays a block. */
-.aurelius-editor-grid aurelius-atlas-webapp-quality-fields {
+/* The quality rule form's host (EDT-25, DD-1017): the drawer owns the "Rule
+   configuration" section and its heading (EDT-39), and the rule's own controls
+   stack inside the component's sheet — the vocabulary-driven set changes with
+   every kind switch, so it is not the EDT-03 field set the grid pairs. The
+   host is a plain block: the between-section beat is the adjacent-section rule
+   above, and the between-field beat is the component's own mirror of it. */
+.aurelius-editor-form aurelius-atlas-webapp-quality-fields {
     display: block;
-    grid-column: 1 / -1;
 }
 
 /* Below the card's own width the grid collapses to today's single column

@@ -16,6 +16,34 @@
     grid-column: 1 / -1;
 }
 
+/* The checkbox grid (EDT-40 as amended, DD-1015): the boolean fields render
+   together in their own two-column grid after every short field and before
+   the prose key. The grid itself is the section's rule (the editor's scss,
+   DD-989); this sheet owns the group's own anatomy — it is one grid item of
+   the section that carries the two-column grid inside, so it stacks as a
+   block under the short fields and pairs its checkboxes two to a row. The
+   section's `.aurelius-editor-field` rule does not reach inside this
+   component's shadow boundary, so the field margin zeroes here too. */
+.aurelius-editor-checkbox-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.25rem;
+    row-gap: 0.75rem;
+    margin-top: 0.75rem;
+}
+
+.aurelius-editor-checkbox-grid .aurelius-editor-field {
+    margin-bottom: 0;
+}
+
+/* Below the card's own width the grid collapses to one column, as the
+   section's grid does (EDT-40): a zoomed reader or a phone keeps the stack. */
+@media screen and (width < 40rem) {
+    .aurelius-editor-checkbox-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 /* The repeating text list (EDT-03): one input per row, its delete beside
    it; rows stack tightly so the list reads as one field. */
 .aurelius-editor-multi-row {

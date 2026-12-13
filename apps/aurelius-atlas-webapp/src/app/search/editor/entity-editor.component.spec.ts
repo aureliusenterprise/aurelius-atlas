@@ -179,8 +179,11 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
 
         // The section is a grid, and each picker is one grid item of it (one
         // column, paired with its neighbour in the resolver's order) — the
-        // mockup's shape. Its suggestion panel opens at the column's width
-        // (Bulma's is-up menu is the box's width, DD-335).
+        // mockup's shape. The order is the static list's (DD-1014): `model`
+        // is not listed, `inputToProcesses` is not either, so the tail's
+        // label order answers — "Input to Processes" before "Model". Its
+        // suggestion panel opens at the column's width (Bulma's is-up menu
+        // is the box's width, DD-335).
         const relationships = compiled.querySelector<HTMLElement>('[data-section="relationships"]')!;
         expect(relationships.classList).toContain("aurelius-editor-grid");
         const pickers = [...relationships.querySelectorAll<HTMLElement>("[data-field]")];
@@ -1789,7 +1792,18 @@ describe("EntityEditor quality mode (EDT-25, EDT-28, EDT-29, VDE-11)", () => {
         // description control (the markdown field, EDT-20) is gone (EDT-27).
         expect(compiled.querySelector(".aurelius-quality-kind")).toBeTruthy();
         expect(compiled.querySelector("textarea#editor-description")).toBeFalsy();
+        // The two shared fields ride the drawer's general section through
+        // the generic renderer (DD-1017): the name input carries the stored
+        // rule's name, and the rule's prose key is the markdown editor. The
+        // rule's own controls ride the drawer's "Rule configuration"
+        // section, whose heading the drawer owns like every section's
+        // (EDT-39).
         expect(compiled.querySelector<HTMLInputElement>("#editor-name")?.value).toBe("total_not_null");
+        expect(compiled.querySelector("textarea#editor-ruleDescription")).toBeTruthy();
+        const sectionTitles = [...compiled.querySelectorAll<HTMLElement>(".aurelius-editor-section-title")].map(
+            (title) => normalize(title.textContent),
+        );
+        expect(sectionTitles).toEqual(["General information", "Rule configuration", "Classification", "Relationships"]);
         // Only the `fields` picker renders — the DataSet/m4i_referenceable
         // noise ends the derived chain carries stay out (EDT-25).
         const pickers = [...compiled.querySelectorAll<HTMLElement>(".aurelius-editor-relationship")];

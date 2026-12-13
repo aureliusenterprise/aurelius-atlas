@@ -621,6 +621,7 @@
                 "nameTaken": "That name is already held by another entity.",
                 "sections": {
                     "general": "General information",
+                    "rule": "Rule configuration",
                     "classification": "Classification",
                     "relationships": "Relationships"
                 }
