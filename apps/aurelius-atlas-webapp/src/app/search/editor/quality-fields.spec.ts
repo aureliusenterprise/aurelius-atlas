@@ -2,9 +2,10 @@
  * The quality rule form (EDT-25..EDT-27/29, EDT-31/32): the vocabulary-driven
  * branch of the editor drawer. The specs ride the drawer's idiom — the real
  * http client through HttpTestingController — over a test host that drives the
- * component's inputs and reads its `valid()` / `draftAttributes()` answers the
- * Save uses. The drawer's own wiring (the mode seam, the validate-before-save)
- * is specced at `entity-editor.component.spec.ts` (EDT-28/29); the service and
+ * component's inputs and reads its `valid()` / `ruleAttributes()` answers the
+ * Save uses. The drawer's own wiring (the mode seam, the validate-before-save,
+ * and the two shared fields on its general section, DD-1017) is specced at
+ * `entity-editor.component.spec.ts` (EDT-28/29); the service and
  * its cache at the data-access lib (EDT-30).
  */
 import { provideHttpClient } from "@angular/common/http";
@@ -214,10 +215,10 @@ describe("QualityFields (EDT-25, EDT-26, EDT-27, EDT-29, EDT-31, EDT-32)", () =>
             "Values from a set",
             "Within a range",
         ]);
-        expect((fixture.nativeElement as HTMLElement).querySelector("#editor-name")).toBeTruthy();
-        expect((fixture.nativeElement as HTMLElement).querySelector("#editor-ruleDescription")).toBeTruthy();
-        // Before the first pick the form is the shared fields and the kind
-        // Select only — no parameters (EDT-25).
+        // Before the first pick the rule form is the kind Select only — no
+        // parameters (EDT-25). The shared fields ride the drawer's general
+        // section (DD-1017), so this component renders no name or description.
+        expect((fixture.nativeElement as HTMLElement).querySelector("#editor-name")).toBeFalsy();
         expect((fixture.nativeElement as HTMLElement).querySelectorAll(".aurelius-quality-param").length).toBe(0);
     });
 
@@ -265,9 +266,8 @@ describe("QualityFields (EDT-25, EDT-26, EDT-27, EDT-29, EDT-31, EDT-32)", () =>
         pickOption(fixture, ".aurelius-quality-kind", "Convertible type");
         pickOption(fixture, ".aurelius-quality-param[data-field='dqtype']", "double");
         typeInto(fixture, "#editor-dqcolumn", "price");
-        typeInto(fixture, "#editor-name", "price_is_int");
 
-        expect(host.child().draftAttributes()).toMatchObject({
+        expect(host.child().ruleAttributes()).toMatchObject({
             dqcheckkind: "COLUMN_TYPE_CASTABLE",
             dqcolumn: "price",
             dqtype: "double",
@@ -278,7 +278,6 @@ describe("QualityFields (EDT-25, EDT-26, EDT-27, EDT-29, EDT-31, EDT-32)", () =>
         const { fixture, host } = setupCreate();
         arrive(fixture);
         pickOption(fixture, ".aurelius-quality-kind", "Values from a set");
-        typeInto(fixture, "#editor-name", "status_in_set");
         typeInto(fixture, "#editor-dqcolumn", "status");
 
         const box = () => (fixture.nativeElement as HTMLElement).querySelector(".aurelius-quality-chips-box")!;
@@ -317,7 +316,7 @@ describe("QualityFields (EDT-25, EDT-26, EDT-27, EDT-29, EDT-31, EDT-32)", () =>
             .click();
         fixture.detectChanges();
         expect(chipLabels()).toEqual(["closed"]);
-        expect(host.child().draftAttributes()).toMatchObject({ dqvalues: ["closed"] });
+        expect(host.child().ruleAttributes()).toMatchObject({ dqvalues: ["closed"] });
     });
 
     it("a kind switch clears the old kind's parameters (EDT-26)", () => {
@@ -328,15 +327,15 @@ describe("QualityFields (EDT-25, EDT-26, EDT-27, EDT-29, EDT-31, EDT-32)", () =>
         typeInto(fixture, "#editor-dqcolumn", "total");
         typeInto(fixture, "#editor-dqmin", "0");
         typeInto(fixture, "#editor-dqmax", "100");
-        typeInto(fixture, "#editor-name", "total_range");
 
         pickOption(fixture, ".aurelius-quality-kind", "Not empty");
 
         // The range controls are gone and their values with them (EDT-26's
-        // clear): the draft names only the new kind's `dq` parameter.
+        // clear): the draft names only the new kind's `dq` parameter. The
+        // name rides the drawer's general section (DD-1017), so this half
+        // carries none of it.
         expect((fixture.nativeElement as HTMLElement).querySelector("#editor-dqmin")).toBeFalsy();
-        expect(host.child().draftAttributes()).toEqual({
-            name: "total_range",
+        expect(host.child().ruleAttributes()).toEqual({
             id: -1,
             active: true,
             threshold: 1.0,
@@ -349,18 +348,16 @@ describe("QualityFields (EDT-25, EDT-26, EDT-27, EDT-29, EDT-31, EDT-32)", () =>
         const { fixture, host } = setupCreate();
         arrive(fixture);
         pickOption(fixture, ".aurelius-quality-kind", "Not empty");
-        typeInto(fixture, "#editor-name", "total_not_null");
-        typeInto(fixture, "#editor-ruleDescription", "The field must carry a value.");
         typeInto(fixture, "#editor-dqcolumn", "total");
         typeInto(fixture, "#editor-threshold", "90");
 
-        // The full minimal body (EDT-27): the shared fields, active,
+        // The rule's own half of the minimal body (EDT-27): active,
         // threshold, the kind, and its one parameter. `qualifiedName` and
         // `id` ride the seeded entity because a full update demands them
-        // (EVL-02); create seeds id -1 like the legacy editor.
-        expect(host.child().draftAttributes()).toEqual({
-            name: "total_not_null",
-            ruleDescription: "The field must carry a value.",
+        // (EVL-02); create seeds id -1 like the legacy editor. The shared
+        // name and rule description ride the drawer's own value model
+        // (DD-1017), so this half carries neither.
+        expect(host.child().ruleAttributes()).toEqual({
             id: -1,
             qualifiedName: "rule@cluster",
             active: true,
@@ -369,7 +366,7 @@ describe("QualityFields (EDT-25, EDT-26, EDT-27, EDT-29, EDT-31, EDT-32)", () =>
             dqcolumn: "total",
         });
         // No `dq` attribute the kind does not name: none of the other nine.
-        const stored = Object.keys(host.child().draftAttributes()).filter((key) => key.startsWith("dq"));
+        const stored = Object.keys(host.child().ruleAttributes()).filter((key) => key.startsWith("dq"));
         expect(stored).toEqual(["dqcheckkind", "dqcolumn"]);
     });
 
@@ -380,11 +377,10 @@ describe("QualityFields (EDT-25, EDT-26, EDT-27, EDT-29, EDT-31, EDT-32)", () =>
         // EDT-27: the control is empty; the body carries 1.0 because the
         // store materializes an omitted optional double to 0.0 (EWR-09) and
         // that 0.0 would win the next read.
-        typeInto(fixture, "#editor-name", "any_rule");
         pickOption(fixture, ".aurelius-quality-kind", "Not empty");
         typeInto(fixture, "#editor-dqcolumn", "total");
 
-        expect(host.child().draftAttributes()["threshold"]).toBe(1.0);
+        expect(host.child().ruleAttributes()["threshold"]).toBe(1.0);
         // EDT-32: the empty threshold rests the slider at the engine's 1.0,
         // and the percentage box names that default rather than sitting empty.
         expect(sliderValue(fixture)).toBe("1");
@@ -415,14 +411,14 @@ describe("QualityFields (EDT-25, EDT-26, EDT-27, EDT-29, EDT-31, EDT-32)", () =>
         // Typing a percentage moves the slider and stores the ratio.
         typeInto(fixture, "#editor-threshold", "90");
         expect(sliderValue(fixture)).toBe("0.9");
-        expect(host.child().draftAttributes()["threshold"]).toBe(0.9);
+        expect(host.child().ruleAttributes()["threshold"]).toBe(0.9);
 
         // A percentage outside the served bounds stores the nearer bound
         // (the pair's shared clamp), and leaving the field shows it.
         typeInto(fixture, "#editor-threshold", "150");
-        expect(host.child().draftAttributes()["threshold"]).toBe(1);
+        expect(host.child().ruleAttributes()["threshold"]).toBe(1);
         typeInto(fixture, "#editor-threshold", "-5");
-        expect(host.child().draftAttributes()["threshold"]).toBe(0);
+        expect(host.child().ruleAttributes()["threshold"]).toBe(0);
         box.dispatchEvent(new Event("blur"));
         fixture.detectChanges();
         expect(box.value).toBe("0");
@@ -480,10 +476,6 @@ describe("QualityFields (EDT-25, EDT-26, EDT-27, EDT-29, EDT-31, EDT-32)", () =>
         expect(compiled.querySelector<HTMLInputElement>("#editor-dqmax")?.value).toBe("100");
         expect(compiled.querySelector("#editor-dqpattern")).toBeFalsy();
         expect(compiled.querySelector("#editor-dqvalues")).toBeFalsy();
-        expect(compiled.querySelector<HTMLInputElement>("#editor-name")?.value).toBe("total_not_null");
-        expect(compiled.querySelector<HTMLInputElement>("#editor-ruleDescription")?.value).toBe(
-            "The field must carry a value.",
-        );
         expect(compiled.querySelector<HTMLInputElement>("#editor-threshold")?.value).toBe("95");
         expect(compiled.querySelector<HTMLInputElement>(".aurelius-quality-active input")?.checked).toBe(true);
     });
@@ -496,9 +488,8 @@ describe("QualityFields (EDT-25, EDT-26, EDT-27, EDT-29, EDT-31, EDT-32)", () =>
         const fixture = TestBed.createComponent(EditHost);
         arrive(fixture);
 
-        const draft = fixture.componentInstance.child().draftAttributes();
+        const draft = fixture.componentInstance.child().ruleAttributes();
         expect(draft).toMatchObject({
-            name: "total_not_null",
             id: 7,
             qualifiedName: "total_not_null@cluster",
             dqcheckkind: "COLUMN_WITHIN_RANGE",
@@ -514,14 +505,14 @@ describe("QualityFields (EDT-25, EDT-26, EDT-27, EDT-29, EDT-31, EDT-32)", () =>
         expect(Object.keys(draft)).not.toContain("dqtype");
     });
 
-    it("valid needs a name, a kind, and the kind's required parameters (EDT-07 in quality mode)", () => {
+    it("valid needs a kind and the kind's required parameters (EDT-07's rule half)", () => {
         const { fixture, host } = setupCreate();
         arrive(fixture);
         const child = host.child();
 
+        // The name gate lives with the drawer's general section now
+        // (DD-1017): this half answers for the rule controls only.
         expect(child.valid()).toBe(false); // nothing yet
-        typeInto(fixture, "#editor-name", "total_range");
-        expect(child.valid()).toBe(false); // no kind
         pickOption(fixture, ".aurelius-quality-kind", "Within a range");
         expect(child.valid()).toBe(false); // kind, no required parameters
         typeInto(fixture, "#editor-dqcolumn", "total");
@@ -542,28 +533,7 @@ describe("QualityFields (EDT-25, EDT-26, EDT-27, EDT-29, EDT-31, EDT-32)", () =>
         expect((fixture.nativeElement as HTMLElement).querySelector(".aurelius-quality-kind-description")).toBeFalsy();
         expect(textOf(fixture, ".aurelius-quality-dimension-value")).toBe("Validity");
         // The stored value keeps the engine's name (the draft, not the label).
-        expect(fixture.componentInstance.child().draftAttributes()["dqcheckkind"]).toBe("MYSTERY_CHECK");
-    });
-
-    it("the notification shows the engine line ahead of a save attempt, and hides on edit (EDT-28's display half)", () => {
-        const { fixture, host } = setupCreate();
-        arrive(fixture);
-        const child = host.child();
-
-        child.showEngineReason("The rule needs a column.");
-        fixture.detectChanges();
-        expect(textOf(fixture, ".aurelius-editor-notification")).toBe("The rule needs a column.");
-
-        // Any edit clears the line (EDT-28: "a later edit clears the line").
-        typeInto(fixture, "#editor-name", "total");
-        expect((fixture.nativeElement as HTMLElement).querySelector(".aurelius-editor-notification")).toBeFalsy();
-
-        // A transport failure answers the generic line (EDT-28).
-        child.showTransportFailure();
-        fixture.detectChanges();
-        expect(textOf(fixture, ".aurelius-editor-notification")).toBe(
-            "The rule could not be checked against the server. Try again.",
-        );
+        expect(fixture.componentInstance.child().ruleAttributes()["dqcheckkind"]).toBe("MYSTERY_CHECK");
     });
 });
 

@@ -354,13 +354,13 @@
         <source>Press Enter to select this row</source>
         <note priority="1" from="description">Aurelius dictionary key: components.sortableTable.selectRowHint</note>
       </trans-unit>
-      <trans-unit id="components.sortableTable.sortCleared" datatype="html">
-        <source>Sorting cleared</source>
-        <note priority="1" from="description">Aurelius dictionary key: components.sortableTable.sortCleared</note>
-      </trans-unit>
       <trans-unit id="components.sortableTable.selectionCleared" datatype="html">
         <source>Selection cleared</source>
         <note priority="1" from="description">Aurelius dictionary key: components.sortableTable.selectionCleared</note>
+      </trans-unit>
+      <trans-unit id="components.sortableTable.sortCleared" datatype="html">
+        <source>Sorting cleared</source>
+        <note priority="1" from="description">Aurelius dictionary key: components.sortableTable.sortCleared</note>
       </trans-unit>
       <trans-unit id="components.sortableTable.sortedBy" datatype="html">
         <source>Sorted by <x id="header" equiv-text="{{header}}"/>, <x id="direction" equiv-text="{{direction}}"/></source>
@@ -1418,6 +1418,10 @@ The technical data governance model consists of the following types of entities:
         <source>Processes</source>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.processes</note>
       </trans-unit>
+      <trans-unit id="search.components.editor.attribute.qualifiedName" datatype="html">
+        <source>Qualified Name</source>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.qualifiedName</note>
+      </trans-unit>
       <trans-unit id="search.components.editor.attribute.qualityDimension" datatype="html">
         <source>Quality Dimension</source>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.qualityDimension</note>
@@ -1425,10 +1429,6 @@ The technical data governance model consists of the following types of entities:
       <trans-unit id="search.components.editor.attribute.queryText" datatype="html">
         <source>Query Text</source>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.queryText</note>
-      </trans-unit>
-      <trans-unit id="search.components.editor.attribute.qualifiedName" datatype="html">
-        <source>Qualified Name</source>
-        <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.qualifiedName</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.replacedBy" datatype="html">
         <source>Replaced By</source>
@@ -2406,6 +2406,10 @@ The technical data governance model consists of the following types of entities:
       <trans-unit id="search.components.editor.sections.relationships" datatype="html">
         <source>Relationships</source>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.sections.relationships</note>
+      </trans-unit>
+      <trans-unit id="search.components.editor.sections.rule" datatype="html">
+        <source>Rule configuration</source>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.editor.sections.rule</note>
       </trans-unit>
       <trans-unit id="search.components.editor.services.entityValidate.validate" datatype="html">
         <source>Validating the data governance quality</source>

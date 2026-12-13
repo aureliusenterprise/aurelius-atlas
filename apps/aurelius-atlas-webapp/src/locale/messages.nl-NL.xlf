@@ -442,15 +442,15 @@
         <target>Druk op Enter om deze rij te selecteren</target>
         <note priority="1" from="description">Aurelius dictionary key: components.sortableTable.selectRowHint</note>
       </trans-unit>
-      <trans-unit id="components.sortableTable.sortCleared" datatype="html">
-        <source>Sorting cleared</source>
-        <target>Sorteren gewist</target>
-        <note priority="1" from="description">Aurelius dictionary key: components.sortableTable.sortCleared</note>
-      </trans-unit>
       <trans-unit id="components.sortableTable.selectionCleared" datatype="html">
         <source>Selection cleared</source>
         <target>Selectie gewist</target>
         <note priority="1" from="description">Aurelius dictionary key: components.sortableTable.selectionCleared</note>
+      </trans-unit>
+      <trans-unit id="components.sortableTable.sortCleared" datatype="html">
+        <source>Sorting cleared</source>
+        <target>Sorteren gewist</target>
+        <note priority="1" from="description">Aurelius dictionary key: components.sortableTable.sortCleared</note>
       </trans-unit>
       <trans-unit id="components.sortableTable.sortedBy" datatype="html">
         <source>Sorted by <x id="header" equiv-text="{{header}}"/>, <x id="direction" equiv-text="{{direction}}"/></source>
@@ -1774,6 +1774,11 @@ The technical data governance model consists of the following types of entities:
         <target>Processen</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.processes</note>
       </trans-unit>
+      <trans-unit id="search.components.editor.attribute.qualifiedName" datatype="html">
+        <source>Qualified Name</source>
+        <target>Gekwalificeerde Naam</target>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.qualifiedName</note>
+      </trans-unit>
       <trans-unit id="search.components.editor.attribute.qualityDimension" datatype="html">
         <source>Quality Dimension</source>
         <target>Kwaliteitsdimensie</target>
@@ -1783,11 +1788,6 @@ The technical data governance model consists of the following types of entities:
         <source>Query Text</source>
         <target>Querytekst</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.queryText</note>
-      </trans-unit>
-      <trans-unit id="search.components.editor.attribute.qualifiedName" datatype="html">
-        <source>Qualified Name</source>
-        <target>Gekwalificeerde Naam</target>
-        <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.qualifiedName</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.replacedBy" datatype="html">
         <source>Replaced By</source>
@@ -2819,12 +2819,12 @@ The technical data governance model consists of the following types of entities:
       </trans-unit>
       <trans-unit id="search.components.editor.history.restore" datatype="html">
         <source>Restore &quot;<x id="value" equiv-text="{{value}}"/>&quot;</source>
-        <target>Herstel &quot;<x id="value" equiv-text="{{value}}"/>&quot;</target>
+        <target>Herstel &quot;<x id="value"/>&quot;</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.history.restore</note>
       </trans-unit>
       <trans-unit id="search.components.editor.history.restoreAria" datatype="html">
         <source>Restore <x id="name" equiv-text="{{name}}"/> to &quot;<x id="value" equiv-text="{{value}}"/>&quot;</source>
-        <target>Herstel <x id="name" equiv-text="{{name}}"/> naar &quot;<x id="value" equiv-text="{{value}}"/>&quot;</target>
+        <target>Herstel <x id="name"/> naar &quot;<x id="value"/>&quot;</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.history.restoreAria</note>
       </trans-unit>
       <trans-unit id="search.components.editor.history.restoreFailed" datatype="html">
@@ -2834,12 +2834,12 @@ The technical data governance model consists of the following types of entities:
       </trans-unit>
       <trans-unit id="search.components.editor.history.restoredValue" datatype="html">
         <source><x id="name" equiv-text="{{name}}"/> set back to &quot;<x id="value" equiv-text="{{value}}"/>&quot;</source>
-        <target><x id="name" equiv-text="{{name}}"/> teruggezet naar &quot;<x id="value" equiv-text="{{value}}"/>&quot;</target>
+        <target><x id="name"/> teruggezet naar &quot;<x id="value"/>&quot;</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.history.restoredValue</note>
       </trans-unit>
       <trans-unit id="search.components.editor.history.wordsLeftOut" datatype="html">
         <source><x id="count" equiv-text="{{count}}"/> words left out</source>
-        <target><x id="count" equiv-text="{{count}}"/> woorden weggelaten</target>
+        <target><x id="count"/> woorden weggelaten</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.history.wordsLeftOut</note>
       </trans-unit>
       <trans-unit id="search.components.editor.historyPlaceholder" datatype="html">
@@ -3022,6 +3022,11 @@ The technical data governance model consists of the following types of entities:
         <source>Relationships</source>
         <target>Relaties</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.sections.relationships</note>
+      </trans-unit>
+      <trans-unit id="search.components.editor.sections.rule" datatype="html">
+        <source>Rule configuration</source>
+        <target>Regelconfiguratie</target>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.editor.sections.rule</note>
       </trans-unit>
       <trans-unit id="search.components.editor.services.entityValidate.validate" datatype="html">
         <source>Validating the data governance quality</source>
