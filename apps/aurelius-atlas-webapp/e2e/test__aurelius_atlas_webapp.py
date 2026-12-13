@@ -2049,13 +2049,24 @@ def test__the_editor_deletes_an_entity(authenticated: Page, root_url: str, user_
         delete_button = authenticated.locator("button.aurelius-editor-delete")
         expect(delete_button).to_be_visible()
 
+        # The drawer settles before the pointer joins it: the card is
+        # vertically centred, so the entity read growing the form travels the
+        # foot — and its Delete button — down the screen. The filled name field
+        # is the read's own answer, so once it holds the seeded name the form
+        # has its final height and the foot has stopped travelling.
+        expect(authenticated.locator("#editor-name")).to_have_value(name)
+
         # An early release is a cancellation (the hold control's rule): the
         # pointer goes down and up well inside the three seconds, and the
         # drawer stays open with the entity untouched (EDT-19).
-        delete_button.scroll_into_view_if_needed()
-        box = delete_button.bounding_box()
-        assert box is not None
-        authenticated.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        #
+        # The pointer rides `hover()`, not a measured box: the card is
+        # vertically centred and grows when the entity read lands, so the foot
+        # travels down while the drawer settles. A box read once and reused
+        # presses where the button used to be, the hold control never sees a
+        # `pointerdown`, and the delete silently does not happen. `hover()`
+        # waits for the button to stop moving and lands on its centre.
+        delete_button.hover()
         authenticated.mouse.down()
         authenticated.mouse.up()
 
@@ -2073,7 +2084,7 @@ def test__the_editor_deletes_an_entity(authenticated: Page, root_url: str, user_
         # seconds, the delete goes out, and the app navigates itself to the
         # browse landing (VDE-11) — the drawer outlet is cleared (DD-330's
         # shape) and the details screen underneath is gone with it.
-        authenticated.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        delete_button.hover()
         authenticated.mouse.down()
         # The hold completes on the page's own clock, which a loaded CI runner
         # stretches: wait for the navigation with the pointer still down.

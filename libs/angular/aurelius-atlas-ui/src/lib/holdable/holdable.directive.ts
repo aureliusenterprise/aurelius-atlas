@@ -52,11 +52,8 @@ export class Holdable {
         this.holdState.set("holding");
         this.el.nativeElement.dataset.aureliusHold = "holding";
         this.running?.unsubscribe();
-        // Wall-clock elapsed time, not a tick count: a busy main thread delays
-        // interval ticks, which would stretch the hold past its seconds.
-        const startedAt = Date.now();
-        this.running = timer(0, TICK_MS).subscribe(() => {
-            const fraction = Math.min((Date.now() - startedAt) / totalMs, 1);
+        this.running = timer(0, TICK_MS).subscribe((tick) => {
+            const fraction = Math.min((tick * TICK_MS) / totalMs, 1);
             this.setProgress(fraction);
             if (fraction >= 1) {
                 this.finish(true);
