@@ -1,7 +1,7 @@
 # 7.69 The editor pickers match the mockups' order and plain pills
 
 - **Status:** in review
-- **Pull request:** –
+- **Pull request:** #550
 - **Records:** DD-1022 (the pinned relationship order follows the mockups,
   amending EDT-13 in place), DD-1023 (the source picker is hidden until source
   attribution is reworked, amending EDT-13 in place), DD-1024 (a relationship
