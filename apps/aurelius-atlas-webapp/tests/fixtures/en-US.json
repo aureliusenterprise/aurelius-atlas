@@ -510,6 +510,8 @@
                     "kindsFailed": "The rule kinds could not be loaded.",
                     "threshold": "Threshold",
                     "kind": {
+                        "ATTRIBUTE_NOT_EMPTY": "Attribute not empty",
+                        "ATTRIBUTE_PRESENT": "Attribute present",
                         "COLUMN_COMPOSITE_UNIQUE": "Composite unique",
                         "COLUMN_EQUALS_COLUMN_RATIO": "Columns match",
                         "COLUMN_IN_SET": "Values from a set",
@@ -522,6 +524,8 @@
                         "ROW_NOT_EMPTY": "Row filled"
                     },
                     "kindDescription": {
+                        "ATTRIBUTE_NOT_EMPTY": "The attribute holds a value to show.",
+                        "ATTRIBUTE_PRESENT": "The record carries the attribute.",
                         "COLUMN_COMPOSITE_UNIQUE": "The chosen columns together never repeat across rows.",
                         "COLUMN_EQUALS_COLUMN_RATIO": "Two columns hold the same value in at least part of the rows.",
                         "COLUMN_IN_SET": "Every value comes from the list you set.",

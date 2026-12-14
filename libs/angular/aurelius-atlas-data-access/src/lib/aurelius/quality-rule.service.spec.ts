@@ -92,4 +92,100 @@ describe("QualityRuleService", () => {
             .flush({ valid: false, reason: "a rule names no check kind" });
         expect(await answered).toEqual({ valid: false, reason: "a rule names no check kind" });
     });
+
+    // --- 12.10: the governance pair (EDT-41, QRE-06/07, DD-1020) ---
+
+    /** The governance vocabulary answer (QRE-06): kinds only, the boolean
+     * verdict's shape (GQ-01) — no castable types, no threshold bounds. */
+    const govVocabulary: QualityKinds = {
+        kinds: [
+            {
+                name: "ATTRIBUTE_PRESENT",
+                dimension: "COMPLETENESS",
+                required: ["attribute"],
+                optional: ["anyOf"],
+                reason: "the record does not carry the attribute",
+            },
+        ],
+        castableTypes: [],
+        thresholdMin: 0,
+        thresholdMax: 1,
+    };
+
+    it("govKinds gets the governance kinds resource through the Aurelius base (EDT-41, QRE-06)", async () => {
+        const answered = firstValueFrom(service.govKinds());
+
+        const request = httpMock.expectOne("/api/aurelius/v1/quality/gov/kinds");
+        expect(request.request.method).toBe("GET");
+        request.flush(govVocabulary);
+        expect(await answered).toEqual(govVocabulary);
+    });
+
+    it("govKinds answers a later caller from its own cache without a second request (EDT-41)", async () => {
+        const first = firstValueFrom(service.govKinds());
+        httpMock.expectOne("/api/aurelius/v1/quality/gov/kinds").flush(govVocabulary);
+        expect(await first).toEqual(govVocabulary);
+
+        expect(await firstValueFrom(service.govKinds())).toEqual(govVocabulary);
+        httpMock.expectNone("/api/aurelius/v1/quality/gov/kinds");
+    });
+
+    it("the two kinds caches are separate: the dataset call does not answer the gov one (EDT-41)", async () => {
+        const dataset = firstValueFrom(service.kinds());
+        httpMock.expectOne("/api/aurelius/v1/quality/kinds").flush(vocabulary);
+        expect(await dataset).toEqual(vocabulary);
+
+        // The gov call still asks the server: the two vocabularies are the
+        // engine's two resources (QRE-01 vs QRE-06), never one's answer.
+        const gov = firstValueFrom(service.govKinds());
+        httpMock.expectOne("/api/aurelius/v1/quality/gov/kinds").flush(govVocabulary);
+        expect(await gov).toEqual(govVocabulary);
+    });
+
+    it("govKinds retries after a failed load instead of caching the failure (EDT-41)", async () => {
+        const failed = firstValueFrom(service.govKinds());
+        httpMock.expectOne("/api/aurelius/v1/quality/gov/kinds").flush({}, { status: 500, statusText: "error" });
+        let rejected = false;
+        try {
+            await failed;
+        } catch {
+            rejected = true;
+        }
+        expect(rejected).toBe(true);
+
+        const retried = firstValueFrom(service.govKinds());
+        httpMock.expectOne("/api/aurelius/v1/quality/gov/kinds").flush(govVocabulary);
+        expect(await retried).toEqual(govVocabulary);
+    });
+
+    it("validateGovRule posts the stored-rule attributes to the governance validate endpoint (EDT-44, QRE-07)", async () => {
+        const answered = firstValueFrom(
+            service.validateGovRule({
+                name: "email_present",
+                dqcheckkind: "ATTRIBUTE_PRESENT",
+                dqattribute: "email",
+                dqanyOf: ["backup"],
+            }),
+        );
+
+        const request = httpMock.expectOne("/api/aurelius/v1/quality/gov/rules/validate");
+        expect(request.request.method).toBe("POST");
+        expect(request.request.body).toEqual({
+            name: "email_present",
+            dqcheckkind: "ATTRIBUTE_PRESENT",
+            dqattribute: "email",
+            dqanyOf: ["backup"],
+        });
+        request.flush({ valid: true, kind: "ATTRIBUTE_PRESENT", dimension: "COMPLETENESS" });
+        expect(await answered).toEqual({ valid: true, kind: "ATTRIBUTE_PRESENT", dimension: "COMPLETENESS" });
+    });
+
+    it("validateGovRule carries a rejected rule's reason as a plain answer (QRE-08)", async () => {
+        const answered = firstValueFrom(service.validateGovRule({ name: "broken" }));
+
+        httpMock
+            .expectOne("/api/aurelius/v1/quality/gov/rules/validate")
+            .flush({ valid: false, reason: "a rule names no check kind" });
+        expect(await answered).toEqual({ valid: false, reason: "a rule names no check kind" });
+    });
 });

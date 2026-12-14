@@ -62,6 +62,7 @@ import {
 } from "./form-fields";
 import { bodyFromEdits, picksAfterConflict, valuesAfterConflict } from "./view-as-entity";
 import { QualityFields, QUALITY_FIELDS_RELATIONSHIP, QUALITY_TYPE_NAME, storedCheckKind } from "./quality-fields";
+import { GovQualityFields, GOV_QUALITY_TYPE_NAME, storedGovCheckKind } from "./gov-quality-fields";
 
 /** The drawer's pane (HST-01, DD-816): the entity form or the audit list. */
 type EditorTab = "entity" | "history";
@@ -108,6 +109,7 @@ type EditorTab = "entity" | "history";
         ClassificationCombobox,
         EntityFields,
         EntityRelationshipInput,
+        GovQualityFields,
         GovernanceLines,
         HistoryTab,
         Holdable,
@@ -140,6 +142,11 @@ export class EntityEditor {
      * DD-477). The drawer owns the Save button, so it reads the child's
      * validity and draft body and hands it the engine's verdict line. */
     private readonly qualityForm = viewChild(QualityFields);
+
+    /** The governance form, once the governance-mode branch renders it
+     * (EDT-41, DD-1019). The drawer owns the Save button, so it reads the
+     * child's validity and draft body and hands it the engine's verdict line. */
+    private readonly govQualityForm = viewChild(GovQualityFields);
 
     /** The verdicts of the last validation (EDT-23 as amended by 12.7). */
     private readonly validation = signal<EntityValidationResponse | null>(null);
@@ -233,7 +240,7 @@ export class EntityEditor {
             return [];
         }
 
-        return this.qualityMode()
+        return this.qualityMode() || this.govQualityMode()
             ? buildQualityGeneralFields(def, defs, this.state.enumsByName(), this.labels)
             : buildFields(def, defs, this.state.enumsByName(), this.labels);
     });
@@ -281,6 +288,20 @@ export class EntityEditor {
     );
 
     /**
+     * Whether the form is the governance rule form (EDT-41, DD-1019): the type
+     * is the governance rule type and the rule is a vocabulary one — create
+     * mode always, edit mode when the entity names a `dqcheckkind`. A legacy
+     * rule without the kind stays in the generic form (EDT-45): the
+     * governance form offers only kinds, and converting one is a human act,
+     * not a rewrite.
+     */
+    protected readonly govQualityMode = computed(
+        () =>
+            this.state.typeName() === GOV_QUALITY_TYPE_NAME &&
+            (this.isCreate || storedGovCheckKind(this.state.entity()) !== ""),
+    );
+
+    /**
      * The pickers the template renders: the whole relationship set, or (in
      * quality mode, EDT-25) the rule's own `fields` end alone — the derived
      * typedefs also carry the DataSet/Referenceable lineage ends, which the
@@ -289,7 +310,9 @@ export class EntityEditor {
     protected readonly renderedRelationshipFields = computed(() => {
         const all = this.relationshipFields();
 
-        return this.qualityMode() ? all.filter((field) => field.name === QUALITY_FIELDS_RELATIONSHIP) : all;
+        return this.qualityMode() || this.govQualityMode()
+            ? all.filter((field) => field.name === QUALITY_FIELDS_RELATIONSHIP)
+            : all;
     });
 
     /** The pickers the parent choice blocks right now (PME-10, DD-751): the
@@ -834,6 +857,12 @@ export class EntityEditor {
 
             return;
         }
+        const govQualityForm = this.govQualityForm();
+        if (this.govQualityMode() && govQualityForm) {
+            this.saveGovQualityRule(govQualityForm);
+
+            return;
+        }
         const formState = this.form()();
         if (formState.invalid() || this.relationshipsMissing()) {
             formState.markAsTouched();
@@ -979,11 +1008,13 @@ export class EntityEditor {
      * components since DD-1017). */
     private formIncomplete(): boolean {
         const qualityForm = this.qualityForm();
+        const govQualityForm = this.govQualityForm();
 
         return (
             this.formInvalid() ||
             this.relationshipsMissing() ||
-            (this.qualityMode() && qualityForm !== undefined && !qualityForm.valid())
+            (this.qualityMode() && qualityForm !== undefined && !qualityForm.valid()) ||
+            (this.govQualityMode() && govQualityForm !== undefined && !govQualityForm.valid())
         );
     }
 
@@ -1108,6 +1139,43 @@ export class EntityEditor {
         }
         const attributes = { ...this.qualitySharedAttributes(), ...qualityForm.ruleAttributes() };
         this.qualityRule.validateRule(attributes).subscribe({
+            next: (answer) => {
+                if (answer.valid) {
+                    this.state.save(
+                        this.doorBody({
+                            attributes,
+                            relationshipFields: this.renderedRelationshipFields(),
+                        }),
+                    );
+                } else {
+                    this.qualityVerdict.set(answer.reason ?? "");
+                }
+            },
+            error: () => this.qualityVerdict.set(this.couldNotCheckLine),
+        });
+    }
+
+    /**
+     * The governance-mode Save (EDT-44, DD-1020): the draft's stored-rule
+     * attributes ride 12.10's validate call first — a rule never saves
+     * unchecked. `{valid: true}` continues with the door save over the minimal
+     * body (EDT-42); `{valid: false}` answers the engine's reason in the
+     * drawer's notification line and does not POST (a later edit clears it,
+     * EDT-44); a transport or non-2xx failure answers the generic "could not
+     * check" line instead. The form's own completeness (name, kind, the
+     * kind's required parameters — EDT-07's rule in governance mode) bails
+     * before the call: an incomplete draft has nothing to check.
+     */
+    private saveGovQualityRule(govQualityForm: GovQualityFields): void {
+        if (!govQualityForm.valid() || this.formInvalid() || this.relationshipsMissing()) {
+            return;
+        }
+        const entity = this.state.entity();
+        if (!entity?.typeName) {
+            return;
+        }
+        const attributes = { ...this.qualitySharedAttributes(), ...govQualityForm.ruleAttributes() };
+        this.qualityRule.validateGovRule(attributes).subscribe({
             next: (answer) => {
                 if (answer.valid) {
                     this.state.save(

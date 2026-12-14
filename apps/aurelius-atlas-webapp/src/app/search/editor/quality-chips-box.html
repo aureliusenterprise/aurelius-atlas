@@ -1,0 +1,31 @@
+<!-- The chips box (EDT-26, EDT-41): the classification box's anatomy (DD-335)
+     minus the suggestions — a typed value commits on Enter, the chips carry the
+     value list. The label and the input pair by id, the way every control in
+     this drawer does. -->
+<p class="label" [id]="labelId()">
+    {{ label() }} @if (required()) {
+    <span class="has-text-danger">*</span>
+    }
+</p>
+<div class="control aurelius-quality-chips-box">
+    @for (value of chips(); track value; let i = $index) {
+    <aurelius-atlas-ui-classification-chip
+        class="aurelius-quality-chip"
+        [label]="value"
+        [deletable]="true"
+        [deleteLabel]="deleteLabel()"
+        (remove)="remove(i)"
+    ></aurelius-atlas-ui-classification-chip>
+    }
+    <input
+        type="text"
+        class="aurelius-quality-chips-input"
+        [id]="inputId()"
+        [value]="text()"
+        [attr.placeholder]="placeholder()"
+        [attr.aria-labelledby]="labelId()"
+        autocomplete="off"
+        (input)="typed($any($event.target).value)"
+        (keyup.enter)="add()"
+    />
+</div>

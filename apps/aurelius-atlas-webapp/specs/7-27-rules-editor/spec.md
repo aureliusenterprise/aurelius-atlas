@@ -52,7 +52,7 @@ Explicitly not delivered here, with the increment that will:
 | --------------------------------------------- | ----------------- | ----------------------------------------------------------------- |
 | A dry run of a rule over a dataset's rows     | a later increment | Needs 12.4's source readers and a server-side evaluation surface  |
 | Deleting a rule                               | 7.9               | The delete flow is 7.9's, for every type                          |
-| Editing `m4i_gov_data_quality` rules          | later             | The validate-entity backend is still the mock (DV-67)             |
+| Editing `m4i_gov_data_quality` rules          | 7.68              | The vocabulary form and the 12.10 endpoints (EDT-41..45)          |
 | Scores on the form (the rule's current score) | 7.25              | The scores surface is 7.25's (DD-369)                             |
 | A box-scoped create `+` on the rules box      | not planned       | The generic create door is the door; a rule is an entity (DD-496) |
 

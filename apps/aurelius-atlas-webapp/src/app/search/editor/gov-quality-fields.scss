@@ -1,0 +1,43 @@
+/*
+ * The governance rule form (EDT-41..EDT-42, DD-1018/DD-1019). The drawer owns
+ * the section, its heading and the notification (EDT-44, EDT-07's place); this
+ * sheet lays out the rule's own stacked controls. Since the shared fields
+ * moved to the drawer's general section (DD-1017) only the between-field
+ * rhythm and the loading line still mirror `entity-editor.component.scss` —
+ * Angular's component-scoped styles mean the drawer's own rules cannot reach
+ * across the boundary, so if the drawer's rhythm changes, this one follows.
+ * The governance form carries no threshold pair (GQ-01): a governance verdict
+ * is boolean, so the sheet holds no slider or percentage rules.
+ */
+
+/* The between-field rhythm (EDT-03's, mirrored): the drawer's own rule cannot
+   reach across the component boundary. The rule's controls stack at this beat
+   (EDT-40, DD-993). */
+.aurelius-editor-field + .aurelius-editor-field {
+    margin-top: 0.75rem;
+}
+
+.aurelius-editor-loading {
+    margin-bottom: 0.75rem;
+}
+
+/* The chips box moved to its own component (`quality-chips-box.scss`) once the
+   dataset form needed the same control (DD-1021). */
+
+/* The read-only dimension (EDT-41): the kind's own, the static type text's
+   shape (EDT-04's edit-mode type line), not a control. */
+.aurelius-quality-dimension-value {
+    overflow-wrap: break-word;
+}
+
+/* The kind's description line (EDT-43): the kind control's own help line,
+   not a field — close under the Select. The dimension that follows keeps
+   the between-field rhythm even with the line between them (the sibling
+   rule below restores what the line breaks). */
+.aurelius-quality-kind-description {
+    margin-top: 0.5rem;
+}
+
+.aurelius-quality-kind-description + .aurelius-editor-field {
+    margin-top: 0.75rem;
+}
