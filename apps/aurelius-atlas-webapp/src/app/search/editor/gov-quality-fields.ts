@@ -21,10 +21,41 @@
  * every required parameter of that kind.
  */
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from "@angular/core";
-import { Subscription } from "rxjs";
 
-import { ClassificationChip, Select } from "aurelius-atlas-ui";
+import { Select } from "aurelius-atlas-ui";
 import { QualityRuleService, type AtlasEntity, type QualityKind, type QualityKinds } from "aurelius-atlas-data-access";
+
+import { QualityChipsBox } from "./quality-chips-box";
+import {
+    loadRuleKinds,
+    ruleActiveChanged,
+    ruleBaseAttributes,
+    ruleDimensionText,
+    ruleKindDescription,
+    ruleKindPicked,
+    ruleKindRows,
+    ruleParamAttributes,
+    ruleParamChanged,
+    ruleParamFields,
+    ruleParamText,
+    ruleRowFor,
+    ruleSelectedKind,
+    ruleSeedParams,
+    ruleValid,
+    storedCheckKind,
+    RULE_ACTIVE_LABEL,
+    RULE_DIMENSION_LABEL,
+    RULE_KINDS_FAILED_LINE,
+    RULE_KIND_LABEL,
+    type RuleKindsState,
+    type RuleParamField,
+    type RuleParamTableEntry,
+    type RuleRow,
+    type RuleValuesBase,
+} from "./rule-form";
+
+// The drawer and the specs read the stored kind through this module (EDT-41/45).
+export const storedGovCheckKind = storedCheckKind;
 
 /** The editor drawer this form belongs to (EDT-41): the governance rule type. */
 export const GOV_QUALITY_TYPE_NAME = "m4i_gov_data_quality";
@@ -39,7 +70,7 @@ type GovParamKind = "text" | "chips";
  * name renders as text (DD-491's consequence, mirrored): a kind added to the
  * engine appears in the form with no webapp change.
  */
-const GOV_PARAMS: Readonly<Record<string, { kind: GovParamKind; label: string; stored: string }>> = {
+const GOV_PARAMS: Readonly<Record<string, RuleParamTableEntry<GovParamKind>>> = {
     attribute: { kind: "text", label: "Attribute", stored: "dqattribute" },
     anyOf: { kind: "chips", label: "Any Of", stored: "dqanyOf" },
 };
@@ -65,49 +96,24 @@ const GOV_KIND_DESCRIPTIONS: Readonly<Record<string, string>> = {
     ATTRIBUTE_NOT_EMPTY: $localize`:@@search.components.editor.dataQualityRule.kindDescription.ATTRIBUTE_NOT_EMPTY:The attribute holds a value to show.`,
 };
 
-/** The human name of each dimension (EDT-43): the same copy rule as the kinds. */
-const GOV_DIMENSION_NAMES: Readonly<Record<string, string>> = {
-    ACCURACY: $localize`:@@search.components.editor.dataQualityRule.dimension.ACCURACY:Accuracy`,
-    COMPLETENESS: $localize`:@@search.components.editor.dataQualityRule.dimension.COMPLETENESS:Completeness`,
-    TIMELINESS: $localize`:@@search.components.editor.dataQualityRule.dimension.TIMELINESS:Timeliness`,
-    UNIQUENESS: $localize`:@@search.components.editor.dataQualityRule.dimension.UNIQUENESS:Uniqueness`,
-    VALIDITY: $localize`:@@search.components.editor.dataQualityRule.dimension.VALIDITY:Validity`,
-};
-
 /** One parameter row for the template: the engine's name and its rendering. */
-export type GovQualityParamField = {
-    readonly name: string;
-    readonly stored: string;
-    readonly label: string;
-    readonly kind: GovParamKind;
-    readonly required: boolean;
-};
+export type GovQualityParamField = RuleParamField<GovParamKind>;
 
 /** The values the governance form holds (EDT-41/42): the rule's own fields —
  * the chosen kind, `active`, the two verdict messages and its parameters — as
  * the controls hold them. The shared name and rule description ride the
  * drawer's own value model (DD-1017). There is no threshold: a governance
  * verdict is boolean (GQ-01). */
-type GovQualityValues = {
-    readonly kind: string;
-    readonly active: boolean;
+type GovQualityValues = RuleValuesBase & {
     readonly compliantMessage: string;
     readonly nonCompliantMessage: string;
-    readonly params: Readonly<Record<string, string | string[]>>;
 };
 
 /** A Select row over a string (the kinds). */
-type Row = { name: string; label: string };
-
-/** Whether a stored attribute value is a usable governance vocabulary kind name (EDT-41/45). */
-export function storedGovCheckKind(entity: AtlasEntity | null): string {
-    const raw = entity?.attributes?.["dqcheckkind"];
-
-    return typeof raw === "string" && raw !== "" ? raw : "";
-}
+type Row = RuleRow;
 
 @Component({
-    imports: [ClassificationChip, Select],
+    imports: [QualityChipsBox, Select],
     selector: "aurelius-atlas-webapp-gov-quality-fields",
     templateUrl: "./gov-quality-fields.html",
     styleUrl: "./gov-quality-fields.scss",
@@ -118,10 +124,6 @@ export class GovQualityFields {
 
     /** The vocabulary answer once loaded (the kind rows). */
     private readonly vocabulary = signal<QualityKinds | null>(null);
-
-    /** The kinds call (the drawer's dismissal cannot cancel it; the service
-     * caches the answer for every later open, EDT-41). */
-    private kindsSubscription: Subscription | null = null;
 
     /** The entity guid the values were seeded from (the seed runs once). */
     private seededFrom: string | null = null;
@@ -143,7 +145,7 @@ export class GovQualityFields {
 
     /** The vocabulary's load state (EDT-41): while it loads the form is the
      * loading line; a failure says so and offers nothing. */
-    protected readonly kindsState = signal<"loading" | "failed" | "ready">("loading");
+    protected readonly kindsState = signal<RuleKindsState>("loading");
 
     /** The form's values (EDT-41/42). */
     protected readonly values = signal<GovQualityValues>({
@@ -154,63 +156,40 @@ export class GovQualityFields {
         params: {},
     });
 
-    /** The chips box's typed text (one box is ever on screen: a kind carries
-     * `anyOf`, the one list control). */
-    protected readonly chipText = signal("");
-
     /** The kind rows (EDT-41, EDT-43): each labelled by its human name —
      * the raw engine name is never shown — and ordered by that label. */
-    protected readonly kindRows = computed<Row[]>(() =>
-        (this.vocabulary()?.kinds ?? [])
-            .map((kind) => ({
-                name: kind.name,
-                label: GOV_KIND_NAMES[kind.name] ?? kind.name,
-            }))
-            .sort((a, b) => a.label.localeCompare(b.label)),
-    );
+    protected readonly kindRows = computed<Row[]>(() => ruleKindRows(this.vocabulary(), GOV_KIND_NAMES));
 
     /** The chosen kind's description line (EDT-43): shown between the kind
      * and the dimension, empty for a kind the catalogue does not name. */
-    protected readonly kindDescription = computed<string>(() => GOV_KIND_DESCRIPTIONS[this.values().kind] ?? "");
-
-    /** The kind Select's selected row, off the values (identity match). */
-    protected readonly kindSelected = computed<Row | null>(
-        () => this.kindRows().find((row) => row.name === this.values().kind) ?? null,
+    protected readonly kindDescription = computed<string>(() =>
+        ruleKindDescription(GOV_KIND_DESCRIPTIONS, this.values().kind),
     );
 
+    /** The kind Select's selected row, off the values (identity match). */
+    protected readonly kindSelected = computed<Row | null>(() => ruleRowFor(this.kindRows(), this.values().kind));
+
     /** The chosen kind's resource entry, or null before the first pick. */
-    protected readonly selectedKind = computed<QualityKind | null>(
-        () => (this.vocabulary()?.kinds ?? []).find((kind) => kind.name === this.values().kind) ?? null,
+    protected readonly selectedKind = computed<QualityKind | null>(() =>
+        ruleSelectedKind(this.vocabulary(), this.values().kind),
     );
 
     /** The parameter controls (EDT-41): the chosen kind's required then
      * optional parameters, in the order the resource lists them. */
-    protected readonly paramFields = computed<GovQualityParamField[]>(() => {
-        const kind = this.selectedKind();
-        if (kind === null) {
-            return [];
-        }
-
-        return [
-            ...kind.required.map((name) => this.paramFieldOf(name, true)),
-            ...kind.optional.map((name) => this.paramFieldOf(name, false)),
-        ];
-    });
+    protected readonly paramFields = computed<GovQualityParamField[]>(() =>
+        ruleParamFields(this.vocabulary(), this.values().kind, GOV_PARAMS),
+    );
 
     /** The read-only dimension line (EDT-41, EDT-43): the kind's own
      * dimension, in its human name (raw engine name as the fallback). */
-    protected readonly dimensionText = computed(() => {
-        const dimension = this.selectedKind()?.dimension ?? "";
+    protected readonly dimensionText = computed(() => ruleDimensionText(this.selectedKind()));
 
-        return GOV_DIMENSION_NAMES[dimension] ?? dimension;
-    });
-
-    protected readonly dimensionLabel = $localize`:@@search.components.editor.govQuality.dimension:Dimension`;
+    protected readonly dimensionLabel = RULE_DIMENSION_LABEL;
 
     /** The vocabulary's own labels (EDT-41/42). */
-    protected readonly kindLabel = $localize`:@@search.components.editor.dataQualityRule.checkKind:Check kind`;
+    protected readonly kindLabel = RULE_KIND_LABEL;
 
-    protected readonly activeLabel = $localize`:@@search.components.editor.dataQualityRule.active:Active`;
+    protected readonly activeLabel = RULE_ACTIVE_LABEL;
 
     /** The two verdict messages (EDT-42, GQ-06): the rule's own sentences for
      * its two verdicts, the legacy editor's fields carried over (DV-148). */
@@ -218,29 +197,13 @@ export class GovQualityFields {
 
     protected readonly nonCompliantMessageLabel = $localize`:@@search.components.editor.attribute.nonCompliantMessage:Non-compliant Message`;
 
-    /** The chips box's placeholder (EDT-41, the classification box's shape). */
-    protected readonly addValueLabel = $localize`:@@search.components.editor.dataQualityRule.addValue:Add a value...`;
-
     /** The kinds load failed (EDT-41): the form says so and offers nothing. */
-    protected readonly kindsFailedLine = $localize`:@@search.components.editor.dataQualityRule.kindsFailed:The rule kinds could not be loaded.`;
-
-    /** The chips' delete label (the drawer's, UIC-24). */
-    protected readonly deleteLabel = $localize`:@@search.components.editor.delete:Delete`;
+    protected readonly kindsFailedLine = RULE_KINDS_FAILED_LINE;
 
     constructor() {
         // The vocabulary loads on open (EDT-41); the service caches after its
         // first success, so a second drawer open answers without a call.
-        this.kindsSubscription = this.qualityRule.govKinds().subscribe({
-            next: (answer) => {
-                this.kindsSubscription = null;
-                this.vocabulary.set(answer);
-                this.kindsState.set("ready");
-            },
-            error: () => {
-                this.kindsSubscription = null;
-                this.kindsState.set("failed");
-            },
-        });
+        loadRuleKinds(this.qualityRule.govKinds(), this.vocabulary, this.kindsState);
 
         // The seed (EDT-45): an existing rule opens with its kind, the kind's
         // parameters, its `active` and its two verdict messages — under the
@@ -254,17 +217,6 @@ export class GovQualityFields {
             this.seededFrom = guid;
             const kind = storedGovCheckKind(entity);
             const attributes = entity.attributes ?? {};
-            const params: Record<string, string | string[]> = {};
-            for (const name of this.paramNamesOf(kind)) {
-                const raw = attributes[GOV_PARAMS[name]?.stored ?? ""];
-                if (typeof raw === "string") {
-                    params[name] = raw;
-                } else if (Array.isArray(raw)) {
-                    params[name] = raw.map((value) => String(value ?? ""));
-                } else if (typeof raw === "number") {
-                    params[name] = String(raw);
-                }
-            }
             this.values.set({
                 kind,
                 active: this.mode() === "create" ? true : attributes["active"] === true,
@@ -274,7 +226,7 @@ export class GovQualityFields {
                     typeof attributes["nonCompliantMessage"] === "string"
                         ? String(attributes["nonCompliantMessage"])
                         : "",
-                params,
+                params: ruleSeedParams(this.vocabulary(), kind, GOV_PARAMS, attributes),
             });
         });
     }
@@ -286,12 +238,7 @@ export class GovQualityFields {
     valid(): boolean {
         const values = this.values();
 
-        return (
-            values.kind !== "" &&
-            this.paramFields()
-                .filter((field) => field.required)
-                .every((field) => this.paramFilled(field.name))
-        );
+        return ruleValid(values.kind, this.paramFields(), values.params);
     }
 
     /**
@@ -305,16 +252,8 @@ export class GovQualityFields {
      */
     ruleAttributes(): Record<string, unknown> {
         const values = this.values();
-        const entity = this.entity();
-        const attributes: Record<string, unknown> = {
-            id: this.mode() === "create" ? -1 : (entity?.attributes?.["id"] ?? -1),
-            active: values.active,
-            dqcheckkind: values.kind,
-        };
-        const qualifiedName = entity?.attributes?.["qualifiedName"];
-        if (typeof qualifiedName === "string" && qualifiedName !== "") {
-            attributes["qualifiedName"] = qualifiedName;
-        }
+        const attributes = ruleBaseAttributes(this.mode(), this.entity(), values.active);
+        attributes["dqcheckkind"] = values.kind;
         const compliant = values.compliantMessage.trim();
         if (compliant !== "") {
             attributes["compliantMessage"] = compliant;
@@ -324,18 +263,19 @@ export class GovQualityFields {
             attributes["nonCompliantMessage"] = nonCompliant;
         }
 
-        return Object.assign(attributes, this.paramAttributes());
+        // A governance kind carries no number control, so the numeric set is empty.
+        return Object.assign(attributes, ruleParamAttributes(this.paramFields(), values.params, []));
     }
 
     /** Choose or switch the kind (EDT-41): the old kind's parameters clear,
      * the same switch EDT-04's type pick does. */
     protected kindPicked(row: Row | null): void {
-        this.touch((current) => ({ ...current, kind: row?.name ?? "", params: {} }));
+        this.touch((current) => ruleKindPicked(current, row?.name ?? ""));
     }
 
     /** The `active` checkbox (EDT-42). */
     protected activeChanged(checked: boolean): void {
-        this.touch((current) => ({ ...current, active: checked }));
+        this.touch((current) => ruleActiveChanged(current, checked));
     }
 
     /** The compliant message field (EDT-42). */
@@ -350,74 +290,18 @@ export class GovQualityFields {
 
     /** A text parameter field's text (EDT-41). */
     protected paramChanged(name: string, text: string): void {
-        this.touch((current) => ({ ...current, params: { ...current.params, [name]: text } }));
+        this.touch((current) => ruleParamChanged(current, name, text));
     }
 
-    /** The chips box's typed text (EDT-41's list control). */
-    protected chipTextChanged(text: string): void {
-        this.chipText.set(text);
-    }
-
-    /** Enter commits the typed value as a chip (the classification box's
-     * rule, DD-335): trimmed, non-empty, never a duplicate of a chip the
-     * box already holds. The text clears only on a real add. */
-    protected addChip(name: string): void {
-        const text = this.chipText().trim();
-        if (text === "") {
-            return;
-        }
-        const current = this.values().params[name];
-        const list = Array.isArray(current) ? current : [];
-        if (list.includes(text)) {
-            this.chipText.set("");
-
-            return;
-        }
-        this.touch((values) => ({ ...values, params: { ...values.params, [name]: [...list, text] } }));
-        this.chipText.set("");
-    }
-
-    /** Remove one chip (the value list is the field's full value). */
-    protected removeChip(name: string, index: number): void {
-        const current = this.values().params[name];
-        const list = Array.isArray(current) ? current : [];
-        this.touch((values) => ({
-            ...values,
-            params: { ...values.params, [name]: list.filter((_, i) => i !== index) },
-        }));
-    }
-
-    /** The chips a parameter box holds (EDT-41). */
-    protected chipsOf(name: string): readonly string[] {
-        const current = this.values().params[name];
-
-        return Array.isArray(current) ? current : [];
+    /** A chips box's edit (EDT-41): the box owns the commit rule (DD-335) and
+     * hands back the parameter map with one chip added or removed. */
+    protected paramsReplaced(params: Record<string, string | string[]>): void {
+        this.touch((values) => ({ ...values, params }));
     }
 
     /** A text parameter's value as text (the input's own value). */
     protected paramText(name: string): string {
-        const current = this.values().params[name];
-
-        return typeof current === "string" ? current : "";
-    }
-
-    /** The chosen kind's `dq` parameters as stored attributes: only the kind
-     * names (EDT-42), empty controls absent. */
-    private paramAttributes(): Record<string, unknown> {
-        const attributes: Record<string, unknown> = {};
-        for (const field of this.paramFields()) {
-            const raw = this.values().params[field.name];
-            if (typeof raw === "string") {
-                const text = raw.trim();
-                if (text !== "") {
-                    attributes[field.stored] = text;
-                }
-            } else if (Array.isArray(raw) && raw.length > 0) {
-                attributes[field.stored] = raw;
-            }
-        }
-
-        return attributes;
+        return ruleParamText(this.values().params, name);
     }
 
     /** One edit: write the values and tell the drawer (EDT-44's "a later
@@ -426,32 +310,5 @@ export class GovQualityFields {
     private touch(edit: (current: GovQualityValues) => GovQualityValues): void {
         this.values.update(edit);
         this.edits.emit();
-    }
-
-    /** The chosen kind's parameter names (required then optional). */
-    private paramNamesOf(kindName: string): readonly string[] {
-        const kind = (this.vocabulary()?.kinds ?? []).find((entry) => entry.name === kindName);
-
-        return kind === undefined ? [] : [...kind.required, ...kind.optional];
-    }
-
-    /** Whether a required parameter carries a value (EDT-07's check). */
-    private paramFilled(name: string): boolean {
-        const raw = this.values().params[name];
-        if (typeof raw === "string") {
-            return raw.trim() !== "";
-        }
-
-        return Array.isArray(raw) && raw.length > 0;
-    }
-
-    /** The parameter row: the table's entry, or a text row for a parameter
-     * the table never saw (DD-491's consequence: a new kind still renders). */
-    private paramFieldOf(name: string, required: boolean): GovQualityParamField {
-        const known = GOV_PARAMS[name];
-
-        return known === undefined
-            ? { name, stored: `dq${name}`, label: name, kind: "text", required }
-            : { name, stored: known.stored, label: known.label, kind: known.kind, required };
     }
 }

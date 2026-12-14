@@ -84,3 +84,40 @@ styles, and the drawer would still need a type switch to mount the right one.
 Rendering the governance form as the generic attribute list (today's shape):
 refused, it draws every attribute of both vocabularies at once and accepts a
 shape the engine rejects (DQS-08), which is the problem this increment solves.
+
+### DD-1021. The two rule forms share a pure helper module and one chips component
+
+- **Status:** Proposed
+- **Increment:** 7.68
+- **Date:** 2026-12-14
+
+**Decision.** `QualityFields` and `GovQualityFields` answer every shared rule
+question through the pure functions in `rule-form.ts`, and both render a
+value list through one `QualityChipsBox` component. Neither form extends the
+other, and neither reads a shared base class. Each keeps its own value model,
+its own seed, its own template, and its own parameter and kind tables.
+
+**Reason.** Sonar reported the new governance form at 8.9 percent duplicated
+new lines against a 3 percent gate. Every duplicated line was code the two
+forms had written twice: the vocabulary reads, the parameter rows, the chips
+edits, and the draft attributes. Extracting them removes the duplication
+instead of hiding it, and it keeps DD-1019's refusal of a base component
+intact. The functions are pure, so each takes the values and returns new ones.
+A component stays a thin owner of one signal, and the saved logic has one
+spec file (`rule-form.spec.ts`) rather than two partial copies.
+
+**Alternatives.** A shared base component: refused again, for DD-1019's
+reason. A `sonar.cpd.exclusions` entry for the two files: refused, the
+precedent (DD-857, `layouts.ts`) is for declarative tables that repeat a
+shape by design, and a rule form is logic that a reader must be able to trust
+in one place. Leaving the copy and accepting the gate failure: refused, the
+two forms drift on the first fix to either one.
+
+**Consequences.** A change to shared rule behaviour lands in `rule-form.ts`
+and is tested once. A change to one shape stays in that shape's file. The
+module is named `rule-form.ts` because NMG-01 retires the `-state.ts` suffix
+(`store-naming.spec.ts`), and it is not a store, so it does not join the
+pinned `.store.ts` list. `QualityChipsBox` lives in `search/editor/` and is
+imported only from `search/editor/`, which keeps the search layer boundaries
+the purity gate checks. The chips markup, its `editor-<stored>` ids and its
+classes moved with it, so both form specs drive the control unchanged.

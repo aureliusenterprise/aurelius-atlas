@@ -1,8 +1,38 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from "@angular/core";
-import { Subscription } from "rxjs";
-
-import { ClassificationChip, Select } from "aurelius-atlas-ui";
+import { Select } from "aurelius-atlas-ui";
 import { QualityRuleService, type AtlasEntity, type QualityKind, type QualityKinds } from "aurelius-atlas-data-access";
+
+import { QualityChipsBox } from "./quality-chips-box";
+import {
+    loadRuleKinds,
+    ruleActiveChanged,
+    ruleBaseAttributes,
+    ruleDimensionText,
+    ruleKindDescription,
+    ruleKindPicked,
+    ruleKindRows,
+    ruleRowFor,
+    ruleParamAttributes,
+    ruleParamChanged,
+    ruleParamFields,
+    ruleParamText,
+    ruleSelectedKind,
+    ruleSeedParams,
+    ruleValid,
+    storedCheckKind,
+    RULE_ACTIVE_LABEL,
+    RULE_DIMENSION_LABEL,
+    RULE_KINDS_FAILED_LINE,
+    RULE_KIND_LABEL,
+    type RuleKindsState,
+    type RuleParamField,
+    type RuleParamTableEntry,
+    type RuleRow,
+    type RuleValuesBase,
+} from "./rule-form";
+
+// The drawer and the specs read the stored kind through this module (EDT-25/29).
+export { storedCheckKind };
 
 /** The editor drawer this form belongs to (EDT-25): the rule type. */
 export const QUALITY_TYPE_NAME = "m4i_data_quality";
@@ -22,7 +52,7 @@ type ParamKind = "text" | "chips" | "number" | "integer" | "type";
  * renders as text (DD-491's consequence): a kind added to the engine appears
  * in the form with no webapp change.
  */
-const PARAMS: Readonly<Record<string, { kind: ParamKind; label: string; stored: string }>> = {
+const PARAMS: Readonly<Record<string, RuleParamTableEntry<ParamKind>>> = {
     column: { kind: "text", label: "Column", stored: "dqcolumn" },
     pattern: { kind: "text", label: "Pattern", stored: "dqpattern" },
     values: { kind: "chips", label: "Values", stored: "dqvalues" },
@@ -34,6 +64,10 @@ const PARAMS: Readonly<Record<string, { kind: ParamKind; label: string; stored: 
     maxAgeHours: { kind: "number", label: "Max Age Hours", stored: "dqmaxAgeHours" },
     minColumns: { kind: "integer", label: "Min Columns", stored: "dqminColumns" },
 };
+
+/** The controls whose text the store keeps as a number (EDT-26): the two
+ * numeric kinds. A text field's value reaches the body as text. */
+const NUMERIC_PARAM_KINDS: readonly ParamKind[] = ["number", "integer"];
 
 /**
  * The human name of each check kind (EDT-31, DD-493): webapp copy in both
@@ -72,47 +106,19 @@ const KIND_DESCRIPTIONS: Readonly<Record<string, string>> = {
     ROW_NOT_EMPTY: $localize`:@@search.components.editor.dataQualityRule.kindDescription.ROW_NOT_EMPTY:Every row carries all of the chosen columns.`,
 };
 
-/**
- * The human name of each dimension (EDT-31): the same copy rule as the
- * kinds, keyed by the engine's name, raw name as the fallback.
- */
-const DIMENSION_NAMES: Readonly<Record<string, string>> = {
-    ACCURACY: $localize`:@@search.components.editor.dataQualityRule.dimension.ACCURACY:Accuracy`,
-    COMPLETENESS: $localize`:@@search.components.editor.dataQualityRule.dimension.COMPLETENESS:Completeness`,
-    TIMELINESS: $localize`:@@search.components.editor.dataQualityRule.dimension.TIMELINESS:Timeliness`,
-    UNIQUENESS: $localize`:@@search.components.editor.dataQualityRule.dimension.UNIQUENESS:Uniqueness`,
-    VALIDITY: $localize`:@@search.components.editor.dataQualityRule.dimension.VALIDITY:Validity`,
-};
-
 /** One parameter row for the template: the engine's name and its rendering. */
-export type QualityParamField = {
-    readonly name: string;
-    readonly stored: string;
-    readonly label: string;
-    readonly kind: ParamKind;
-    readonly required: boolean;
-};
+export type QualityParamField = RuleParamField<ParamKind>;
 
 /** The values the quality form holds (EDT-26/27): the rule's own fields — the
  * chosen kind, `active`, `threshold` and its parameters — as the controls hold
  * them (texts and numbers as typed strings, the chips as lists). The shared
  * name and rule description ride the drawer's own value model (DD-1017). */
-type QualityValues = {
-    readonly kind: string;
-    readonly active: boolean;
+type QualityValues = RuleValuesBase & {
     readonly threshold: string;
-    readonly params: Readonly<Record<string, string | string[]>>;
 };
 
 /** A Select row over a string (the kinds, the castable types). */
-type Row = { name: string; label: string };
-
-/** Whether a stored attribute value is a usable vocabulary kind name (EDT-25/29). */
-export function storedCheckKind(entity: AtlasEntity | null): string {
-    const raw = entity?.attributes?.["dqcheckkind"];
-
-    return typeof raw === "string" && raw !== "" ? raw : "";
-}
+type Row = RuleRow;
 
 /**
  * The quality rule form (EDT-25..EDT-26/29, DD-477/DD-491/DD-1017): the body
@@ -139,7 +145,7 @@ export function storedCheckKind(entity: AtlasEntity | null): string {
  * parameter of that kind.
  */
 @Component({
-    imports: [ClassificationChip, Select],
+    imports: [QualityChipsBox, Select],
     selector: "aurelius-atlas-webapp-quality-fields",
     templateUrl: "./quality-fields.html",
     styleUrl: "./quality-fields.scss",
@@ -150,10 +156,6 @@ export class QualityFields {
 
     /** The vocabulary answer once loaded (the kind rows, the castable types). */
     private readonly vocabulary = signal<QualityKinds | null>(null);
-
-    /** The kinds call (the drawer's dismissal cannot cancel it; the service
-     * caches the answer for every later open, EDT-30). */
-    private kindsSubscription: Subscription | null = null;
 
     /** The percentage field's raw typed text (EDT-32), kept beside the
      * ratio so a half-typed value ("0", "9.") survives the next redraw.
@@ -182,7 +184,7 @@ export class QualityFields {
     /** The vocabulary's load state (EDT-25): while it loads the form is the
      * loading line; a failure says so and offers nothing (the save stays
      * closed — there is no kind to draft without it). */
-    protected readonly kindsState = signal<"loading" | "failed" | "ready">("loading");
+    protected readonly kindsState = signal<RuleKindsState>("loading");
 
     /** The form's values (EDT-26/27). */
     protected readonly values = signal<QualityValues>({
@@ -192,50 +194,31 @@ export class QualityFields {
         params: {},
     });
 
-    /** The chips box's typed text (one box is ever on screen: a kind carries
-     * `values` or `columns`, never both). */
-    protected readonly chipText = signal("");
-
     /** The kind rows (EDT-25, EDT-31): each labelled by its human name —
      * the raw engine name is never shown — and ordered by that label, so
      * the picker reads as a word list rather than the resource's internal
      * order. Rebuilt per answer; the Select matches its value by identity. */
-    protected readonly kindRows = computed<Row[]>(() =>
-        (this.vocabulary()?.kinds ?? [])
-            .map((kind) => ({
-                name: kind.name,
-                label: KIND_NAMES[kind.name] ?? kind.name,
-            }))
-            .sort((a, b) => a.label.localeCompare(b.label)),
-    );
+    protected readonly kindRows = computed<Row[]>(() => ruleKindRows(this.vocabulary(), KIND_NAMES));
 
     /** The chosen kind's description line (EDT-31): shown between the kind
      * and the dimension, empty for a kind the catalogue does not name. */
-    protected readonly kindDescription = computed<string>(() => KIND_DESCRIPTIONS[this.values().kind] ?? "");
-
-    /** The kind Select's selected row, off the values (identity match). */
-    protected readonly kindSelected = computed<Row | null>(
-        () => this.kindRows().find((row) => row.name === this.values().kind) ?? null,
+    protected readonly kindDescription = computed<string>(() =>
+        ruleKindDescription(KIND_DESCRIPTIONS, this.values().kind),
     );
 
+    /** The kind Select's selected row, off the values (identity match). */
+    protected readonly kindSelected = computed<Row | null>(() => ruleRowFor(this.kindRows(), this.values().kind));
+
     /** The chosen kind's resource entry, or null before the first pick. */
-    protected readonly selectedKind = computed<QualityKind | null>(
-        () => (this.vocabulary()?.kinds ?? []).find((kind) => kind.name === this.values().kind) ?? null,
+    protected readonly selectedKind = computed<QualityKind | null>(() =>
+        ruleSelectedKind(this.vocabulary(), this.values().kind),
     );
 
     /** The parameter controls (EDT-25/26): the chosen kind's required then
      * optional parameters, in the order the resource lists them. */
-    protected readonly paramFields = computed<QualityParamField[]>(() => {
-        const kind = this.selectedKind();
-        if (kind === null) {
-            return [];
-        }
-
-        return [
-            ...kind.required.map((name) => this.paramFieldOf(name, true)),
-            ...kind.optional.map((name) => this.paramFieldOf(name, false)),
-        ];
-    });
+    protected readonly paramFields = computed<QualityParamField[]>(() =>
+        ruleParamFields(this.vocabulary(), this.values().kind, PARAMS),
+    );
 
     /** The castable-types rows for the `type` parameter (EDT-26). */
     protected readonly typeRows = computed<Row[]>(() =>
@@ -252,11 +235,7 @@ export class QualityFields {
 
     /** The read-only dimension line (EDT-25, EDT-31): the kind's own
      * dimension, in its human name (raw engine name as the fallback). */
-    protected readonly dimensionText = computed(() => {
-        const dimension = this.selectedKind()?.dimension ?? "";
-
-        return DIMENSION_NAMES[dimension] ?? dimension;
-    });
+    protected readonly dimensionText = computed(() => ruleDimensionText(this.selectedKind()));
 
     /** The slider's low bound (EDT-32, DD-494): the served
      * `thresholdMin` (QRE-01), 0 before the vocabulary loads. */
@@ -296,38 +275,22 @@ export class QualityFields {
     /** Whether the kind is chosen (a required half of EDT-07's rule here). */
     protected readonly kindMissing = computed(() => this.values().kind === "");
 
-    protected readonly dimensionLabel = $localize`:@@search.components.editor.govQuality.dimension:Dimension`;
+    protected readonly dimensionLabel = RULE_DIMENSION_LABEL;
 
     /** The vocabulary's own labels (EDT-25/27). */
-    protected readonly kindLabel = $localize`:@@search.components.editor.dataQualityRule.checkKind:Check kind`;
+    protected readonly kindLabel = RULE_KIND_LABEL;
 
-    protected readonly activeLabel = $localize`:@@search.components.editor.dataQualityRule.active:Active`;
+    protected readonly activeLabel = RULE_ACTIVE_LABEL;
 
     protected readonly thresholdLabel = $localize`:@@search.components.editor.dataQualityRule.threshold:Threshold`;
 
-    /** The chips box's placeholder (EDT-26, the classification box's shape). */
-    protected readonly addValueLabel = $localize`:@@search.components.editor.dataQualityRule.addValue:Add a value...`;
-
     /** The kinds load failed (EDT-25): the form says so and offers nothing. */
-    protected readonly kindsFailedLine = $localize`:@@search.components.editor.dataQualityRule.kindsFailed:The rule kinds could not be loaded.`;
-
-    /** The chips' delete label (the drawer's, UIC-24). */
-    protected readonly deleteLabel = $localize`:@@search.components.editor.delete:Delete`;
+    protected readonly kindsFailedLine = RULE_KINDS_FAILED_LINE;
 
     constructor() {
         // The vocabulary loads on open (EDT-25); the service caches after its
         // first success, so a second drawer open answers without a call.
-        this.kindsSubscription = this.qualityRule.kinds().subscribe({
-            next: (answer) => {
-                this.kindsSubscription = null;
-                this.vocabulary.set(answer);
-                this.kindsState.set("ready");
-            },
-            error: () => {
-                this.kindsSubscription = null;
-                this.kindsState.set("failed");
-            },
-        });
+        loadRuleKinds(this.qualityRule.kinds(), this.vocabulary, this.kindsState);
 
         // The seed (EDT-29): an existing rule opens with its kind, the kind's
         // parameters, its `active` and `threshold` — under the EDT-26 names,
@@ -342,24 +305,13 @@ export class QualityFields {
             this.seededFrom = guid;
             const kind = storedCheckKind(entity);
             const attributes = entity.attributes ?? {};
-            const params: Record<string, string | string[]> = {};
-            for (const name of this.paramNamesOf(kind)) {
-                const raw = attributes[PARAMS[name]?.stored ?? ""];
-                if (typeof raw === "string") {
-                    params[name] = raw;
-                } else if (Array.isArray(raw)) {
-                    params[name] = raw.map((value) => String(value ?? ""));
-                } else if (typeof raw === "number") {
-                    params[name] = String(raw);
-                }
-            }
             const threshold = attributes["threshold"];
             this.thresholdBox.set("");
             this.values.set({
                 kind,
                 active: this.mode() === "create" ? true : attributes["active"] === true,
                 threshold: typeof threshold === "number" ? String(threshold) : "",
-                params,
+                params: ruleSeedParams(this.vocabulary(), kind, PARAMS, attributes),
             });
         });
     }
@@ -371,12 +323,7 @@ export class QualityFields {
     valid(): boolean {
         const values = this.values();
 
-        return (
-            values.kind !== "" &&
-            this.paramFields()
-                .filter((field) => field.required)
-                .every((field) => this.paramFilled(field.name))
-        );
+        return ruleValid(values.kind, this.paramFields(), values.params);
     }
 
     /**
@@ -395,30 +342,22 @@ export class QualityFields {
      */
     ruleAttributes(): Record<string, unknown> {
         const values = this.values();
-        const entity = this.entity();
-        const attributes: Record<string, unknown> = {
-            id: this.mode() === "create" ? -1 : (entity?.attributes?.["id"] ?? -1),
-            active: values.active,
-            threshold: values.threshold.trim() === "" ? 1.0 : Number(values.threshold),
-            dqcheckkind: values.kind,
-        };
-        const qualifiedName = entity?.attributes?.["qualifiedName"];
-        if (typeof qualifiedName === "string" && qualifiedName !== "") {
-            attributes["qualifiedName"] = qualifiedName;
-        }
+        const attributes = ruleBaseAttributes(this.mode(), this.entity(), values.active);
+        attributes["threshold"] = values.threshold.trim() === "" ? 1.0 : Number(values.threshold);
+        attributes["dqcheckkind"] = values.kind;
 
-        return Object.assign(attributes, this.paramAttributes());
+        return Object.assign(attributes, ruleParamAttributes(this.paramFields(), values.params, NUMERIC_PARAM_KINDS));
     }
 
     /** Choose or switch the kind (EDT-26): the old kind's parameters clear,
      * the same switch EDT-04's type pick does. */
     protected kindPicked(row: Row | null): void {
-        this.touch((current) => ({ ...current, kind: row?.name ?? "", params: {} }));
+        this.touch((current) => ruleKindPicked(current, row?.name ?? ""));
     }
 
     /** The `active` checkbox (EDT-27). */
     protected activeChanged(checked: boolean): void {
-        this.touch((current) => ({ ...current, active: checked }));
+        this.touch((current) => ruleActiveChanged(current, checked));
     }
 
     /** The slider's move (EDT-32): the dragged ratio becomes the value and
@@ -452,7 +391,7 @@ export class QualityFields {
 
     /** A text/number parameter field's text (EDT-26). */
     protected paramChanged(name: string, text: string): void {
-        this.touch((current) => ({ ...current, params: { ...current.params, [name]: text } }));
+        this.touch((current) => ruleParamChanged(current, name, text));
     }
 
     /** The `type` Select's pick (EDT-26). */
@@ -460,73 +399,15 @@ export class QualityFields {
         this.touch((current) => ({ ...current, params: { ...current.params, type: row?.name ?? "" } }));
     }
 
-    /** The chips box's typed text (EDT-26's list control). */
-    protected chipTextChanged(text: string): void {
-        this.chipText.set(text);
-    }
-
-    /** Enter commits the typed value as a chip (the classification box's
-     * rule, DD-335): trimmed, non-empty, never a duplicate of a chip the
-     * box already holds. The text clears only on a real add. */
-    protected addChip(name: string): void {
-        const text = this.chipText().trim();
-        if (text === "") {
-            return;
-        }
-        const current = this.values().params[name];
-        const list = Array.isArray(current) ? current : [];
-        if (list.includes(text)) {
-            this.chipText.set("");
-
-            return;
-        }
-        this.touch((values) => ({ ...values, params: { ...values.params, [name]: [...list, text] } }));
-        this.chipText.set("");
-    }
-
-    /** Remove one chip (the value list is the field's full value). */
-    protected removeChip(name: string, index: number): void {
-        const current = this.values().params[name];
-        const list = Array.isArray(current) ? current : [];
-        this.touch((values) => ({
-            ...values,
-            params: { ...values.params, [name]: list.filter((_, i) => i !== index) },
-        }));
-    }
-
-    /** The chips a parameter box holds (EDT-26). */
-    protected chipsOf(name: string): readonly string[] {
-        const current = this.values().params[name];
-
-        return Array.isArray(current) ? current : [];
+    /** A chips box's edit (EDT-26): the box owns the commit rule (DD-335) and
+     * hands back the parameter map with one chip added or removed. */
+    protected paramsReplaced(params: Record<string, string | string[]>): void {
+        this.touch((values) => ({ ...values, params }));
     }
 
     /** A text/number parameter's value as text (the input's own value). */
     protected paramText(name: string): string {
-        const current = this.values().params[name];
-
-        return typeof current === "string" ? current : "";
-    }
-
-    /** The chosen kind's `dq` parameters as stored attributes: only the kind
-     * names (EDT-27), empty controls absent. A number parses; an unparsed
-     * number text never reaches the body (the engine reads numbers). */
-    private paramAttributes(): Record<string, unknown> {
-        const attributes: Record<string, unknown> = {};
-        for (const field of this.paramFields()) {
-            const raw = this.values().params[field.name];
-            if (typeof raw === "string") {
-                const text = raw.trim();
-                const numeric = field.kind === "number" || field.kind === "integer";
-                if (text !== "" && !(numeric && Number.isNaN(Number(text)))) {
-                    attributes[field.stored] = numeric ? Number(text) : text;
-                }
-            } else if (Array.isArray(raw) && raw.length > 0) {
-                attributes[field.stored] = raw;
-            }
-        }
-
-        return attributes;
+        return ruleParamText(this.values().params, name);
     }
 
     /** Pull a ratio into the served `thresholdMin`/`thresholdMax` (EDT-32,
@@ -541,32 +422,5 @@ export class QualityFields {
     private touch(edit: (current: QualityValues) => QualityValues): void {
         this.values.update(edit);
         this.edits.emit();
-    }
-
-    /** The chosen kind's parameter names (required then optional). */
-    private paramNamesOf(kindName: string): readonly string[] {
-        const kind = (this.vocabulary()?.kinds ?? []).find((entry) => entry.name === kindName);
-
-        return kind === undefined ? [] : [...kind.required, ...kind.optional];
-    }
-
-    /** Whether a required parameter carries a value (EDT-07's check). */
-    private paramFilled(name: string): boolean {
-        const raw = this.values().params[name];
-        if (typeof raw === "string") {
-            return raw.trim() !== "";
-        }
-
-        return Array.isArray(raw) && raw.length > 0;
-    }
-
-    /** The parameter row: the table's entry, or a text row for a parameter
-     * the table never saw (DD-491's consequence: a new kind still renders). */
-    private paramFieldOf(name: string, required: boolean): QualityParamField {
-        const known = PARAMS[name];
-
-        return known === undefined
-            ? { name, stored: `dq${name}`, label: name, kind: "text", required }
-            : { name, stored: known.stored, label: known.label, kind: known.kind, required };
     }
 }

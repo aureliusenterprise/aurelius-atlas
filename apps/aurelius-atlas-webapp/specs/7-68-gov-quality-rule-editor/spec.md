@@ -4,11 +4,12 @@
 - **Pull request:** #549
 - **Records:** DD-1018 (the gov rule form rides the same drawer-owned
   sections as the dataset rule, and its rule half renders the pass/fail
-  shape) and DD-1019 (the gov form is a second component beside
-  `QualityFields`, not a branch of it). Relies on EDT-25..32 (7.27, the
-  dataset quality mode this mirrors), EDT-39/EDT-40 (7.65/7.67, the sections
-  and the grid), DD-1017 (7.67, the drawer owns the sections and the one
-  notification), GQ-01..08 (12.6, the governance vocabulary and its parser),
+  shape), DD-1019 (the gov form is a second component beside
+  `QualityFields`, not a branch of it), and DD-1021 (the two forms share a
+  pure helper module and one chips component, not a base class). Relies on
+  EDT-25..32 (7.27, the dataset quality mode this mirrors), EDT-39/EDT-40
+  (7.65/7.67, the sections and the grid), DD-1017 (7.67, the drawer owns the
+  sections and the one notification), GQ-01..08 (12.6, the governance vocabulary and its parser),
   QRE-01..05 (12.5, the endpoint pair this mirrors), DV-146 (the closed
   vocabulary), and 12.10 (the gov kinds and validate endpoints this rides).
 

@@ -64,37 +64,16 @@
 @for (field of paramFields(); track field.name) {
 <div class="field aurelius-editor-field aurelius-quality-param" [attr.data-field]="field.stored">
     @if (field.kind === "chips") {
-    <p class="label" [id]="'editor-' + field.stored + '-label'">
-        {{ field.label }} @if (field.required) {
-        <span class="has-text-danger">*</span>
-        }
-    </p>
-    <!-- The chips box (EDT-41): the classification
-                                 box's anatomy (DD-335) minus the suggestions
-                                 — a typed value commits on Enter, the chips
-                                 carry the value list. -->
-    <div class="control aurelius-quality-chips-box">
-        @for (value of chipsOf(field.name); track value; let i = $index) {
-        <aurelius-atlas-ui-classification-chip
-            class="aurelius-quality-chip"
-            [label]="value"
-            [deletable]="true"
-            [deleteLabel]="deleteLabel"
-            (remove)="removeChip(field.name, i)"
-        ></aurelius-atlas-ui-classification-chip>
-        }
-        <input
-            type="text"
-            class="aurelius-quality-chips-input"
-            [id]="'editor-' + field.stored"
-            [value]="chipText()"
-            [attr.placeholder]="addValueLabel"
-            [attr.aria-labelledby]="'editor-' + field.stored + '-label'"
-            autocomplete="off"
-            (input)="chipTextChanged($any($event.target).value)"
-            (keyup.enter)="addChip(field.name)"
-        />
-    </div>
+    <!-- The chips box (EDT-41): the shared control both rule forms draw. It
+         carries its own label, the way the text input does. -->
+    <aurelius-atlas-webapp-quality-chips-box
+        [params]="values().params"
+        [name]="field.name"
+        [stored]="field.stored"
+        [label]="field.label"
+        [required]="field.required"
+        (paramsChange)="paramsReplaced($event)"
+    ></aurelius-atlas-webapp-quality-chips-box>
     } @else {
     <label class="label" [for]="'editor-' + field.stored">
         {{ field.label }} @if (field.required) {
