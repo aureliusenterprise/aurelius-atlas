@@ -15,7 +15,7 @@
  */
 export function attributeLabels(): Record<string, string> {
     return {
-        ProcessOwner: $localize`:@@search.components.editor.attribute.ProcessOwner:Process Owner`,
+        ProcessOwner: $localize`:@@search.components.editor.attribute.ProcessOwner:Process Owners`,
         abbreviation: $localize`:@@search.components.editor.attribute.abbreviation:Abbreviation`,
         active: $localize`:@@search.components.editor.attribute.active:Active`,
         anchor: $localize`:@@search.components.editor.attribute.anchor:Anchor`,
@@ -24,32 +24,32 @@ export function attributeLabels(): Record<string, string> {
         attributeType: $localize`:@@search.components.editor.attribute.attributeType:Attribute Type`,
         attributes: $localize`:@@search.components.editor.attribute.attributes:Data Attributes`,
         branch: $localize`:@@search.components.editor.attribute.branch:Branch`,
-        businessOwner: $localize`:@@search.components.editor.attribute.businessOwner:Business Data Owner`,
-        businessOwnerAttribute: $localize`:@@search.components.editor.attribute.businessOwnerAttribute:Business Owner Attribute`,
-        businessOwnerEntity: $localize`:@@search.components.editor.attribute.businessOwnerEntity:Business Owner Entity`,
+        businessOwner: $localize`:@@search.components.editor.attribute.businessOwner:Data Owners`,
+        businessOwnerAttribute: $localize`:@@search.components.editor.attribute.businessOwnerAttribute:Business Owner Attributes`,
+        businessOwnerEntity: $localize`:@@search.components.editor.attribute.businessOwnerEntity:Business Owner Entities`,
         businessRuleDescription: $localize`:@@search.components.editor.attribute.businessRuleDescription:Business Rule Description`,
         categories: $localize`:@@search.components.editor.attribute.categories:Categories`,
         changeLog: $localize`:@@search.components.editor.attribute.changeLog:Change Log`,
         checkKind: $localize`:@@search.components.editor.attribute.checkKind:Check Kind`,
-        childDataset: $localize`:@@search.components.editor.attribute.childDataset:Child Dataset`,
-        childEntity: $localize`:@@search.components.editor.attribute.childEntity:Child Entity`,
-        childField: $localize`:@@search.components.editor.attribute.childField:Child Field`,
-        childSystem: $localize`:@@search.components.editor.attribute.childSystem:Child System`,
+        childDataset: $localize`:@@search.components.editor.attribute.childDataset:Child Datasets`,
+        childEntity: $localize`:@@search.components.editor.attribute.childEntity:Child Entities`,
+        childField: $localize`:@@search.components.editor.attribute.childField:Child Fields`,
+        childSystem: $localize`:@@search.components.editor.attribute.childSystem:Subsystems`,
         childrenCategories: $localize`:@@search.components.editor.attribute.childrenCategories:Child Categories`,
         classifies: $localize`:@@search.components.editor.attribute.classifies:Classifies`,
         clientId: $localize`:@@search.components.editor.attribute.clientId:Client ID`,
         collectionTime: $localize`:@@search.components.editor.attribute.collectionTime:Collection time`,
-        collections: $localize`:@@search.components.editor.attribute.collections:Collections`,
+        collections: $localize`:@@search.components.editor.attribute.collections:Collection`,
         compliantMessage: $localize`:@@search.components.editor.attribute.compliantMessage:Compliant Message`,
         dataDomain: $localize`:@@search.components.editor.attribute.dataDomain:Data Domain`,
         dataEntity: $localize`:@@search.components.editor.attribute.dataEntity:Data Entity`,
         dataQuality: $localize`:@@search.components.editor.attribute.dataQuality:Data Quality`,
         datasetGuid: $localize`:@@search.components.editor.attribute.datasetGuid:Dataset GUID`,
-        datasets: $localize`:@@search.components.editor.attribute.datasets:Datasets`,
+        datasets: $localize`:@@search.components.editor.attribute.datasets:Dataset`,
         description: $localize`:@@search.components.editor.attribute.description:Description`,
         dimension: $localize`:@@search.components.editor.attribute.dimension:Dimension`,
         displayName: $localize`:@@search.components.editor.attribute.displayName:Display Name`,
-        domainLead: $localize`:@@search.components.editor.attribute.domainLead:Domain Lead`,
+        domainLead: $localize`:@@search.components.editor.attribute.domainLead:Domain Leads`,
         email: $localize`:@@search.components.editor.attribute.email:Email`,
         endTime: $localize`:@@search.components.editor.attribute.endTime:End time`,
         errorMessage: $localize`:@@search.components.editor.attribute.errorMessage:Error Message`,
@@ -57,7 +57,7 @@ export function attributeLabels(): Record<string, string> {
         expression: $localize`:@@search.components.editor.attribute.expression:Expression`,
         expressionVersion: $localize`:@@search.components.editor.attribute.expressionVersion:Expression Version`,
         fieldType: $localize`:@@search.components.editor.attribute.fieldType:Field Type`,
-        fields: $localize`:@@search.components.editor.attribute.fields:Fields`,
+        fields: $localize`:@@search.components.editor.attribute.fields:Data Fields`,
         filterRequired: $localize`:@@search.components.editor.attribute.filterRequired:Filter Required`,
         fullName: $localize`:@@search.components.editor.attribute.fullName:Full Name`,
         hashCode: $localize`:@@search.components.editor.attribute.hashCode:Hash Code`,
@@ -90,7 +90,7 @@ export function attributeLabels(): Record<string, string> {
         passed: $localize`:@@search.components.editor.attribute.passed:Passed`,
         preferredTerms: $localize`:@@search.components.editor.attribute.preferredTerms:Preferred Terms`,
         preferredToTerms: $localize`:@@search.components.editor.attribute.preferredToTerms:Preferred to Terms`,
-        processOwner: $localize`:@@search.components.editor.attribute.processOwner:Process Owner`,
+        processOwner: $localize`:@@search.components.editor.attribute.processOwner:Process Owners`,
         processes: $localize`:@@search.components.editor.attribute.processes:Processes`,
         qualityDimension: $localize`:@@search.components.editor.attribute.qualityDimension:Quality Dimension`,
         qualifiedName: $localize`:@@search.components.editor.attribute.qualifiedName:Qualified Name`,
@@ -117,12 +117,12 @@ export function attributeLabels(): Record<string, string> {
         seeAlso: $localize`:@@search.components.editor.attribute.seeAlso:See Also`,
         serviceType: $localize`:@@search.components.editor.attribute.serviceType:Service Type`,
         shortDescription: $localize`:@@search.components.editor.attribute.shortDescription:Short Description`,
-        source: $localize`:@@search.components.editor.attribute.source:Source`,
+        source: $localize`:@@search.components.editor.attribute.source:Sources`,
         sourceServerName: $localize`:@@search.components.editor.attribute.sourceServerName:Source Server Name`,
         startTime: $localize`:@@search.components.editor.attribute.startTime:Start time`,
-        steward: $localize`:@@search.components.editor.attribute.steward:Business Data Steward`,
-        stewardAttribute: $localize`:@@search.components.editor.attribute.stewardAttribute:Steward Attribute`,
-        stewardEntity: $localize`:@@search.components.editor.attribute.stewardEntity:Steward Entity`,
+        steward: $localize`:@@search.components.editor.attribute.steward:Business Data Stewards`,
+        stewardAttribute: $localize`:@@search.components.editor.attribute.stewardAttribute:Steward Attributes`,
+        stewardEntity: $localize`:@@search.components.editor.attribute.stewardEntity:Steward Entities`,
         synonyms: $localize`:@@search.components.editor.attribute.synonyms:Synonyms`,
         system: $localize`:@@search.components.editor.attribute.system:System`,
         systems: $localize`:@@search.components.editor.attribute.systems:Systems`,
@@ -143,5 +143,25 @@ export function attributeLabels(): Record<string, string> {
         validValues: $localize`:@@search.components.editor.attribute.validValues:Valid Values`,
         validValuesFor: $localize`:@@search.components.editor.attribute.validValuesFor:Valid Values For`,
         verdict: $localize`:@@search.components.editor.attribute.verdict:Verdict`,
+    };
+}
+
+/**
+ * The plural label for the few relationship names whose picker reads singular
+ * on one form and plural on another (EDT-34 as amended, DD-1026). A
+ * relationship attribute's cardinality decides which form the picker shows: a
+ * `SINGLE` end reads {@link attributeLabels}, a `SET`/`LIST` end reads this
+ * map first and falls back to it. Only the three names the shipped metamodel
+ * carries with both cardinalities — `dataEntity`, `collections`, `datasets` —
+ * need an entry; every other picker is one cardinality everywhere and states
+ * it in {@link attributeLabels} alone. Each string rides the dictionary key
+ * `search.components.editor.attributePlural.<name>` in both locales.
+ * @returns the plural label map the relationship picker builder reads
+ */
+export function attributeLabelsPlural(): Record<string, string> {
+    return {
+        collections: $localize`:@@search.components.editor.attributePlural.collections:Collections`,
+        dataEntity: $localize`:@@search.components.editor.attributePlural.dataEntity:Data Entities`,
+        datasets: $localize`:@@search.components.editor.attributePlural.datasets:Datasets`,
     };
 }

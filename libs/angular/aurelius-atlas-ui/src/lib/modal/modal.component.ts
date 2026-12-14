@@ -32,11 +32,13 @@ export class Modal {
     readonly backdropDismiss = input(true);
 
     /**
-     * The card's width (UIC-46, DD-986, DD-995). `narrow` is the default and
-     * keeps Bulma's own 40rem; `wide` is the entity editor's card — it keeps
-     * the 44rem the drawer's wide panel carried as its floor, grows to half
-     * the viewport on a large screen, and stops at a 60rem ceiling, so a wide
-     * display gets a roomier form and nothing below 1408px reflows.
+     * The card's width (UIC-46, DD-986, DD-995, DD-1027). `narrow` is the
+     * default and keeps Bulma's own 40rem; `wide` is the entity editor's card
+     * — it keeps the 44rem the drawer's wide panel carried as its floor, grows
+     * with the screen at three quarters of the viewport, and stops at a 60rem
+     * ceiling, so a wide display gets a roomier form and nothing below 939px
+     * reflows. The ceiling binds from a 1280px window up, so above that the
+     * card holds at 960px rather than keeping the ratio.
      * `extra-wide` is for a table rather than a form (CLD-23, DD-1013): the
      * same 44rem floor, four fifths of the viewport, an 80rem ceiling. The
      * plain anatomy ignores it.

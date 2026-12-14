@@ -88,11 +88,13 @@ export const STATIC_FIELD_ORDER = [
     // Identity: the alias names the type, the name names the entity.
     "typeAlias",
     "name",
-    // The data entity's relationships, in the order the team reads them.
+    // The data entity's relationships, in the order the team reads them:
+    // where it sits (domain, parent, children) before what it holds
+    // (attributes), then the people pair and the source.
     "dataDomain",
-    "attributes",
     "parentEntity",
     "childEntity",
+    "attributes",
     // The data attribute's relationships: its entity and fields ride ahead
     // of the people pair the three forms share.
     "dataEntity",
@@ -136,8 +138,16 @@ function isNamedField(name: string): boolean {
  * end every shipped type inherits. No Aurelius screen reads term assignments
  * back: the details table drops the attribute under DET-11. Dropping the def
  * here means no picker is built, so the save body carries no `meanings` key
- * and the door leaves any stored assignments untouched (AVW-05). */
-const HIDDEN_RELATIONSHIPS = new Set(["meanings"]);
+ * and the door leaves any stored assignments untouched (AVW-05).
+ *
+ * `source` is hidden by the team's choice (DD-1023), not because the end is
+ * wrong: source attribution is being reworked, and until that lands the
+ * picker is not offered on any form. The drop is the same mechanism as
+ * `meanings`' — no picker, no `source` key in the save body — so a stored
+ * source edge survives an unrelated edit untouched (AVW-05). The name stays
+ * in {@link STATIC_FIELD_ORDER} and the override lists so restoring the
+ * picker is one line back. */
+const HIDDEN_RELATIONSHIPS = new Set(["meanings", "source"]);
 
 /**
  * The field kinds for the shipped store's `typeName` values, so a reviewer can
@@ -278,45 +288,52 @@ function labelOf(def: AtlasAttributeDef, labels: EditorLabels): string {
  * keeps the alphabetical tail. An override is a list of the type's own
  * relationship-attribute names, in reading order. */
 const TYPE_RELATIONSHIP_ORDER: Readonly<Record<string, readonly string[]>> = {
-    // The dataset reads Collections → Fields → Parent → Child → Input →
-    // Output → Source; the shared list carries Fields ahead of Collections
-    // for the data attribute's sake, so the dataset overrides the pair.
+    // The dataset reads Collections → Parent → Child → Fields → Input →
+    // Output → Source: where it sits before what it holds, the way every
+    // pinned form reads. The shared list carries Fields ahead of Collections
+    // for the data attribute's sake, so the dataset overrides its own seven.
     m4i_dataset: [
         "collections",
-        "fields",
         "parentDataset",
         "childDataset",
+        "fields",
         "inputToProcesses",
         "outputFromProcesses",
         "source",
     ],
-    // The data field reads Dataset → Data Attributes → Parent → Child →
+    // The data field reads Dataset → Parent → Child → Data Attributes →
     // Data Quality → Source; the shared list carries `attributes` and
     // `datasets` far apart, so the field overrides its own six.
-    m4i_field: ["datasets", "attributes", "parentField", "childField", "dataQuality", "source"],
+    m4i_field: ["datasets", "parentField", "childField", "attributes", "dataQuality", "source"],
     // The collection reads Systems → Datasets → Source; the shared list
     // carries `datasets` ahead of `systems`, so the collection overrides
     // its own three.
     m4i_collection: ["systems", "datasets", "source"],
-    // The system reads Collections → Processes → Parent → Child → Source;
-    // the shared list carries `processes` far from `collections`, so the
-    // system overrides its own five.
-    m4i_system: ["collections", "processes", "parentSystem", "childSystem", "source"],
-    // The person reads Domain Lead → Process Owner → Business Owner Entity
-    // → Business Owner Attribute → Steward Entity → Steward Attribute →
-    // Source; the shared list carries the owner/steward names far apart, so
-    // the person overrides its own seven. `ProcessOwner` is the metamodel's
-    // own spelling (capital P) — the picker's name, not the list's.
+    // The system reads Parent → Child → Collections → Processes → Source:
+    // where it sits before what it holds. The shared list carries `processes`
+    // far from `collections`, so the system overrides its own five.
+    m4i_system: ["parentSystem", "childSystem", "collections", "processes", "source"],
+    // The data domain reads Data Entities → Domain Leads → Source; the
+    // shared list carries `domainLead` behind the people pair and the
+    // source, so the domain overrides its own three.
+    m4i_data_domain: ["dataEntity", "domainLead", "source"],
+    // The person reads Domain Leads → Business Owner Entities → Business
+    // Owner Attributes → Steward Entities → Steward Attributes → Process
+    // Owners → Sources, the order the role groups read in the mockup (the owner pair,
+    // then the steward pair, then the process); the shared list carries the
+    // owner/steward names far apart, so the person overrides its own seven.
+    // `ProcessOwner` is the metamodel's own spelling (capital P) — the
+    // picker's name, not the list's.
     m4i_person: [
         "domainLead",
-        "ProcessOwner",
         "businessOwnerEntity",
         "businessOwnerAttribute",
         "stewardEntity",
         "stewardAttribute",
+        "ProcessOwner",
         "source",
     ],
-    // The process reads System → Process Owner → Inputs → Outputs → Source;
+    // The process reads System → Process Owners → Inputs → Outputs → Sources;
     // `inputs` and `outputs` are not in the shared list at all, so the
     // process overrides its own five.
     m4i_generic_process: ["system", "processOwner", "inputs", "outputs", "source"],
@@ -654,6 +671,9 @@ function collectRelationshipAttributeDefs(
  * @param labels the localized strings, shared with the plain fields (EDT-34)
  * @param relationshipDefs every relationship definition by name — the parent-side
  * test reads the opposite end from them (RPS-07); without them no picker filters
+ * @param pluralLabels the plural strings for the names that read singular on
+ * one form and plural on another (EDT-34 as amended, DD-1026); a `SET`/`LIST`
+ * picker reads this map first, a `SINGLE` picker reads `labels` alone
  * @returns the picker fields, in the static order {@link STATIC_FIELD_ORDER}
  * states (DD-1014); a name the list does not carry falls back to label order
  */
@@ -662,6 +682,7 @@ export function buildRelationshipFields(
     defsByName: ReadonlyMap<string, AtlasEntityDef>,
     labels: EditorLabels = {},
     relationshipDefs: readonly AtlasRelationshipDef[] = [],
+    pluralLabels: EditorLabels = {},
 ): RelationshipField[] {
     const merged = collectRelationshipAttributeDefs(entityDef, defsByName);
 
@@ -676,12 +697,17 @@ export function buildRelationshipFields(
     for (const def of merged.values()) {
         const typeName = def.typeName ?? "";
         if (typeName !== "") {
+            const name = def.name as string;
+            const single = (def.cardinality ?? "SINGLE") === "SINGLE";
+            // A multi-valued picker reads its plural string where the catalogue
+            // carries one (DD-1026); a single-valued one never does.
+            const label = single ? labels[name] : (pluralLabels[name] ?? labels[name]);
             fields.push(
                 relationshipFieldOf(
                     def,
-                    def.name as string,
+                    name,
                     unwrapArrayType(typeName),
-                    labels[def.name as string],
+                    label,
                     parentGroupOf(def),
                     parentSideOf(def, byRelationship),
                 ),

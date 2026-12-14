@@ -106,13 +106,13 @@ export class EntityRelationshipInput {
     protected readonly text = signal("");
 
     /** The chips' display labels — the value keeps the raw fields (EDT-15).
-     * The lead word is the dictionary display name of the pick's type
-     * (DD-379), raw for a name the dictionary never saw. */
+     * A plain pill with no lead word (DD-1021): every chip in one picker is
+     * of the field's target type, so a lead would repeat the same word on
+     * each. */
     protected readonly chips = computed<TokenChip[]>(() =>
         this.selected().map((pick) => ({
             key: pick.guid,
             label: pick.displayText ?? pick.qualifiedName ?? pick.guid,
-            leadLabel: nameDisplay(pick.typeName ?? ""),
         })),
     );
 

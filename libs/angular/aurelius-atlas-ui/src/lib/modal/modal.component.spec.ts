@@ -186,7 +186,7 @@ describe("Modal", () => {
             expect(component.active()).toBe(true);
         });
 
-        it("sizes the card wide on request, narrow by default (UIC-46, DD-986, DD-995)", () => {
+        it("sizes the card wide on request, narrow by default (UIC-46, DD-986, DD-995, DD-1027)", () => {
             component.open();
             fixture.detectChanges();
             const card = fixture.nativeElement.querySelector(".modal-card") as HTMLElement;
@@ -199,17 +199,18 @@ describe("Modal", () => {
             fixture.detectChanges();
 
             // jsdom resolves no layout, so each declared length comes back as
-            // written — the three are what the rule states (DD-986, DD-995).
-            // The wide card is a triple, not one number: the width is the
-            // floor the drawer carried, the minimum is the half-viewport
-            // growth, and the maximum holds the ceiling on a wide screen and
-            // the mobile margins on a narrow one. A single clamp() could not
-            // be pinned here: jsdom drops a width it cannot evaluate, and an
-            // unasserted property is a property no one notices going missing.
+            // written — the three are what the rule states (DD-986, DD-995,
+            // DD-1027). The wide card is a triple, not one number: the width
+            // is the floor the drawer carried, the minimum is the
+            // three-quarter-viewport growth, and the maximum holds the ceiling
+            // on a wide screen and the mobile margins on a narrow one. A
+            // single clamp() could not be pinned here: jsdom drops a width it
+            // cannot evaluate, and an unasserted property is a property no one
+            // notices going missing.
             expect(card.classList.contains("is-wide")).toBe(true);
             const style = getComputedStyle(card);
             expect(style.width).toBe("44rem");
-            expect(style.minWidth).toBe("min(50vw, 60rem)");
+            expect(style.minWidth).toBe("min(75vw, 60rem)");
             expect(style.maxWidth).toBe("min(60rem, 100vw - 2.5rem)");
         });
 

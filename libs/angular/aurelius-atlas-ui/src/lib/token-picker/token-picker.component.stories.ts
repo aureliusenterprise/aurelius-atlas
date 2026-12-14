@@ -26,8 +26,8 @@ export default meta;
 type Story = StoryObj<TokenPicker>;
 
 const CHIPS: TokenChip[] = [
-    { key: "a", label: "load_events", leadLabel: "Generic Process" },
-    { key: "b", label: "nightly_orders", leadLabel: "DataSet" },
+    { key: "a", label: "load_events" },
+    { key: "b", label: "nightly_orders" },
 ];
 
 const ROWS: TokenRow[] = [

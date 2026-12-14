@@ -5,24 +5,29 @@
     Bulma's CSS doing the open on hover, the sources projected (DD-189).
 -->
 <div class="tags has-addons">
-    <span class="tag" [ngClass]="leadColor()" [attr.title]="leadTitle()" aria-hidden="true">
-        @if (leadLabel()) {
-            <!-- The term chip's lead is the kind's word (the legacy term
-                 lead was text-only); the classification lead is the
-                 hashtag glyph (the legacy classification lead). -->
-            {{ leadLabel() }}
-        } @else {
-            <span class="icon is-small">
-                <fa-icon [icon]="hashtagIcon"></fa-icon>
-            </span>
-        }
-    </span>
+    @if (showLead()) {
+        <span class="tag" [ngClass]="leadColor()" [attr.title]="leadTitle()" aria-hidden="true">
+            @if (leadLabel()) {
+                <!-- The term chip's lead is the kind's word (the legacy term
+                     lead was text-only); the classification lead is the
+                     hashtag glyph (the legacy classification lead). -->
+                {{ leadLabel() }}
+            } @else {
+                <span class="icon is-small">
+                    <fa-icon [icon]="hashtagIcon"></fa-icon>
+                </span>
+            }
+        </span>
+    }
     @if (loading()) {
         <span class="tag">
             <span class="loader"></span>
         </span>
     } @else {
-        <span class="tag" [attr.title]="tooltip()">
+        <!-- With the lead dropped (DD-1021) the label tag is the whole pill,
+             so it takes the lead's colour: the picker's chip stays the
+             coloured pill the mockups draw. -->
+        <span class="tag" [ngClass]="showLead() ? null : leadColor()" [attr.title]="tooltip()">
             {{ label() }}
             @if (deletable()) {
                 <!-- The editor's deletable chip (UIC-24): Bulma seats a

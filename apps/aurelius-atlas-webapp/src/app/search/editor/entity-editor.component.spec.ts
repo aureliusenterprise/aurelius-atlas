@@ -270,17 +270,18 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         const blocks = [...compiled.querySelectorAll<HTMLElement>(".aurelius-editor-relationship")];
         expect(blocks.map((block) => block.dataset["field"])).toEqual(["inputToProcesses", "model"]);
         // The label is the catalogue string alone (EDT-34, 7-33, DD-724): no
-        // target-type bracket — the chips lead with the type (DD-341).
+        // target-type bracket, and the chips are plain pills too (DD-1021).
         expect(normalize(blocks[0].querySelector("p.label")?.textContent)).toBe("Input to Processes");
         // The mandatory flag marks the label (EDT-13); the optional one does not.
         expect(blocks[1].querySelector("p.label .has-text-danger")).toBeNull();
 
         // The chips: the ACTIVE end only — the non-ACTIVE end never seeds
-        // (EDT-15) — and the lead is the end's typeName (DD-341).
+        // (EDT-15) — and a plain pill with no lead word (DD-1021): the label
+        // tag is the chip's only tag besides its delete.
         const chips = [...blocks[0].querySelectorAll("aurelius-atlas-ui-classification-chip")];
         expect(chips).toHaveLength(1);
-        expect(normalize(chips[0].querySelector(".tag")?.textContent)).toBe("Process");
-        expect(normalize(chips[0].querySelectorAll(".tag").item(1)?.textContent)).toBe("load_events");
+        expect(chips[0].querySelectorAll(".tag")).toHaveLength(1);
+        expect(normalize(chips[0].querySelector(".tag")?.textContent)).toBe("load_events");
         expect(blocks[1].querySelector("aurelius-atlas-ui-classification-chip")).toBeNull();
 
         // Since 7.65 the form sits on three sections (EDT-39, DD-988): the
@@ -326,7 +327,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         const chips = [
             ...compiled.querySelectorAll('[data-field="inputToProcesses"] aurelius-atlas-ui-classification-chip'),
         ];
-        expect(chips.map((chip) => normalize(chip.querySelectorAll(".tag").item(1)?.textContent))).toEqual([
+        expect(chips.map((chip) => normalize(chip.querySelector(".tag")?.textContent))).toEqual([
             "load_events",
             "load_orders",
         ]);

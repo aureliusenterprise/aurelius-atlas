@@ -57,6 +57,14 @@ export class ClassificationChip {
     readonly leadColor = input("is-primary");
 
     /**
+     * Whether the chip carries a lead tag at all. The classification and
+     * term chips lead (UIC-16); a picker's pill is the name alone, so its
+     * host drops the lead (DD-1021). With it off the assembly is the label
+     * tag and its delete, nothing before them.
+     */
+    readonly showLead = input(true);
+
+    /**
      * Swap the label for the loader tag — the legacy
      * `isRetrievingTypeDefinition$` state.
      */

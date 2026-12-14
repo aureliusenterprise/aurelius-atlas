@@ -1336,8 +1336,8 @@ The technical data governance model consists of the following types of entities:
         <note priority="1" from="description">Aurelius dictionary key: search.components.description.notAvailable</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.ProcessOwner" datatype="html">
-        <source>Process Owner</source>
-        <target>Proces eigenaar</target>
+        <source>Process Owners</source>
+        <target>Proces eigenaren</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.ProcessOwner</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.abbreviation" datatype="html">
@@ -1381,18 +1381,18 @@ The technical data governance model consists of the following types of entities:
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.branch</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.businessOwner" datatype="html">
-        <source>Business Data Owner</source>
-        <target>Bedrijfsmatig data eigenaar</target>
+        <source>Data Owners</source>
+        <target>Data eigenaren</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.businessOwner</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.businessOwnerAttribute" datatype="html">
-        <source>Business Owner Attribute</source>
-        <target>Attribuuteigenaar</target>
+        <source>Business Owner Attributes</source>
+        <target>Attribuuteigenaren</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.businessOwnerAttribute</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.businessOwnerEntity" datatype="html">
-        <source>Business Owner Entity</source>
-        <target>Entiteitseigenaar</target>
+        <source>Business Owner Entities</source>
+        <target>Entiteitseigenaren</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.businessOwnerEntity</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.businessRuleDescription" datatype="html">
@@ -1416,23 +1416,23 @@ The technical data governance model consists of the following types of entities:
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.checkKind</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.childDataset" datatype="html">
-        <source>Child Dataset</source>
-        <target>Onderliggende dataset</target>
+        <source>Child Datasets</source>
+        <target>Onderliggende datasets</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.childDataset</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.childEntity" datatype="html">
-        <source>Child Entity</source>
-        <target>Onderliggende entiteit</target>
+        <source>Child Entities</source>
+        <target>Onderliggende entiteiten</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.childEntity</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.childField" datatype="html">
-        <source>Child Field</source>
-        <target>Onderliggend veld</target>
+        <source>Child Fields</source>
+        <target>Onderliggende velden</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.childField</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.childSystem" datatype="html">
-        <source>Child System</source>
-        <target>Onderliggend systeem</target>
+        <source>Subsystems</source>
+        <target>Subsystemen</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.childSystem</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.childrenCategories" datatype="html">
@@ -1461,8 +1461,8 @@ The technical data governance model consists of the following types of entities:
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.collectionTime</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.collections" datatype="html">
-        <source>Collections</source>
-        <target>Verzamelingen</target>
+        <source>Collection</source>
+        <target>Verzameling</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.collections</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.compliantMessage" datatype="html">
@@ -1501,8 +1501,8 @@ The technical data governance model consists of the following types of entities:
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.datasetGuid</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.datasets" datatype="html">
-        <source>Datasets</source>
-        <target>Datasets</target>
+        <source>Dataset</source>
+        <target>Dataset</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.datasets</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.datastewards" datatype="html">
@@ -1538,8 +1538,8 @@ The technical data governance model consists of the following types of entities:
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.displayName</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.domainLead" datatype="html">
-        <source>Domain Lead</source>
-        <target>Domeinverantwoordelijke</target>
+        <source>Domain Leads</source>
+        <target>Domeinverantwoordelijken</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.domainLead</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.email" datatype="html">
@@ -1578,7 +1578,7 @@ The technical data governance model consists of the following types of entities:
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.fieldType</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.fields" datatype="html">
-        <source>Fields</source>
+        <source>Data Fields</source>
         <target>Datavelden</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.fields</note>
       </trans-unit>
@@ -1765,8 +1765,8 @@ The technical data governance model consists of the following types of entities:
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.preferredToTerms</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.processOwner" datatype="html">
-        <source>Process Owner</source>
-        <target>Proces eigenaar</target>
+        <source>Process Owners</source>
+        <target>Proces eigenaren</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.processOwner</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.processes" datatype="html">
@@ -1905,8 +1905,8 @@ The technical data governance model consists of the following types of entities:
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.shortDescription</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.source" datatype="html">
-        <source>Source</source>
-        <target>Bron</target>
+        <source>Sources</source>
+        <target>Bronnen</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.source</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.sourceServerName" datatype="html">
@@ -1920,18 +1920,18 @@ The technical data governance model consists of the following types of entities:
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.startTime</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.steward" datatype="html">
-        <source>Business Data Steward</source>
-        <target>Bedrijfsmatig data steward</target>
+        <source>Business Data Stewards</source>
+        <target>Bedrijfsmatig data stewards</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.steward</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.stewardAttribute" datatype="html">
-        <source>Steward Attribute</source>
-        <target>Attribuutsteward</target>
+        <source>Steward Attributes</source>
+        <target>Attribuutstewards</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.stewardAttribute</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.stewardEntity" datatype="html">
-        <source>Steward Entity</source>
-        <target>Entiteitsteward</target>
+        <source>Steward Entities</source>
+        <target>Entiteitstewards</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.stewardEntity</note>
       </trans-unit>
       <trans-unit id="search.components.editor.attribute.synonyms" datatype="html">
@@ -2038,6 +2038,21 @@ The technical data governance model consists of the following types of entities:
         <source>Verdict</source>
         <target>Oordeel</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attribute.verdict</note>
+      </trans-unit>
+      <trans-unit id="search.components.editor.attributePlural.collections" datatype="html">
+        <source>Collections</source>
+        <target>Verzamelingen</target>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attributePlural.collections</note>
+      </trans-unit>
+      <trans-unit id="search.components.editor.attributePlural.dataEntity" datatype="html">
+        <source>Data Entities</source>
+        <target>Data-entiteiten</target>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attributePlural.dataEntity</note>
+      </trans-unit>
+      <trans-unit id="search.components.editor.attributePlural.datasets" datatype="html">
+        <source>Datasets</source>
+        <target>Datasets</target>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.editor.attributePlural.datasets</note>
       </trans-unit>
       <trans-unit id="search.components.editor.collection.datasets" datatype="html">
         <source>Datasets</source>

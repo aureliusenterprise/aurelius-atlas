@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 import { TokenPicker, type TokenChip, type TokenRow } from "./token-picker.component";
 
 const CHIPS: TokenChip[] = [
-    { key: "a", label: "load_events", leadLabel: "Process" },
-    { key: "b", label: "orders", leadLabel: "DataSet" },
+    { key: "a", label: "load_events" },
+    { key: "b", label: "orders" },
 ];
 
 const ROWS: TokenRow[] = [
@@ -57,8 +57,28 @@ describe("TokenPicker (UIC-44, DD-713)", () => {
 
         expect(compiled.querySelectorAll(".aurelius-token-box aurelius-atlas-ui-classification-chip")).toHaveLength(2);
         expect(compiled.querySelector(".aurelius-token-input")).toBeTruthy();
-        // The lead word the caller gave the chip is printed (DD-189's term lead).
-        expect(compiled.querySelector(".aurelius-token-chip .tag")?.textContent?.trim()).toBe("Process");
+        // The chip is a plain pill (DD-1021): the label tag is the chip's
+        // only tag besides its delete — no lead tag before it.
+        const chip = compiled.querySelector(".aurelius-token-chip")!;
+        expect(chip.querySelectorAll(".tag")).toHaveLength(1);
+        expect(chip.querySelector(".tag")?.textContent?.trim()).toBe("load_events");
+        expect(chip.querySelector(".tag")?.classList.contains("is-info")).toBe(true);
+    });
+
+    it("marks the box as typed-into with a search icon (DD-1025)", () => {
+        const { compiled } = setup(ROWS, CHIPS);
+
+        // The mockups' cue that a picker is searchable: a magnifier that
+        // belongs to the input, not the box — the icon and the input are one
+        // unit (DD-1025), so they ride one line and wrap together. The icon
+        // is decoration beside the real control, hidden from the a11y tree.
+        const field = compiled.querySelector(".aurelius-token-box .aurelius-token-field");
+        expect(field).toBeTruthy();
+        const icon = field?.querySelector(".aurelius-token-search");
+        expect(icon).toBeTruthy();
+        expect(icon?.getAttribute("aria-hidden")).toBe("true");
+        expect(field?.firstElementChild).toBe(icon);
+        expect(field?.querySelector(".aurelius-token-input")).toBeTruthy();
     });
 
     it("keeps the panel shut until the box holds focus (DD-335)", () => {
