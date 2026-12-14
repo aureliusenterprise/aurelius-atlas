@@ -12,6 +12,7 @@ import { ClassificationChip } from "./classification-chip.component";
             [tooltip]="tooltip()"
             [leadLabel]="leadLabel()"
             [leadColor]="leadColor()"
+            [showLead]="showLead()"
             [loading]="loading()"
             [propagated]="propagated()"
             [originLabel]="originLabel()"
@@ -31,6 +32,7 @@ class HostComponent {
     readonly tooltip = signal<string | undefined>("Personally identifiable information");
     readonly leadLabel = signal<string | undefined>(undefined);
     readonly leadColor = signal("is-primary");
+    readonly showLead = signal(true);
     readonly loading = signal(false);
     readonly propagated = signal(false);
     readonly originLabel = signal<string | undefined>(undefined);
@@ -86,6 +88,22 @@ describe("ClassificationChip", () => {
         const lead = fixture.nativeElement.querySelector(".tags .tag.is-info");
         expect(lead.textContent.trim()).toBe("Term");
         expect(lead.querySelector(".icon svg")).toBeNull();
+    });
+
+    it("drops the lead tag and colours the label tag when showLead is off (DD-1021)", () => {
+        host.showLead.set(false);
+        host.leadColor.set("is-info");
+        host.deletable.set(true);
+        fixture.detectChanges();
+
+        // The picker's pill (DD-1021): no lead tag, and the label tag takes
+        // the lead's colour so the pill still reads as a coloured tag.
+        expect(tags()).toHaveLength(1);
+        const label = tags()[0] as HTMLElement;
+        expect(label.classList.contains("is-info")).toBe(true);
+        expect(label.textContent).toContain("PII");
+        expect(label.querySelector(".aurelius-classification-chip-delete")).toBeTruthy();
+        expect(fixture.nativeElement.querySelector(".icon svg")).toBeNull();
     });
 
     it("swaps the label for the loader tag while loading (UIC-16)", () => {

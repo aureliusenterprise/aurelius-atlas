@@ -328,11 +328,15 @@ describe("EntityRelationshipInput (EDT-14, EDT-33, DD-711)", () => {
         expect(changes).toEqual([[{ guid: "p2", typeName: "Process", displayText: "two" }]]);
     });
 
-    it("the chip leads with the entity's own typeName (EDT-14, DD-341)", () => {
+    it("the chip is a plain pill with no type lead (EDT-14, DD-1021)", () => {
         const { compiled } = setup(FIELD, [{ guid: "p1", typeName: "spark_process", displayText: "load_events" }]);
 
-        const lead = compiled.querySelector(".aurelius-token-chip .tag");
-        expect(lead?.textContent?.trim()).toBe("spark_process");
+        // The pick's typeName never reaches the chip: one picker holds one
+        // target type's candidates, so a lead word would repeat itself.
+        const chip = compiled.querySelector(".aurelius-token-chip")!;
+        expect(chip.querySelectorAll(".tag")).toHaveLength(1);
+        expect(chip.querySelector(".tag")?.textContent?.trim()).toBe("load_events");
+        expect(chip.textContent).not.toContain("spark_process");
     });
 
     it("whitespace-only text browses the target type (EDT-14, DD-343)", () => {

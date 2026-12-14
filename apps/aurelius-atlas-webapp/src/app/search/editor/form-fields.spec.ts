@@ -17,6 +17,7 @@ import {
     mergeOntoEntity,
     mergeRelationshipsOntoEntity,
     relationshipEntry,
+    type RelationshipPick,
     seedRelationshipValues,
     toFormValues,
 } from "./form-fields";
@@ -653,23 +654,23 @@ describe("buildRelationshipFields (EDT-13, DD-338)", () => {
     it("orders the pickers by the static list, the unnamed ones by label after (EDT-13, DD-1014)", () => {
         // The pickers ride the same static list as the plain fields: the
         // people pair keeps its listed order (`businessOwner` then
-        // `steward`), and `source` — a name the list does carry — follows
+        // `steward`), and `domainLead` — a name the list does carry — follows
         // the people block where the list places it.
         const people = raDef("People", [
             ra({ name: "steward", typeName: "Person" }),
-            ra({ name: "source", typeName: "Person" }),
+            ra({ name: "domainLead", typeName: "Person" }),
             ra({ name: "businessOwner", typeName: "Person" }),
         ]);
         const labels = {
             steward: "Business Data Steward",
-            source: "Source",
+            domainLead: "Domain Lead",
             businessOwner: "Business Data Owner",
         };
 
         expect(buildRelationshipFields(people, new Map([["People", people]]), labels).map((f) => f.name)).toEqual([
             "businessOwner",
             "steward",
-            "source",
+            "domainLead",
         ]);
     });
 
@@ -680,24 +681,24 @@ describe("buildRelationshipFields (EDT-13, DD-338)", () => {
         const custom = raDef("Custom", [
             ra({ name: "zebraEnd", typeName: "Person" }),
             ra({ name: "appleEnd", typeName: "Person" }),
-            ra({ name: "source", typeName: "Person" }),
+            ra({ name: "domainLead", typeName: "Person" }),
         ]);
-        const labels = { zebraEnd: "Zebra", appleEnd: "Apple", source: "Source" };
+        const labels = { zebraEnd: "Zebra", appleEnd: "Apple", domainLead: "Domain Lead" };
 
         expect(buildRelationshipFields(custom, new Map([["Custom", custom]]), labels).map((f) => f.name)).toEqual([
-            "source",
+            "domainLead",
             "appleEnd",
             "zebraEnd",
         ]);
     });
 
     it("reads the dataset's own order where the shared list cannot carry it (EDT-13, DD-1016)", () => {
-        // The dataset reads Collections ahead of Fields, while the shared
-        // list carries Fields ahead of Collections for the data attribute's
-        // sake — the type's override list (DD-1016) reads first for the names
-        // it carries, so the dataset answers Collections → Fields → Parent
-        // → Child → Input → Output → Source without moving the data
-        // attribute's Fields.
+        // The dataset reads Collections → Parent → Child → Fields ahead of
+        // the process pair, while the shared list carries Fields ahead of
+        // Collections for the data attribute's sake — the type's override
+        // list (DD-1016) reads first for the names it carries, so the dataset
+        // answers Collections → Parent → Child → Fields → Input → Output
+        // without moving the data attribute's Fields.
         const dataset = raDef("m4i_dataset", [
             ra({ name: "fields", typeName: "array<m4i_field>" }),
             ra({ name: "collections", typeName: "array<m4i_collection>" }),
@@ -705,17 +706,15 @@ describe("buildRelationshipFields (EDT-13, DD-338)", () => {
             ra({ name: "childDataset", typeName: "array<m4i_dataset>" }),
             ra({ name: "inputToProcesses", typeName: "array<Process>" }),
             ra({ name: "outputFromProcesses", typeName: "array<Process>" }),
-            ra({ name: "source", typeName: "array<m4i_source>" }),
         ]);
 
         expect(buildRelationshipFields(dataset, new Map([["m4i_dataset", dataset]])).map((f) => f.name)).toEqual([
             "collections",
-            "fields",
             "parentDataset",
             "childDataset",
+            "fields",
             "inputToProcesses",
             "outputFromProcesses",
-            "source",
         ]);
     });
 
@@ -727,18 +726,78 @@ describe("buildRelationshipFields (EDT-13, DD-338)", () => {
             ra({ name: "dataEntity", typeName: "array<m4i_data_entity>" }),
             ra({ name: "businessOwner", typeName: "array<m4i_person>" }),
             ra({ name: "steward", typeName: "array<m4i_person>" }),
-            ra({ name: "source", typeName: "array<m4i_source>" }),
         ]);
 
         expect(
             buildRelationshipFields(attribute, new Map([["m4i_data_attribute", attribute]])).map((f) => f.name),
-        ).toEqual(["dataEntity", "fields", "businessOwner", "steward", "source"]);
+        ).toEqual(["dataEntity", "fields", "businessOwner", "steward"]);
+    });
+
+    it("never builds a picker for the hidden source end, keeping a stored edge (EDT-36, DD-1023)", () => {
+        // Source attribution is being reworked, so no form offers the picker.
+        // The drop is the `meanings` mechanism: no field, so the save body
+        // carries no `source` key and a stored edge survives (AVW-05).
+        const withSource = raDef("Sourced", [
+            ra({ name: "fields", typeName: "array<m4i_field>" }),
+            ra({ name: "source", typeName: "array<m4i_source>" }),
+        ]);
+
+        const fields = buildRelationshipFields(withSource, new Map([["Sourced", withSource]]));
+        expect(fields.map((f) => f.name)).toEqual(["fields"]);
+
+        // A stored source edge passes through the merge untouched: the picker
+        // never rendered it, so `mergeRelationshipsOntoEntity` leaves the key.
+        const merged = mergeRelationshipsOntoEntity(
+            { attributes: {}, relationshipAttributes: { source: [{ guid: "s1", typeName: "m4i_source" }] } },
+            fields,
+            new Map([["fields", [] as readonly RelationshipPick[]]]),
+        );
+        expect(merged.relationshipAttributes?.["source"]).toEqual([{ guid: "s1", typeName: "m4i_source" }]);
     });
 
     it("labels the attribute name alone, with no target-type bracket (EDT-34, DD-724)", () => {
         const fields = Object.fromEntries(buildRelationshipFields(DATASET, defs).map((f) => [f.name, f]));
 
         expect(fields["inputToProcesses"].label).toBe("inputToProcesses");
+    });
+
+    it("reads the plural label on a multi picker and the singular on a single one (EDT-34, DD-1026)", () => {
+        // The same name carries both cardinalities across the metamodel, so
+        // the picker's own cardinality picks the form: the SET end reads the
+        // plural map, the SINGLE end reads the base map.
+        const dual = raDef("Dual", [
+            ra({ name: "dataEntity", typeName: "m4i_data_entity", cardinality: "SET" }),
+            ra({ name: "collections", typeName: "m4i_collection", cardinality: "SINGLE" }),
+        ]);
+        const labels = { dataEntity: "Data Entity", collections: "Collection" };
+        const pluralLabels = { dataEntity: "Data Entities", collections: "Collections" };
+
+        const fields = Object.fromEntries(
+            buildRelationshipFields(dual, new Map([["Dual", dual]]), labels, [], pluralLabels).map((f) => [f.name, f]),
+        );
+
+        expect(fields["dataEntity"].single).toBe(false);
+        expect(fields["dataEntity"].label).toBe("Data Entities");
+        expect(fields["collections"].single).toBe(true);
+        expect(fields["collections"].label).toBe("Collection");
+    });
+
+    it("falls back to the base label for a multi name the plural map omits (DD-1026)", () => {
+        // Only the three dual names carry a plural entry; any other multi
+        // picker keeps its base label, which already states its plurality.
+        const multi = raDef("Multi", [ra({ name: "steward", typeName: "m4i_person", cardinality: "SET" })]);
+
+        const [field] = buildRelationshipFields(
+            multi,
+            new Map([["Multi", multi]]),
+            { steward: "Business Data Stewards" },
+            [],
+            {
+                dataEntity: "Data Entities",
+            },
+        );
+
+        expect(field.label).toBe("Business Data Stewards");
     });
 
     it("marks a non-optional definition required (EDT-17)", () => {
@@ -1048,7 +1107,6 @@ describe("a parent-side picker (RPS-07, 18.4)", () => {
         // there is the legitimate move of the edited entity itself (DD-759).
         expect(fields["parentDataset"].parentSide).toBeUndefined();
         expect(fields["collections"].parentSide).toBeUndefined();
-        expect(fields["source"].parentSide).toBeUndefined();
     });
 
     it("the collection's datasets picker filters its search (DCP-06, RPS-07)", () => {

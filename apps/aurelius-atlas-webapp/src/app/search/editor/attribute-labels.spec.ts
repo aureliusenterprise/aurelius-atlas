@@ -10,7 +10,7 @@
 import { describe, expect, it } from "vitest";
 
 import attributeLabelsJson from "../../../../tests/fixtures/en-US.json";
-import { attributeLabels } from "./attribute-labels";
+import { attributeLabels, attributeLabelsPlural } from "./attribute-labels";
 
 /** The catalogue's editor attribute strings (SHL-08's reference fixture). */
 const CATALOGUE = (
@@ -18,6 +18,13 @@ const CATALOGUE = (
         search: { components: { editor: { attribute: Record<string, string> } } };
     }
 ).search.components.editor.attribute;
+
+/** The catalogue's plural strings for the dual-cardinality pickers (DD-1026). */
+const CATALOGUE_PLURAL = (
+    attributeLabelsJson as unknown as {
+        search: { components: { editor: { attributePlural: Record<string, string> } } };
+    }
+).search.components.editor.attributePlural;
 
 describe("editor attribute labels (EDT-33, 7-33)", () => {
     const labels = attributeLabels();
@@ -40,8 +47,8 @@ describe("editor attribute labels (EDT-33, 7-33)", () => {
     it("labels the attributes the dictionary carries no displayName for (EDT-33)", () => {
         // The names the shipped typedefs never humanize (the dictionary leaves
         // them raw or absent): the map alone makes them readable (DD-722).
-        expect(labels["processOwner"]).toBe("Process Owner");
-        expect(labels["source"]).toBe("Source");
+        expect(labels["processOwner"]).toBe("Process Owners");
+        expect(labels["source"]).toBe("Sources");
         expect(labels["system"]).toBe("System");
         expect(labels["optionalField"]).toBe("Optional Field");
     });
@@ -93,12 +100,36 @@ describe("editor attribute labels (EDT-33, 7-33)", () => {
         expect(labels["nonCompliantMessage"]).toBe("Non-compliant Message");
     });
 
-    it("gives the two people attributes labels that sort together (EDT-33, DD-727)", () => {
-        // The pair that made EDT-03's raw-name order visibly wrong: by name
-        // `steward` lands after `source`, but both labels read "Business Data
-        // …", so a reader expects them side by side — and DD-727 sorts there.
-        expect(labels["businessOwner"]).toBe("Business Data Owner");
-        expect(labels["steward"]).toBe("Business Data Steward");
+    it("labels the two people pickers plural (EDT-33, DD-1026)", () => {
+        // Both ends hold many people, so both read plural now that the
+        // mockups name them so. The pair still sorts together — DD-727's
+        // rule and the static list place them side by side.
+        expect(labels["businessOwner"]).toBe("Data Owners");
+        expect(labels["steward"]).toBe("Business Data Stewards");
+    });
+
+    it("carries a plural label for every dual-cardinality picker (EDT-34, DD-1026)", () => {
+        // The three names the metamodel carries with both cardinalities read
+        // singular on one form and plural on another; the plural map alone
+        // states the plural half, and its fallback must match the catalogue.
+        const plural = attributeLabelsPlural();
+
+        expect(Object.keys(plural).sort()).toEqual(["collections", "dataEntity", "datasets"]);
+        expect(plural["dataEntity"]).toBe("Data Entities");
+        expect(plural["collections"]).toBe("Collections");
+        expect(plural["datasets"]).toBe("Datasets");
+        const drifted = Object.entries(plural).filter(([name, text]) => CATALOGUE_PLURAL[name] !== text);
+
+        expect(drifted).toEqual([]);
+    });
+
+    it("keeps the dual-cardinality base labels singular (EDT-34, DD-1026)", () => {
+        // The base map holds the singular form for the three dual names, so a
+        // SINGLE picker reads it and a SET/LIST picker overrides it with the
+        // plural map.
+        expect(labels["dataEntity"]).toBe("Data Entity");
+        expect(labels["collections"]).toBe("Collection");
+        expect(labels["datasets"]).toBe("Dataset");
     });
 
     it("labels every relationship-attribute name the metamodel renders (EDT-34)", () => {

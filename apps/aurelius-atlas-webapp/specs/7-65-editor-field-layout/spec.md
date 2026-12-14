@@ -63,10 +63,10 @@ form sits in grows on a large screen (amending UIC-46 in place, DD-995).
   reader, or a phone keeps today's stack. The card itself never narrows past
   its own cap (UIC-46), so the collapse answers zoom, not the card's width.
 - the card grows with the screen (DD-995): it keeps 44rem as its floor and
-  takes half the viewport above that, up to a 60rem ceiling, so a reader on a
-  large display gets a roomier form instead of the same 704px box stranded in
-  the dimming. Nothing below a 1408px window changes, and the narrow card is
-  untouched (UIC-46 as amended).
+  takes three quarters of the viewport above that, up to a 60rem ceiling, so a
+  reader on a large display gets a roomier form instead of the same 704px box
+  stranded in the dimming. Nothing below a 939px window changes, and the narrow
+  card is untouched (UIC-46 as amended by 7.65/DD-995 and again by 7.69/DD-1027).
 
 Not delivered here:
 

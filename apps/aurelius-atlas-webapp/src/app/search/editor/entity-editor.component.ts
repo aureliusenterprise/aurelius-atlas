@@ -31,7 +31,7 @@ import {
     type AuditRestore,
     restoreOf,
 } from "./history/audit-details";
-import { attributeLabels } from "./attribute-labels";
+import { attributeLabels, attributeLabelsPlural } from "./attribute-labels";
 import { alertOnFailure } from "../shared/alert-on-failure";
 import { canWriteEntities } from "../shared/can-write-entities";
 import { ClassificationCombobox } from "./classification-combobox.component";
@@ -169,6 +169,10 @@ export class EntityEditor {
      * per attribute the shipped metamodel can render (7-33, DD-722). */
     private readonly labels: EditorLabels = attributeLabels();
 
+    /** The plural labels for the pickers that read singular on one form and
+     * plural on another (EDT-34 as amended, DD-1026). */
+    private readonly pluralLabels: EditorLabels = attributeLabelsPlural();
+
     private readonly injector = inject(Injector);
 
     /** The write-bus sequence last consumed — a tick from an earlier drawer
@@ -266,7 +270,9 @@ export class EntityEditor {
         const defs = this.state.entityDefsByName();
         const def = typeName ? defs.get(typeName) : undefined;
 
-        return def ? buildRelationshipFields(def, defs, this.labels, this.state.relationshipDefs()) : [];
+        return def
+            ? buildRelationshipFields(def, defs, this.labels, this.state.relationshipDefs(), this.pluralLabels)
+            : [];
     });
 
     /** The picker values the form holds (EDT-15's seed, EDT-14's edits). They

@@ -1,20 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from "@angular/core";
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
-import { type IconDefinition } from "@fortawesome/free-solid-svg-icons";
+import { faSearch, type IconDefinition } from "@fortawesome/free-solid-svg-icons";
 
 import { Breadcrumbs, type Breadcrumb } from "../breadcrumbs/breadcrumbs.component";
 import { ClassificationChip } from "../classification-chip/classification-chip.component";
 import { TypeName } from "../type-name/type-name.component";
 
-/** One chosen token: a chip inside the box. */
+/** One chosen token: a chip inside the box. The chip is a plain pill — the
+ * name and its delete, with no lead tag (DD-1021): a picker's rows already
+ * name the type, and the box is one type's candidates, so a lead word would
+ * repeat itself on every chip. */
 export interface TokenChip {
     /** The chip's identity — the row's key. */
     key: string;
     /** The chip's label. */
     label: string;
-    /** The lead tag's word, as the term chip's lead (DD-189). Unset draws the
-     * classification chip's hashtag glyph instead. */
-    leadLabel?: string;
 }
 
 /** One suggestion row. Every field is a finished string or icon: the picker
@@ -128,6 +128,11 @@ export class TokenPicker {
 
     /** The keyboard-active row (DD-336): first row until Down/Up move it. */
     private readonly activeRow = signal(0);
+
+    /** The box's search affordance (DD-1025): a muted magnifier at the box's
+     * left, marking that the box is typed into. It is decoration — the input
+     * beside it is the real control — so it is hidden from the a11y tree. */
+    protected readonly faSearch = faSearch;
 
     /** The picker's element ids — the combobox wiring names them. */
     protected readonly listboxId = computed(() => `${this.idBase()}-listbox`);

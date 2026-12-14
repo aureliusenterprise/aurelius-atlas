@@ -45,15 +45,39 @@
     box-shadow: none;
 }
 
+/* The typed half of the box (DD-1025): the search icon and the input are one
+   flex unit, so the magnifier belongs to the input rather than to the box.
+   The unit carries the flex properties the input alone used to hold (DD-335),
+   and the icon rides its line — on a narrow viewport the two claim the line
+   together instead of the icon wrapping above the box. */
+.aurelius-token-box .aurelius-token-field {
+    align-items: center;
+    display: inline-flex;
+    flex: 1 1 8rem;
+    gap: 0.375rem;
+    min-width: 8rem;
+}
+
+/* The search affordance (DD-1025): the mockups' magnifier at the input's
+   left, the cue that the box is typed into. It takes no pointer events (the
+   input beside it is the control), and sits at the muted ink the mockups
+   draw it in. */
+.aurelius-token-box .aurelius-token-search {
+    color: hsl(var(--bulma-scheme-h), var(--bulma-scheme-s), var(--bulma-text-weak-l));
+    flex: 0 0 auto;
+    pointer-events: none;
+}
+
 /* The text input inside the box: the box owns the border and padding, so
-   the input is borderless, transparent and flush (DD-335). */
+   the input is borderless, transparent and flush (DD-335). It fills the
+   field unit beside its icon. */
 .aurelius-token-box .aurelius-token-input {
     background: transparent;
     border: none;
     box-shadow: none;
     color: hsl(var(--bulma-text-h), var(--bulma-text-s), var(--bulma-text-strong-l));
-    flex: 1 1 8rem;
-    min-width: 8rem;
+    flex: 1 1 auto;
+    min-width: 0;
     outline: none;
     padding: 0;
 }
@@ -172,7 +196,10 @@
 
 /* Narrow viewports (DD-336): the box lets the input claim a full line. */
 @media screen and (width <= 768px) {
-    .aurelius-token-box .aurelius-token-input {
+    .aurelius-token-box .aurelius-token-field {
+        /* The typed half claims a full line (DD-336). The search icon lives
+           inside the unit (DD-1025), so it comes along instead of wrapping
+           onto its own row above the box. */
         flex-basis: 100%;
     }
 }

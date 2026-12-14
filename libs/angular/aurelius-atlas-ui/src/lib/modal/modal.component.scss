@@ -82,25 +82,25 @@
 }
 
 /*
- * The wide card (UIC-46, DD-986, DD-995): the entity editor's width, and it
- * grows with the screen. Three lengths do the work, and each is one fact:
- * the width is the 44rem floor the drawer panel carried (UIC-43/DD-712), so
- * every window below 1408px keeps exactly the card the editor moved with;
- * the minimum is the half-viewport growth the team asked for, so a reader on
- * a large display gets a roomier form instead of the same 704px card
- * floating in the dark; and the maximum holds both the 60rem ceiling and the
- * mobile margins, because half of a 4K screen is a 1920px card whose two
- * columns stretch past anything readable. The minimum carries its own
- * ceiling: a bare `min-width` outranks `max-width`, so without it the
- * maximum would be ignored above 1920px and the card would grow forever.
- * The three spell as one clamp, and are written as three because a clamp is
- * a single unassertable string — the spec pins each length on its own (see
- * modal.component.spec.ts). Bulma sizes the card to the 40rem
+ * The wide card (UIC-46, DD-986, DD-995, DD-1027): the entity editor's width,
+ * and it grows with the screen. Three lengths do the work, and each is one
+ * fact: the width is the 44rem floor the drawer panel carried
+ * (UIC-43/DD-712), so every window below 939px keeps exactly the card the
+ * editor moved with; the minimum is the three-quarter-viewport growth the
+ * team asked for, so a reader on a large display gets a roomier form instead
+ * of the same 704px card floating in the dark; and the maximum holds both the
+ * 60rem ceiling and the mobile margins, because three quarters of a 4K screen
+ * is a 1920px card whose two columns stretch past anything readable. The
+ * minimum carries its own ceiling: a bare `min-width` outranks `max-width`, so
+ * without it the maximum would be ignored above 1280px and the card would grow
+ * forever. The three spell as one clamp, and are written as three because a
+ * clamp is a single unassertable string — the spec pins each length on its own
+ * (see modal.component.spec.ts). Bulma sizes the card to the 40rem
  * `--bulma-modal-content-width`; this replaces only the width.
  */
 .modal-card.is-wide {
     max-width: min(60rem, calc(100vw - 2.5rem));
-    min-width: min(50vw, 60rem);
+    min-width: min(75vw, 60rem);
     width: 44rem;
 }
 

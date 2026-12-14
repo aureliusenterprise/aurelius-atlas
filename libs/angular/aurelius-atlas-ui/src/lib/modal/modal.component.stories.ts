@@ -162,27 +162,31 @@ export const WideCardKeepsOnScrim: Story = {
         await expect(card?.classList.contains("is-wide")).toBe(true);
         // The wide card is the drawer panel's 44rem floor and it grows with
         // the screen, no further than the 60rem ceiling (UIC-46, DD-986,
-        // DD-995). The unit spec pins the three declared lengths; this is the
-        // browser, where they resolve to pixels and have to beat Bulma's own
-        // sizing to do it. The rem is read rather than assumed, so a theme
-        // that changes the root size cannot pass by luck, and the runner's
-        // screen is read rather than assumed for the same reason.
+        // DD-995, DD-1027). The unit spec pins the three declared lengths;
+        // this is the browser, where they resolve to pixels and have to beat
+        // Bulma's own sizing to do it. The rem is read rather than assumed, so
+        // a theme that changes the root size cannot pass by luck, and the
+        // runner's screen is read rather than assumed for the same reason.
         const rootRem = parseFloat(getComputedStyle(document.documentElement).fontSize);
         const viewport = window.innerWidth;
         const floor = 44 * rootRem;
-        const growth = Math.min(viewport / 2, 60 * rootRem);
+        const growth = Math.min(viewport * 0.75, 60 * rootRem);
         const ceiling = Math.min(60 * rootRem, viewport - 2.5 * rootRem);
         const style = getComputedStyle(card!);
-        await expect(parseFloat(style.width)).toBeCloseTo(floor, 0);
+        // The two bounds resolve to their own pixels here, which is how the
+        // rule beats Bulma's sizing on the card. The declared `width` string
+        // is the unit spec's job (jsdom hands it back verbatim); in the browser
+        // `getComputedStyle().width` is the *used* width, so it reads the clamp
+        // of all three, not the 44rem floor on its own.
         await expect(parseFloat(style.minWidth)).toBeCloseTo(growth, 0);
         await expect(parseFloat(style.maxWidth)).toBeCloseTo(ceiling, 0);
         // The box obeys the three. The three are the clamp's floor, growth and
-        // ceiling, so the card lands between the floor and the ceiling, and at
-        // the runner's screen the floor holds — the width the editor moved
-        // with, which is why the form does not reflow between the shells.
-        await expect(Math.round(card!.getBoundingClientRect().width)).toBe(
-            Math.round(Math.min(Math.max(floor, growth), ceiling)),
-        );
+        // ceiling, so the used width lands between the floor and the ceiling.
+        // On a screen at least 939px wide the three-quarter growth wins — the
+        // roomier form the team asked for, which is what the editor opens at.
+        const used = Math.max(growth, Math.min(ceiling, floor));
+        await expect(parseFloat(style.width)).toBeCloseTo(used, 0);
+        await expect(Math.round(card!.getBoundingClientRect().width)).toBe(Math.round(used));
         // The card paints its own surface (UIC-46, DD-986): Bulma paints only
         // the head, body and foot, so a bare child between them — the subhead
         // strip — would show the scrim through. The card fills it with the same
