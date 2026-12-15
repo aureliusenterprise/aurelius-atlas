@@ -12,7 +12,7 @@ AureliusEnterprise. The install answers at `azure.aurelius-atlas.com` and its si
 !!! WARNING "Draft"
 
     This page is written while the steps are first carried out on the AKS install. One point is still
-    open: the first sign-in through Entra ID, and which role group, if any, it gives the person.
+    open: a sign-in with an assigned app role, proving that the person lands in the role group.
 
 !!! NOTE "Before you start"
 
@@ -46,9 +46,8 @@ sequenceDiagram
     K->>W: token for spl-dev
 ```
 
-At Jane's first sign-in Keycloak makes her a user in the realm and a member of `spl-dev`. Her rights in the
-catalogue still come from the tenant's role groups, as for every other member, so the tenant administrator
-gives her a role afterwards.
+At Jane's first sign-in Keycloak makes her a user in the realm and a member of `spl-dev`, and at every sign-in
+puts her in the tenant's role groups that match the app roles Entra ID gives her.
 
 ## Who does which step
 
@@ -58,7 +57,8 @@ gives her a role afterwards.
 | 2. Add the identity provider            | Keycloak's administrator                 | Keycloak's admin console |
 | 3. Link it to the tenant's organization | Keycloak's administrator                 | Keycloak's admin console |
 | 4. Let Keycloak reach Entra ID          | The cluster's operator                   | The release's values     |
-| 5. Give the new members their role      | The tenant administrator                 | Keycloak's admin console |
+| 5. Map the app roles to the role groups | Keycloak's administrator                 | Keycloak's admin console |
+| 6. Assign the roles to people           | An Entra ID administrator of the company | Entra admin center       |
 
 The identity provider is an object of the whole realm, so adding one needs the realm right
 `manage-identity-providers`. No tenant administrator holds it, since it would let them change every tenant's
@@ -98,7 +98,9 @@ APP=$(az ad app create --display-name "Aurelius Atlas azure spl-dev" \
   --web-redirect-uris "https://auth.azure.aurelius-atlas.com/realms/aurelius-atlas/broker/spl-dev-entra/endpoint" \
   --optional-claims '{"idToken":[{"name":"email","essential":false}],"accessToken":[],"saml2Token":[]}' \
   --query appId -o tsv)
-az ad sp create --id "$APP"                  # the application's identity in the directory
+SP=$(az ad sp create --id "$APP" --query id -o tsv)   # the application's identity in the directory
+az rest --method patch --url "https://graph.microsoft.com/v1.0/servicePrincipals/$SP" \
+  --headers Content-Type=application/json --body '{"tags":["WindowsAzureActiveDirectoryIntegratedApp"]}'
 umask 077
 {
   echo "ENTRA_TENANT_ID=$(az account show --query tenantId -o tsv)"
@@ -108,7 +110,9 @@ umask 077
 } > spl-dev-entra.env
 ```
 
-The CLI adds no API permission, not even `User.Read`. A sign-in with the scopes `openid profile email` needs
+The tag lists the application under **Enterprise applications**, where the portal's default filter hides an
+application without it; the portal's own registration sets it. The CLI adds no API permission, not even
+`User.Read`. A sign-in with the scopes `openid profile email` needs
 none, unless the directory forbids its people to consent to applications themselves: then an administrator
 grants consent once, under the app's **API permissions**.
 
@@ -200,19 +204,114 @@ atlas-keycloak:
 On AKS, set `KEYCLOAK_IDP_EGRESS=true` in `helm/environments/aks.env` and run
 `helm/bin/deploy-aks.sh apply`. Then run the check above again: it prints `reachable`.
 
-## Give the new members their role
+## Let Entra ID give the roles
 
-A person who signs in through Entra ID for the first time becomes a member of `spl-dev` with no role group, so
-the webapp opens with no rights in the catalogue. The tenant administrator adds them to one of the tenant's role
-groups, as for any member:
+A person's rights in the catalogue come from the tenant's five role groups, as for every other member. With a
+brokered sign-in, the company decides them in Entra ID: the application carries one app role per role group,
+the company assigns them to its people, and Keycloak puts each person in the matching groups at every sign-in.
 
-| Role group                                            | What the member may do                                          |
-| ----------------------------------------------------- | --------------------------------------------------------------- |
-| `atlas-read`                                          | read the catalogue                                              |
-| `atlas-write`                                         | read and write the catalogue                                    |
-| `atlas-types`, `atlas-classifications`, `atlas-admin` | change the types, the classifications, or administer the tenant |
+| App role and role group | What the member may do                        |
+| ----------------------- | --------------------------------------------- |
+| `atlas-read`            | read the catalogue                            |
+| `atlas-write`           | create and change entities                    |
+| `atlas-types`           | create and change the type definitions        |
+| `atlas-classifications` | create, rename and delete the classifications |
+| `atlas-admin`           | administer the tenant                         |
 
 The steward role of `tenant.sh` is `atlas-read` and `atlas-write`; the scientist role is `atlas-read`.
+
+### Add the app roles to the application
+
+In the Entra admin center, open the app registration's **App roles** and create one role per row above:
+**Allowed member types** **Users/Groups**, **Value** the role group's name, such as `atlas-read`. Or with the
+Azure CLI, from a JSON file that lists the five roles:
+
+```bash
+az ad app update --id "$APP" --app-roles @app-roles.json
+```
+
+Each entry of `app-roles.json` has `allowedMemberTypes` `["User"]`, a `displayName`, a `description`,
+`isEnabled` `true`, the `value` and a fixed `id` (a UUID). Entra ID puts the values of a person's assigned
+roles in the ID token's `roles` claim.
+
+### Map each role to its group in Keycloak
+
+Keycloak's administrator adds one mapper per role to the provider, under **Identity providers →
+spl-dev-entra → Mappers → Add mapper**:
+
+| Field              | Value                                 |
+| ------------------ | ------------------------------------- |
+| Name               | `entra-role-atlas-read`               |
+| Sync mode override | **Force**                             |
+| Mapper type        | **Advanced Claim to Group**           |
+| Claims             | key `roles`, value `atlas-read`       |
+| Group              | the organization's group `atlas-read` |
+
+**Force** applies the mapping at every sign-in, not only the first: a role taken away in Entra ID takes the
+person out of the group at their next sign-in. Through the Admin REST API, the mapper's config names the
+group by its path, `/atlas-read`, and needs `groupType` set to `ORGANIZATION`. Without it Keycloak looks for
+a realm group of that path, finds none, and logs `Unable to find group by path` at each sign-in.
+
+### Assign the roles to people
+
+An administrator of AureliusEnterprise assigns each person the app roles they need. Entra ID Free assigns app
+roles to people; assigning one to a group needs Entra ID P1 or P2, and so do Entra's own custom directory roles
+under **Roles and administrators**, which are a different thing.
+
+In the Entra admin center, open **Enterprise applications → Aurelius Atlas azure spl-dev → Users and groups →
+Add user/group**, choose a person and a role, and assign. If the portal asks for P1 or P2, assign through
+Microsoft Graph instead, which does the same:
+
+```bash
+SP=$(az ad sp show --id "$APP" --query id -o tsv)               # the application's identity
+USER=$(az ad user show --id jane@aureliusenterprise.com --query id -o tsv)
+ROLE=$(az ad app show --id "$APP" --query "appRoles[?value=='atlas-read'].id" -o tsv)
+az rest --method post --url "https://graph.microsoft.com/v1.0/servicePrincipals/$SP/appRoleAssignedTo" \
+  --headers Content-Type=application/json \
+  --body "{\"principalId\":\"$USER\",\"resourceId\":\"$SP\",\"appRoleId\":\"$ROLE\"}"
+```
+
+To take a role away, list the person's assignments with `az rest --method get --url
+"https://graph.microsoft.com/v1.0/users/$USER/appRoleAssignments"` and delete the one for the role with
+`az rest --method delete --url "https://graph.microsoft.com/v1.0/servicePrincipals/$SP/appRoleAssignedTo/<id>"`.
+
+The change reaches Aurelius Atlas at the person's next sign-in. A person with no role signs in, joins the
+organization, and sees no catalogue.
+
+### Give a person more than one role
+
+An assignment carries one role, so the five roles above give a person several rights only through several
+assignments. There are two ways to handle it.
+
+**Assign the person once per role.** Run **Add user/group** again for the same person with the next role, or
+the Graph call once per role. Keycloak adds a group for every role in the token, so nothing changes on its
+side. This suits a handful of people. With more, each Entra ID administrator has to know which rights make up
+a steward.
+
+**Bundle the rights into roles people hold one at a time.** The application carries roles that match how
+people work, and Keycloak maps each to all the groups it stands for: one mapper per group, each matching the
+same claim value. Each person then has exactly one assignment. For example:
+
+| App role             | Value                | Role groups                                                         |
+| -------------------- | -------------------- | ------------------------------------------------------------------- |
+| Reader               | `atlas-reader`       | `atlas-read`                                                        |
+| Steward              | `atlas-steward`      | `atlas-read`, `atlas-write`                                         |
+| Data modeller        | `atlas-modeller`     | `atlas-read`, `atlas-write`, `atlas-types`, `atlas-classifications` |
+| Tenant administrator | `atlas-tenant-admin` | all five                                                            |
+
+Reader and Steward match the scientist and steward roles of `tenant.sh`. Tenant administrator here means the
+group `atlas-admin`, all rights in the tenant's catalogue; it is not the tenant administrator of Keycloak's
+console that `tenant.sh admin` names. Choose the bundles your people need: a bundle with
+`atlas-classifications` but not `atlas-types` is one more row, with its own mappers.
+
+The mappers for the bundles are the ones in
+[Map each role to its group in Keycloak](#map-each-role-to-its-group-in-keycloak), named after the bundle and
+the group, such as `entra-role-atlas-steward-write`, with the bundle's value as the claim value. The table
+above takes 11 mappers.
+
+To move from the five roles to bundles, add the bundles, move each person's assignments to a bundle, then
+disable the five roles and remove them: Entra ID removes a role only once it is disabled and no longer
+assigned. Delete the five mappers in Keycloak after.
 
 ## Check the sign-in
 
