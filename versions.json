@@ -95,6 +95,11 @@
     "aliases": []
   },
   {
+    "version": "docs-tenant-sign-in-entra-id",
+    "title": "docs-tenant-sign-in-entra-id",
+    "aliases": []
+  },
+  {
     "version": "docs-adr-075-address-split-by-code-origin",
     "title": "docs-adr-075-address-split-by-code-origin",
     "aliases": []
