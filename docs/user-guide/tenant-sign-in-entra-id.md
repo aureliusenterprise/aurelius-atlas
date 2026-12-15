@@ -308,6 +308,36 @@ To move from the five roles to bundles, add the bundles, move each person's assi
 disable the five roles and remove them: Entra ID removes a role only once it is disabled and no longer
 assigned. Delete the five mappers in Keycloak after.
 
+### Give everyone read access
+
+To let every person the company admits read the catalogue without an app role, Keycloak's administrator adds a
+mapper that puts each of them in `atlas-read`, under **Identity providers → acme-entra → Mappers → Add
+mapper**:
+
+| Field              | Value                                 |
+| ------------------ | ------------------------------------- |
+| Name               | `entra-default-atlas-read`            |
+| Sync mode override | **Force**                             |
+| Mapper type        | **Hardcoded Group**                   |
+| Group              | the organization's group `atlas-read` |
+
+Through the Admin REST API the mapper is `oidc-hardcoded-group-idp-mapper`, with `group` `/atlas-read` and
+`groupType` `ORGANIZATION`, as for the role mappers. The app roles still add the other groups. The mapper for
+the app role `atlas-read` may stay: Keycloak lets the first mapper that assigns a group in a sign-in win, so the
+person keeps `atlas-read` whichever runs first.
+
+A default role makes the question of who may sign in the one that matters. By default every person of the
+company's Entra ID tenant may sign in through the application, so with this mapper every one of them reads the
+catalogue. To admit only the people the company chooses, an administrator of AureliusEnterprise sets
+**Enterprise applications → Aurelius Atlas azure acme → Properties → Assignment required?** to **Yes**, which
+Entra ID Free allows. Entra ID then refuses the sign-in of a person with no assignment, and assigning a person
+to the application, with any role or with **Default Access**, gives them read access. With the Azure CLI:
+
+```bash
+az rest --method patch --url "https://graph.microsoft.com/v1.0/servicePrincipals/$SP" \
+  --headers Content-Type=application/json --body '{"appRoleAssignmentRequired":true}'
+```
+
 ## Check the sign-in
 
 1. In a private browser window, open `https://azure.aurelius-atlas.com/`.
