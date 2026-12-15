@@ -76,6 +76,7 @@ nav:
                 - Deploy to Kubernetes: user-guide/deployment.md
                 - Deploy to AKS: user-guide/deployment-aks.md
                 - Add a Tenant on Kubernetes: user-guide/kubernetes-tenants.md
+                - Sign In to a Tenant with Entra ID: user-guide/tenant-sign-in-entra-id.md
           - Using the catalogue:
                 - Quick Start: user-guide/quick-start.md
                 - Find Data: user-guide/find-data.md
