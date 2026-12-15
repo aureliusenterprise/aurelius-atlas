@@ -1,6 +1,7 @@
 # 10.22 Keycloak reaches the identity providers it brokers
 
-- **Status:** in progress
+- **Status:** in review
+- **Pull request:** [#551](https://github.com/aureliusenterprise/aurelius-atlas/pull/551)
 - **Records:** no new ADR. DD-1028 in [design.md](./design.md).
 
 ## Scope
