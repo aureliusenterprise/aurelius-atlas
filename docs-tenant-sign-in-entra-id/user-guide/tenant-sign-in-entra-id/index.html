@@ -7916,7 +7916,7 @@
 account, instead of a password kept in Aurelius's Keycloak. Keycloak brokers the sign-in: it sends a person
 whose email address belongs to the company on to Entra ID, and takes them back into the tenant once Entra ID
 has signed them in.</p>
-<p>The example tenant is <code>spl-dev</code>, its administrator <code>spl-dev_atlas</code>, and the company's Entra ID tenant
+<p>The example tenant is <code>acme</code>, its administrator <code>acme_atlas</code>, and the company's Entra ID tenant
 AureliusEnterprise. The install answers at <code>azure.aurelius-atlas.com</code> and its sign-in at
 <code>auth.azure.aurelius-atlas.com</code>, in the realm <code>aurelius-atlas</code>. Replace each with yours throughout.</p>
 <div class="admonition note">
@@ -7944,11 +7944,11 @@ organization claims, Keycloak sends the person on to Entra ID instead of asking 
     W-&gt;&gt;K: sign-in, organization scope
     K-&gt;&gt;P: asks for the email address
     P-&gt;&gt;K: jane@aureliusenterprise.com
-    K-&gt;&gt;E: the domain belongs to spl-dev: sign in there
+    K-&gt;&gt;E: the domain belongs to acme: sign in there
     E-&gt;&gt;K: Jane, signed in
-    K-&gt;&gt;K: links Jane to her Keycloak user, member of spl-dev
-    K-&gt;&gt;W: token for spl-dev</code></pre>
-<p>At Jane's first sign-in Keycloak makes her a user in the realm and a member of <code>spl-dev</code>, and at every sign-in
+    K-&gt;&gt;K: links Jane to her Keycloak user, member of acme
+    K-&gt;&gt;W: token for acme</code></pre>
+<p>At Jane's first sign-in Keycloak makes her a user in the realm and a member of <code>acme</code>, and at every sign-in
 puts her in the tenant's role groups that match the app roles Entra ID gives her.</p>
 <h2 id="who-does-which-step">Who does which step<a class="headerlink" href="#who-does-which-step" title="Permanent link">&para;</a></h2>
 <table>
@@ -7999,12 +7999,12 @@ sign-in, so Keycloak's administrator adds the provider and links it too.</p>
 <p>In the <a href="https://entra.microsoft.com">Entra admin center</a>, signed in to AureliusEnterprise:</p>
 <ol>
 <li>Open <strong>Identity → Applications → App registrations → New registration</strong>.</li>
-<li>Name it after the install and tenant, for example <code>Aurelius Atlas azure spl-dev</code>.</li>
+<li>Name it after the install and tenant, for example <code>Aurelius Atlas azure acme</code>.</li>
 <li>Under <strong>Supported account types</strong>, choose <strong>Accounts in this organizational directory only</strong>.</li>
 <li>
 <p>Under <strong>Redirect URI</strong>, choose <strong>Web</strong> and enter Keycloak's broker endpoint for the provider alias of the
-   next step, <code>spl-dev-entra</code>:</p>
-<div class="highlight"><pre><span></span><code>https://auth.azure.aurelius-atlas.com/realms/aurelius-atlas/broker/spl-dev-entra/endpoint
+   next step, <code>acme-entra</code>:</p>
+<div class="highlight"><pre><span></span><code>https://auth.azure.aurelius-atlas.com/realms/aurelius-atlas/broker/acme-entra/endpoint
 </code></pre></div>
 </li>
 <li>
@@ -8020,9 +8020,9 @@ secret to the platform administrator through a channel that keeps secrets, not e
 <h3 id="or-register-it-with-the-azure-cli">Or register it with the Azure CLI<a class="headerlink" href="#or-register-it-with-the-azure-cli" title="Permanent link">&para;</a></h3>
 <p>The same registration from a shell signed in to AureliusEnterprise with <code>az login</code>. It writes the three values
 to a file only you can read, so the secret never shows on the terminal:</p>
-<div class="highlight"><pre><span></span><code><span class="nv">APP</span><span class="o">=</span><span class="k">$(</span>az<span class="w"> </span>ad<span class="w"> </span>app<span class="w"> </span>create<span class="w"> </span>--display-name<span class="w"> </span><span class="s2">"Aurelius Atlas azure spl-dev"</span><span class="w"> </span><span class="se">\</span>
+<div class="highlight"><pre><span></span><code><span class="nv">APP</span><span class="o">=</span><span class="k">$(</span>az<span class="w"> </span>ad<span class="w"> </span>app<span class="w"> </span>create<span class="w"> </span>--display-name<span class="w"> </span><span class="s2">"Aurelius Atlas azure acme"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--sign-in-audience<span class="w"> </span>AzureADMyOrg<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--web-redirect-uris<span class="w"> </span><span class="s2">"https://auth.azure.aurelius-atlas.com/realms/aurelius-atlas/broker/spl-dev-entra/endpoint"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--web-redirect-uris<span class="w"> </span><span class="s2">"https://auth.azure.aurelius-atlas.com/realms/aurelius-atlas/broker/acme-entra/endpoint"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--optional-claims<span class="w"> </span><span class="s1">'{"idToken":[{"name":"email","essential":false}],"accessToken":[],"saml2Token":[]}'</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--query<span class="w"> </span>appId<span class="w"> </span>-o<span class="w"> </span>tsv<span class="k">)</span>
 <span class="nv">SP</span><span class="o">=</span><span class="k">$(</span>az<span class="w"> </span>ad<span class="w"> </span>sp<span class="w"> </span>create<span class="w"> </span>--id<span class="w"> </span><span class="s2">"</span><span class="nv">$APP</span><span class="s2">"</span><span class="w"> </span>--query<span class="w"> </span>id<span class="w"> </span>-o<span class="w"> </span>tsv<span class="k">)</span><span class="w">   </span><span class="c1"># the application's identity in the directory</span>
@@ -8034,7 +8034,7 @@ az<span class="w"> </span>rest<span class="w"> </span>--method<span class="w"> <
 <span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"ENTRA_CLIENT_ID=</span><span class="nv">$APP</span><span class="s2">"</span>
 <span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"ENTRA_CLIENT_SECRET=</span><span class="k">$(</span>az<span class="w"> </span>ad<span class="w"> </span>app<span class="w"> </span>credential<span class="w"> </span>reset<span class="w"> </span>--id<span class="w"> </span><span class="s2">"</span><span class="nv">$APP</span><span class="s2">"</span><span class="w"> </span>--display-name<span class="w"> </span>keycloak<span class="w"> </span>--years<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>--query<span class="w"> </span>password<span class="w"> </span>-o<span class="w"> </span>tsv<span class="k">)</span><span class="s2">"</span>
-<span class="o">}</span><span class="w"> </span>&gt;<span class="w"> </span>spl-dev-entra.env
+<span class="o">}</span><span class="w"> </span>&gt;<span class="w"> </span>acme-entra.env
 </code></pre></div>
 <p>The tag lists the application under <strong>Enterprise applications</strong>, where the portal's default filter hides an
 application without it; the portal's own registration sets it. The CLI adds no API permission, not even
@@ -8053,7 +8053,7 @@ the <code>master</code> realm, with the realm <code>aurelius-atlas</code> chosen
 <li>Open <strong>Identity providers</strong> and choose <strong>OpenID Connect v1.0</strong>. The built-in <strong>Microsoft</strong> provider signs in
    any Microsoft account, of any company; the OpenID Connect provider keeps the sign-in to AureliusEnterprise
    alone.</li>
-<li>Set <strong>Alias</strong> to <code>spl-dev-entra</code> and <strong>Display name</strong> to <code>AureliusEnterprise</code>.</li>
+<li>Set <strong>Alias</strong> to <code>acme-entra</code> and <strong>Display name</strong> to <code>AureliusEnterprise</code>.</li>
 <li>
 <p>Set <strong>Discovery endpoint</strong> to the tenant's metadata, with the directory (tenant) ID of step 1:</p>
 <div class="highlight"><pre><span></span><code>https://login.microsoftonline.com/&lt;tenant-id&gt;/v2.0/.well-known/openid-configuration
@@ -8074,10 +8074,10 @@ the <code>master</code> realm, with the realm <code>aurelius-atlas</code> chosen
 <h2 id="link-the-provider-to-the-tenants-organization">Link the provider to the tenant's organization<a class="headerlink" href="#link-the-provider-to-the-tenants-organization" title="Permanent link">&para;</a></h2>
 <p>Keycloak's administrator, in the same console:</p>
 <ol>
-<li>Open <strong>Organizations → spl-dev → Settings</strong>, and add the company's domain, <code>aureliusenterprise.com</code>, under
+<li>Open <strong>Organizations → acme → Settings</strong>, and add the company's domain, <code>aureliusenterprise.com</code>, under
    <strong>Domains</strong>. A domain belongs to one organization of the realm at most.</li>
 <li>Open the organization's <strong>Identity providers</strong> tab and choose <strong>Link identity provider</strong>.</li>
-<li>Choose <code>spl-dev-entra</code>, and set <strong>Domain</strong> to <code>aureliusenterprise.com</code>.</li>
+<li>Choose <code>acme-entra</code>, and set <strong>Domain</strong> to <code>aureliusenterprise.com</code>.</li>
 <li>Turn on <strong>Redirect when email domain matches</strong>, so a person typing a company address goes straight to
    Entra ID.</li>
 <li>Save.</li>
@@ -8103,10 +8103,10 @@ administrator, under <code>https://auth.azure.aurelius-atlas.com/admin/realms/au
 </tr>
 <tr>
 <td><code>POST /organizations/&lt;org-id&gt;/identity-providers</code></td>
-<td>the alias as a JSON string: <code>"spl-dev-entra"</code></td>
+<td>the alias as a JSON string: <code>"acme-entra"</code></td>
 </tr>
 <tr>
-<td><code>PUT /identity-provider/instances/spl-dev-entra</code></td>
+<td><code>PUT /identity-provider/instances/acme-entra</code></td>
 <td>the provider, its config with the two keys below</td>
 </tr>
 </tbody>
@@ -8183,7 +8183,7 @@ Azure CLI, from a JSON file that lists the five roles:</p>
 roles in the ID token's <code>roles</code> claim.</p>
 <h3 id="map-each-role-to-its-group-in-keycloak">Map each role to its group in Keycloak<a class="headerlink" href="#map-each-role-to-its-group-in-keycloak" title="Permanent link">&para;</a></h3>
 <p>Keycloak's administrator adds one mapper per role to the provider, under <strong>Identity providers →
-spl-dev-entra → Mappers → Add mapper</strong>:</p>
+acme-entra → Mappers → Add mapper</strong>:</p>
 <table>
 <thead>
 <tr>
@@ -8222,7 +8222,7 @@ a realm group of that path, finds none, and logs <code>Unable to find group by p
 <p>An administrator of AureliusEnterprise assigns each person the app roles they need. Entra ID Free assigns app
 roles to people; assigning one to a group needs Entra ID P1 or P2, and so do Entra's own custom directory roles
 under <strong>Roles and administrators</strong>, which are a different thing.</p>
-<p>In the Entra admin center, open <strong>Enterprise applications → Aurelius Atlas azure spl-dev → Users and groups →
+<p>In the Entra admin center, open <strong>Enterprise applications → Aurelius Atlas azure acme → Users and groups →
 Add user/group</strong>, choose a person and a role, and assign. If the portal asks for P1 or P2, assign through
 Microsoft Graph instead, which does the same:</p>
 <div class="highlight"><pre><span></span><code><span class="nv">SP</span><span class="o">=</span><span class="k">$(</span>az<span class="w"> </span>ad<span class="w"> </span>sp<span class="w"> </span>show<span class="w"> </span>--id<span class="w"> </span><span class="s2">"</span><span class="nv">$APP</span><span class="s2">"</span><span class="w"> </span>--query<span class="w"> </span>id<span class="w"> </span>-o<span class="w"> </span>tsv<span class="k">)</span><span class="w">               </span><span class="c1"># the application's identity</span>
@@ -8294,15 +8294,15 @@ assigned. Delete the five mappers in Keycloak after.</p>
 <li>In a private browser window, open <code>https://azure.aurelius-atlas.com/</code>.</li>
 <li>Enter a company address, for example <code>jane@aureliusenterprise.com</code>. Keycloak sends you to Microsoft's
    sign-in page.</li>
-<li>Sign in with the company account. Keycloak takes you back, and the webapp opens <code>spl-dev</code>.</li>
-<li>In the admin console, <strong>Organizations → spl-dev → Members</strong> lists Jane, and her user's <strong>Identity provider
-   links</strong> tab names <code>spl-dev-entra</code>.</li>
-<li>Under <strong>Organizations → spl-dev → Groups</strong>, each group the person's app roles stand for lists them as a
+<li>Sign in with the company account. Keycloak takes you back, and the webapp opens <code>acme</code>.</li>
+<li>In the admin console, <strong>Organizations → acme → Members</strong> lists Jane, and her user's <strong>Identity provider
+   links</strong> tab names <code>acme-entra</code>.</li>
+<li>Under <strong>Organizations → acme → Groups</strong>, each group the person's app roles stand for lists them as a
    member. Take a role away in Entra ID, sign in again, and the person has left that group.</li>
 </ol>
 <h2 id="undo-the-link">Undo the link<a class="headerlink" href="#undo-the-link" title="Permanent link">&para;</a></h2>
 <p>To stop the sign-in through Entra ID, Keycloak's administrator unlinks the provider under <strong>Organizations →
-spl-dev → Identity providers</strong> and deletes <code>spl-dev-entra</code> under <strong>Identity providers</strong>. The people it made
+acme → Identity providers</strong> and deletes <code>acme-entra</code> under <strong>Identity providers</strong>. The people it made
 stay in the realm and in the organization, without a password: delete them or give them one. In Entra ID,
 delete the app registration.</p>
 
