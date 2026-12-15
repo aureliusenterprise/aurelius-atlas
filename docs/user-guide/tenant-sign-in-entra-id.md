@@ -5,7 +5,7 @@ account, instead of a password kept in Aurelius's Keycloak. Keycloak brokers the
 whose email address belongs to the company on to Entra ID, and takes them back into the tenant once Entra ID
 has signed them in.
 
-The example tenant is `spl-dev`, its administrator `spl-dev_atlas`, and the company's Entra ID tenant
+The example tenant is `acme`, its administrator `acme_atlas`, and the company's Entra ID tenant
 AureliusEnterprise. The install answers at `azure.aurelius-atlas.com` and its sign-in at
 `auth.azure.aurelius-atlas.com`, in the realm `aurelius-atlas`. Replace each with yours throughout.
 
@@ -35,13 +35,13 @@ sequenceDiagram
     W->>K: sign-in, organization scope
     K->>P: asks for the email address
     P->>K: jane@aureliusenterprise.com
-    K->>E: the domain belongs to spl-dev: sign in there
+    K->>E: the domain belongs to acme: sign in there
     E->>K: Jane, signed in
-    K->>K: links Jane to her Keycloak user, member of spl-dev
-    K->>W: token for spl-dev
+    K->>K: links Jane to her Keycloak user, member of acme
+    K->>W: token for acme
 ```
 
-At Jane's first sign-in Keycloak makes her a user in the realm and a member of `spl-dev`, and at every sign-in
+At Jane's first sign-in Keycloak makes her a user in the realm and a member of `acme`, and at every sign-in
 puts her in the tenant's role groups that match the app roles Entra ID gives her.
 
 ## Who does which step
@@ -64,13 +64,13 @@ sign-in, so Keycloak's administrator adds the provider and links it too.
 In the [Entra admin center](https://entra.microsoft.com), signed in to AureliusEnterprise:
 
 1. Open **Identity → Applications → App registrations → New registration**.
-2. Name it after the install and tenant, for example `Aurelius Atlas azure spl-dev`.
+2. Name it after the install and tenant, for example `Aurelius Atlas azure acme`.
 3. Under **Supported account types**, choose **Accounts in this organizational directory only**.
 4. Under **Redirect URI**, choose **Web** and enter Keycloak's broker endpoint for the provider alias of the
-   next step, `spl-dev-entra`:
+   next step, `acme-entra`:
 
     ```text
-    https://auth.azure.aurelius-atlas.com/realms/aurelius-atlas/broker/spl-dev-entra/endpoint
+    https://auth.azure.aurelius-atlas.com/realms/aurelius-atlas/broker/acme-entra/endpoint
     ```
 
 5. Register, then note the **Application (client) ID** and the **Directory (tenant) ID** from the overview.
@@ -88,9 +88,9 @@ The same registration from a shell signed in to AureliusEnterprise with `az logi
 to a file only you can read, so the secret never shows on the terminal:
 
 ```bash
-APP=$(az ad app create --display-name "Aurelius Atlas azure spl-dev" \
+APP=$(az ad app create --display-name "Aurelius Atlas azure acme" \
   --sign-in-audience AzureADMyOrg \
-  --web-redirect-uris "https://auth.azure.aurelius-atlas.com/realms/aurelius-atlas/broker/spl-dev-entra/endpoint" \
+  --web-redirect-uris "https://auth.azure.aurelius-atlas.com/realms/aurelius-atlas/broker/acme-entra/endpoint" \
   --optional-claims '{"idToken":[{"name":"email","essential":false}],"accessToken":[],"saml2Token":[]}' \
   --query appId -o tsv)
 SP=$(az ad sp create --id "$APP" --query id -o tsv)   # the application's identity in the directory
@@ -102,7 +102,7 @@ umask 077
   echo "ENTRA_CLIENT_ID=$APP"
   echo "ENTRA_CLIENT_SECRET=$(az ad app credential reset --id "$APP" --display-name keycloak --years 1 \
     --query password -o tsv)"
-} > spl-dev-entra.env
+} > acme-entra.env
 ```
 
 The tag lists the application under **Enterprise applications**, where the portal's default filter hides an
@@ -124,7 +124,7 @@ the `master` realm, with the realm `aurelius-atlas` chosen:
 1. Open **Identity providers** and choose **OpenID Connect v1.0**. The built-in **Microsoft** provider signs in
    any Microsoft account, of any company; the OpenID Connect provider keeps the sign-in to AureliusEnterprise
    alone.
-2. Set **Alias** to `spl-dev-entra` and **Display name** to `AureliusEnterprise`.
+2. Set **Alias** to `acme-entra` and **Display name** to `AureliusEnterprise`.
 3. Set **Discovery endpoint** to the tenant's metadata, with the directory (tenant) ID of step 1:
 
     ```text
@@ -143,10 +143,10 @@ the `master` realm, with the realm `aurelius-atlas` chosen:
 
 Keycloak's administrator, in the same console:
 
-1. Open **Organizations → spl-dev → Settings**, and add the company's domain, `aureliusenterprise.com`, under
+1. Open **Organizations → acme → Settings**, and add the company's domain, `aureliusenterprise.com`, under
    **Domains**. A domain belongs to one organization of the realm at most.
 2. Open the organization's **Identity providers** tab and choose **Link identity provider**.
-3. Choose `spl-dev-entra`, and set **Domain** to `aureliusenterprise.com`.
+3. Choose `acme-entra`, and set **Domain** to `aureliusenterprise.com`.
 4. Turn on **Redirect when email domain matches**, so a person typing a company address goes straight to
    Entra ID.
 5. Save.
@@ -160,8 +160,8 @@ administrator, under `https://auth.azure.aurelius-atlas.com/admin/realms/aureliu
 | ------------------------------------------------- | -------------------------------------------------------------------- |
 | `POST /identity-provider/instances`               | the provider: `providerId` `oidc`, the settings of the section above |
 | `PUT /organizations/<org-id>`                     | the organization, its `domains` with `aureliusenterprise.com`        |
-| `POST /organizations/<org-id>/identity-providers` | the alias as a JSON string: `"spl-dev-entra"`                        |
-| `PUT /identity-provider/instances/spl-dev-entra`  | the provider, its config with the two keys below                     |
+| `POST /organizations/<org-id>/identity-providers` | the alias as a JSON string: `"acme-entra"`                           |
+| `PUT /identity-provider/instances/acme-entra`     | the provider, its config with the two keys below                     |
 
 The link's domain and redirect are two keys of the provider's config: `kc.org.domain` is the domain, and
 `kc.org.broker.redirect.mode.email-matches` is `true`. Without a discovery endpoint the provider names Entra
@@ -232,7 +232,7 @@ roles in the ID token's `roles` claim.
 ### Map each role to its group in Keycloak
 
 Keycloak's administrator adds one mapper per role to the provider, under **Identity providers →
-spl-dev-entra → Mappers → Add mapper**:
+acme-entra → Mappers → Add mapper**:
 
 | Field              | Value                                 |
 | ------------------ | ------------------------------------- |
@@ -253,7 +253,7 @@ An administrator of AureliusEnterprise assigns each person the app roles they ne
 roles to people; assigning one to a group needs Entra ID P1 or P2, and so do Entra's own custom directory roles
 under **Roles and administrators**, which are a different thing.
 
-In the Entra admin center, open **Enterprise applications → Aurelius Atlas azure spl-dev → Users and groups →
+In the Entra admin center, open **Enterprise applications → Aurelius Atlas azure acme → Users and groups →
 Add user/group**, choose a person and a role, and assign. If the portal asks for P1 or P2, assign through
 Microsoft Graph instead, which does the same:
 
@@ -313,15 +313,15 @@ assigned. Delete the five mappers in Keycloak after.
 1. In a private browser window, open `https://azure.aurelius-atlas.com/`.
 2. Enter a company address, for example `jane@aureliusenterprise.com`. Keycloak sends you to Microsoft's
    sign-in page.
-3. Sign in with the company account. Keycloak takes you back, and the webapp opens `spl-dev`.
-4. In the admin console, **Organizations → spl-dev → Members** lists Jane, and her user's **Identity provider
-   links** tab names `spl-dev-entra`.
-5. Under **Organizations → spl-dev → Groups**, each group the person's app roles stand for lists them as a
+3. Sign in with the company account. Keycloak takes you back, and the webapp opens `acme`.
+4. In the admin console, **Organizations → acme → Members** lists Jane, and her user's **Identity provider
+   links** tab names `acme-entra`.
+5. Under **Organizations → acme → Groups**, each group the person's app roles stand for lists them as a
    member. Take a role away in Entra ID, sign in again, and the person has left that group.
 
 ## Undo the link
 
 To stop the sign-in through Entra ID, Keycloak's administrator unlinks the provider under **Organizations →
-spl-dev → Identity providers** and deletes `spl-dev-entra` under **Identity providers**. The people it made
+acme → Identity providers** and deletes `acme-entra` under **Identity providers**. The people it made
 stay in the realm and in the organization, without a password: delete them or give them one. In Entra ID,
 delete the app registration.
