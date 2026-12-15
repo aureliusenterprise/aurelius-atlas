@@ -9,11 +9,6 @@ The example tenant is `spl-dev`, its administrator `spl-dev_atlas`, and the comp
 AureliusEnterprise. The install answers at `azure.aurelius-atlas.com` and its sign-in at
 `auth.azure.aurelius-atlas.com`, in the realm `aurelius-atlas`. Replace each with yours throughout.
 
-!!! WARNING "Draft"
-
-    This page is written while the steps are first carried out on the AKS install. One point is still
-    open: a sign-in with an assigned app role, proving that the person lands in the role group.
-
 !!! NOTE "Before you start"
 
     - The tenant exists and has an administrator (see [Add a Tenant on Kubernetes](./kubernetes-tenants.md)).
@@ -321,6 +316,8 @@ assigned. Delete the five mappers in Keycloak after.
 3. Sign in with the company account. Keycloak takes you back, and the webapp opens `spl-dev`.
 4. In the admin console, **Organizations → spl-dev → Members** lists Jane, and her user's **Identity provider
    links** tab names `spl-dev-entra`.
+5. Under **Organizations → spl-dev → Groups**, each group the person's app roles stand for lists them as a
+   member. Take a role away in Entra ID, sign in again, and the person has left that group.
 
 ## Undo the link
 
