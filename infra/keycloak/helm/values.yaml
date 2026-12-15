@@ -389,5 +389,22 @@ networkPolicy:
         validateEntity: ""
         observability: ""
         elasticsearchPuller: ""
+    # Keycloak's one possible egress (10.22, CHT-172, DD-1028): when an
+    # organization signs in through an external identity provider (Entra ID,
+    # Google, another Keycloak), Keycloak calls that provider's token and key
+    # endpoints itself. Under the namespace's egress deny (10.19) that needs a
+    # path: 443/TCP from the Keycloak pods to public addresses. Off by default,
+    # since a realm with no brokered provider dials out to nothing (DD-968).
+    egress:
+        identityProviders:
+            enabled: false
+            # The destinations the rule still denies: private (RFC 1918) and
+            # link-local (the cloud metadata server), as Grafana's catalog
+            # rule does (DD-969).
+            except:
+                - 10.0.0.0/8
+                - 172.16.0.0/12
+                - 192.168.0.0/16
+                - 169.254.0.0/16
 
 required: []
