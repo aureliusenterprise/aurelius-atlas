@@ -938,6 +938,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#give-everyone-read-access" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Give everyone read access
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7765,6 +7776,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#give-everyone-read-access" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Give everyone read access
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8289,6 +8311,49 @@ above takes 11 mappers.</p>
 <p>To move from the five roles to bundles, add the bundles, move each person's assignments to a bundle, then
 disable the five roles and remove them: Entra ID removes a role only once it is disabled and no longer
 assigned. Delete the five mappers in Keycloak after.</p>
+<h3 id="give-everyone-read-access">Give everyone read access<a class="headerlink" href="#give-everyone-read-access" title="Permanent link">&para;</a></h3>
+<p>To let every person the company admits read the catalogue without an app role, Keycloak's administrator adds a
+mapper that puts each of them in <code>atlas-read</code>, under <strong>Identity providers → acme-entra → Mappers → Add
+mapper</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Name</td>
+<td><code>entra-default-atlas-read</code></td>
+</tr>
+<tr>
+<td>Sync mode override</td>
+<td><strong>Force</strong></td>
+</tr>
+<tr>
+<td>Mapper type</td>
+<td><strong>Hardcoded Group</strong></td>
+</tr>
+<tr>
+<td>Group</td>
+<td>the organization's group <code>atlas-read</code></td>
+</tr>
+</tbody>
+</table>
+<p>Through the Admin REST API the mapper is <code>oidc-hardcoded-group-idp-mapper</code>, with <code>group</code> <code>/atlas-read</code> and
+<code>groupType</code> <code>ORGANIZATION</code>, as for the role mappers. The app roles still add the other groups. The mapper for
+the app role <code>atlas-read</code> may stay: Keycloak lets the first mapper that assigns a group in a sign-in win, so the
+person keeps <code>atlas-read</code> whichever runs first.</p>
+<p>A default role makes the question of who may sign in the one that matters. By default every person of the
+company's Entra ID tenant may sign in through the application, so with this mapper every one of them reads the
+catalogue. To admit only the people the company chooses, an administrator of AureliusEnterprise sets
+<strong>Enterprise applications → Aurelius Atlas azure acme → Properties → Assignment required?</strong> to <strong>Yes</strong>, which
+Entra ID Free allows. Entra ID then refuses the sign-in of a person with no assignment, and assigning a person
+to the application, with any role or with <strong>Default Access</strong>, gives them read access. With the Azure CLI:</p>
+<div class="highlight"><pre><span></span><code>az<span class="w"> </span>rest<span class="w"> </span>--method<span class="w"> </span>patch<span class="w"> </span>--url<span class="w"> </span><span class="s2">"https://graph.microsoft.com/v1.0/servicePrincipals/</span><span class="nv">$SP</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--headers<span class="w"> </span>Content-Type<span class="o">=</span>application/json<span class="w"> </span>--body<span class="w"> </span><span class="s1">'{"appRoleAssignmentRequired":true}'</span>
+</code></pre></div>
 <h2 id="check-the-sign-in">Check the sign-in<a class="headerlink" href="#check-the-sign-in" title="Permanent link">&para;</a></h2>
 <ol>
 <li>In a private browser window, open <code>https://azure.aurelius-atlas.com/</code>.</li>
