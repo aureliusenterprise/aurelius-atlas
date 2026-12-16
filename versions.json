@@ -30,6 +30,11 @@
     "aliases": []
   },
   {
+    "version": "fix-scan-e2e-failures",
+    "title": "fix-scan-e2e-failures",
+    "aliases": []
+  },
+  {
     "version": "fix-header-read-n-plus-one",
     "title": "fix-header-read-n-plus-one",
     "aliases": []
