@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from aurelius_atlas_server import published_api
 from aurelius_atlas_server.authentication import is_open
 from aurelius_atlas_server.published_api import (
     BEARER,
@@ -110,17 +111,14 @@ def test__the_committed_files_are_the_routes_as_they_are(spec: dict[str, Any]) -
 @pytest.mark.covers(
     "aurelius_atlas_server.published_api.write", "aurelius_atlas_server.published_api.main", rules=["OAS-04"]
 )
-def test__the_command_writes_both_files(tmp_path: Path, spec: dict[str, Any], capsys: pytest.CaptureFixture) -> None:
-    """``python -m aurelius_atlas_server.published_api <dir>`` writes the document and the tables there."""
-    main([str(tmp_path)])
+def test__the_command_writes_both_files_into_the_docs_site(
+    tmp_path: Path, spec: dict[str, Any], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    """``python -m aurelius_atlas_server.published_api`` writes the document and the tables into the docs folder."""
+    assert published_api.DOCS_DIRECTORY == DOCS
+    monkeypatch.setattr(published_api, "DOCS_DIRECTORY", tmp_path)
+    main()
     assert json.loads((tmp_path / SPEC_FILE).read_text(encoding="utf-8")) == spec
     assert (tmp_path / ENDPOINTS_FILE).read_text(encoding="utf-8") == endpoints(spec)
     assert capsys.readouterr().out.split() == [str(tmp_path / SPEC_FILE), str(tmp_path / ENDPOINTS_FILE)]
     assert write(tmp_path) == (tmp_path / SPEC_FILE, tmp_path / ENDPOINTS_FILE)
-
-
-@pytest.mark.covers("aurelius_atlas_server.published_api.main", rules=["OAS-04"])
-def test__the_command_needs_one_directory() -> None:
-    """Without exactly one directory the command stops with its usage."""
-    with pytest.raises(SystemExit, match="usage"):
-        main([])

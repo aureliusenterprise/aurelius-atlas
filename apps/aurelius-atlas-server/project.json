@@ -52,7 +52,7 @@
             },
             "options": {
                 "commands": [
-                    "uv run python -m aurelius_atlas_server.published_api docs/api-reference/apps",
+                    "uv run python -m aurelius_atlas_server.published_api",
                     "npx prettier --write docs/api-reference/apps/aurelius-atlas-server-openapi.json docs/api-reference/apps/aurelius-atlas-server-endpoints.md"
                 ],
                 "parallel": false

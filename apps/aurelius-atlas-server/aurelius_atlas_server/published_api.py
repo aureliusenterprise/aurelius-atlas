@@ -11,7 +11,6 @@ and how a request signs in (OAS-02). The tables of the endpoints are generated f
 """
 
 import json
-import sys
 from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import Any
@@ -45,6 +44,9 @@ BEARER = "keycloakBearer"
 
 SPEC_FILE = "aurelius-atlas-server-openapi.json"
 """The document's file name in the docs site's API reference."""
+
+DOCS_DIRECTORY = Path(__file__).resolve().parents[3] / "docs" / "api-reference" / "apps"
+"""The docs site's API reference in this checkout, where the command writes the published files."""
 
 ENDPOINTS_FILE = "aurelius-atlas-server-endpoints.md"
 """The endpoint tables' file name, which the REST API page includes."""
@@ -138,13 +140,12 @@ def write(directory: Path) -> tuple[Path, Path]:
     return spec_file, endpoints_file
 
 
-def main(argv: list[str] | None = None) -> None:
-    """``python -m aurelius_atlas_server.published_api <directory>``: write the published files there."""
-    arguments = sys.argv[1:] if argv is None else argv
-    if len(arguments) != 1:
-        usage = "usage: python -m aurelius_atlas_server.published_api <directory>"
-        raise SystemExit(usage)
-    for written in write(Path(arguments[0])):
+def main() -> None:
+    """``python -m aurelius_atlas_server.published_api``: write the published files into the docs site (OAS-04).
+
+    The folder is fixed, not an argument: the command writes the docs site's copy and nothing else.
+    """
+    for written in write(DOCS_DIRECTORY):
         print(written)  # noqa: T201 - the command's output is the files it wrote
 
 
