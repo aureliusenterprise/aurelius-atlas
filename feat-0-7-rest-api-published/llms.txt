@@ -14,6 +14,7 @@
 - [Settings and Alerts](<https://aureliusenterprise.github.io/feat-0-7-rest-api-published/user-guide/settings-and-alerts/index.md>)
 - [Standalone Server](<https://aureliusenterprise.github.io/feat-0-7-rest-api-published/user-guide/standalone-server/index.md>)
 - [Add a Tenant to the Standalone Server](<https://aureliusenterprise.github.io/feat-0-7-rest-api-published/user-guide/standalone-tenants/index.md>)
+- [Sign In to a Tenant with Entra ID](<https://aureliusenterprise.github.io/feat-0-7-rest-api-published/user-guide/tenant-sign-in-entra-id/index.md>)
 - [Understand Data](<https://aureliusenterprise.github.io/feat-0-7-rest-api-published/user-guide/understand-data/index.md>)
 - [Write Quality Rules](<https://aureliusenterprise.github.io/feat-0-7-rest-api-published/user-guide/write-quality-rules/index.md>)
 
