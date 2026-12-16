@@ -30,11 +30,6 @@
     "aliases": []
   },
   {
-    "version": "fix-pentest-findings-clean",
-    "title": "fix-pentest-findings-clean",
-    "aliases": []
-  },
-  {
     "version": "fix-header-read-n-plus-one",
     "title": "fix-header-read-n-plus-one",
     "aliases": []
