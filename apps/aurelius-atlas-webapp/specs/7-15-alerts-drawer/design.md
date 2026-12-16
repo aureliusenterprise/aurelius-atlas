@@ -214,7 +214,18 @@ set.
 **Decision.** The root guard (APC-05) and the expired-session door (ALR-13,
 DD-706) both start a sign-in through one shared `signInOnce` helper. It keeps
 the first `keycloak.login` in flight and hands the same promise to any caller
-that asks while it runs, so a page load navigates to Keycloak once. The
+that asks while it runs, so a page load navigates to Keycloak once. The lock
+is released when that sign-in's promise settles, or after a five-second
+navigation window — whichever comes first — because the shipped default
+adapter's `login` never settles (`assign(...)` followed by
+`await new Promise(() => {})`), so the settle alone could never release it and
+a navigation that in fact never left the document would strand the page. Only
+the sign-in that owns the lock may clear it, so a late settle cannot release a
+later sign-in's lock. Both doors ask for the same scopes: with tenancy on, the
+expired-session door passes the organization scope (`SIGN_IN_SCOPE`, TNW-04)
+exactly as the guard does, since whoever asks first decides them. The door
+re-arms when its sign-in rejects (the IdP unreachable), so a later `401` may
+try again rather than find the page silently stuck on a dead session. The
 header's "Switch tenant" (DD-635) still calls `keycloak.login` directly: it is
 a deliberate second sign-in, not a race.
 
@@ -233,7 +244,11 @@ logout scenario hung on `/search/browse`.
 fix). Poll the URL in the test instead (hides the abort; the real page still
 never reached the form when both legs aborted).
 
-**Consequences.** A page load starts at most one sign-in navigation. The
-module-level lock lives for the load, which is the window the race needs. The
-guard's and the door's redirect URIs differ, so the first caller's target wins
-— correct, because the loser's page is leaving anyway.
+**Consequences.** A page load starts at most one sign-in navigation per
+five-second window — far above the few milliseconds that separate the two
+callers on one boot, short enough that a stranded page recovers by itself. The
+module-level lock is the one exception to the webapp's "Where state lives"
+rule; `store-naming.spec.ts` pins the exceptions by name. The guard's and the
+door's redirect URIs differ, so the first caller's target wins — correct,
+because the loser's page is leaving anyway, and both now ask for the same
+scopes.

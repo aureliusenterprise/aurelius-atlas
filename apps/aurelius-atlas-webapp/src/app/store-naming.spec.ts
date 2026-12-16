@@ -165,6 +165,21 @@ describe("the store naming contract (22.6, 22.7)", () => {
         expect(classes).toEqual([]);
     });
 
+    it("only the named files hold module-level state (DD-1028)", () => {
+        // "Where state lives" says every mutable value sits in a named place. A
+        // module-level `let` is a sixth place: it belongs to no DI scope and
+        // dies only with the bundle. Two files are allowed one each, and this
+        // walk is what makes the allowance a decision rather than an accident —
+        // `alerts.store.ts`'s group counter, and `keycloak-login.ts`'s in-flight
+        // sign-in lock, which two callers outside any component tree must share.
+        const holders = sources
+            .filter(({ path }) => !path.endsWith(".spec.ts"))
+            .filter(({ text }) => /^(?:let|var)\s/m.test(text))
+            .map(({ path }) => path.replace(/^app\//, ""))
+            .sort();
+        expect(holders).toEqual(["alerts/alerts.store.ts", "keycloak-login.ts"]);
+    });
+
     it("the scan is not a no-op: it flags a store that holds a Subject (NMG-02)", () => {
         // The regex is the whole rule, so it is the thing worth testing. Without
         // this, a widened pattern passes the tree while enforcing nothing.

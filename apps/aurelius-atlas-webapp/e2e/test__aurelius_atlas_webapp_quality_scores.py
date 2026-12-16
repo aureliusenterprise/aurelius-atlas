@@ -297,6 +297,22 @@ _DEMO_FIELD_GUID = "f86b18e1-7a20-4ba1-a616-09bac4b96a3b"
 # down (the note under _ensure_demo_field).
 _SAMPLE_ZIP = Path(__file__).parents[3] / "data" / "atlas-sample" / "sample_data.zip"
 
+_IMPORT_REQUEST_TIMEOUT_MS = 1_200_000
+"""Per-request ceiling for the import POST: a cold bundle under load can hold
+the request open for minutes while the store drains its worker backlog. Capped
+per round by what is left of _IMPORT_BUDGET_SECONDS (see _import_sample)."""
+
+_IMPORT_BUDGET_SECONDS = 1_200
+"""The wall-clock bound on the whole import, retries included: above the real
+worst case for one cold bundle under CI's parallel load, and above the minutes
+the worker backlog has ever taken to drain, while staying under the e2e job's
+45 min cap. Every request's own timeout is capped by what is left of it, so the
+budget is the true bound rather than only the sleeps'."""
+
+_IMPORT_MIN_ROUND_SECONDS = 30
+"""What a retry round must still have left before it is worth starting: below
+this, the answer in hand is the final one and the assert names it."""
+
 
 def _retryable_import_failure(body: str) -> bool:
     """Whether an import's refusal is a race the next round can win.
@@ -342,11 +358,15 @@ def _import_sample(page: Page, mint: Callable[[], str]) -> None:
     # write backlog that keeps the import's version check losing for longer than
     # a fixed few rounds — the isolated run wins on round one, the full suite did
     # not on round three. The import is idempotent by GUID, so it is safe to
-    # post again until the workers fall quiet; 8 min is well under the e2e job's
-    # 45 min cap and above the minutes the backlog has ever taken to drain.
-    deadline = time.monotonic() + 480
+    # post again until the workers fall quiet.
+    #
+    # Each round's own request timeout is capped by what is left of the budget,
+    # so the budget bounds the whole loop: a round started with seconds to spare
+    # cannot then run out at its own 20 min ceiling.
+    deadline = time.monotonic() + _IMPORT_BUDGET_SECONDS
     attempt = 0
     while True:
+        remaining = deadline - time.monotonic()
         response = page.request.post(
             f"https://localhost:{ATLAS_SERVER_HOST_PORT}/api/atlas/admin/import",
             multipart={
@@ -358,12 +378,8 @@ def _import_sample(page: Page, mint: Callable[[], str]) -> None:
                 },
             },
             headers={"authorization": f"Bearer {mint()}"},
-            # A cold bundle import (687 entities) on the shared dev store, under CI's
-            # parallel load, runs well past the API context's 30 s default and past the
-            # 300 s this call once allowed — the stack's own sample importer budgets an
-            # hour for this same door. Held to 20 min: above the real worst case, under
-            # the e2e job's 45 min cap. The poll below stays the worker roll-up's wait.
-            timeout=1_200_000,
+            # The floor keeps a spent budget off Playwright's zero-means-no-timeout.
+            timeout=max(1_000, min(_IMPORT_REQUEST_TIMEOUT_MS, int(remaining * 1000))),
         )
 
         if response.status == 200 or not _retryable_import_failure(response.text()):
@@ -372,7 +388,7 @@ def _import_sample(page: Page, mint: Callable[[], str]) -> None:
         # propagation task has run by the next round (the 500's version race
         # clears sooner, but one wait covers both).
         remaining = deadline - time.monotonic()
-        if remaining <= 0:
+        if remaining < _IMPORT_MIN_ROUND_SECONDS:
             break
         time.sleep(min(12 + 6 * attempt, remaining))
         attempt += 1
@@ -419,11 +435,15 @@ def _ensure_demo_field(page: Page, root_url: str, mint: Callable[[], str], *, ti
     """
     # The purge deletes softly (DD-059) and an import revives a deleted entity
     # (IMP-04), so the bundle puts the field, its rules and their scores back in
-    # one round. A purge that lands between the two can leave the field ACTIVE
-    # with its rules and no scores at all — and with the tasks index drained,
-    # no worker round is left to rebuild them — so the guard asks the same
-    # question the wait below does, not just whether the field is there.
-    if not _demo_field_scored(_read_view(page, root_url, mint, _DEMO_FIELD_GUID)):
+    # one round. Two answers mean the store is unfit: the field is missing or
+    # soft-deleted — the read door serves a deleted field's view, score rows and
+    # roll-up included, so being scored does not prove it is live — and the field
+    # is ACTIVE with its rules but no scores at all, which is what a purge that
+    # lands between the two leaves behind, with the tasks index drained so no
+    # worker round is left to rebuild them. The guard asks both questions; the
+    # wait below asks the second alone, which is what the scenario reads.
+    view = _read_view(page, root_url, mint, _DEMO_FIELD_GUID)
+    if view.get("status") != "ACTIVE" or not _demo_field_scored(view):
         _import_sample(page, mint)
 
     deadline = time.monotonic() + timeout
