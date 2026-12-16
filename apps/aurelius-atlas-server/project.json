@@ -45,6 +45,19 @@
                 "{workspaceRoot}/data/atlas-sample/*.zip"
             ]
         },
+        "openapi": {
+            "executor": "nx:run-commands",
+            "metadata": {
+                "description": "Write the published OpenAPI document and endpoint tables into the docs site's API reference (OAS-04)"
+            },
+            "options": {
+                "commands": [
+                    "uv run python -m aurelius_atlas_server.published_api docs/api-reference/apps",
+                    "npx prettier --write docs/api-reference/apps/aurelius-atlas-server-openapi.json docs/api-reference/apps/aurelius-atlas-server-endpoints.md"
+                ],
+                "parallel": false
+            }
+        },
         "serve": {
             "continuous": true,
             "dependsOn": [
