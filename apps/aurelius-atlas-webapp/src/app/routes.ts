@@ -3,6 +3,7 @@ import { ActivatedRouteSnapshot, RouterStateSnapshot, Routes, UrlMatchResult, Ur
 import { AuthGuardData, createAuthGuard } from "keycloak-angular";
 
 import { canManageClassificationsGuard } from "./atlas-roles";
+import { signInOnce } from "./keycloak-login";
 import { NO_TENANCY, SIGN_IN_SCOPE, TENANCY } from "./tenancy";
 
 /**
@@ -81,7 +82,7 @@ export async function rootAuthGuard(
         // that fragment on the url — Keycloak then rejects the exact-registered
         // redirect_uri with 400. Strip the fragment; keep query params (app state).
         const path = state.url.split("#")[0];
-        await keycloak.login({
+        await signInOnce(keycloak, {
             redirectUri: new URL(path.replace(/^\//, ""), document.baseURI).href,
             ...(enabled ? { scope: SIGN_IN_SCOPE } : {}),
         });

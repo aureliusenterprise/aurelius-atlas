@@ -2,6 +2,7 @@ import { Injectable, inject } from "@angular/core";
 import Keycloak from "keycloak-js";
 
 import { AlertsStore } from "../alerts/alerts.store";
+import { signInOnce } from "../keycloak-login";
 
 /**
  * The sign-in again a mid-session token loss needs (ALR-13, DD-706).
@@ -45,6 +46,7 @@ export class SessionExpiry {
             source: "http",
         });
         // The navigation starts at once; the promise resolves on Keycloak's page.
-        void this.keycloak.login({ redirectUri: globalThis.location.href });
+        // Shared with the root guard so the two cannot abort each other (DD-1028).
+        void signInOnce(this.keycloak, { redirectUri: globalThis.location.href });
     }
 }

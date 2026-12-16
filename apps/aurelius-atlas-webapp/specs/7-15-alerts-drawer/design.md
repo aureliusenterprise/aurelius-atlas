@@ -204,3 +204,36 @@ loss (a wrong audience) bounces once and then stops, which is what the single
 flag buys. A reload lets the guard start a new attempt. The validate-entity
 URL joins the auth-aware set, although it stays out of the `5xx` reporting
 set.
+
+### DD-1028. One sign-in navigation per page load
+
+- **Status:** Proposed
+- **Increment:** 7.15 (a fix, 2026-12-16)
+- **Date:** 2026-12-16
+
+**Decision.** The root guard (APC-05) and the expired-session door (ALR-13,
+DD-706) both start a sign-in through one shared `signInOnce` helper. It keeps
+the first `keycloak.login` in flight and hands the same promise to any caller
+that asks while it runs, so a page load navigates to Keycloak once. The
+header's "Switch tenant" (DD-635) still calls `keycloak.login` directly: it is
+a deliberate second sign-in, not a race.
+
+**Reason.** `keycloak.login` navigates the window and its promise settles only
+on Keycloak's page, so a second call while the first is in flight is a second
+document request to the same auth URL. Chromium and WebKit let the first
+through; Firefox aborts both (`NS_BINDING_ABORTED`) and the page is stranded
+where it was. After a sign-out both callers fire on the same boot — the guard
+for the missing session, the interceptor for the version read the boot makes
+with it gone — which is how the sign-in page never appeared on Firefox and the
+logout scenario hung on `/search/browse`.
+
+**Alternatives.** Suppress the interceptor's sign-in while the guard's runs
+(needs the two to know about each other). Make `admin/version` an open path
+(Apache Atlas 2.4.0 requires auth there, so it would be a deviation, not a
+fix). Poll the URL in the test instead (hides the abort; the real page still
+never reached the form when both legs aborted).
+
+**Consequences.** A page load starts at most one sign-in navigation. The
+module-level lock lives for the load, which is the window the race needs. The
+guard's and the door's redirect URIs differ, so the first caller's target wins
+— correct, because the loser's page is leaving anyway.

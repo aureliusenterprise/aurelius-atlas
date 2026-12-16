@@ -298,6 +298,20 @@ _DEMO_FIELD_GUID = "f86b18e1-7a20-4ba1-a616-09bac4b96a3b"
 _SAMPLE_ZIP = Path(__file__).parents[3] / "data" / "atlas-sample" / "sample_data.zip"
 
 
+def _retryable_import_failure(body: str) -> bool:
+    """Whether an import's refusal is a race the next round can win.
+
+    Two answers, both from a concurrent suite's write on the shared dev store
+    and both self-clearing: the writer's 500 "changed by another write" after
+    its own two attempts, and the 406 ``ATLAS-406-00-001`` a classification
+    still propagating raises — which says so itself ("Please try again").
+    Anything else is a real failure and belongs in the assert.
+    @param body the response's text
+    @returns whether to post the bundle again
+    """
+    return "changed by another write" in body or "propagation is in progress" in body
+
+
 def _import_sample(page: Page, mint: Callable[[], str]) -> None:
     """Put the shipped demo corpus back through the server's own import door (IMS-01).
 
@@ -308,11 +322,12 @@ def _import_sample(page: Page, mint: Callable[[], str]) -> None:
     GUID, so posting it over a store that still holds the corpus is a no-op —
     and what makes it safe to post again.
 
-    A bundle of 687 entities on the shared dev store can lose a version race
-    with a concurrent suite's write, and the server's writer gives up after
-    its two attempts and answers 500 "changed by another write". The race is
-    gone by the next round, so the post retries it the way ``_delete_entity``
-    retries the same answer. The retry sleeps outlive the dev realm's 60s
+    A bundle of 687 entities on the shared dev store can lose a race with a
+    concurrent suite's write: the server's writer gives up after its two
+    attempts and answers 500 "changed by another write", and a classification
+    still propagating answers 406. The race is gone by the next round, so the
+    post retries both (``_retryable_import_failure``) the way
+    ``_delete_entity`` retries the writer's answer. The retry sleeps outlive the dev realm's 60s
     token, so the caller hands in the mint rather than one token.
 
     The call goes to the server's published port rather than the webapp
@@ -321,6 +336,15 @@ def _import_sample(page: Page, mint: Callable[[], str]) -> None:
     while the import itself keeps going server-side. The port is the same
     door the proxy fronts (DD-142's readiness probe dials it directly).
     """
+    # Bounded by the clock, not a round count: on the shared dev store the
+    # server's own workers (quality, app-search) re-write the very entities the
+    # bundle carries, and after a full suite's seed/purge they hold a derived-
+    # write backlog that keeps the import's version check losing for longer than
+    # a fixed few rounds — the isolated run wins on round one, the full suite did
+    # not on round three. The import is idempotent by GUID, so it is safe to
+    # post again until the workers fall quiet; 8 min is well under the e2e job's
+    # 45 min cap and above the minutes the backlog has ever taken to drain.
+    deadline = time.monotonic() + 480
     attempt = 0
     while True:
         response = page.request.post(
@@ -342,11 +366,15 @@ def _import_sample(page: Page, mint: Callable[[], str]) -> None:
             timeout=1_200_000,
         )
 
-        # Three rounds, not the ten of ``_delete_entity``: each round is a whole
-        # bundle import under a 20 min ceiling, and the e2e job caps at 45 min.
-        if response.status == 200 or "changed by another write" not in response.text() or attempt == 2:
+        if response.status == 200 or not _retryable_import_failure(response.text()):
             break
-        time.sleep(2 + 2 * attempt)
+        # The sleep clears the worker's 10 s poll, so the 406's pending
+        # propagation task has run by the next round (the 500's version race
+        # clears sooner, but one wait covers both).
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        time.sleep(min(12 + 6 * attempt, remaining))
         attempt += 1
 
     assert response.status == 200, response.text()
@@ -360,6 +388,19 @@ def _read_view(page: Page, root_url: str, mint: Callable[[], str], guid: str) ->
     )
 
     return {} if answer.status != 200 else answer.json()
+
+
+def _demo_field_scored(view: dict) -> bool:
+    """Whether the view carries the field's joined rule scores and a non-empty roll-up.
+
+    The two halves the field-page scenario reads (DET-65, DET-56), as one
+    question, so the guard below and the wait above ask the same thing.
+    @param view the field's view as the read door answers it
+    @returns whether the field is scored
+    """
+    overall = next((row for row in view.get("quality", []) if row["dimension"] == "overall"), {})
+
+    return bool(view.get("ruleScores")) and overall.get("count", 0) > 0
 
 
 def _ensure_demo_field(page: Page, root_url: str, mint: Callable[[], str], *, timeout: float = 300) -> dict:
@@ -376,18 +417,19 @@ def _ensure_demo_field(page: Page, root_url: str, mint: Callable[[], str], *, ti
     Returns:
         The view of the field as the read door answers it (AVS-04, AVS-13).
     """
-    view = _read_view(page, root_url, mint, _DEMO_FIELD_GUID)
-    if view.get("status") != "ACTIVE":
-        # The purge deletes softly (DD-059) and an import revives a deleted
-        # entity (IMP-04), so the bundle puts the field, its rules and their
-        # scores back in one round.
+    # The purge deletes softly (DD-059) and an import revives a deleted entity
+    # (IMP-04), so the bundle puts the field, its rules and their scores back in
+    # one round. A purge that lands between the two can leave the field ACTIVE
+    # with its rules and no scores at all — and with the tasks index drained,
+    # no worker round is left to rebuild them — so the guard asks the same
+    # question the wait below does, not just whether the field is there.
+    if not _demo_field_scored(_read_view(page, root_url, mint, _DEMO_FIELD_GUID)):
         _import_sample(page, mint)
 
     deadline = time.monotonic() + timeout
     while True:
         view = _read_view(page, root_url, mint, _DEMO_FIELD_GUID)
-        overall = next((row for row in view.get("quality", []) if row["dimension"] == "overall"), {})
-        if view.get("ruleScores") and overall.get("count", 0) > 0:
+        if _demo_field_scored(view):
             return view
         assert time.monotonic() < deadline, f"the field never came back scored: {view}"
         time.sleep(2)

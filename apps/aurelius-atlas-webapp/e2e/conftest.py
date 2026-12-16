@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 
 import dotenv
 import pytest
-from playwright.sync_api import Browser, Page
+from playwright.sync_api import Browser, Page, expect
 from playwright.sync_api import Error as PlaywrightError
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -226,6 +226,30 @@ def _clear_cookies(retry_state: RetryCallState) -> None:
     page.context.clear_cookies()
 
 
+def _wait_at_url(page: Page, url: re.Pattern[str]) -> None:
+    """Wait until the page *is* at ``url``, without subscribing to navigation events.
+
+    ``page.wait_for_url`` waits for a navigation **event**, and an anonymous
+    boot produces two of them to the same sign-in page: the root guard calls
+    ``keycloak.login()`` for the empty-path route, the router then applies the
+    ``""`` -> ``search/browse`` redirect and the guard calls it again with the
+    new ``redirect_uri``. The second supersedes the first, and Firefox reports
+    the superseded leg as ``NS_BINDING_ABORTED`` — the waiter fails although the
+    page arrives exactly where it was asked to (the firefox scan failures:
+    ``unauthenticated_visit``, and the fixture's sign-in, whose failure then
+    errors every test sharing the session state). Polling the url asks only
+    where the page ended up, so the aborted leg is invisible. Every caller
+    follows with an element wait, which is what proves the document loaded.
+
+    Timeout raises ``PlaywrightError``, not the assertion's ``AssertionError``,
+    so the callers' tenacity retries (DD-224, DD-423) still fire.
+    """
+    try:
+        expect(page).to_have_url(url, timeout=30_000)
+    except AssertionError as exc:
+        raise PlaywrightError(str(exc)) from exc
+
+
 def _sign_in(page: Page, base_url: str, settings: Settings, *, reader: bool = False) -> None:
     """Run the Keycloak form login, and wait for the authenticated app.
 
@@ -238,13 +262,13 @@ def _sign_in(page: Page, base_url: str, settings: Settings, *, reader: bool = Fa
     username = settings.reader_username if reader else settings.username
     password = (settings.reader_password if reader else settings.password).get_secret_value()
 
-    page.wait_for_url(re.compile(f"/realms/{settings.auth_realm_name}/protocol/openid-connect/auth"))
+    _wait_at_url(page, re.compile(f"/realms/{settings.auth_realm_name}/protocol/openid-connect/auth"))
 
     page.locator("#username").fill(username)
     page.locator("#password").fill(password)
     page.get_by_role("button", name="Sign in").click()
 
-    page.wait_for_url(re.compile(base_url))
+    _wait_at_url(page, re.compile(base_url))
 
     page.locator("nav.navbar").wait_for(state="visible", timeout=30_000)
 
