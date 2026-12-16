@@ -106,6 +106,7 @@ nav:
           - Apps:
                 - api-reference/apps/index.md
                 - aurelius-atlas-server: api-reference/apps/aurelius-atlas-server.md
+                - aurelius-atlas-server REST API: api-reference/apps/aurelius-atlas-server-rest-api.md
           - Libs:
                 - api-reference/libs/index.md
                 - Angular:
@@ -353,3 +354,7 @@ extra:
 
 extra_css:
     - stylesheets/table.css
+
+# Generated endpoint tables, included by the server's REST API page rather than served on their own (OAS-03).
+exclude_docs: |
+    api-reference/apps/aurelius-atlas-server-endpoints.md
