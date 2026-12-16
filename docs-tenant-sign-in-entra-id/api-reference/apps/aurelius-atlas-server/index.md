@@ -129,6 +129,18 @@ Deploy the image built from the provided Dockerfile. It listens on port 21000 an
 >       "title": "Forwarded Allow Ips",
 >       "type": "string"
 >     },
+>     "public_url": {
+>       "anyOf": [
+>         {
+>           "type": "string"
+>         },
+>         {
+>           "type": "null"
+>         }
+>       ],
+>       "default": null,
+>       "title": "Public Url"
+>     },
 >     "dashboard_dir": {
 >       "anyOf": [
 >         {
@@ -717,6 +729,7 @@ Deploy the image built from the provided Dockerfile. It listens on port 21000 an
 > - `hsts_enabled` (`bool`)
 > - `root_path` (`str`)
 > - `forwarded_allow_ips` (`str`)
+> - `public_url` (`str | None`)
 > - `dashboard_dir` (`DirectoryPath | None`)
 > - `models_dir` (`Path`)
 > - `m4i_models_enabled` (`bool`)
@@ -1386,6 +1399,14 @@ Deploy the image built from the provided Dockerfile. It listens on port 21000 an
 >
 > The port to listen on (SRV-03).
 >
+> ### public\_url
+>
+> ```
+> public_url: str | None = None
+> ```
+>
+> The public base URL of the server, such as `https://atlas.example:9000`; when set, the OIDC redirect URIs are built from it instead of the request's `Host` header, preventing Host header injection. When unset, the request's base URL is used (the default, which trusts the proxy to set `Host` correctly).
+>
 > ### revision
 >
 > ```
@@ -2035,10 +2056,16 @@ Raises:
 ### delete\_task
 
 ```
-delete_task(request: Request, found: StoreSet) -> Response
+delete_task(request: Request, found: StoreSet, authorized: Authorizer) -> Response
 ```
 
 `deleteTask`: remove the tasks of the `guids` given (TSK-06).
+
+Raises:
+
+- `AtlasError` –
+
+  `UNAUTHORIZED_ACCESS` without `ADMIN_AUDITS`.
 
 ### export
 
@@ -2213,10 +2240,16 @@ The service state, which is always `ACTIVE` while the server runs (ADM-02).
 ### get\_task\_status
 
 ```
-get_task_status(request: Request, found: StoreSet) -> AtlasJSONResponse
+get_task_status(request: Request, found: StoreSet, authorized: Authorizer) -> AtlasJSONResponse
 ```
 
 `getTaskStatus`: the tasks of the `guids` given that exist, in their order, else every task (TSK-06).
+
+Raises:
+
+- `AtlasError` –
+
+  `UNAUTHORIZED_ACCESS` without `ADMIN_AUDITS`.
 
 ### get\_version
 
