@@ -298,14 +298,22 @@ _DEMO_FIELD_GUID = "f86b18e1-7a20-4ba1-a616-09bac4b96a3b"
 _SAMPLE_ZIP = Path(__file__).parents[3] / "data" / "atlas-sample" / "sample_data.zip"
 
 
-def _import_sample(page: Page, token: str) -> None:
+def _import_sample(page: Page, mint: Callable[[], str]) -> None:
     """Put the shipped demo corpus back through the server's own import door (IMS-01).
 
     The multipart shape ``docker/import_sample.py`` posts: the bundle as
     ``data``, Atlas's empty ``AtlasImportRequest`` as ``request``. The e2e
     sign-in user is ``aurelius-writer``, who holds ``atlas-admin`` in the
     realm, so ``ADMIN_IMPORT`` passes (AUZ-02). The import is idempotent by
-    GUID, so posting it over a store that still holds the corpus is a no-op.
+    GUID, so posting it over a store that still holds the corpus is a no-op —
+    and what makes it safe to post again.
+
+    A bundle of 687 entities on the shared dev store can lose a version race
+    with a concurrent suite's write, and the server's writer gives up after
+    its two attempts and answers 500 "changed by another write". The race is
+    gone by the next round, so the post retries it the way ``_delete_entity``
+    retries the same answer. The retry sleeps outlive the dev realm's 60s
+    token, so the caller hands in the mint rather than one token.
 
     The call goes to the server's published port rather than the webapp
     origin: the stack's nginx proxies ``/api/`` with its default 60 s read
@@ -313,24 +321,33 @@ def _import_sample(page: Page, token: str) -> None:
     while the import itself keeps going server-side. The port is the same
     door the proxy fronts (DD-142's readiness probe dials it directly).
     """
-    response = page.request.post(
-        f"https://localhost:{ATLAS_SERVER_HOST_PORT}/api/atlas/admin/import",
-        multipart={
-            "request": "{}",
-            "data": {
-                "name": "sample_data.zip",
-                "mimeType": "application/zip",
-                "buffer": _SAMPLE_ZIP.read_bytes(),
+    attempt = 0
+    while True:
+        response = page.request.post(
+            f"https://localhost:{ATLAS_SERVER_HOST_PORT}/api/atlas/admin/import",
+            multipart={
+                "request": "{}",
+                "data": {
+                    "name": "sample_data.zip",
+                    "mimeType": "application/zip",
+                    "buffer": _SAMPLE_ZIP.read_bytes(),
+                },
             },
-        },
-        headers={"authorization": f"Bearer {token}"},
-        # A cold bundle import (687 entities) on the shared dev store, under CI's
-        # parallel load, runs well past the API context's 30 s default and past the
-        # 300 s this call once allowed — the stack's own sample importer budgets an
-        # hour for this same door. Held to 20 min: above the real worst case, under
-        # the e2e job's 45 min cap. The poll below stays the worker roll-up's wait.
-        timeout=1_200_000,
-    )
+            headers={"authorization": f"Bearer {mint()}"},
+            # A cold bundle import (687 entities) on the shared dev store, under CI's
+            # parallel load, runs well past the API context's 30 s default and past the
+            # 300 s this call once allowed — the stack's own sample importer budgets an
+            # hour for this same door. Held to 20 min: above the real worst case, under
+            # the e2e job's 45 min cap. The poll below stays the worker roll-up's wait.
+            timeout=1_200_000,
+        )
+
+        # Three rounds, not the ten of ``_delete_entity``: each round is a whole
+        # bundle import under a 20 min ceiling, and the e2e job caps at 45 min.
+        if response.status == 200 or "changed by another write" not in response.text() or attempt == 2:
+            break
+        time.sleep(2 + 2 * attempt)
+        attempt += 1
 
     assert response.status == 200, response.text()
 
@@ -364,7 +381,7 @@ def _ensure_demo_field(page: Page, root_url: str, mint: Callable[[], str], *, ti
         # The purge deletes softly (DD-059) and an import revives a deleted
         # entity (IMP-04), so the bundle puts the field, its rules and their
         # scores back in one round.
-        _import_sample(page, mint())
+        _import_sample(page, mint)
 
     deadline = time.monotonic() + timeout
     while True:

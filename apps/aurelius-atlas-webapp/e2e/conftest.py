@@ -290,19 +290,32 @@ def _goto_app(page: Page, url: str) -> None:
 
 
 def _wait_signed_in(page: Page) -> bool:
-    """Watch the boot: True when the app renders, False when Keycloak's form answers.
+    """Watch the boot: True when the app renders signed in, False when Keycloak's form answers.
 
     The auth guard's redirect and the SPA boot race by design; the navbar is
     the app's own chrome (the Keycloak form has none), so the first of the two
     to appear decides. The poll interval bounds the common path's cost: a
     replayed session shows the navbar in ~1s, a form lands within the first
     polls (DD-224).
+
+    The navbar alone does not prove a session. When the shared SSO session has
+    died (the resilience suite's logout test ends it, DD-153/RSL-03), the
+    silent check finds nobody and the guard's redirect is only a navigation:
+    on a slow boot the shell renders first and greets nobody — the navbar's
+    ``strong`` holds the token's name, so an empty one means the page merely
+    *looks* signed in and the caller's first navigation would land on the
+    login form. The greeting is what decides (the webkit rule-page flake).
     """
     deadline = time.monotonic() + 15
     while time.monotonic() < deadline:
         if "/realms/" in page.url:
             return False
-        if page.locator("nav.navbar").count() > 0:
+        greeted = page.locator(".navbar-item.has-dropdown > .navbar-link strong")
+        try:
+            greeted = greeted.inner_text().strip() if greeted.count() else ""
+        except PlaywrightError:  # A navigation is in flight; the boot is not settled yet.
+            greeted = ""
+        if greeted:
             _wait_url_clean(page)
             return True
         page.wait_for_timeout(250)
