@@ -14,6 +14,7 @@ from aurelius_atlas_core.task_management import TaskManagement
 from aurelius_atlas_core.testing.entity_samples import CLASSIFICATION_TYPES, SAMPLE_TYPES
 from aurelius_atlas_server import ServerSettings
 from aurelius_atlas_server.task_worker import TaskWorker
+from fake_issuer import FakeIssuer
 from fastapi import FastAPI
 
 # The worker runs on the loop the application started on, the module's (asyncio_default_fixture_loop_scope).
@@ -126,6 +127,21 @@ async def test__tasks_are_deleted_by_guid(client: httpx.AsyncClient, app: FastAP
 
     assert (none.status_code, some.status_code) == (204, 204)
     assert (await client.get(TASKS)).json() == []
+
+
+@pytest.mark.covers(f"{A}.get_task_status", f"{A}.delete_task", rules=["TSK-06"])
+async def test__tasks_need_the_admin_role(client: httpx.AsyncClient, issuer: FakeIssuer) -> None:
+    """``ADMIN_AUDITS`` is needed to read or delete tasks; a reader is refused."""
+    reader = {"Authorization": f"Bearer {issuer.token('reader', atlas_roles=('atlas-read',))}"}
+    admin = {"Authorization": f"Bearer {issuer.token('admin', atlas_roles=('atlas-admin',))}"}
+
+    refused_get = await client.get(TASKS, headers=reader)
+    refused_delete = await client.delete(TASKS, headers=reader)
+    allowed_get = await client.get(TASKS, headers=admin)
+
+    assert refused_get.status_code == 403
+    assert refused_delete.status_code == 403
+    assert allowed_get.status_code == 200
 
 
 @pytest.mark.covers(f"{W}.run_once", f"{W}.stop", rules=["TSK-04"])

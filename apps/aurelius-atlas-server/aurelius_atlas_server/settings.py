@@ -94,6 +94,11 @@ class ServerSettings(StoreAccessSettings):
     so the access log and OTel peer attributes key on the browser's address, not the proxy's. The rate
     limit itself lives at the webapp's nginx edge, not here (SRV-09, DD-238)."""
 
+    public_url: str | None = None
+    """The public base URL of the server, such as ``https://atlas.example:9000``; when set, the OIDC redirect
+    URIs are built from it instead of the request's ``Host`` header, preventing Host header injection. When
+    unset, the request's base URL is used (the default, which trusts the proxy to set ``Host`` correctly)."""
+
     dashboard_dir: DirectoryPath | None = None
     """The built dashboards: ``dashboardv2`` at its root and ``dashboardv3`` in ``n/``; None serves the API only
     (DSH-04)."""

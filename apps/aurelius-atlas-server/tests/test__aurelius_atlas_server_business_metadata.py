@@ -150,9 +150,8 @@ async def test__business_attributes_are_imported_from_an_upload(client: httpx.As
             {"parentObjectName": guid, "childObjectName": "{bm_a={n=4}}", "importStatus": "SUCCESS", "remarks": ""}
         ]
     }
-    assert refused["failedImportInfoList"][0]["remarks"] == (
-        f"reader is not authorized to perform add/update business-metadata: guid={guid}, business-metadata-name=bm_a"
-    )
+    assert refused["errorCode"] == "ATLAS-403-00-001"
+    assert refused["errorMessage"] == "reader is not authorized to perform import business-metadata"
     assert await business(client, guid) == {"bm_a": {"n": 4}}
     blank = await client.post(url, data={"other": "x"})
     assert (blank.status_code, blank.json()["errorCode"]) == (404, "ATLAS-404-00-014")

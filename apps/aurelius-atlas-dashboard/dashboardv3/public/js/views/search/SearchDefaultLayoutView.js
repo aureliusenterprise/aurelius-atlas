@@ -326,7 +326,7 @@ define(["require", "backbone", "utils/Globals", "hbs!tmpl/search/SearchDefaultLa
                             type: false,
                             attrObj: attrTagObj
                         }), this.RQueryBuilderClassification);
-                        this.ui.classificationName.html(that.options.value.tag);
+                        this.ui.classificationName.html(_.escape(that.options.value.tag));
                     }
                     if (that.options.value.type) {
                         this.ui.entityRegion.show();
