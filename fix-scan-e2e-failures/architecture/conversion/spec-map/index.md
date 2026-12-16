@@ -14,6 +14,7 @@ This table is the reference for a move: it fixes the home before files are touch
 | 0.4 | Parity harness | `libs/python/aurelius-atlas-parity` + `libs/python/aurelius-atlas-trace` | SCN, TRC |
 | 0.5 | Server skeleton | `apps/aurelius-atlas-server` | ADM, SRV |
 | 0.6 | Dashboards served | `apps/aurelius-atlas-dashboard` + `apps/aurelius-atlas-server` | DSH |
+| 0.7 | The REST API published | `apps/aurelius-atlas-server` | OAS |
 | 1.1 | Typedef models | `libs/python/aurelius-atlas-model` | TDM |
 | 1.2 | Type registry | `libs/python/aurelius-atlas-typesystem` | TRG |
 | 1.3 | Type hierarchies | `libs/python/aurelius-atlas-typesystem` | THY |

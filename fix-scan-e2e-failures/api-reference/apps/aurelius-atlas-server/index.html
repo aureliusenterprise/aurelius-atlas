@@ -20,7 +20,7 @@
         <link rel="prev" href="../">
       
       
-        <link rel="next" href="../../libs/">
+        <link rel="next" href="../aurelius-atlas-server-rest-api/">
       
       
         
@@ -1586,6 +1586,8 @@
       
         
       
+        
+      
     
     
     
@@ -2949,6 +2951,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#aurelius_atlas_server.app.ROUTERS" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;ROUTERS
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#aurelius_atlas_server.app.build_auth" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3553,6 +3566,33 @@
   
 </nav>
       
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../aurelius-atlas-server-rest-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  aurelius-atlas-server REST API
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -10506,6 +10546,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#aurelius_atlas_server.app.ROUTERS" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;ROUTERS
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#aurelius_atlas_server.app.build_auth" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -11184,6 +11235,8 @@
       
         
           
+        
+      
         
       
         
@@ -15433,6 +15486,18 @@ scenario (ADR 052).</p>
             
           </div>
         </li>
+        <li class="doc-section-item field-body">
+          <b><code><a class="autorefs autorefs-internal" title="            ROUTERS
+
+
+  
+      module-attribute
+   (aurelius_atlas_server.app.ROUTERS)" href="./#aurelius_atlas_server.app.ROUTERS">ROUTERS</a></code></b>
+          –
+          <div class="doc-md-description">
+            <p>Every router the server mounts, in mounting order: the routes it serves and its published spec names (OAS-01).</p>
+          </div>
+        </li>
     </ul>
 
 
@@ -15542,6 +15607,52 @@ scenario (ADR 052).</p>
 </code></pre></div>
 
     <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="aurelius_atlas_server.app.ROUTERS" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">ROUTERS</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#aurelius_atlas_server.app.ROUTERS" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature codehilite"><pre><span></span><code><span class="n">ROUTERS</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n"><a class="autorefs autorefs-internal" title="            ADMIN
+
+
+  
+      module-attribute
+   (aurelius_atlas_server.routes.ADMIN)" href="./#aurelius_atlas_server.routes.admin.ADMIN">ADMIN</a></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.TYPES">TYPES</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.ENTITY">ENTITY</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.RELATIONSHIP">RELATIONSHIP</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.DISCOVERY">DISCOVERY</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.LINEAGE">LINEAGE</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.GLOSSARY">GLOSSARY</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.LOGIN">LOGIN</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.SEARCH_BY_MEANING">SEARCH_BY_MEANING</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.QUALITY">QUALITY</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.APP_SEARCH">APP_SEARCH</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.VIEW_SEARCH">VIEW_SEARCH</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.VIEW_ENTITY">VIEW_ENTITY</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.VIEW_RULE">VIEW_RULE</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.VIEW_TYPES">VIEW_TYPES</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.TENANCY">TENANCY</span></span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Every router the server mounts, in mounting order: the routes it serves and its published spec names (OAS-01).</p>
 
     </div>
 

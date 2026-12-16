@@ -37,6 +37,7 @@
 
 ## API Reference
 
+- [aurelius-atlas-server REST API](<https://aureliusenterprise.github.io/fix-scan-e2e-failures/api-reference/apps/aurelius-atlas-server-rest-api/index.md>)
 - [aurelius-atlas-server](<https://aureliusenterprise.github.io/fix-scan-e2e-failures/api-reference/apps/aurelius-atlas-server/index.md>)
 - [Apps](<https://aureliusenterprise.github.io/fix-scan-e2e-failures/api-reference/apps/index.md>)
 - [API Reference](<https://aureliusenterprise.github.io/fix-scan-e2e-failures/api-reference/index.md>)
