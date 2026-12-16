@@ -524,6 +524,8 @@
       
         
       
+        
+      
     
     
     
@@ -691,6 +693,33 @@
     
   
   Add a Tenant on Kubernetes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/tenant-sign-in-entra-id/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sign In to a Tenant with Entra ID
 
     
   </span>
@@ -9046,6 +9075,13 @@ checks a PR must pass:</p>
 <td>10.20</td>
 <td>Ingress peer completion</td>
 <td>The 10.6 ingress allow-lists catch up with the call graph: the server admits validate-entity (12.7) and MCP (21.2), validate-entity admits MCP. CHT-160.</td>
+<td>–</td>
+<td>in review</td>
+</tr>
+<tr>
+<td>10.22</td>
+<td>Keycloak reaches the identity providers it brokers</td>
+<td>An opt-in egress rule for the Keycloak pods, 443/TCP to public addresses, so a tenant's organization can sign in through its own identity provider such as Entra ID; <code>KEYCLOAK_IDP_EGRESS</code> on AKS, and the user guide. CHT-172..174, DD-1028.</td>
 <td>–</td>
 <td>in review</td>
 </tr>
