@@ -136,4 +136,38 @@ spec:
                 -   port: {{ int .Values.postgres.service.port }}
                     protocol: TCP
 {{- end }}
+{{- /* Keycloak's egress to the identity providers it brokers (CHT-172,
+DD-1028). A brokered sign-in ends with Keycloak's own calls to the provider:
+the code-for-token exchange, and the key set it checks the ID token with.
+The provider is a DNS name with no fixed CIDR (Entra ID's
+login.microsoftonline.com among them), so the rule restricts public egress
+rather than allow-listing a provider, exactly as Grafana's catalog rule does
+(DD-969): 443/TCP to the public internet minus private and link-local space,
+so it opens no second east-west or metadata path. Off by default: a realm
+that brokers no provider dials out to nothing (DD-968). */}}
+{{- if .Values.networkPolicy.egress.identityProviders.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+    name: {{ printf "%s-identity-provider-egress" (include "atlas-keycloak.fullname" .) }}
+    namespace: {{ default .Release.Namespace .Values.global.namespace }}
+    labels:
+        {{- include "atlas-keycloak.labels" . | nindent 8 }}
+spec:
+    podSelector:
+        matchLabels:
+            {{- include "atlas-keycloak.selectorLabels" . | nindent 12 }}
+    policyTypes:
+        - Egress
+    egress:
+        -   to:
+                -   ipBlock:
+                        cidr: 0.0.0.0/0
+                        except:
+                            {{- toYaml .Values.networkPolicy.egress.identityProviders.except | nindent 28 }}
+            ports:
+                -   port: 443
+                    protocol: TCP
+{{- end }}
 {{- end }}
