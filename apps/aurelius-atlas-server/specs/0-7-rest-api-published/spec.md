@@ -1,7 +1,7 @@
 # 0.7 The REST API published
 
 - **Status:** in review
-- **Pull request:** to be opened
+- **Pull request:** [#554](https://github.com/aureliusenterprise/aurelius-atlas/pull/554)
 - **Records:** no new ADR. DD-1029 in [design.md](./design.md).
 
 ## Scope
