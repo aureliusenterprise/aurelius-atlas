@@ -16,6 +16,7 @@ from aurelius_atlas_server.authentication import (
     current_tenancy,
     set_session_cookie,
 )
+from aurelius_atlas_server.deps import Settings
 from aurelius_atlas_server.errors import AtlasError, atlas_error_handler
 from aurelius_atlas_server.oidc_client import OidcClient, SignInError
 from aurelius_atlas_server.root_path import under_root
@@ -23,6 +24,11 @@ from aurelius_atlas_server.root_path import under_root
 LOGIN = APIRouter(tags=["Login"])
 
 SIGN_IN_FAILED = "Sign-in failed"
+
+
+def _base_url(request: Request, settings: Settings) -> str:
+    """The server's base URL: the configured public URL when set, else the request's base URL."""
+    return settings.public_url.rstrip("/") if settings.public_url else str(request.base_url).rstrip("/")
 
 
 @LOGIN.get(
@@ -36,13 +42,13 @@ SIGN_IN_FAILED = "Sign-in failed"
         403: {"description": "With tenancy on: the token names no organization, several, or one not provisioned."},
     },
 )
-async def login(request: Request) -> Response:
+async def login(request: Request, settings: Settings) -> Response:
     """Start a sign-in at the provider, or finish one on its return to the page first asked (AUT-05); a token that
     names no tenant to act in signs nobody in (TEN-07).
     """  # noqa: D205 - one sentence
     sessions: SessionStore = request.app.state.sessions
     oidc: OidcClient = request.app.state.oidc
-    redirect_uri = f"{request.base_url}{LOGIN_PATH.lstrip('/')}"
+    redirect_uri = f"{_base_url(request, settings)}/{LOGIN_PATH.lstrip('/')}"
     session = sessions.get(request.cookies.get(SESSION_COOKIE))
     params = request.query_params
     if "code" in params or "error" in params:
@@ -78,7 +84,7 @@ async def login(request: Request) -> Response:
 
 
 @LOGIN.get("/logout.html", responses={302: {"description": "To the provider's sign-out, then back to the dashboards."}})
-async def logout(request: Request) -> Response:
+async def logout(request: Request, settings: Settings) -> Response:
     """End the session and sign out at the provider, back to the dashboards; the next sign-in asks for credentials
     (AUT-07, DD-640).
     """  # noqa: D205 - one sentence
@@ -88,7 +94,7 @@ async def logout(request: Request) -> Response:
     id_token = None if session is None else session.id_token
     if session is not None:
         sessions.remove(session.id)
-    response = RedirectResponse(await oidc.end_session_url(id_token, str(request.base_url)), status_code=302)
+    response = RedirectResponse(await oidc.end_session_url(id_token, _base_url(request, settings)), status_code=302)
     response.delete_cookie(SESSION_COOKIE, path="/", secure=True, httponly=True, samesite="lax")
     # the next sign-in asks for credentials, whether or not the browser completes the provider's sign-out (DD-640)
     response.set_cookie(

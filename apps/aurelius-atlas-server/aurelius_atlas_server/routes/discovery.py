@@ -34,6 +34,7 @@ from aurelius_atlas_model.profile import AtlasUserSavedSearch
 from fastapi import APIRouter, Depends, Request, Response
 
 from aurelius_atlas_server.authentication import acting_user
+from aurelius_atlas_server.authorization import AtlasPrivilege, verify_access
 from aurelius_atlas_server.bodies import json_model
 from aurelius_atlas_server.deps import Authorizer
 from aurelius_atlas_server.errors import AtlasError, AtlasErrorCode, AtlasJSONResponse
@@ -257,8 +258,13 @@ async def quick_search(quick_body: QuickBody, discovery: Discovery) -> AtlasJSON
         AtlasSuggestionsResult, description="Terms beginning with the prefix, weighted by field (SUG-01)."
     ),
 )
-async def get_suggestions(request: Request, store: Store) -> AtlasJSONResponse:
-    """``getSuggestions``: terms beginning with ``prefixString``, of ``fieldName`` or the heaviest fields (SUG-01)."""
+async def get_suggestions(request: Request, store: Store, authorized: Authorizer) -> AtlasJSONResponse:
+    """``getSuggestions``: terms beginning with ``prefixString``, of ``fieldName`` or the heaviest fields (SUG-01).
+
+    Raises:
+        AtlasError: ``UNAUTHORIZED_ACCESS`` without ``ENTITY_READ``.
+    """
+    verify_access(authorized, AtlasPrivilege.ENTITY_READ, "read suggestions")
     asked = read_params(SuggestionsParams, request.query_params)
     result = await SuggestionsProvider(store).suggestions(asked.prefix_string, asked.field_name)
     return AtlasJSONResponse(content=result.to_json())

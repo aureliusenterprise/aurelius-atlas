@@ -1297,6 +1297,6 @@
             "username": "service-account-aurelius-atlas-validate-entity"
         }
     ],
-    "verifyEmail": false,
+    "verifyEmail": true,
     "waitIncrementSeconds": 300
 }
