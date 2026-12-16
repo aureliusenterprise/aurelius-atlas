@@ -27,7 +27,9 @@ SIGN_IN_FAILED = "Sign-in failed"
 
 
 def _base_url(request: Request, settings: Settings) -> str:
-    """The server's base URL: the configured public URL when set, else the request's base URL."""
+    """The server's base URL without a trailing slash: the configured public URL when set, else the request's
+    base URL. The caller adds whatever follows the slash, so the two read the same either way.
+    """  # noqa: D205 - one sentence
     return settings.public_url.rstrip("/") if settings.public_url else str(request.base_url).rstrip("/")
 
 
@@ -94,7 +96,9 @@ async def logout(request: Request, settings: Settings) -> Response:
     id_token = None if session is None else session.id_token
     if session is not None:
         sessions.remove(session.id)
-    response = RedirectResponse(await oidc.end_session_url(id_token, _base_url(request, settings)), status_code=302)
+    # the provider matches this against its registered post-logout URIs, which carry the trailing slash
+    post_logout_redirect_uri = f"{_base_url(request, settings)}/"
+    response = RedirectResponse(await oidc.end_session_url(id_token, post_logout_redirect_uri), status_code=302)
     response.delete_cookie(SESSION_COOKIE, path="/", secure=True, httponly=True, samesite="lax")
     # the next sign-in asks for credentials, whether or not the browser completes the provider's sign-out (DD-640)
     response.set_cookie(
