@@ -206,6 +206,26 @@ async def test__an_import_starts_after_the_position_asked_and_refuses_an_empty_z
         assert raised.value.code is AtlasErrorCode.IMPORT_ATTEMPTING_EMPTY_ZIP
 
 
+@pytest.mark.covers("aurelius_atlas_core.zip_source.ZipSource.__init__", rules=["IMS-02"])
+def test__a_zip_bomb_is_refused() -> None:
+    """A ZIP past the entry count or decompressed size is refused as a zip bomb."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_STORED) as archive:
+        for i in range(10_001):
+            archive.writestr(f"entry{i}.json", "{}")
+    with pytest.raises(AtlasError) as raised:
+        ZipSource(buffer.getvalue())
+    assert raised.value.code is AtlasErrorCode.PAYLOAD_TOO_LARGE
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_STORED) as archive:
+        archive.writestr("atlas-export-order.json", "[]")
+        archive.writestr("big.json", "x" * (512 * 1024 * 1024 + 1))
+    with pytest.raises(AtlasError) as raised:
+        ZipSource(buffer.getvalue())
+    assert raised.value.code is AtlasErrorCode.PAYLOAD_TOO_LARGE
+
+
 @pytest.mark.covers(f"{S}.run_file", rules=["IMS-06"])
 async def test__a_file_is_imported_only_from_the_import_folder(
     exported: tuple[bytes, dict[str, str]], tmp_path: Path

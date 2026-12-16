@@ -671,8 +671,13 @@ async def _exclusively(found: StoreSet, *, exclusive: bool) -> AsyncIterator[Non
         array_of(AtlasTask), description="The tasks of the guids given, in their order, else every task (TSK-06)."
     ),
 )
-async def get_task_status(request: Request, found: StoreSet) -> AtlasJSONResponse:
-    """``getTaskStatus``: the tasks of the ``guids`` given that exist, in their order, else every task (TSK-06)."""
+async def get_task_status(request: Request, found: StoreSet, authorized: Authorizer) -> AtlasJSONResponse:
+    """``getTaskStatus``: the tasks of the ``guids`` given that exist, in their order, else every task (TSK-06).
+
+    Raises:
+        AtlasError: ``UNAUTHORIZED_ACCESS`` without ``ADMIN_AUDITS``.
+    """
+    verify_access(authorized, AtlasPrivilege.ADMIN_AUDITS, "Admin Tasks")
     guids = request.query_params.getlist("guids")
     management = found.task_management
     tasks = await management.get_by_guids(guids) if guids else await management.get_all()
@@ -680,8 +685,13 @@ async def get_task_status(request: Request, found: StoreSet) -> AtlasJSONRespons
 
 
 @ADMIN.delete("/tasks", responses=no_content_response("The tasks of the guids given are removed (TSK-06)."))
-async def delete_task(request: Request, found: StoreSet) -> Response:
-    """``deleteTask``: remove the tasks of the ``guids`` given (TSK-06)."""
+async def delete_task(request: Request, found: StoreSet, authorized: Authorizer) -> Response:
+    """``deleteTask``: remove the tasks of the ``guids`` given (TSK-06).
+
+    Raises:
+        AtlasError: ``UNAUTHORIZED_ACCESS`` without ``ADMIN_AUDITS``.
+    """
+    verify_access(authorized, AtlasPrivilege.ADMIN_AUDITS, "Admin Tasks")
     guids = request.query_params.getlist("guids")
     if guids:
         management = found.task_management

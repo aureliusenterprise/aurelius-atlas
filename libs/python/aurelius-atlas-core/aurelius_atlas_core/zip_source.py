@@ -18,6 +18,10 @@ from aurelius_atlas_core.import_transforms import ImportTransforms
 from aurelius_atlas_core.zip_sink import ATLAS_EXPORT_INFO_NAME, ATLAS_EXPORT_ORDER_NAME, ATLAS_TYPESDEF_NAME
 
 EMPTY_ZIP = "Attempting to import empty ZIP."
+MAX_ENTRIES = 10_000
+"""The most entries a ZIP may hold; a ZIP past this is refused as a zip bomb."""
+MAX_TOTAL_SIZE = 512 * 1024 * 1024
+"""The most bytes the ZIP's entries may hold decompressed; a ZIP past this is refused as a zip bomb."""
 
 
 class ZipSource:
@@ -25,16 +29,25 @@ class ZipSource:
 
     Raises:
         AtlasError: ``IMPORT_ATTEMPTING_EMPTY_ZIP`` for a ZIP of no entries, or of an empty export order; a file
-            that is no ZIP counts as one of no entries.
+            that is no ZIP counts as one of no entries. ``PAYLOAD_TOO_LARGE`` for a ZIP past ``MAX_ENTRIES`` or
+            ``MAX_TOTAL_SIZE`` decompressed.
     """
 
     def __init__(self, content: bytes) -> None:
         self._entries: dict[str, str] = {}
+        total_size = 0
         try:
             with zipfile.ZipFile(io.BytesIO(content)) as archive:
-                for name in archive.namelist():
+                names = archive.namelist()
+                if len(names) > MAX_ENTRIES:
+                    raise AtlasError(AtlasErrorCode.PAYLOAD_TOO_LARGE, "zip", MAX_ENTRIES)
+                for name in names:
                     key = name.replace(".json", "")
-                    self._entries.setdefault(key, archive.read(name).decode("utf-8", errors="replace"))
+                    data = archive.read(name)
+                    total_size += len(data)
+                    if total_size > MAX_TOTAL_SIZE:
+                        raise AtlasError(AtlasErrorCode.PAYLOAD_TOO_LARGE, "zip", MAX_TOTAL_SIZE)
+                    self._entries.setdefault(key, data.decode("utf-8", errors="replace"))
         except zipfile.BadZipFile:
             self._entries = {}
         if not self._entries or self._entries.get(ATLAS_EXPORT_ORDER_NAME) == "[]":

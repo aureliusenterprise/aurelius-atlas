@@ -584,11 +584,15 @@ async def produce_template() -> Response:
     **form_request(fields={"file": "A CSV or Excel file of business attribute values."}),
 )
 async def import_bm_attributes(
-    request: Request, settings: Settings, business_metadata: BusinessMetadataService
+    request: Request, settings: Settings, business_metadata: BusinessMetadataService, authorized: Authorizer
 ) -> AtlasJSONResponse:
     """``importBMAttributes``: the form's ``file``, a CSV or Excel file of business attribute values (BMI-02 to
     BMI-05); no file is a blank file name (DV-119).
+
+    Raises:
+        AtlasError: ``UNAUTHORIZED_ACCESS`` without ``ENTITY_UPDATE_BUSINESS_METADATA``.
     """  # noqa: D205 - one sentence
+    verify_access(authorized, AtlasPrivilege.ENTITY_UPDATE_BUSINESS_METADATA, "import business-metadata")
     upload = (await request.form()).get("file")
     file_name = upload.filename if isinstance(upload, UploadFile) else None
     content = await read_upload(request, settings, "file", "file")

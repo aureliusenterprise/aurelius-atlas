@@ -26,6 +26,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from starlette.datastructures import UploadFile
 
 from aurelius_atlas_server.authentication import acting_user
+from aurelius_atlas_server.authorization import AtlasPrivilege, verify_access
 from aurelius_atlas_server.bodies import json_model, json_root
 from aurelius_atlas_server.deps import Authorizer, Settings, StoreSet
 from aurelius_atlas_server.errors import AtlasError, AtlasErrorCode, AtlasJSONResponse
@@ -140,8 +141,15 @@ async def produce_template() -> Response:
     responses=json_response(BulkImportResponse, description="The outcome per line of the file (GIM-01 to GIM-05)."),
     **form_request(fields={"file": "A CSV or Excel file of terms."}),
 )
-async def import_glossary_data(request: Request, settings: Settings, service: GlossarySvc) -> AtlasJSONResponse:
-    """``importGlossaryData``: the form's ``file``, a CSV or Excel file of terms; no file is no file type (DV-104)."""
+async def import_glossary_data(
+    request: Request, settings: Settings, service: GlossarySvc, authorized: Authorizer
+) -> AtlasJSONResponse:
+    """``importGlossaryData``: the form's ``file``, a CSV or Excel file of terms; no file is no file type (DV-104).
+
+    Raises:
+        AtlasError: ``UNAUTHORIZED_ACCESS`` without ``ENTITY_CREATE``.
+    """
+    verify_access(authorized, AtlasPrivilege.ENTITY_CREATE, "import glossary")
     upload = (await request.form()).get("file")
     file_name = upload.filename if isinstance(upload, UploadFile) else None
     content = await read_upload(request, settings, "file", "file")

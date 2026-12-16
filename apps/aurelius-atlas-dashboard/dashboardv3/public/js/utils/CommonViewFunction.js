@@ -127,7 +127,7 @@ define(['require', 'utils/Utils', 'modules/Modal', 'utils/Messages', 'utils/Enum
                                 newVal = numberFormat(newVal);
                             }
                         }
-                        newVal = (options && options.isEditorValue) ? newVal : _.escape(newVal);
+                        newVal = (options && options.isEditorValue) ? Utils.sanitizeHtmlContent({ data: newVal }) : _.escape(newVal);
                         return getHighlightedString(newVal);
                     }
                 } else {

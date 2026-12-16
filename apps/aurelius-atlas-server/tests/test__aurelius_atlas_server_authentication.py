@@ -260,6 +260,30 @@ async def test__signing_out_ends_the_session_at_the_provider_too(
     assert "id_token_hint" not in again.headers["location"]
 
 
+@pytest.mark.covers(f"{L}.login", f"{L}.logout", f"{L}._base_url", rules=["AUT-05", "AUT-07"])
+async def test__the_public_url_replaces_the_host_header_in_the_provider_round_trip(
+    settings: ServerSettings, fake_es: FakeClient, issuer: FakeIssuer
+) -> None:
+    """With ``public_url`` set, the sign-in's return and the sign-out's landing come from it, not the ``Host``
+    the request carried; both keep the trailing slash the provider matches on.
+    """  # noqa: D205 - one sentence
+    _ = fake_es
+    public = "https://atlas.example:9000/"
+    app = create_app(settings.model_copy(update={"public_url": public}))
+    async with app.router.lifespan_context(app):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(
+            transport=transport, base_url="https://attacker.example", headers={"Host": "attacker.example"}
+        ) as client:
+            started = await client.get("/login.jsp")
+            query = {name: values[0] for name, values in parse_qs(urlparse(started.headers["location"]).query).items()}
+            assert query["redirect_uri"] == "https://atlas.example:9000/login.jsp"
+            await sign_in(client, issuer)
+            out = await client.get("/logout.html")
+            leave = {name: values[0] for name, values in parse_qs(urlparse(out.headers["location"]).query).items()}
+            assert leave["post_logout_redirect_uri"] == "https://atlas.example:9000/"
+
+
 @pytest.mark.covers(f"{C}.close", "aurelius_atlas_server.app.build_auth", "aurelius_atlas_server.app.build_oidc")
 async def test__the_provider_clients_follow_the_settings(app: FastAPI, settings: ServerSettings) -> None:
     """The verifier takes the server's client and the further audiences; the clients close with the app."""
