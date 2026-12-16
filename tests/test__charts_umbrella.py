@@ -624,6 +624,24 @@ def test__allow_external_renders_the_ip_block_egress_rules(umbrella_docs: list[d
     assert _ip_block_egress_policies(docs) == ["atlas-allow-egress-external", _GRAFANA_CATALOG_EGRESS]
 
 
+@pytest.mark.covers(rules=["CHT-174"])
+def test__keycloak_identity_provider_egress_is_the_second_external_path(umbrella_docs: list[dict[str, Any]]) -> None:
+    """An install that brokers a provider opens one more external path, Keycloak's (CHT-174, DD-1028).
+
+    The umbrella passes the switch through to the Keycloak chart; turned on,
+    the install's ipBlock egress set is Grafana's catalog rule and Keycloak's
+    provider rule, and every other policy is as in the stock render.
+    """
+    docs = helm_render(
+        UMBRELLA_CHART,
+        value_files=TEST_VALUES,
+        sets=("atlas-keycloak.networkPolicy.egress.identityProviders.enabled=true",),
+    )
+    keycloak_egress = "atlas-keycloak-identity-provider-egress"
+    assert _ip_block_egress_policies(docs) == [keycloak_egress, _GRAFANA_CATALOG_EGRESS]
+    assert names(docs, "NetworkPolicy") == names(umbrella_docs, "NetworkPolicy") | {keycloak_egress}
+
+
 _UMBRELLA_EGRESS = "atlas-deny-all-egress"
 _UMBRELLA_INGRESS = "atlas-deny-all-ingress"
 _UMBRELLA_EGRESS_ALLOWS = ("atlas-allow-egress-dns", "atlas-allow-egress-cluster")

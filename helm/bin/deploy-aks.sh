@@ -210,6 +210,11 @@ atlas-server:
     tenancy:
         enabled: $TENANCY_ENABLED
         tenants:${tenants:+$'\n'}${tenants:- []}
+atlas-keycloak:
+    networkPolicy:
+        egress:
+            identityProviders:
+                enabled: ${KEYCLOAK_IDP_EGRESS:-false}
 EOF
 }
 

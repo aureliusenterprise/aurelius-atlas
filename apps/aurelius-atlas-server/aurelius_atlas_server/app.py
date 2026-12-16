@@ -65,6 +65,26 @@ LOGGER = logging.getLogger(NAME)
 BRIDGED_LOGGERS = (NAME, "aurelius_atlas_core", "aurelius_atlas_store_es", "uvicorn.error")
 """The loggers whose records the collector receives (OBS-01): the server's, its libraries' and uvicorn's errors."""
 
+ROUTERS = (
+    ADMIN,
+    TYPES,
+    ENTITY,
+    RELATIONSHIP,
+    DISCOVERY,
+    LINEAGE,
+    GLOSSARY,
+    LOGIN,
+    SEARCH_BY_MEANING,
+    QUALITY,
+    APP_SEARCH,
+    VIEW_SEARCH,
+    VIEW_ENTITY,
+    VIEW_RULE,
+    VIEW_TYPES,
+    TENANCY,
+)
+"""Every router the server mounts, in mounting order: the routes it serves and its published spec names (OAS-01)."""
+
 
 DASHBOARD_V3_DIR = "n"
 """Where ``dashboardv3`` sits in the dashboard directory, and below which path it is served."""
@@ -256,24 +276,7 @@ def _mount(app: FastAPI, settings: ServerSettings) -> None:
         dev_docs_enabled=settings.is_development,
     )
     app.add_exception_handler(AtlasError, atlas_error_handler)
-    for router in (
-        ADMIN,
-        TYPES,
-        ENTITY,
-        RELATIONSHIP,
-        DISCOVERY,
-        LINEAGE,
-        GLOSSARY,
-        LOGIN,
-        SEARCH_BY_MEANING,
-        QUALITY,
-        APP_SEARCH,
-        VIEW_SEARCH,
-        VIEW_ENTITY,
-        VIEW_RULE,
-        VIEW_TYPES,
-        TENANCY,
-    ):
+    for router in ROUTERS:
         app.include_router(router)
     install_openapi(app)
     if settings.dashboard_dir is not None:

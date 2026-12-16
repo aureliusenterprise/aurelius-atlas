@@ -720,6 +720,54 @@ def test__external_database_renders_no_postgres_policy() -> None:
     assert names(docs, "NetworkPolicy") == {"atlas-keycloak-ingress"}
 
 
+_IDP_EGRESS = "atlas-keycloak-identity-provider-egress"
+_IDP_EGRESS_ON = ("global.domain=atlas.test", "networkPolicy.egress.identityProviders.enabled=true")
+
+
+@pytest.mark.covers(rules=["CHT-172"])
+def test__identity_provider_egress_is_off_by_default(kc_docs: list[dict[str, Any]]) -> None:
+    """A realm that brokers no provider dials out to nothing (CHT-172, DD-968).
+
+    The stock render carries no egress policy for Keycloak, so the namespace's
+    deny (10.19) holds for its pods.
+    """
+    assert _IDP_EGRESS not in names(kc_docs, "NetworkPolicy")
+
+
+@pytest.mark.covers(rules=["CHT-172"])
+def test__identity_provider_egress_is_public_443_from_keycloak_alone() -> None:
+    """Switched on, Keycloak reaches a brokered provider on 443 and nothing private (CHT-172, DD-1028).
+
+    The rule selects the Keycloak pods by the chart's selector labels, which the
+    bundled Postgres, the backup and the restore pods don't carry, and opens
+    443/TCP to the public internet minus private and link-local space: no
+    second east-west path, and not the cloud metadata server.
+    """
+    policy = find(helm_render(KC_CHART, sets=_IDP_EGRESS_ON), "NetworkPolicy", _IDP_EGRESS)
+    assert policy["spec"]["podSelector"]["matchLabels"] == peer_labels("atlas-keycloak")
+    assert policy["spec"]["policyTypes"] == ["Egress"]
+    (rule,) = policy["spec"]["egress"]
+    (peer,) = rule["to"]
+    assert peer["ipBlock"]["cidr"] == "0.0.0.0/0"
+    assert peer["ipBlock"]["except"] == ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16"]
+    assert rule["ports"] == [{"port": 443, "protocol": "TCP"}]
+
+
+@pytest.mark.covers(rules=["CHT-173"])
+def test__identity_provider_egress_follows_the_network_policy_switch() -> None:
+    """The chart's networkPolicy.enabled gates the egress rule with the ingress ones (CHT-173).
+
+    With policies off nothing is denied, so a rule that opens a path would only
+    state a need; with policies on and a release prefix, the rule and its
+    selector follow the release's names.
+    """
+    off = helm_render(KC_CHART, sets=(*_IDP_EGRESS_ON, "networkPolicy.enabled=false"))
+    assert names(off, "NetworkPolicy") == set()
+    prefixed = helm_render(KC_CHART, release="foo", sets=_IDP_EGRESS_ON)
+    policy = find(prefixed, "NetworkPolicy", "foo-atlas-keycloak-identity-provider-egress")
+    assert policy["spec"]["podSelector"]["matchLabels"] == peer_labels("atlas-keycloak", instance="foo")
+
+
 @pytest.mark.covers(rules=["CHT-70"])
 def test__puller_peers_follow_the_release_prefix() -> None:
     """fullname-derived peers carry the release-qualified pod name (CHT-70)."""
