@@ -3,6 +3,7 @@
 Apache Atlas has no tenants (ADR 063); the expected answers are the spec's.
 """
 
+import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
 from types import SimpleNamespace
@@ -112,6 +113,34 @@ async def test__the_directory_reads_the_active_tenants_when_due(fake_es: FakeCli
     now[0] = 30
     tenancy = await directory.current()
     assert (tenancy.tenants, tenancy.is_provisioned("operators")) == ({"acme", "globex"}, True)
+
+
+@pytest.mark.covers("aurelius_atlas_server.tenants.TenantDirectory.current", rules=["TPR-07"])
+async def test__concurrent_reads_after_expiry_trigger_one_index_read(
+    fake_es: FakeClient, record_tenants: Record, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Five callers that arrive after the interval wait for the one index read instead of each making one (DD-575)."""
+    now = [0.0]
+    await record_tenants("acme")
+    await record_tenants("globex")
+    index = index_of(fake_es)
+    reads: list[str] = []
+    listed = index.list
+
+    async def counted_list() -> list[StoredTenant]:
+        """Count the read, and yield to the loop so the concurrent callers race for it."""
+        reads.append("read")
+        await asyncio.sleep(0)
+        return await listed()
+
+    monkeypatch.setattr(index, "list", counted_list)
+    directory = TenantDirectory(Tenancy(), index, refresh_seconds=30, clock=lambda: now[0])
+    assert (await directory.current()).tenants == {"acme", "globex"}
+    now[0] = 30
+    reads.clear()
+    tenancies = await asyncio.gather(*(directory.current() for _ in range(5)))
+    assert len(reads) == 1
+    assert all(tenancy is tenancies[0] for tenancy in tenancies)
 
 
 @pytest.mark.covers(
