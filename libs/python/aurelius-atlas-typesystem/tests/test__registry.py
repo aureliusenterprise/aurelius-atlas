@@ -5,6 +5,7 @@ Read from ``AtlasTypeRegistry`` of Apache Atlas 2.4.0 and its test ``TestAtlasTy
 """
 
 import threading
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -22,9 +23,10 @@ from aurelius_atlas_model.typedef import (
     Cardinality,
     TypeCategory,
 )
-from aurelius_atlas_typesystem.registry import TypeRegistry
+from aurelius_atlas_typesystem.registry import TransientTypeRegistry, TypeRegistry
 from aurelius_atlas_typesystem.types import (
     ArrayType,
+    AtlasType,
     BuiltInType,
     BusinessMetadataType,
     ClassificationType,
@@ -445,3 +447,249 @@ def test__clearing_a_copy_keeps_only_the_built_in_types() -> None:
     assert registry.typedef_names(TypeCategory.ENUM) == ["fresh"]
     assert registry.typedef_names(TypeCategory.STRUCT) == []
     assert registry.is_registered("string")
+
+
+_PHASES = ((1, "_resolve_references"), (2, "_resolve_references_phase2"), (3, "_resolve_references_phase3"))
+"""The resolution phases, in the order the registry runs them."""
+
+_ResolveMethod = Callable[[AtlasType, TypeRegistry], None]
+"""One of a type's resolution phases."""
+
+_CONCRETE_TYPES = (
+    BusinessMetadataType,
+    ClassificationType,
+    EntityType,
+    EnumType,
+    RelationshipType,
+    StructType,
+)
+"""The classes a registered definition resolves to."""
+
+
+def record_resolutions(monkeypatch: pytest.MonkeyPatch) -> list[tuple[int, str]]:
+    """The (phase, type name) pairs the registry resolves from now on, with real resolution left in place."""
+    calls: list[tuple[int, str]] = []
+    for phase, method in _PHASES:
+        # each class that first defines a phase is wrapped, so a type is recorded whatever class resolves it
+        owners = {next(owner for owner in cls.__mro__ if method in owner.__dict__) for cls in _CONCRETE_TYPES}
+        for owner in owners:
+            monkeypatch.setattr(owner, method, _recorder(calls, phase, owner.__dict__[method]))
+    return calls
+
+
+def _recorder(calls: list[tuple[int, str]], phase: int, original: _ResolveMethod) -> _ResolveMethod:
+    """A resolution method that records what it resolves and then resolves it, as ``original`` does."""
+
+    def recorded(self: AtlasType, registry: TypeRegistry) -> None:
+        calls.append((phase, str(self.type_name)))
+        original(self, registry)
+
+    return recorded
+
+
+def resolved_by(calls: list[tuple[int, str]]) -> set[str]:
+    """The names of the types a recording resolved."""
+    return {name for _, name in calls}
+
+
+def resolution_order(calls: list[tuple[int, str]]) -> list[tuple[int, str]]:
+    """A recording in the order it was made, keeping the first call of each type in each phase."""
+    return list(dict.fromkeys(calls))
+
+
+def warm_up(transient: TransientTypeRegistry, calls: list[tuple[int, str]]) -> None:
+    """Make the copy's first change, which resolves every type because a fresh copy is entirely unresolved."""
+    transient.add_type(None)
+    calls.clear()
+
+
+@pytest.mark.covers(
+    "aurelius_atlas_typesystem.registry.TransientTypeRegistry._resolve",
+    "aurelius_atlas_typesystem.registry.TransientTypeRegistry.update_types",
+    rules=["TRG-07", "TRG-09"],
+)
+def test__updating_a_type_resolves_only_the_types_it_affects(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The changed type, its super type and the relationship ending there are resolved; nothing else is."""
+    registry = registry_with(
+        AtlasEntityDef(name="base"),
+        AtlasEntityDef(name="leaf", super_types=["base"]),
+        AtlasEntityDef(name="unrelated"),
+        AtlasStructDef(name="holder", attribute_defs=[AtlasAttributeDef(name="a", type_name="unrelated")]),
+        AtlasRelationshipDef(
+            name="r",
+            end_def1=AtlasRelationshipEndDef(type="base", name="toLeaf"),
+            end_def2=AtlasRelationshipEndDef(type="leaf", name="fromBase"),
+        ),
+    )
+    calls = record_resolutions(monkeypatch)
+    with registry.update() as transient:
+        warm_up(transient, calls)
+        transient.update_types([AtlasEntityDef(name="leaf", super_types=["base"], description="now")])
+
+    assert resolved_by(calls) == {"leaf", "base", "r"}
+    leaf = registry.entity_type("leaf")
+    assert leaf is not None
+    assert leaf.entity_def.description == "now"
+    assert leaf.all_super_types == ["base"]
+
+
+@pytest.mark.covers(
+    "aurelius_atlas_typesystem.registry.TransientTypeRegistry._resolve",
+    "aurelius_atlas_typesystem.registry.TransientTypeRegistry.add_types",
+    rules=["TRG-06", "TRG-09"],
+)
+def test__adding_a_type_nothing_refers_to_resolves_only_that_type(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """One attribute patch to one type of the many a registry holds must not resolve the rest of them."""
+    registry = registry_with(AtlasEntityDef(name="t"), AtlasStructDef(name="s"), AtlasEnumDef(name="e"))
+    calls = record_resolutions(monkeypatch)
+    with registry.update() as transient:
+        warm_up(transient, calls)
+        transient.add_types([AtlasStructDef(name="added", attribute_defs=[AtlasAttributeDef(name="a", type_name="t")])])
+
+    assert resolved_by(calls) == {"added"}
+
+
+@pytest.mark.covers(
+    "aurelius_atlas_typesystem.registry.TransientTypeRegistry._resolve",
+    "aurelius_atlas_typesystem.registry.TransientTypeRegistry.remove_type_by_name",
+    rules=["TRG-08", "TRG-09"],
+)
+def test__removing_a_type_resolves_the_types_that_referred_to_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A type referring to a removed one is resolved again, which is how it comes to report it unresolved."""
+    registry = registry_with(
+        AtlasEnumDef(name="colour"),
+        AtlasStructDef(name="plain"),
+        AtlasStructDef(name="paint", attribute_defs=[AtlasAttributeDef(name="colour", type_name="colour")]),
+    )
+    calls = record_resolutions(monkeypatch)
+    with registry.update() as transient:
+        warm_up(transient, calls)
+        with pytest.raises(AtlasError):
+            transient.remove_type_by_name("colour")
+
+    assert "paint" in resolved_by(calls)
+    assert "plain" not in resolved_by(calls)
+
+
+@pytest.mark.covers(
+    "aurelius_atlas_typesystem.registry.TransientTypeRegistry._resolve",
+    "aurelius_atlas_typesystem.registry.TransientTypeRegistry.update_types",
+    rules=["TRG-07", "TRG-09"],
+)
+def test__updating_a_relationship_resolves_the_entity_types_at_its_ends(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A relationship type writes an attribute into each end, so both ends are resolved with it."""
+    registry = registry_with(
+        AtlasEntityDef(name="from"),
+        AtlasEntityDef(name="to"),
+        AtlasEntityDef(name="unrelated"),
+        AtlasRelationshipDef(
+            name="r",
+            end_def1=AtlasRelationshipEndDef(type="from", name="tos", cardinality=Cardinality.SET),
+            end_def2=AtlasRelationshipEndDef(type="to", name="froms"),
+        ),
+    )
+    calls = record_resolutions(monkeypatch)
+    with registry.update() as transient:
+        warm_up(transient, calls)
+        transient.update_types(
+            [
+                AtlasRelationshipDef(
+                    name="r",
+                    end_def1=AtlasRelationshipEndDef(type="from", name="tos", cardinality=Cardinality.SET),
+                    end_def2=AtlasRelationshipEndDef(type="to", name="froms", is_legacy_attribute=True),
+                )
+            ]
+        )
+
+    assert resolved_by(calls) == {"r", "from", "to"}
+    source = registry.entity_type("from")
+    assert source is not None
+    assert source.relationship_attribute("tos", "r") is not None
+
+
+@pytest.mark.covers(
+    "aurelius_atlas_typesystem.registry.TransientTypeRegistry._resolve",
+    "aurelius_atlas_typesystem.registry.TransientTypeRegistry.update_types",
+    rules=["TRG-07", "TRG-09", "THY-12"],
+)
+def test__updating_business_metadata_resolves_the_entity_types_it_applies_to(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Business metadata writes its attributes into the entity types they apply to, so those are resolved too."""
+    registry = registry_with(
+        AtlasEntityDef(name="table"),
+        AtlasEntityDef(name="other"),
+        AtlasBusinessMetadataDef(
+            name="bm",
+            attribute_defs=[
+                AtlasAttributeDef(name="owner", type_name="string", options={"maxStrLength": "50"}),
+            ],
+        ),
+    )
+    calls = record_resolutions(monkeypatch)
+    with registry.update() as transient:
+        warm_up(transient, calls)
+        transient.update_types(
+            [
+                AtlasBusinessMetadataDef(
+                    name="bm",
+                    attribute_defs=[
+                        AtlasAttributeDef(
+                            name="owner",
+                            type_name="string",
+                            options={"maxStrLength": "50", "applicableEntityTypes": '["table"]'},
+                        ),
+                    ],
+                )
+            ]
+        )
+
+    assert resolved_by(calls) == {"bm", "table"}
+    table = registry.entity_type("table")
+    assert table is not None
+    assert table.business_attribute("bm", "owner") is not None
+
+
+@pytest.mark.covers("aurelius_atlas_typesystem.registry.TransientTypeRegistry._resolve", rules=["TRG-09"])
+def test__a_partial_resolution_runs_each_phase_of_the_whole_subset_before_the_next(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Resolution is phase by phase over the subset, never one type through all three phases and then the next."""
+    registry = registry_with(AtlasEntityDef(name="base"), AtlasEntityDef(name="mid", super_types=["base"]))
+    calls = record_resolutions(monkeypatch)
+    with registry.update() as transient:
+        warm_up(transient, calls)
+        transient.add_types([AtlasEntityDef(name="leaf", super_types=["mid"])])
+
+    order = resolution_order(calls)
+
+    assert resolved_by(calls) == {"leaf", "mid", "base"}
+    assert len(order) == 3 * len(resolved_by(calls))
+    assert [phase for phase, _ in order] == sorted(phase for phase, _ in order)
+
+
+@pytest.mark.covers(
+    "aurelius_atlas_typesystem.registry.TransientTypeRegistry.update_types_without_resolving",
+    rules=["MDL-03", "TRG-09"],
+)
+def test__a_change_that_deferred_resolving_is_picked_up_by_the_next_change(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """``updateTypesWithNoRefResolve`` notes the change, so the next change resolves the replaced type."""
+    registry = registry_with(AtlasEntityDef(name="t"), AtlasStructDef(name="s"))
+    calls = record_resolutions(monkeypatch)
+    with registry.update() as transient:
+        warm_up(transient, calls)
+        transient.update_types_without_resolving([AtlasStructDef(name="s", description="deferred")])
+        transient.add_types([AtlasEntityDef(name="extra")])
+
+    assert {"s", "extra"} <= resolved_by(calls)
+    assert "t" not in resolved_by(calls)

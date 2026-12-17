@@ -5,13 +5,20 @@ and release it with or without committing; until the commit, readers see the reg
 """
 
 import threading
+from collections import deque
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from typing import Self
 
 from aurelius_atlas_model.errors import AtlasError, AtlasErrorCode
 from aurelius_atlas_model.typedef import (
+    ATTR_OPTION_APPLICABLE_ENTITY_TYPES,
     AtlasBaseTypeDef,
+    AtlasBusinessMetadataDef,
+    AtlasClassificationDef,
+    AtlasEntityDef,
+    AtlasRelationshipDef,
+    AtlasStructDef,
     AtlasTypesDef,
     TypeCategory,
 )
@@ -31,6 +38,7 @@ from aurelius_atlas_typesystem.types import (
     StructType,
     type_of,
 )
+from aurelius_atlas_typesystem.values import parse_json
 
 DEFAULT_LOCK_TIMEOUT_SECONDS = 15.0
 """Atlas's ``atlas.server.type.update.lock.max.wait.time.seconds`` default."""
@@ -246,6 +254,100 @@ def _of_kind[T: AtlasType](type_: AtlasType | None, kind: type[T]) -> T | None:
     return type_ if isinstance(type_, kind) else None
 
 
+def _add_type_name(into: set[str], type_name: str | None) -> None:
+    """Add every type name held in ``type_name``, descending into ``array<T>`` and ``map<K,V>`` (TRG-09)."""
+    if type_name is None:
+        return
+    if type_name.startswith("array<") and type_name.endswith(">"):
+        _add_type_name(into, type_name.removeprefix("array<").removesuffix(">"))
+    elif type_name.startswith("map<") and type_name.endswith(">"):
+        key, _, value = type_name.removeprefix("map<").removesuffix(">").partition(",")
+        _add_type_name(into, key)
+        _add_type_name(into, value)
+    elif type_name.strip():
+        into.add(type_name)
+
+
+def _applicable_entity_names(typedef: AtlasBaseTypeDef) -> set[str]:
+    """The entity types named by the ``applicableEntityTypes`` option of ``typedef``'s attributes (THY-12)."""
+    if not isinstance(typedef, AtlasStructDef):
+        return set()
+    names: set[str] = set()
+    for attribute in typedef.attribute_defs:
+        option = attribute.get_option(ATTR_OPTION_APPLICABLE_ENTITY_TYPES)
+        held = None if option is None else parse_json(option)
+        if isinstance(held, list):
+            names.update(str(item) for item in held)
+    return names
+
+
+def _names_resolved_with(typedef: AtlasBaseTypeDef) -> set[str]:
+    """The type names whose resolution reads from, or writes into, ``typedef``'s type (TRG-09).
+
+    These are the types that have to be resolved in the same pass as ``typedef``'s: a hierarchy type is built
+    from its super types and fills their sub type lists, a relationship type adds an attribute to each of its
+    ends, and a business metadata type adds its attributes to the entity types they apply to. A classification
+    type names the entity types it may be applied to and expands them to their sub types.
+    """
+    names: set[str] = set()
+    if isinstance(typedef, AtlasEntityDef | AtlasClassificationDef):
+        names.update(name for name in typedef.super_types if name.strip())
+    if isinstance(typedef, AtlasClassificationDef):
+        names.update(name for name in typedef.entity_types if name.strip())
+    if isinstance(typedef, AtlasRelationshipDef):
+        names.update(end.type for end in (typedef.end_def1, typedef.end_def2) if end is not None and end.type)
+    if isinstance(typedef, AtlasBusinessMetadataDef):
+        names.update(_applicable_entity_names(typedef))
+    return names
+
+
+def _names_mentioned_by(typedef: AtlasBaseTypeDef) -> set[str]:
+    """Every type name ``typedef``'s definition holds (TRG-09).
+
+    The fields a resolution writes back — sub types, relationship attributes and business attributes — are left
+    out: they name only types that already name this one, so they name no type the definition itself does not.
+    """
+    names = _names_resolved_with(typedef)
+    if isinstance(typedef, AtlasStructDef):
+        for attribute in typedef.attribute_defs:
+            _add_type_name(names, attribute.type_name)
+    return names
+
+
+def _names_affected_by_change(definitions: Iterable[AtlasBaseTypeDef], changed: Iterable[str]) -> set[str]:
+    """The type names a change to the types named by ``changed`` can have affected (TRG-09).
+
+    A type is affected when a changed type is one it refers to, since its reference may now name a type that is
+    gone or was rebuilt. A type is affected too when its resolution reads from or writes into an affected type:
+    a super type, a relationship end, or an entity type a business metadata attribute applies to. A type left out
+    of a pass that writes into it keeps an entry no one will rebuild, and one left out of a pass that rebuilds it
+    would read an entry only half rebuilt, so those go both ways, followed to a fixed point. A type that merely
+    refers to another, by an attribute's type name, needs re-resolving only when the type it refers to changed:
+    referring to an unaffected type is enough, as that type keeps the object it resolved to.
+    """
+    referrers: dict[str, set[str]] = {}
+    tied: dict[str, set[str]] = {}
+    for typedef in definitions:
+        name = typedef.name
+        if name is None or not name.strip():
+            continue
+        for referred in _names_mentioned_by(typedef):
+            referrers.setdefault(referred, set()).add(str(name))
+        for other in _names_resolved_with(typedef):
+            tied.setdefault(other, set()).add(str(name))
+            tied.setdefault(str(name), set()).add(other)
+    names = set(changed)
+    for referred in tuple(names):
+        names.update(referrers.get(referred, ()))
+    to_visit = deque(names)
+    while to_visit:
+        for other in tied.get(to_visit.popleft(), ()):
+            if other not in names:
+                names.add(other)
+                to_visit.append(other)
+    return names
+
+
 type _TypedefLists = Iterable[Iterable[AtlasBaseTypeDef] | None]
 
 
@@ -268,6 +370,8 @@ class TransientTypeRegistry(TypeRegistry):
         self.added: list[AtlasBaseTypeDef] = []
         self.updated: list[AtlasBaseTypeDef] = []
         self.deleted: list[AtlasBaseTypeDef] = []
+        self._pending: set[str] | None = None
+        """The names changed since the last resolution; None until the copy has resolved once, so it resolves all."""
 
     @classmethod
     def copy_of(cls, registry: TypeRegistry) -> Self:
@@ -281,6 +385,7 @@ class TransientTypeRegistry(TypeRegistry):
     def clear(self) -> None:
         """Drop every definition, keeping the built-in types (``AtlasTransientTypeRegistry.clear``)."""
         self._data = _Definitions()
+        self._pending = None
 
     def add_type(self, typedef: AtlasBaseTypeDef | None) -> None:
         """Add a definition, then resolve every type (TRG-06, TRG-09)."""
@@ -331,10 +436,14 @@ class TransientTypeRegistry(TypeRegistry):
         """Remove each definition by its GUID when it has one, else by its name, then resolve (TRG-08, TRG-09)."""
         if types_def is not None and not types_def.is_empty():
             for typedef in self._flatten(types_def):
+                removed = self._data.typedef_by_guid(typedef.guid) if typedef.guid else None
+                if removed is None:
+                    removed = self._data.typedef_by_name(typedef.name)
                 if typedef.guid:
                     self._data.remove_by_guid(typedef.category, typedef.guid)
                 else:
                     self._data.remove_by_name(typedef.category, typedef.name)
+                self._mark_changed(removed, typedef)
                 self.deleted.append(typedef)
         self._resolve()
 
@@ -343,6 +452,7 @@ class TransientTypeRegistry(TypeRegistry):
         typedef = self.typedef_by_guid(guid)
         if typedef is not None and guid is not None:
             self._data.remove_by_guid(typedef.category, guid)
+            self._mark_changed(typedef)
         self._resolve()
         if typedef is not None:
             self.deleted.append(typedef)
@@ -352,12 +462,14 @@ class TransientTypeRegistry(TypeRegistry):
         typedef = self.typedef_by_name(name)
         if typedef is not None:
             self._data.remove_by_name(typedef.category, name)
+            self._mark_changed(typedef)
         self._resolve()
         if typedef is not None:
             self.deleted.append(typedef)
 
     def _add(self, typedef: AtlasBaseTypeDef) -> None:
         self._data.add(typedef)
+        self._mark_changed(typedef)
         self.added.append(typedef)
 
     def _update(self, typedef: AtlasBaseTypeDef) -> None:
@@ -367,13 +479,17 @@ class TransientTypeRegistry(TypeRegistry):
             self._replace_by_name(typedef.name, typedef)
 
     def _replace_by_guid(self, guid: str, typedef: AtlasBaseTypeDef) -> None:
+        replaced = self._data.typedef_by_guid(guid)
         self._data.remove_by_guid(typedef.category, guid)
         self._data.add(typedef)
+        self._mark_changed(replaced, typedef)
         self.updated.append(typedef)
 
     def _replace_by_name(self, name: str, typedef: AtlasBaseTypeDef) -> None:
+        replaced = self._data.typedef_by_name(name)
         self._data.remove_by_name(typedef.category, name)
         self._data.add(typedef)
+        self._mark_changed(replaced, typedef)
         self.updated.append(typedef)
 
     @staticmethod
@@ -384,11 +500,41 @@ class TransientTypeRegistry(TypeRegistry):
             return [typedef for typedef_list in _lists_of(typedefs) for typedef in typedef_list or ()]
         return list(typedefs)
 
+    def _mark_changed(self, *typedefs: AtlasBaseTypeDef | None) -> None:
+        """Note that ``typedefs`` changed, so that the next resolution covers them and what they affect (TRG-09).
+
+        Nothing is noted before a copy's first resolution: a copy starts out entirely unresolved, so that
+        resolution has to cover every type.
+        """
+        if self._pending is None:
+            return
+        for typedef in typedefs:
+            if typedef is not None:
+                if typedef.name:
+                    self._pending.add(str(typedef.name))
+                # a definition that stops naming a type it used to fill in leaves the entry it made there
+                self._pending.update(_names_resolved_with(typedef))
+
     def _resolve(self) -> None:
-        types = list(self._data.types_by_name.values())
+        """Resolve every type when the copy has not yet done so, else only those a change can have affected.
+
+        Raises:
+            AtlasError: whatever a type raises while resolving; nothing is committed by a failed change.
+        """
+        pending = self._pending
+        types = list(self._data.types_by_name.values()) if pending is None else self._types_affected_by(pending)
         for type_ in types:
             type_._resolve_references(self)  # noqa: SLF001 - the registry drives resolution
         for type_ in types:
             type_._resolve_references_phase2(self)  # noqa: SLF001
         for type_ in types:
             type_._resolve_references_phase3(self)  # noqa: SLF001
+        self._pending = set()
+
+    def _types_affected_by(self, changed: Iterable[str]) -> list[AtlasType]:
+        """The types of the definitions affected by a change to the types named by ``changed``, in registry order."""
+        names = _names_affected_by_change(self._all_typedefs(), changed)
+        return [type_ for name, type_ in self._data.types_by_name.items() if name in names]
+
+    def _all_typedefs(self) -> list[AtlasBaseTypeDef]:
+        return [typedef for kind in _KINDS for typedef in self._data.defs_by_name[kind].values()]
