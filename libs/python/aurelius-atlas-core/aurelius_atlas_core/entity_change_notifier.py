@@ -9,7 +9,6 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol, runtime_checkable
 
-from aurelius_atlas_model.errors import AtlasError
 from aurelius_atlas_model.glossary import AtlasGlossaryTerm
 from aurelius_atlas_model.instance import (
     AtlasClassification,
@@ -269,22 +268,26 @@ class EntityChangeNotifier:
         Aurelius's History change list (HST-10, HST-18) reads the ends back out of the stored
         body, so an end a write added must be in it.
         """
-        retriever = EntityRetriever(self._store)
-        found: list[AtlasEntity] = []
-        for header in headers:
-            entity_type = self._store.registry.entity_type(header.type_name)
-            if entity_type is None or entity_type.is_internal:
-                continue
-            if operation in {EntityOperation.DELETE, EntityOperation.PURGE}:
-                found.append(entity_of_header(header))
-                continue
-            try:
-                entity = (await retriever.entity_with_ext_info(str(header.guid))).entity
-            except AtlasError:
-                continue
-            if entity is not None:
-                found.append(entity)
-        return found
+        kept = [
+            header
+            for header in headers
+            if (entity_type := self._store.registry.entity_type(header.type_name)) is not None
+            and not entity_type.is_internal
+        ]
+        if operation in {EntityOperation.DELETE, EntityOperation.PURGE}:
+            return [entity_of_header(header) for header in kept]
+        guids = [str(header.guid) for header in kept]
+        if not guids:
+            return []
+        # ``entities_with_ext_info`` fails for a GUID with no entity, which the per-entity read did not: an entity
+        # deleted between the write and the notification is skipped here, as it was, by reading only the GUIDs
+        # the store still answers.
+        found = await self._store.get_many(guids)
+        result = await EntityRetriever(self._store).entities_with_ext_info(
+            [guid for guid in dict.fromkeys(guids) if guid in found]
+        )
+        read = {str(entity.guid): entity for entity in result.entities or []}
+        return [read[guid] for guid in guids if guid in read]
 
 
 async def _notify(

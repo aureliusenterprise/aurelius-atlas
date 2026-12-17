@@ -166,6 +166,34 @@ def test__a_response_lists_each_entity_under_the_kind_that_counts() -> None:
     prune_response(EntityMutationResponse())
 
 
+@pytest.mark.covers(f"{N}.EntityChangeNotifier._entities", rules=["AUD-02", "AUD-03"])
+async def test__the_entities_notified_for_a_bulk_create_are_the_ones_each_write_records_on_its_own(
+    store: EntityStore, audits: InMemoryEntityAuditRepository
+) -> None:
+    """The batched read of the notifier answers the same entities as the per-entity read did (AUD-02, AUD-03).
+
+    Three tables created in one request are notified over one reading; each audit event must hold the entity as
+    a single-entity write records it, relationship attributes and all (DV-209). A guard, not a counting test:
+    the old per-entity read answered the same entities, just with one read each.
+    """
+    write = writer(store, audits)
+    created = await write.create_or_update(body(table("-1", "a@cl"), table("-2", "b@cl"), table("-3", "c@cl")))
+    guids = [(created.guid_assignments or {})[key] for key in ("-1", "-2", "-3")]
+
+    bodies = []
+    for guid in guids:
+        events = await audits.list_events(guid, None, None, -1)
+        assert [event.action for event in events] == [CREATE]
+        bodies.append(details_json(events[0]))
+
+    single = await writer(store, audits).create_or_update(body(table("-4", "d@cl")))
+    alone = details_json((await audits.list_events((single.guid_assignments or {})["-4"], None, None, -1))[0])
+
+    assert [detail["attributes"]["qualifiedName"] for detail in bodies] == ["a@cl", "b@cl", "c@cl"]
+    assert all(detail["relationshipAttributes"] == alone["relationshipAttributes"] for detail in bodies)
+    assert all(detail["status"] == alone["status"] == "ACTIVE" for detail in bodies)
+
+
 @pytest.mark.covers(f"{N}.EntityChangeNotifier.on_entities_mutated", rules=["AUD-02"])
 async def test__entities_of_unknown_types_or_gone_are_left_out(
     store: EntityStore, audits: InMemoryEntityAuditRepository

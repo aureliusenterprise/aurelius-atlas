@@ -10,9 +10,16 @@ from typing import Any
 
 import pytest
 from aurelius_atlas_core.entity_discovery import DiscoveryContext, EntityDiscovery
+from aurelius_atlas_core.entity_documents import VersionedEntity
 from aurelius_atlas_core.entity_retriever import EntityRetriever
 from aurelius_atlas_core.entity_store import EntityChange, EntityStore, UniqueValueTakenError
-from aurelius_atlas_core.entity_writer import EntityWriter, StaleUpdateError, WriteTransaction, compact_attributes
+from aurelius_atlas_core.entity_writer import (
+    EntityWriter,
+    StaleUpdateError,
+    WritePipeline,
+    WriteTransaction,
+    compact_attributes,
+)
 from aurelius_atlas_core.testing.entity_samples import sample_registry
 from aurelius_atlas_core.testing.memory import MemoryEntityDocuments
 from aurelius_atlas_model import codec
@@ -590,6 +597,76 @@ async def test__a_pinned_update_of_a_changed_entity_is_refused(store: EntityStor
         pinned={guid: fresh.version},
     )
     assert await stored(store, guid) == {"qualifiedName": "db@pin", "title": "Third"}
+
+
+def count_entity_reads(monkeypatch: pytest.MonkeyPatch) -> dict[str, int]:
+    """A live count of the store's single-entity reads, which one write of any size must not need per entity."""
+    counts = {"get": 0}
+    original = EntityStore.get
+
+    async def counted(self: EntityStore, guid: str) -> VersionedEntity | None:
+        counts["get"] += 1
+        return await original(self, guid)
+
+    monkeypatch.setattr(EntityStore, "get", counted)
+    return counts
+
+
+@pytest.mark.covers(f"{W}.WritePipeline._response", rules=["EWR-13"])
+async def test__a_bulk_create_answers_its_headers_from_one_batch(
+    store: EntityStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Five created entities answer five headers, read in one batch rather than one read each (EWR-13)."""
+    counts = count_entity_reads(monkeypatch)
+    request = [entity("s_database", f"-{index}", qualifiedName=f"db{index}@cl") for index in range(5)]
+
+    answer = await write(store, *request)
+
+    created = answer["mutatedEntities"]["CREATE"]
+    assert [h["guid"] for h in created] == [g(f"-{index}") for index in range(5)]
+    assert created == [
+        header(g(f"-{index}"), "s_database", f"db{index}@cl") for index in range(5)
+    ]  # classifications blanked, as before
+    assert counts["get"] <= 2  # one batch for the headers, at most one read elsewhere; per-entity it was five
+
+
+@pytest.mark.covers(f"{W}.WritePipeline._deleted", rules=["EWR-13"])
+async def test__a_bulk_delete_answers_its_headers_from_one_batch(
+    store: EntityStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Four deleted entities answer four headers, read in one batch rather than one read each (EWR-13)."""
+    await write(store, *[entity("s_database", f"-{index}", qualifiedName=f"db{index}@cl") for index in range(4)])
+    guids = [g(f"-{index}") for index in range(4)]
+    counts = count_entity_reads(monkeypatch)
+
+    answer = as_json(await EntityWriter(store).delete_by_ids(guids))
+
+    deleted = answer["mutatedEntities"]["DELETE"]
+    assert [h["guid"] for h in deleted] == guids
+    assert deleted == [
+        header(guid, "s_database", f"db{index}@cl", classifications=False) for index, guid in enumerate(guids)
+    ]
+    assert counts["get"] <= 2  # one batch for the headers, at most one read elsewhere; per-entity it was four
+
+
+@pytest.mark.covers(f"{W}.WritePipeline._response", rules=["EWR-13"])
+async def test__a_header_batch_that_lost_an_entity_names_it(
+    store: EntityStore, documents: MemoryEntityDocuments
+) -> None:
+    """An entity that vanished between the write and the response still fails as a single header read does."""
+    await write(
+        store, entity("s_database", "-1", qualifiedName="db@cl"), entity("s_database", "-2", qualifiedName="db2@cl")
+    )
+    second = g("-2")
+    documents.entities.pop(second)  # it went between the write and the response
+    retriever = EntityRetriever(store)
+
+    with pytest.raises(AtlasError) as raised:
+        await WritePipeline(store)._headers(retriever, [g("-1"), second], classifications=False)  # noqa: SLF001 - the batch the response reads through
+    assert (raised.value.code, raised.value.message) == (
+        AtlasErrorCode.INSTANCE_GUID_NOT_FOUND,
+        f"Given instance guid {second} is invalid/not found",
+    )
 
 
 @pytest.mark.covers(f"{W}.WritePipeline._to_updated", rules=["AVW-04"])

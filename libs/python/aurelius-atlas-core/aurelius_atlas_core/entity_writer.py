@@ -189,6 +189,23 @@ class WritePipeline:
         self._notifier = notifier
         self._unsafe_reparent = unsafe_reparent
 
+    async def _headers(
+        self, retriever: EntityRetriever, guids: Sequence[str], *, classifications: bool
+    ) -> list[AtlasEntityHeader]:
+        """The headers of these GUIDs over one reading, in the order given (EWR-13).
+
+        ``header_by_guids``'s batch read, but a GUID with no entity fails as ``header`` does: the write must still
+        answer ``INSTANCE_GUID_NOT_FOUND`` naming it, where ``headers`` silently leaves such a GUID out.
+        """
+        unique = list(dict.fromkeys(guids))
+        if not unique:
+            return []
+        found = await self._store.get_many(unique)
+        missing = next((guid for guid in unique if guid not in found), None)
+        if missing is not None:
+            raise AtlasError(AtlasErrorCode.INSTANCE_GUID_NOT_FOUND, missing)
+        return await retriever.headers([found[guid].entity for guid in unique], [], classifications=classifications)
+
     async def _deletable(self, guids: Sequence[str]) -> list[VersionedEntity]:
         """The stored entities of the GUIDs, each needing ``ENTITY_DELETE`` (AUZ-07)."""
         found = await self._stored(guids)
@@ -278,7 +295,7 @@ class WritePipeline:
         txn.record = RequestRecord()
         txn.record.merge(deletion.added, deletion.removed)
         retriever = EntityRetriever(self._store)
-        headers = [await retriever.header(guid, classifications=purge) for guid in deletion.deleted]
+        headers = await self._headers(retriever, list(deletion.deleted), classifications=purge)
         if deletion.changes or deletion.relationship_changes or deletion.classification_changes:
             await self._store.write(
                 deletion.changes, deletion.relationship_changes, deletion.classification_changes, deletion.task_changes
@@ -286,8 +303,9 @@ class WritePipeline:
         response = EntityMutationResponse()
         for header in headers:
             response.add_entity(EntityOperation.PURGE if purge else EntityOperation.DELETE, header)
-        for guid in [] if purge else deletion.updated:
-            response.add_entity(EntityOperation.UPDATE, await retriever.header(guid, classifications=False))
+        updated = [] if purge else list(deletion.updated)
+        for header in await self._headers(retriever, updated, classifications=False):
+            response.add_entity(EntityOperation.UPDATE, header)
         return response
 
     async def _run(  # noqa: PLR0913 - each option belongs to one caller, none to the request
@@ -548,7 +566,7 @@ class WritePipeline:
         deletion = await handler.delete_entities([found[guid] for guid in dropped if guid in found])
         txn.record.merge(deletion.added, deletion.removed)
         retriever = EntityRetriever(self._store)
-        headers = [await retriever.header(guid, classifications=False) for guid in deletion.deleted]
+        headers = await self._headers(retriever, list(deletion.deleted), classifications=False)
         for change in deletion.changes:
             changes[change.entity.guid] = change
         for change in deletion.relationship_changes:
@@ -809,21 +827,23 @@ class WritePipeline:
         retriever = EntityRetriever(self._store)
         response = EntityMutationResponse()
         operation = EntityOperation.PARTIAL_UPDATE if partial else EntityOperation.UPDATE
-        for entity, _ in mutation.created:
-            header = await retriever.header(str(entity.guid))
+        created = [str(entity.guid) for entity, _ in mutation.created]
+        for header in await self._headers(retriever, created, classifications=False):
             header.classifications, header.classification_names = [], []  # constructHeader runs before they attach
             response.add_entity(EntityOperation.CREATE, header)
-        for entity, _, _ in mutation.updated:
-            if entity.guid in mutation.reactivated:
-                response.add_entity(EntityOperation.CREATE, await retriever.header(str(entity.guid)))
-            if entity.guid not in skipped:
-                response.add_entity(operation, await retriever.header(str(entity.guid)))
+        reactivated = [str(entity.guid) for entity, _, _ in mutation.updated if entity.guid in mutation.reactivated]
+        for header in await self._headers(retriever, reactivated, classifications=True):
+            response.add_entity(EntityOperation.CREATE, header)
+        updated = [str(entity.guid) for entity, _, _ in mutation.updated if entity.guid not in skipped]
+        for header in await self._headers(retriever, updated, classifications=True):
+            response.add_entity(operation, header)
         taken = {str(header.guid): header for header in deleted.headers}
         for header in deleted.headers:
             response.add_entity(EntityOperation.DELETE, header)
+        missing = [guid for guid in dict.fromkeys(reported) if guid not in taken]
+        answers = dict(zip(missing, await self._headers(retriever, missing, classifications=False), strict=True))
         for guid in dict.fromkeys(reported):
-            header = taken.get(guid) or await retriever.header(guid, classifications=False)  # as recorded before
-            response.add_entity(operation, header)
+            response.add_entity(operation, taken.get(guid) or answers[guid])  # as recorded before
         response.guid_assignments = {key: str(guid) for key, guid in mutation.guid_assignments.items()}
         return response
 
