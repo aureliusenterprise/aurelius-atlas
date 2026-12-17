@@ -772,6 +772,9 @@ Methods:
 - **`find_by_unique_attributes`** –
 
   The `ACTIVE` entity of the type, else of its first sub type, holding every given unique value (ENS-06).
+- **`find_pending_tasks`** –
+
+  The `PENDING` tasks whose parameters name both these GUIDs, oldest first (TSK-03).
 - **`get`** –
 
   The entity with `guid` as last written, or None (ENS-04).
@@ -912,6 +915,14 @@ find_by_unique_attributes(entity_type: EntityType, values: Mapping[str, Any]) ->
 The `ACTIVE` entity of the type, else of its first sub type, holding every given unique value (ENS-06).
 
 Values are normalised by the attribute's type; values of other attributes and nulls are ignored.
+
+#### find\_pending\_tasks
+
+```
+find_pending_tasks(*, instance_guid: str, entity_guid: str) -> list[StoredTask]
+```
+
+The `PENDING` tasks whose parameters name both these GUIDs, oldest first (TSK-03).
 
 #### get
 
@@ -1059,12 +1070,14 @@ write(
     relationship_changes: Sequence[RelationshipChange] = (),
     classification_changes: Sequence[ClassificationChange] = (),
     task_changes: Sequence[TaskChange] = (),
+    *,
+    notify: bool = True,
 ) -> None
 ```
 
 Write new, changed and removed entities and the documents they list, all or nothing, through the journal.
 
-ENS-05, ENS-07, ENS-08. Each written entity carries the GUIDs its references name (DD-057); removals, relationships and classification instances are journaled too (DD-056, DD-062, DD-071).
+ENS-05, ENS-07, ENS-08. Each written entity carries the GUIDs its references name (DD-057); removals, relationships and classification instances are journaled too (DD-056, DD-062, DD-071). With `notify` false the committed write wakes no listener (WRS-08, DD-777).
 
 Raises:
 
@@ -1217,6 +1230,9 @@ Methods:
 - **`find_by_unique_attributes`** –
 
   The `ACTIVE` entity holding every given unique value, if any (ENS-06).
+- **`find_pending_tasks`** –
+
+  The `PENDING` tasks whose parameters name both these GUIDs, oldest first (TSK-03).
 - **`get`** –
 
   The entity with `guid` as last written, or None (ENS-04).
@@ -1307,6 +1323,14 @@ find_by_unique_attributes(entity_type: EntityType, values: Mapping[str, Any]) ->
 
 The `ACTIVE` entity holding every given unique value, if any (ENS-06).
 
+#### find\_pending\_tasks
+
+```
+find_pending_tasks(*, instance_guid: str, entity_guid: str) -> list[StoredTask]
+```
+
+The `PENDING` tasks whose parameters name both these GUIDs, oldest first (TSK-03).
+
 #### get
 
 ```
@@ -1387,10 +1411,14 @@ write(
     relationship_changes: Sequence[RelationshipChange] = (),
     classification_changes: Sequence[ClassificationChange] = (),
     task_changes: Sequence[TaskChange] = (),
+    *,
+    notify: bool = True,
 ) -> None
 ```
 
 Write the changes of one request, all or nothing (ENS-05, ENS-07, ENS-08).
+
+With `notify` false the committed write wakes no listener, so a wrapper that wakes them itself later can hold one write back without touching the shared lists (WRS-08, DD-777).
 
 ## aurelius\_atlas\_core.entity\_documents
 
@@ -1836,6 +1864,9 @@ Methods:
 - **`delete_journal`** –
 
   Delete a journal entry.
+- **`find_pending_tasks`** –
+
+  The `PENDING` tasks whose parameters name both these GUIDs, oldest first, as of now (TSK-03).
 - **`get`** –
 
   The stored entities with these GUIDs, in real time; unknown GUIDs are left out.
@@ -1887,6 +1918,9 @@ Methods:
 - **`reserve`** –
 
   Make a reservation, create-only; the one holding the key when it is taken.
+- **`reserve_many`** –
+
+  Reserve each in one request; the keys another entity holds, with their holder.
 - **`restore`** –
 
   Put back an entity's state before a write, or delete one the write created.
@@ -1969,6 +2003,14 @@ delete_journal(write_id: str) -> None
 ```
 
 Delete a journal entry.
+
+#### find\_pending\_tasks
+
+```
+find_pending_tasks(*, instance_guid: str, entity_guid: str) -> list[StoredTask]
+```
+
+The `PENDING` tasks whose parameters name both these GUIDs, oldest first, as of now (TSK-03).
 
 #### get
 
@@ -2105,6 +2147,14 @@ reserve(reservation: Reservation) -> Reservation | None
 ```
 
 Make a reservation, create-only; the one holding the key when it is taken.
+
+#### reserve\_many
+
+```
+reserve_many(reservations: Sequence[Reservation]) -> dict[str, Reservation]
+```
+
+Reserve each in one request; the keys another entity holds, with their holder.
 
 #### restore
 
