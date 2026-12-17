@@ -29,6 +29,7 @@ from aurelius_atlas_typesystem.atlas_type import AtlasType, resolved
 from aurelius_atlas_typesystem.attribute import AtlasAttribute
 from aurelius_atlas_typesystem.entity_type import EntityType
 from aurelius_atlas_typesystem.map_type import MapType
+from aurelius_atlas_typesystem.registry import TypeRegistry
 from aurelius_atlas_typesystem.relationship_type import RelationshipType
 from pydantic.alias_generators import to_camel
 
@@ -261,7 +262,15 @@ class _Reading:
         entity.attributes = {}
         self._ext_info.add_referred_entity_as(stored.guid, entity)
         self._stored[stored.guid] = stored
-        await self._load(_references_of(stored.attributes, entity_type.all_attributes.values(), qualified=True))
+        await self._load(
+            _references_of(
+                stored.attributes,
+                entity_type.all_attributes.values(),
+                qualified=True,
+                registry=self._store.registry,
+                ext_info=True,
+            )
+        )
         entity.business_attributes = await self.business_attributes(stored)
         for name, attribute in entity_type.all_attributes.items():
             entity.set_attribute(name, await self._entity_attribute(stored, attribute, ext_info=True))
@@ -638,7 +647,15 @@ class _Reading:
         stored = value.get("attributes")
         stored = stored if isinstance(stored, Mapping) else {}
         if struct_type is not None:
-            await self._load(_references_of(stored, struct_type.all_attributes.values(), qualified=False))
+            await self._load(
+                _references_of(
+                    stored,
+                    struct_type.all_attributes.values(),
+                    qualified=False,
+                    registry=self._store.registry,
+                    ext_info=ext_info,
+                )
+            )
             for name, attribute in struct_type.all_attributes.items():
                 struct.set_attribute(name, await self._attribute(attribute, stored.get(name), ext_info=ext_info))
         return struct
@@ -718,25 +735,86 @@ def _legacy(value: object) -> Any:  # noqa: ANN401 - Atlas JSON
     return value
 
 
-def _references_of(values: Mapping[str, Any], attributes: Iterable[AtlasAttribute], *, qualified: bool) -> list[str]:
-    """The GUIDs of the plain references among these values, to read in one request."""
+def _references_of(
+    values: Mapping[str, Any],
+    attributes: Iterable[AtlasAttribute],
+    *,
+    qualified: bool,
+    registry: TypeRegistry,
+    ext_info: bool = False,
+) -> list[str]:
+    """The GUIDs these values' references name, to read in one request.
+
+    Plain references, the references held inside structs, and — when ``ext_info`` and the attribute owns them —
+    the entities named by soft references (``typeName:guid``): everything the mapping of these attributes reads
+    through ``_get``, so ``entity`` and ``_struct`` can read it in one ``_load`` rather than one per reference.
+    """
     guids: list[str] = []
     for attribute in attributes:
         value = values.get(attribute.qualified_name if qualified else str(attribute.name))
-        if value is None or attribute.attribute_def.is_soft_referenced() or attribute.relationship_name is not None:
+        if value is None or attribute.relationship_name is not None:
             continue
-        type_ = attribute.attribute_type
-        contained = _contained(type_)
-        if type_.category in _REFERENCES:
-            guids.append(str(value))
-        elif contained is not None and contained.category in _REFERENCES:
-            if isinstance(value, Mapping):
-                items: list[Any] = list(value.values())
-            elif isinstance(value, list):
-                items = value
-            else:
-                items = []
-            guids += [str(item) for item in items if item is not None]
+        if attribute.attribute_def.is_soft_referenced():
+            if ext_info and attribute.is_owned_ref:
+                guids += _soft_reference_guids(value)
+            continue
+        _reference_guids(attribute.attribute_type, value, registry=registry, ext_info=ext_info, guids=guids)
+    return guids
+
+
+def _reference_guids(
+    type_: AtlasType,
+    value: Any,  # noqa: ANN401 - Atlas JSON
+    *,
+    registry: TypeRegistry,
+    ext_info: bool,
+    guids: list[str],
+) -> None:
+    """The GUIDs ``value`` of ``type_`` names, as ``_value`` maps it: plain, in collections, and inside structs."""
+    if value is None:
+        return
+    if type_.category in _REFERENCES:
+        guids.append(str(value))
+        return
+    if type_.category is TypeCategory.STRUCT and isinstance(value, Mapping):
+        struct_type = registry.struct_type(str(value.get("typeName")))
+        stored = value.get("attributes")
+        if struct_type is not None and isinstance(stored, Mapping):
+            guids += _references_of(
+                stored, struct_type.all_attributes.values(), qualified=False, registry=registry, ext_info=ext_info
+            )
+        return
+    contained = _contained(type_)
+    if contained is None:
+        return
+    if isinstance(value, Mapping):
+        items: list[Any] = list(value.values())
+    elif isinstance(value, list):
+        items = value
+    else:
+        items = []
+    for item in items:
+        _reference_guids(contained, item, registry=registry, ext_info=ext_info, guids=guids)
+
+
+def _soft_reference_guids(value: Any) -> list[str]:  # noqa: ANN401 - Atlas JSON
+    """The GUIDs the ``typeName:guid`` values of a soft-referenced attribute name (``_soft_references``)."""
+    tokens: list[Any]
+    if isinstance(value, list):
+        tokens = value
+    elif isinstance(value, Mapping):
+        tokens = list(value.values())
+    elif isinstance(value, str) and value:
+        tokens = [value]
+    else:
+        return []
+    guids = []
+    for token in tokens:
+        if not isinstance(token, str):
+            continue
+        parts = [part for part in token.split(SOFT_REFERENCE_SEPARATOR) if part]
+        if len(parts) >= 2:  # noqa: PLR2004 - type name and GUID, as ``_soft_reference`` requires
+            guids.append(parts[1])
     return guids
 
 
