@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from aurelius_atlas_core import zip_source
 from aurelius_atlas_core.entity_retriever import EntityRetriever
 from aurelius_atlas_core.entity_store import EntityStore
 from aurelius_atlas_core.entity_writer import EntityWriter
@@ -224,6 +225,36 @@ def test__a_zip_bomb_is_refused() -> None:
     with pytest.raises(AtlasError) as raised:
         ZipSource(buffer.getvalue())
     assert raised.value.code is AtlasErrorCode.PAYLOAD_TOO_LARGE
+
+
+@pytest.mark.covers("aurelius_atlas_core.zip_source.ZipSource._read", rules=["IMS-02"])
+def test__an_entry_past_the_limit_is_refused_while_it_is_being_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The size guard counts bytes as they are read, so a bomb never has to be held whole in memory.
+
+    One entry that decompresses to far more than the limit costs a few KB compressed. Reading it in chunks and
+    refusing on the running total means the process allocates the limit plus one chunk, not the whole entry.
+    """
+    monkeypatch.setattr(zip_source, "MAX_TOTAL_SIZE", 1024)
+    monkeypatch.setattr(zip_source, "READ_CHUNK_SIZE", 256)
+    sizes: list[int] = []
+    real_read = zipfile.ZipExtFile.read
+
+    def recording(self: zipfile.ZipExtFile, size: int = -1) -> bytes:
+        data = real_read(self, size)
+        sizes.append(len(data))
+        return data
+
+    monkeypatch.setattr(zipfile.ZipExtFile, "read", recording)
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("atlas-export-order.json", "[]")
+        archive.writestr("bomb.json", "x" * (4 * 1024 * 1024))
+
+    with pytest.raises(AtlasError) as raised:
+        ZipSource(buffer.getvalue())
+    assert raised.value.code is AtlasErrorCode.PAYLOAD_TOO_LARGE
+    assert max(sizes) <= 256  # never the whole entry at once
+    assert sum(sizes) <= 1024 + 256  # the guard fires on the running total, not after the entry ends
 
 
 @pytest.mark.covers(f"{S}.run_file", rules=["IMS-06"])
