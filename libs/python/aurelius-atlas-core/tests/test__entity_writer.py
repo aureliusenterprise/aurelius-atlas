@@ -11,7 +11,7 @@ import pytest
 from aurelius_atlas_core.entity_discovery import DiscoveryContext, EntityDiscovery
 from aurelius_atlas_core.entity_retriever import EntityRetriever
 from aurelius_atlas_core.entity_store import EntityChange, EntityStore
-from aurelius_atlas_core.entity_writer import EntityWriter, WriteTransaction, compact_attributes
+from aurelius_atlas_core.entity_writer import EntityWriter, StaleUpdateError, WriteTransaction, compact_attributes
 from aurelius_atlas_core.testing.entity_samples import sample_registry
 from aurelius_atlas_core.testing.memory import MemoryEntityDocuments
 from aurelius_atlas_model import codec
@@ -534,3 +534,53 @@ async def test__an_entity_attribute_reads_as_a_read_answers_it(store: EntityStor
     value = await EntityRetriever(store).entity_attribute(found.entity, table_type.all_attributes["db"])
 
     assert as_json(value) == {"guid": g("-1"), "typeName": "s_database", "uniqueAttributes": {"qualifiedName": "db@cl"}}
+
+
+@pytest.mark.covers(f"{W}.EntityWriter.create_or_update", f"{W}.WritePipeline._to_updated", rules=["AVW-04", "EWR-06"])
+async def test__a_pinned_update_of_a_changed_entity_is_refused(store: EntityStore) -> None:
+    """A caller that read the entity first can pin the version it saw; a newer one is refused, not overwritten.
+
+    The pin is what makes a check-then-write safe: the caller checked the entity, another request wrote it, and
+    the writer must refuse rather than map its update onto the newer version and lose that other request's edit.
+    """
+    await write(store, entity("s_database", "-1", qualifiedName="db@pin", title="First"))
+    guid = g("-1")
+    seen = await store.get(guid)
+    assert seen is not None
+
+    await write(store, entity("s_database", guid, qualifiedName="db@pin", title="Second"))
+
+    with pytest.raises(StaleUpdateError) as raised:
+        await EntityWriter(store).create_or_update(
+            AtlasEntityWithExtInfo.model_validate(
+                {"entity": {"guid": guid, "typeName": "s_database", "attributes": {"title": "Third"}}}
+            ),
+            pinned={guid: seen.version},
+        )
+    assert raised.value.guid == guid
+    assert await stored(store, guid) == {"qualifiedName": "db@pin", "title": "Second"}
+
+    fresh = await store.get(guid)
+    assert fresh is not None
+    await EntityWriter(store).create_or_update(
+        AtlasEntityWithExtInfo.model_validate(
+            {"entity": {"guid": guid, "typeName": "s_database", "attributes": {"title": "Third"}}}
+        ),
+        pinned={guid: fresh.version},
+    )
+    assert await stored(store, guid) == {"qualifiedName": "db@pin", "title": "Third"}
+
+
+@pytest.mark.covers(f"{W}.WritePipeline._to_updated", rules=["AVW-04"])
+async def test__an_unpinned_update_overwrites_as_it_always_did(store: EntityStore) -> None:
+    """Nothing changes for a caller that names no pin: the update lands over what it had not read."""
+    await write(store, entity("s_database", "-1", qualifiedName="db@nopin", title="First"))
+    guid = g("-1")
+    await write(store, entity("s_database", guid, qualifiedName="db@nopin", title="Second"))
+
+    await EntityWriter(store).create_or_update(
+        AtlasEntityWithExtInfo.model_validate(
+            {"entity": {"guid": guid, "typeName": "s_database", "attributes": {"title": "Third"}}}
+        )
+    )
+    assert await stored(store, guid) == {"qualifiedName": "db@nopin", "title": "Third"}

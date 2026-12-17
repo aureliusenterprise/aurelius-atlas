@@ -243,6 +243,44 @@ async def test__both_door_answers_carry_the_live_read_ends(typed: httpx.AsyncCli
 
 
 @pytest.mark.covers(f"{R}.write", f"{D}", rules=["AVW-04"])
+async def test__an_update_racing_a_write_after_its_read_answers_the_conflict(
+    typed: httpx.AsyncClient, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The door's ``updateTime`` check must hold across the whole write, not only at its start.
+
+    The reader's view was current when the door checked it; another request wrote the entity before the writer
+    read it. The door answers the conflict and leaves the other request's change in place, rather than mapping
+    its own update onto the newer version and losing that edit (AVW-04).
+    """
+    guid = await create(typed, "s_database", qualifiedName="db@race", title="First")
+    edited = await view_of(typed, guid)
+    store = app.state.entity_store
+    real_get_many = store.get_many
+    raced = False
+
+    async def racing_get_many(guids: Any) -> Any:  # noqa: ANN401 - the store's own read
+        """Let one other request write the entity just before the writer reads it."""
+        nonlocal raced
+        if not raced and guid in guids:
+            raced = True
+            renamed = await typed.put(f"{ENTITY}/guid/{guid}", params={"name": "title"}, json="Second")
+            assert renamed.status_code == 200, renamed.text
+        return await real_get_many(guids)
+
+    monkeypatch.setattr(store, "get_many", racing_get_many)
+
+    conflict = await save(typed, dict(edited, attributes={**edited["attributes"], "title": "Third"}))
+    assert conflict.status_code == 409, conflict.text
+    body = conflict.json()
+    assert body["errorCode"] == "ENTITY_VERSION_CONFLICT"
+    assert body["view"]["attributes"]["title"] == "Second"
+    assert body["view"]["stale"] is False
+    assert raced  # the race really was taken
+
+    assert (await view_of(typed, guid))["attributes"]["title"] == "Second"
+
+
+@pytest.mark.covers(f"{R}.write", f"{D}", rules=["AVW-04"])
 async def test__a_stale_save_answers_the_conflict_beside_the_stored_view(typed: httpx.AsyncClient) -> None:
     """The door compares the view's ``updateTime`` and answers 409 with the stored view, applying nothing.
 

@@ -52,7 +52,7 @@ from aurelius_atlas_core.entity_store import (
     TaskChange,
     WriteStore,
 )
-from aurelius_atlas_core.entity_writer import EntityWriter
+from aurelius_atlas_core.entity_writer import EntityWriter, StaleUpdateError
 from aurelius_atlas_core.glossary_service import GlossaryService
 from aurelius_atlas_core.glossary_term_utils import TERM_ASSIGNMENT
 from aurelius_atlas_core.graph_helper import (
@@ -456,24 +456,36 @@ class ViewMutationDoor:
         if write.update_time is None:
             _refuse(["An update through the view door names the updateTime of the view it edited"])
         if write.update_time != found.entity.update_time:
-            stored_type = self._store.registry.entity_type(found.entity.type_name)
-            if stored_type is None:
-                raise ViewVersionConflictError(_bare_view(found.entity).model_copy(update={"stale": False}))
-            ends = await read_ends(self._store, found.entity, stored_type)
-            propagated = await read_propagations(self._store, found.entity)
-            view = view_of(found.entity, stored_type, ends=ends, propagated=propagated)
-            raise ViewVersionConflictError(view.model_copy(update={"stale": False}))
+            raise await self._conflict(guid, found=found)
         rewind = RewindStore(self._store)
         buffer = _BufferedNotifier(self._notifier)
         try:
-            await self._writer(rewind, buffer).create_or_update(_entity_for_update(write))
+            await self._writer(rewind, buffer).create_or_update(_entity_for_update(write), pinned={guid: found.version})
             await self._write_sets(rewind, buffer, guid, write, create=False)
+        except StaleUpdateError:
+            # The entity moved between the read above and the writer's own read: the same lost update, caught
+            # too late to be seen in the check (AVW-04). Nothing of this attempt survives the rewind.
+            await rewind.undo()
+            raise await self._conflict(guid) from None
         except Exception:
             await rewind.undo()
             raise
         rewind.flush()
         await buffer.replay()
         return await self._view(guid)
+
+    async def _conflict(self, guid: str, *, found: VersionedEntity | None = None) -> ViewVersionConflictError:
+        """The lost-update answer beside the entity's stored view, read fresh when not already read (AVW-04)."""
+        current = found if found is not None else await self._store.get(guid)
+        if current is None:
+            raise AtlasError(AtlasErrorCode.INSTANCE_GUID_NOT_FOUND, guid)
+        stored_type = self._store.registry.entity_type(current.entity.type_name)
+        if stored_type is None:
+            return ViewVersionConflictError(_bare_view(current.entity).model_copy(update={"stale": False}))
+        ends = await read_ends(self._store, current.entity, stored_type)
+        propagated = await read_propagations(self._store, current.entity)
+        view = view_of(current.entity, stored_type, ends=ends, propagated=propagated)
+        return ViewVersionConflictError(view.model_copy(update={"stale": False}))
 
     async def _write_sets(
         self, rewind: RewindStore, buffer: _BufferedNotifier, guid: str, write: _Write, *, create: bool
