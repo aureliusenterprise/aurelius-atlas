@@ -565,10 +565,13 @@ class EntityStore:
         return needed, released
 
     async def _reserve(self, needed: Sequence[tuple[UniqueKey, str]], write_id: str) -> UniqueValueTakenError | None:
-        """Reserve each value; the error for the first one another entity holds, else None."""
+        """Reserve each value in one request; the error for the first one another entity holds, else None."""
+        wanted = [
+            Reservation.model_validate({"key": key.id, "guid": guid, "write_id": write_id}) for key, guid in needed
+        ]
+        holders = await self._documents.reserve_many(wanted)
         for key, guid in needed:
-            wanted = Reservation.model_validate({"key": key.id, "guid": guid, "write_id": write_id})
-            holder = await self._documents.reserve(wanted)
+            holder = holders.get(key.id)
             if holder is not None and holder.guid != guid:
                 return UniqueValueTakenError(key, holder.guid)
         return None

@@ -268,6 +268,10 @@ class StoreDocuments(EntityDocuments, Protocol):
         """Make a reservation, create-only; the one holding the key when it is taken."""
         ...
 
+    async def reserve_many(self, reservations: Sequence[Reservation]) -> dict[str, Reservation]:
+        """Reserve each in one request; the keys another entity holds, with their holder."""
+        ...
+
     async def reservations(self, keys: Sequence[str]) -> dict[str, Reservation]:
         """The reservations of these keys that exist."""
         ...

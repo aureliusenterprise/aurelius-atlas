@@ -401,6 +401,23 @@ class ElasticsearchEntityDocuments:
             return held or reservation
         return None
 
+    async def reserve_many(self, reservations: Sequence[Reservation]) -> dict[str, Reservation]:
+        """One bulk of ``create`` ops: of two processes reserving one value, one fails (DD-045)."""
+        if not reservations:
+            return {}
+        lines: list[bytes] = []
+        for reservation in reservations:
+            lines.append(codec.dumps({"create": {"_index": self._unique_values, "_id": reservation.key}}))
+            lines.append(codec.dumps(reservation.to_json()))
+        body = b"\n".join(lines) + b"\n"  # NDJSON bytes: the transport sends them as they are
+        answer = await self._client.bulk(operations=body)  # pyright: ignore[reportArgumentType]
+        taken = [
+            next(iter(item.values()))["_id"]
+            for item in answer["items"]
+            if next(iter(item.values()))["status"] == 409  # noqa: PLR2004
+        ]
+        return await self.reservations(taken)
+
     async def reservations(self, keys: Sequence[str]) -> dict[str, Reservation]:
         """``mget`` of the reservations, in real time."""
         if not keys:

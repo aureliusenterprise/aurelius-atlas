@@ -235,6 +235,17 @@ class MemoryEntityDocuments(StoreDocuments):
         self.unique_values[reservation.key] = reservation
         return None
 
+    async def reserve_many(self, reservations: Sequence[Reservation]) -> dict[str, Reservation]:
+        """Create-only in order, as one bulk would be; the keys already held, with their holder."""
+        held: dict[str, Reservation] = {}
+        for reservation in reservations:
+            existing = self.unique_values.get(reservation.key)
+            if existing is None:
+                self.unique_values[reservation.key] = reservation
+            else:
+                held[reservation.key] = existing
+        return held
+
     async def reservations(self, keys: Sequence[str]) -> dict[str, Reservation]:
         """The reservations that exist."""
         return {key: self.unique_values[key] for key in keys if key in self.unique_values}

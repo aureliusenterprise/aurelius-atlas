@@ -196,6 +196,43 @@ async def test__a_reservation_is_create_only_and_released_by_its_holder(
 
 
 @pytest.mark.covers(
+    f"{E}.reserve_many",
+    "aurelius_atlas_core.testing.memory.MemoryEntityDocuments.reserve_many",
+    rules=["ENS-05", "ENS-11", "IDX-01"],
+)
+async def test__many_reservations_rise_one_request_and_answer_the_holders(
+    documents: ElasticsearchEntityDocuments, fake: FakeClient
+) -> None:
+    """A free key is taken by the request; a held one answers its holder, its own holder included; memory agrees.
+
+    The taken keys come back by ``mget``, so the request costs two reads at most and none for an empty list (ENS-11).
+    """
+    first = Reservation.model_validate({"key": "k", "guid": "a", "write_id": "w1"})
+    second = Reservation.model_validate({"key": "m", "guid": "b", "write_id": "w1"})
+
+    assert await documents.reserve_many([first, second]) == {}
+    assert await documents.reserve_many(
+        [
+            Reservation.model_validate({"key": "k", "guid": "b", "write_id": "w2"}),
+            Reservation.model_validate({"key": "m", "guid": "b", "write_id": "w2"}),
+        ]
+    ) == {"k": first, "m": second}
+    assert await documents.reserve_many([]) == {}
+    assert await documents.reservations(["k", "m"]) == {"k": first, "m": second}
+    assert fake.write_refreshes == []
+
+    memory = MemoryEntityDocuments()
+    assert await memory.reserve_many([first, second]) == {}
+    assert await memory.reserve_many(
+        [
+            Reservation.model_validate({"key": "k", "guid": "b", "write_id": "w2"}),
+            Reservation.model_validate({"key": "m", "guid": "b", "write_id": "w2"}),
+        ]
+    ) == {"k": first, "m": second}
+    assert await memory.reserve_many([]) == {}
+
+
+@pytest.mark.covers(
     f"{E}.put_journal", f"{E}.journal", f"{E}.get_journal", f"{E}.delete_journal", rules=["ENS-07", "ENS-11", "IDX-01"]
 )
 async def test__the_journal_holds_writes_in_flight(documents: ElasticsearchEntityDocuments, fake: FakeClient) -> None:
@@ -285,6 +322,7 @@ async def test__entities_of_a_type_are_counted_on_the_written_index(
             "prepare",
             "restore",
             "reserve",
+            "reserve_many",
             "reservations",
             "release",
             "put_journal",
