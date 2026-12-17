@@ -45,6 +45,11 @@
     "aliases": []
   },
   {
+    "version": "fix-audit-findings",
+    "title": "fix-audit-findings",
+    "aliases": []
+  },
+  {
     "version": "feat-19-1-query-semantics",
     "title": "feat-19-1-query-semantics",
     "aliases": []
