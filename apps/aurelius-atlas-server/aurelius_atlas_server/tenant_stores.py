@@ -25,7 +25,7 @@ from aurelius_atlas_core.typedef_audit_listener import BufferedTypeDefAuditListe
 from aurelius_atlas_core.typedef_document import ElasticsearchTypedefDocument
 from aurelius_atlas_core.typedef_store import TypedefStore
 from aurelius_atlas_model.errors import AtlasError, AtlasErrorCode
-from aurelius_atlas_store_es import ElasticsearchStore
+from aurelius_atlas_store_es import ElasticsearchStore, StoreError
 from aurelius_atlas_typesystem.registry import TypeRegistry
 from fastapi import Request
 
@@ -159,6 +159,8 @@ class TenantStoreSets(Mapping[str, TenantStores]):
         self._on_opened = opened
         self._on_closing = closing
         self._lock = asyncio.Lock()
+        self._opening_locks: dict[str, asyncio.Lock] = {}
+        self._retained: frozenset[str] | None = None
 
     def __getitem__(self, prefix: str) -> TenantStores:
         return self._opened[prefix]
@@ -175,21 +177,48 @@ class TenantStoreSets(Mapping[str, TenantStores]):
             await self._keep(stores)
 
     async def ensure(self, prefix: str) -> TenantStores:
-        """The store set of the prefix, opened first when it isn't open; one opening or closing at a time."""
-        if prefix in self._opened:
-            return self._opened[prefix]
-        async with self._lock:
-            if prefix not in self._opened:
-                await self._keep(await self._opener(prefix))
-            return self._opened[prefix]
+        """The store set of the prefix, opened first when it isn't open; openings of different tenants run in
+        parallel, each holding only its own lock (TPR-08).
+        """  # noqa: D205 - one sentence
+        stores = self._opened.get(prefix)
+        if stores is not None:
+            return stores
+        async with self._opening(prefix):
+            stores = self._opened.get(prefix)
+            if stores is None:
+                opened = await self._opener(prefix)
+                async with self._lock:
+                    # retain or close may have run while the opener was open: only keep a set that is still wanted.
+                    if prefix == INDEX_PREFIX or self._retained is None or prefix in self._retained:
+                        await self._keep(opened)
+                        stores = self._opened.get(prefix)
+                if stores is None:
+                    if self._on_closing is not None:
+                        await self._on_closing(opened)
+                    msg = f"The store set of {prefix} was closed while it opened"
+                    raise StoreError(msg)
+            return stores
+
+    def _opening(self, prefix: str) -> asyncio.Lock:
+        """The lock of one prefix's opening, made once and kept: a task may hold it while another reads the dict.
+
+        Reading and inserting without an await is atomic on the event loop, so the global lock is not needed here.
+        """
+        lock = self._opening_locks.get(prefix)
+        if lock is None:
+            lock = self._opening_locks[prefix] = asyncio.Lock()
+        return lock
 
     async def retain(self, prefixes: frozenset[str]) -> None:
         """Close every tenant's store set whose prefix isn't among ``prefixes``, its workers stopped first; never
-        the default's (TPR-08, WPT-02).
+        the default's. A retain of the same prefixes as the last one is a no-op (TPR-08, WPT-02).
         """  # noqa: D205 - one sentence
+        if prefixes == self._retained:
+            return
         async with self._lock:
             for prefix in [prefix for prefix in self._opened if prefix != INDEX_PREFIX and prefix not in prefixes]:
                 await self._drop(prefix)
+            self._retained = prefixes
 
     async def follow(self, tenancy: Tenancy) -> None:
         """Open the store set of every provisioned tenant and close the others' (TPR-08, WPT-04)."""
@@ -204,6 +233,7 @@ class TenantStoreSets(Mapping[str, TenantStores]):
             snapshot = list(self._opened)  # the loop drops from _opened, so it reads a copy
             for prefix in snapshot:
                 await self._drop(prefix)
+            self._retained = None  # a fresh process opens every store set again, nothing is remembered
 
     async def _keep(self, stores: TenantStores) -> None:
         self._opened[stores.prefix] = stores

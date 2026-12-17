@@ -4,6 +4,7 @@ Apache Atlas has no tenants (ADR 063); the expected answers are the spec's. Toke
 provider (``fake_issuer``), with the organization claim Keycloak's Organization Group Membership mapper writes.
 """
 
+import asyncio
 import json
 from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
@@ -16,8 +17,16 @@ from aurelius_atlas_core.index_setup import INDEX_PREFIX
 from aurelius_atlas_server import ServerSettings, create_app
 from aurelius_atlas_server.errors import AtlasError, AtlasErrorCode
 from aurelius_atlas_server.tenancy import Tenancy
-from aurelius_atlas_server.tenant_stores import index_prefix, load_models, store_aliases, stores
+from aurelius_atlas_server.tenant_stores import (
+    TenantStoreSets,
+    index_prefix,
+    load_models,
+    store_aliases,
+    stores,
+    tenant_prefix,
+)
 from aurelius_atlas_server.tenants import TENANTS_INDEX
+from aurelius_atlas_store_es import StoreError
 from aurelius_atlas_store_es.testing.fake import FakeClient
 from fake_issuer import FakeIssuer
 from fastapi import FastAPI
@@ -189,6 +198,97 @@ async def test__the_request_store_set_follows_its_tenant(served: tuple[FastAPI, 
     with pytest.raises(AtlasError, match="no store set is open for tenant initech") as refused:
         stores(initech_request)
     assert refused.value.code is AtlasErrorCode.INTERNAL_ERROR
+
+
+def stand_in(prefix: str) -> Any:  # noqa: ANN401 - a store set's stand-in
+    """A store set with only its prefix: enough for the bookkeeping of ``TenantStoreSets``."""
+    return SimpleNamespace(prefix=prefix)
+
+
+@pytest.mark.covers(f"{S}.TenantStoreSets.retain", rules=["TPR-08"])
+async def test__an_unchanged_tenant_set_skips_the_lock_and_scan() -> None:
+    """Retaining the same prefixes twice takes the lock once; different prefixes take it again (TPR-08)."""
+
+    async def never_opens(prefix: str) -> Any:  # noqa: ANN401 - never called
+        raise AssertionError(prefix)
+
+    class CountingLock(asyncio.Lock):
+        """A lock that counts how often it is taken."""
+
+        takes: int = 0
+
+        async def __aenter__(self) -> None:
+            self.takes += 1
+            await super().__aenter__()
+
+    sets = TenantStoreSets(never_opens)
+    lock = CountingLock()
+    sets._lock = lock  # noqa: SLF001 - the lock the scan takes is what is counted
+    provisioned = frozenset({INDEX_PREFIX, tenant_prefix("acme")})
+    await sets.retain(provisioned)
+    await sets.retain(provisioned)
+    assert lock.takes == 1
+    await sets.retain(frozenset({INDEX_PREFIX}))
+    assert lock.takes == 2
+
+
+@pytest.mark.covers(f"{S}.TenantStoreSets.ensure", rules=["TPR-08"])
+async def test__opening_one_tenant_does_not_block_another() -> None:
+    """Two tenants opened at once reach their openers together: one opening does not hold up the other."""
+    both_opening = asyncio.Event()
+    let_finish = asyncio.Event()
+    opening: list[str] = []
+
+    async def opener(prefix: str) -> Any:  # noqa: ANN401 - a store set's stand-in
+        opening.append(prefix)
+        if len(opening) == 2:
+            both_opening.set()
+        await let_finish.wait()
+        return stand_in(prefix)
+
+    sets = TenantStoreSets(opener)
+    acme = tenant_prefix("acme")
+    globex = tenant_prefix("globex")
+    first = asyncio.create_task(sets.ensure(acme))
+    second = asyncio.create_task(sets.ensure(globex))
+    try:
+        await asyncio.wait_for(both_opening.wait(), 1)  # the second opener starts while the first is still open
+    finally:
+        let_finish.set()
+        await asyncio.gather(first, second)
+    assert (await first).prefix == acme
+    assert (await second).prefix == globex
+    assert sorted(sets) == sorted([acme, globex])
+
+
+@pytest.mark.covers(f"{S}.TenantStoreSets.ensure", rules=["TPR-08"])
+async def test__a_store_set_dropped_while_it_opens_is_closed_and_refused() -> None:
+    """A tenant unprovisioned while its store set opens: the set is not kept, its workers are stopped, and the
+    request is refused (TPR-08).
+    """  # noqa: D205 - one sentence
+    opening = asyncio.Event()
+    let_finish = asyncio.Event()
+    closed: list[Any] = []
+
+    async def opener(_prefix: str) -> Any:  # noqa: ANN401 - a store set's stand-in
+        opening.set()
+        await let_finish.wait()
+        return stand_in(tenant_prefix("acme"))
+
+    async def closing(stores: Any) -> None:  # noqa: ANN401 - a store set's stand-in
+        closed.append(stores)
+
+    sets = TenantStoreSets(opener, closing=closing)
+    acme = tenant_prefix("acme")
+    request = asyncio.create_task(sets.ensure(acme))
+    await asyncio.wait_for(opening.wait(), 1)
+    # acme is unprovisioned while its store set opens; the timeout is for code that lets one opening hold the lock
+    await asyncio.wait_for(sets.retain(frozenset({INDEX_PREFIX})), 1)
+    let_finish.set()
+    with pytest.raises(StoreError, match=f"The store set of {acme} was closed while it opened"):
+        await request
+    assert len(closed) == 1
+    assert list(sets) == []
 
 
 @pytest.mark.covers(f"{S}.stores", rules=["SVC-01"])
