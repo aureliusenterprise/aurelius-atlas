@@ -297,15 +297,54 @@ _DEMO_FIELD_GUID = "f86b18e1-7a20-4ba1-a616-09bac4b96a3b"
 # down (the note under _ensure_demo_field).
 _SAMPLE_ZIP = Path(__file__).parents[3] / "data" / "atlas-sample" / "sample_data.zip"
 
+_IMPORT_REQUEST_TIMEOUT_MS = 1_200_000
+"""Per-request ceiling for the import POST: a cold bundle under load can hold
+the request open for minutes while the store drains its worker backlog. Capped
+per round by what is left of _IMPORT_BUDGET_SECONDS (see _import_sample)."""
 
-def _import_sample(page: Page, token: str) -> None:
+_IMPORT_BUDGET_SECONDS = 1_200
+"""The wall-clock bound on the whole import, retries included: above the real
+worst case for one cold bundle under CI's parallel load, and above the minutes
+the worker backlog has ever taken to drain, while staying under the e2e job's
+45 min cap. Every request's own timeout is capped by what is left of it, so the
+budget is the true bound rather than only the sleeps'."""
+
+_IMPORT_MIN_ROUND_SECONDS = 30
+"""What a retry round must still have left before it is worth starting: below
+this, the answer in hand is the final one and the assert names it."""
+
+
+def _retryable_import_failure(body: str) -> bool:
+    """Whether an import's refusal is a race the next round can win.
+
+    Two answers, both from a concurrent suite's write on the shared dev store
+    and both self-clearing: the writer's 500 "changed by another write" after
+    its own two attempts, and the 406 ``ATLAS-406-00-001`` a classification
+    still propagating raises — which says so itself ("Please try again").
+    Anything else is a real failure and belongs in the assert.
+    @param body the response's text
+    @returns whether to post the bundle again
+    """
+    return "changed by another write" in body or "propagation is in progress" in body
+
+
+def _import_sample(page: Page, mint: Callable[[], str]) -> None:
     """Put the shipped demo corpus back through the server's own import door (IMS-01).
 
     The multipart shape ``docker/import_sample.py`` posts: the bundle as
     ``data``, Atlas's empty ``AtlasImportRequest`` as ``request``. The e2e
     sign-in user is ``aurelius-writer``, who holds ``atlas-admin`` in the
     realm, so ``ADMIN_IMPORT`` passes (AUZ-02). The import is idempotent by
-    GUID, so posting it over a store that still holds the corpus is a no-op.
+    GUID, so posting it over a store that still holds the corpus is a no-op —
+    and what makes it safe to post again.
+
+    A bundle of 687 entities on the shared dev store can lose a race with a
+    concurrent suite's write: the server's writer gives up after its two
+    attempts and answers 500 "changed by another write", and a classification
+    still propagating answers 406. The race is gone by the next round, so the
+    post retries both (``_retryable_import_failure``) the way
+    ``_delete_entity`` retries the writer's answer. The retry sleeps outlive the dev realm's 60s
+    token, so the caller hands in the mint rather than one token.
 
     The call goes to the server's published port rather than the webapp
     origin: the stack's nginx proxies ``/api/`` with its default 60 s read
@@ -313,24 +352,46 @@ def _import_sample(page: Page, token: str) -> None:
     while the import itself keeps going server-side. The port is the same
     door the proxy fronts (DD-142's readiness probe dials it directly).
     """
-    response = page.request.post(
-        f"https://localhost:{ATLAS_SERVER_HOST_PORT}/api/atlas/admin/import",
-        multipart={
-            "request": "{}",
-            "data": {
-                "name": "sample_data.zip",
-                "mimeType": "application/zip",
-                "buffer": _SAMPLE_ZIP.read_bytes(),
+    # Bounded by the clock, not a round count: on the shared dev store the
+    # server's own workers (quality, app-search) re-write the very entities the
+    # bundle carries, and after a full suite's seed/purge they hold a derived-
+    # write backlog that keeps the import's version check losing for longer than
+    # a fixed few rounds — the isolated run wins on round one, the full suite did
+    # not on round three. The import is idempotent by GUID, so it is safe to
+    # post again until the workers fall quiet.
+    #
+    # Each round's own request timeout is capped by what is left of the budget,
+    # so the budget bounds the whole loop: a round started with seconds to spare
+    # cannot then run out at its own 20 min ceiling.
+    deadline = time.monotonic() + _IMPORT_BUDGET_SECONDS
+    attempt = 0
+    while True:
+        remaining = deadline - time.monotonic()
+        response = page.request.post(
+            f"https://localhost:{ATLAS_SERVER_HOST_PORT}/api/atlas/admin/import",
+            multipart={
+                "request": "{}",
+                "data": {
+                    "name": "sample_data.zip",
+                    "mimeType": "application/zip",
+                    "buffer": _SAMPLE_ZIP.read_bytes(),
+                },
             },
-        },
-        headers={"authorization": f"Bearer {token}"},
-        # A cold bundle import (687 entities) on the shared dev store, under CI's
-        # parallel load, runs well past the API context's 30 s default and past the
-        # 300 s this call once allowed — the stack's own sample importer budgets an
-        # hour for this same door. Held to 20 min: above the real worst case, under
-        # the e2e job's 45 min cap. The poll below stays the worker roll-up's wait.
-        timeout=1_200_000,
-    )
+            headers={"authorization": f"Bearer {mint()}"},
+            # The floor keeps a spent budget off Playwright's zero-means-no-timeout.
+            timeout=max(1_000, min(_IMPORT_REQUEST_TIMEOUT_MS, int(remaining * 1000))),
+        )
+
+        if response.status == 200 or not _retryable_import_failure(response.text()):
+            break
+        # The sleep clears the worker's 10 s poll, so the 406's pending
+        # propagation task has run by the next round (the 500's version race
+        # clears sooner, but one wait covers both).
+        remaining = deadline - time.monotonic()
+        if remaining < _IMPORT_MIN_ROUND_SECONDS:
+            break
+        time.sleep(min(12 + 6 * attempt, remaining))
+        attempt += 1
 
     assert response.status == 200, response.text()
 
@@ -343,6 +404,19 @@ def _read_view(page: Page, root_url: str, mint: Callable[[], str], guid: str) ->
     )
 
     return {} if answer.status != 200 else answer.json()
+
+
+def _demo_field_scored(view: dict) -> bool:
+    """Whether the view carries the field's joined rule scores and a non-empty roll-up.
+
+    The two halves the field-page scenario reads (DET-65, DET-56), as one
+    question, so the guard below and the wait above ask the same thing.
+    @param view the field's view as the read door answers it
+    @returns whether the field is scored
+    """
+    overall = next((row for row in view.get("quality", []) if row["dimension"] == "overall"), {})
+
+    return bool(view.get("ruleScores")) and overall.get("count", 0) > 0
 
 
 def _ensure_demo_field(page: Page, root_url: str, mint: Callable[[], str], *, timeout: float = 300) -> dict:
@@ -359,18 +433,23 @@ def _ensure_demo_field(page: Page, root_url: str, mint: Callable[[], str], *, ti
     Returns:
         The view of the field as the read door answers it (AVS-04, AVS-13).
     """
+    # The purge deletes softly (DD-059) and an import revives a deleted entity
+    # (IMP-04), so the bundle puts the field, its rules and their scores back in
+    # one round. Two answers mean the store is unfit: the field is missing or
+    # soft-deleted — the read door serves a deleted field's view, score rows and
+    # roll-up included, so being scored does not prove it is live — and the field
+    # is ACTIVE with its rules but no scores at all, which is what a purge that
+    # lands between the two leaves behind, with the tasks index drained so no
+    # worker round is left to rebuild them. The guard asks both questions; the
+    # wait below asks the second alone, which is what the scenario reads.
     view = _read_view(page, root_url, mint, _DEMO_FIELD_GUID)
-    if view.get("status") != "ACTIVE":
-        # The purge deletes softly (DD-059) and an import revives a deleted
-        # entity (IMP-04), so the bundle puts the field, its rules and their
-        # scores back in one round.
-        _import_sample(page, mint())
+    if view.get("status") != "ACTIVE" or not _demo_field_scored(view):
+        _import_sample(page, mint)
 
     deadline = time.monotonic() + timeout
     while True:
         view = _read_view(page, root_url, mint, _DEMO_FIELD_GUID)
-        overall = next((row for row in view.get("quality", []) if row["dimension"] == "overall"), {})
-        if view.get("ruleScores") and overall.get("count", 0) > 0:
+        if _demo_field_scored(view):
             return view
         assert time.monotonic() < deadline, f"the field never came back scored: {view}"
         time.sleep(2)

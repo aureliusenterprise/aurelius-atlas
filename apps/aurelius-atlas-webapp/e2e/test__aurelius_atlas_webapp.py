@@ -17,6 +17,7 @@ from conftest import (
     TEMPO_PORT,
     Settings,
     _goto_app,
+    _wait_at_url,
 )
 from playwright.sync_api import Locator, Page, Route, expect
 
@@ -128,10 +129,14 @@ def test__unauthenticated_visit_redirects_to_keycloak(page: Page, base_url: str)
     The guard's check-sso finds no SSO session, so it calls login() with the
     current URL as the redirect_uri — the sign-in page's URL carries it, which
     is what returns the user to the app after signing in.
+
+    The url is polled, not awaited as an event: the router's root redirect makes
+    the guard call login() twice, and Firefox aborts the superseded first leg
+    (``_wait_at_url``).
     """
     page.goto(base_url)
 
-    page.wait_for_url("**/realms/master/protocol/openid-connect/auth**")
+    _wait_at_url(page, re.compile("/realms/master/protocol/openid-connect/auth"))
     assert "client_id=aurelius" in page.url
     expect(page.locator("#username")).to_be_visible()
 

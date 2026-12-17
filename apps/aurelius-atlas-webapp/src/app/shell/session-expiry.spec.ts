@@ -7,12 +7,17 @@ import { TestBed } from "@angular/core/testing";
 import Keycloak from "keycloak-js";
 
 import { AlertsStore } from "../alerts/alerts.store";
+import { NO_TENANCY, type Tenancy, TENANCY } from "../tenancy";
 import { SessionExpiry } from "./session-expiry";
 
-function setup() {
-    const login = vi.fn().mockResolvedValue(undefined);
+const TENANCY_ON: Tenancy = { enabled: true, operatorOrganization: "operators", operatorRole: "atlas-operator" };
+
+function setup(tenancy: Tenancy = NO_TENANCY, login = vi.fn().mockResolvedValue(undefined)) {
     TestBed.configureTestingModule({
-        providers: [{ provide: Keycloak, useValue: { login } }],
+        providers: [
+            { provide: Keycloak, useValue: { login } },
+            { provide: TENANCY, useValue: tenancy },
+        ],
     });
 
     return {
@@ -35,6 +40,20 @@ describe("SessionExpiry (ALR-13)", () => {
         expect(login).toHaveBeenCalledWith({ redirectUri: globalThis.location.href });
     });
 
+    it("asks the sign-in for the organization scope with tenancy on (TNW-04, DD-582)", () => {
+        // The door shares one sign-in with the root guard (DD-1028) and whoever
+        // asks first decides the scopes, so with tenancy on it must ask for the
+        // organization scope exactly as the guard does.
+        const { expiry, login } = setup(TENANCY_ON);
+
+        expiry.expired();
+
+        expect(login).toHaveBeenCalledWith({
+            redirectUri: globalThis.location.href,
+            scope: "openid organization",
+        });
+    });
+
     it("signs in only once, however many calls report the expiry", () => {
         const { expiry, alerts, login } = setup();
 
@@ -45,5 +64,33 @@ describe("SessionExpiry (ALR-13)", () => {
 
         expect(login).toHaveBeenCalledTimes(1);
         expect(alerts.alerts()).toHaveLength(1);
+    });
+
+    it("lets a later 401 try again after a sign-in that failed (ALR-13)", async () => {
+        // A sign-in that never navigated (the IdP unreachable) must not leave
+        // the page silently stuck on a dead session: the door re-arms, and the
+        // next 401 gets a fresh alert and a fresh attempt.
+        const login = vi
+            .fn()
+            .mockImplementationOnce(() => Promise.reject(new Error("no route to the IdP")))
+            .mockResolvedValue(undefined);
+        const { expiry, alerts } = setup(NO_TENANCY, login);
+
+        expiry.expired();
+        // The rejection propagates through multiple microtask hops (the
+        // internal .then(release,release) and the caller's .catch), so we
+        // yield enough ticks for both to complete.
+        await new Promise((r) => setTimeout(r, 0));
+
+        expect(login).toHaveBeenCalledTimes(1);
+        expect(alerts.alerts()).toHaveLength(1);
+
+        expiry.expired();
+
+        expect(login).toHaveBeenCalledTimes(2);
+        // The second alert merges into the same group (same severity, source,
+        // message within the grouping window), so the group count grows.
+        expect(alerts.alerts()).toHaveLength(1);
+        expect(alerts.alerts()[0].count).toBe(2);
     });
 });

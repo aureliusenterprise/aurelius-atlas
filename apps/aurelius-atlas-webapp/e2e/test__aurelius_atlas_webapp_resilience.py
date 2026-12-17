@@ -10,8 +10,10 @@ by DD-281: its fixture stops compose containers through the docker SDK,
 which the Helm/minikube lane has no counterpart for.
 """
 
+import re
+
 import pytest
-from conftest import Settings
+from conftest import Settings, _wait_at_url
 from playwright.sync_api import Page, expect
 
 
@@ -37,14 +39,16 @@ def test__logout_returns_to_sign_in_and_signing_in_again_restores_the_app(
     expect(logout).to_be_visible()
     logout.click()
 
-    # The session is gone at the IdP: the guard redirects to sign-in.
-    page.wait_for_url("**/realms/master/protocol/openid-connect/auth**", wait_until="domcontentloaded")
+    # The session is gone at the IdP: the guard redirects to sign-in. The url is
+    # polled, not awaited as an event — the same double login() the anonymous
+    # boot makes, whose superseded leg Firefox aborts (`_wait_at_url`).
+    _wait_at_url(page, re.compile("/realms/master/protocol/openid-connect/auth"))
     assert "client_id=aurelius" in page.url
 
     # Sign in again: the guard's redirect_uri brings the app back, greeted.
     page.locator("#username").fill(settings.username)
     page.locator("#password").fill(settings.password.get_secret_value())
     page.get_by_role("button", name="Sign in").click()
-    page.wait_for_url(f"{base_url}**", wait_until="domcontentloaded")
+    _wait_at_url(page, re.compile(base_url))
 
     expect(page.locator(".navbar-item.has-dropdown > .navbar-link")).to_contain_text(settings.username)

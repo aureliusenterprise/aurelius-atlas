@@ -116,9 +116,9 @@ and the increment specs in `docs/architecture/conversion/increments/`.
 ## Where state lives
 
 The webapp keeps its state in Angular signals (no NgRx, no Redux, no global
-store). Every mutable value sits in exactly one of five places, and the place
-tells you who owns it and when it dies. Read this table before you look for a
-value.
+store). Every mutable value sits in exactly one of the places below, and the
+place tells you who owns it and when it dies. Read this table before you look
+for a value.
 
 | Place                                                | Holds                                                                     | Lifetime                      |
 | ---------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------- |
@@ -127,6 +127,13 @@ value.
 | `settings/user-preference.ts`                        | the theme, timezone, page size, search mode, telemetry, remembered tenant | survives a sign-out           |
 | `shell/sign-out.ts`'s list                           | the root-scoped answers that belong to one person                         | ends at logout                |
 | `alerts/alerts.store.ts`, `shell/version.service.ts` | the feed, the version stamp                                               | the page session              |
+| `keycloak-login.ts`'s `pending`                      | the sign-in navigation in flight (DD-1028)                                | the page load                 |
+
+The last row is the module's one exception to the suffix rule, and the reason
+it needs an exception: the two callers of `signInOnce` sit outside any
+component's tree — one is a route guard function — so no DI scope can hold
+what they must share. `src/app/store-naming.spec.ts` pins the two files that
+may hold module-level `let`; a third needs its own reason and its own row.
 
 A store's class carries its file's name (`details.store.ts` holds `DetailsStore`,
 SYM-01, DD-934), so grepping either half finds the other.

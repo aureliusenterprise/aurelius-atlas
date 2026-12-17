@@ -185,9 +185,12 @@ async def test__a_reader_write_refuses_before_the_server_sees_it(
     async with mcp_session(reader_token) as session:
         with pytest.raises(ToolRefusalError, match=WRITE_ROLE):
             await _call(session, "save_entity", _dataset(run))
-        # The store stayed clean: nothing answers the name the write would have used.
-        headers = await _call(session, "search_entities", {"type_name": "m4i_dataset", "limit": 100})
-    assert all(f"zz{run}" not in str(header["qualified_name"]) for header in headers["entities"])
+        # The store stayed clean: nothing answers the name the write would have used. The
+        # search asks for that name directly — an unbounded type_name search is capped at
+        # its limit, so on the shared store this run's row could sit past the page and the
+        # check would pass on a store the write had in fact reached.
+        headers = await _call(session, "search_entities", {"type_name": "m4i_dataset", "query": f"zz{run}"})
+    assert headers["entities"] == []
 
 
 # impact=major, likelihood=high (the gated classification pair, live)
@@ -245,7 +248,10 @@ async def test__the_read_tools_answer_live_data(
     )["0"]
 
     async with mcp_session(token) as session:
-        search = await _call(session, "search_entities", {"type_name": "m4i_dataset", "limit": 100})
+        # The query scopes the search to this run's token: an unbounded type_name search is
+        # capped at its limit, so on the shared store the other suites' m4i_dataset rows
+        # would crowd this run's entity off the page (the scan's flake).
+        search = await _call(session, "search_entities", {"type_name": "m4i_dataset", "query": f"zz{run}"})
         entity = await _call(session, "get_entity", {"guid": guid})
         types = await _call(session, "list_types", {"kind": "entity"})
         typedef = await _call(session, "get_type", {"name": "m4i_dataset"})
