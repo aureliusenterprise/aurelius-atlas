@@ -50,6 +50,21 @@ TYPES = {
 }
 
 
+WIDE_ATTRIBUTES = {"name": "wide", "typeName": "string", "isOptional": True}
+WIDE = {
+    "entityDefs": [
+        {"name": "imp_one", "superTypes": ["Asset"], "attributeDefs": [WIDE_ATTRIBUTES]},
+        {"name": "imp_two", "superTypes": ["Asset"], "attributeDefs": [WIDE_ATTRIBUTES]},
+        {"name": "imp_three", "superTypes": ["DataSet"], "attributeDefs": [WIDE_ATTRIBUTES]},
+    ],
+    "classificationDefs": [{"name": "imp_tag", "attributeDefs": [WIDE_ATTRIBUTES]}],
+}
+NARROW_WIDE = {
+    "entityDefs": [{**entity_def, "attributeDefs": []} for entity_def in WIDE["entityDefs"]],
+    "classificationDefs": [{**classification, "attributeDefs": []} for classification in WIDE["classificationDefs"]],
+}
+
+
 async def catalogue(*models: dict[str, Any]) -> tuple[EntityStore, TypedefStore]:
     """An entity store and its typedef store, of these models."""
     types = TypedefStore(TypeRegistry(), MemoryTypedefDocument())
@@ -81,6 +96,30 @@ async def exported() -> tuple[bytes, dict[str, str]]:
     request = AtlasExportRequest.model_validate({"itemsToExport": [{"guid": guids["table"]}]})
     await ExportService(store).run(sink, request, "exporter", "h", "ip")
     return sink.close(), guids
+
+
+@pytest.fixture
+async def wide() -> bytes:
+    """The ZIP of an export of three entities and a classification, each type holding the one attribute."""
+    store, _ = await catalogue(BASE, WIDE)
+    entities = [
+        {"typeName": "imp_one", "guid": "-1", "attributes": {"qualifiedName": "one", "name": "one", "wide": "1"}},
+        {"typeName": "imp_two", "guid": "-2", "attributes": {"qualifiedName": "two", "name": "two", "wide": "2"}},
+        {
+            "typeName": "imp_three",
+            "guid": "-3",
+            "attributes": {"qualifiedName": "three", "name": "three", "wide": "3"},
+            "classifications": [{"typeName": "imp_tag"}],
+        },
+    ]
+    created = await EntityWriter(store).create_or_update(
+        AtlasEntitiesWithExtInfo.model_validate({"entities": entities})
+    )
+    guids = sorted(str(guid) for guid in (created.guid_assignments or {}).values())
+    sink = ZipSink()
+    request = AtlasExportRequest.model_validate({"itemsToExport": [{"guid": guid} for guid in guids]})
+    await ExportService(store).run(sink, request, "exporter", "h", "ip")
+    return sink.close()
 
 
 async def importing(store: EntityStore, types: TypedefStore, content: bytes, **options: object) -> dict[str, Any]:
@@ -151,6 +190,114 @@ async def test__a_known_type_gets_the_attributes_the_import_adds(exported: tuple
     skipped, skipped_types = await catalogue(BASE, narrow)
     kept = await importing(skipped, skipped_types, content, updateTypeDefinition="false")
     assert "typedef:entitydef:update" not in kept["metrics"]
+
+
+def recording_updates(monkeypatch: pytest.MonkeyPatch) -> list[AtlasTypesDef]:
+    """The list each ``update_types_def`` call appends its ``AtlasTypesDef`` to, the updates still applied."""
+    calls: list[AtlasTypesDef] = []
+    original = TypedefStore.update_types_def
+
+    async def recorded(self: TypedefStore, types_def: AtlasTypesDef, user: str | None = None) -> AtlasTypesDef:
+        """The real update, after recording the definitions it was asked to write."""
+        calls.append(types_def)
+        return await original(self, types_def, user)
+
+    monkeypatch.setattr(TypedefStore, "update_types_def", recorded)
+    return calls
+
+
+@pytest.mark.covers(
+    "aurelius_atlas_core.import_type_def_processor.ImportTypeDefProcessor.process_types",
+    "aurelius_atlas_core.import_type_def_processor.ImportTypeDefProcessor._update_types",
+    rules=["IMS-03"],
+)
+async def test__the_types_one_import_extends_are_written_by_one_update(
+    wide: bytes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every extended definition of an import, of each kind, is written by one ``update_types_def``.
+
+    Each of the three entity types and the classification lacks the attribute the export brings, so four
+    definitions are extended: one committed change carries all four, and each kind is still counted once per
+    type extended, as the per-type writes counted them.
+    """
+    store, types = await catalogue(BASE, NARROW_WIDE)
+    calls = recording_updates(monkeypatch)
+
+    found = await importing(store, types, wide)
+
+    assert len(calls) == 1, [call.to_json() for call in calls]
+    written = calls[0]
+    assert sorted(str(def_def.name) for def_def in written.entity_defs or []) == ["imp_one", "imp_three", "imp_two"]
+    assert [str(def_def.name) for def_def in written.classification_defs or []] == ["imp_tag"]
+    assert [written.enum_defs, written.struct_defs, written.relationship_defs, written.business_metadata_defs] == [
+        [],
+        [],
+        [],
+        [],
+    ]
+    for typedef in [*(written.entity_defs or []), *(written.classification_defs or [])]:
+        assert [attribute.name for attribute in typedef.attribute_defs or []] == ["wide"]
+    assert (found["metrics"]["typedef:entitydef:update"], found["metrics"]["typedef:classification:update"]) == (3, 1)
+    assert "typedef:entitydef" not in found["metrics"]
+    for name in ("imp_one", "imp_two", "imp_three", "imp_tag"):
+        stored = types.registry.typedef_by_name(name)
+        assert [attribute.name for attribute in getattr(stored, "attribute_defs", None) or []] == ["wide"]
+
+
+@pytest.mark.covers(
+    "aurelius_atlas_core.import_type_def_processor.ImportTypeDefProcessor.process_types",
+    "aurelius_atlas_core.import_type_def_processor.ImportTypeDefProcessor._update_types",
+    rules=["IMS-03"],
+)
+async def test__an_import_that_extends_no_type_writes_no_typedef_document(
+    wide: bytes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A catalogue that already holds everything the export adds is left untouched: no update is asked for."""
+    store, types = await catalogue(BASE, WIDE)
+    calls = recording_updates(monkeypatch)
+
+    found = await importing(store, types, wide)
+
+    assert calls == []
+    assert not any(key.endswith(":update") and key.startswith("typedef:") for key in found["metrics"])
+
+
+@pytest.mark.covers(
+    "aurelius_atlas_core.import_type_def_processor.ImportTypeDefProcessor.process_types",
+    "aurelius_atlas_core.import_type_def_processor.ImportTypeDefProcessor._update_types",
+    rules=["IMS-03"],
+)
+async def test__an_import_refusing_a_type_leaves_every_type_as_it_was(
+    wide: bytes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A type whose attribute changed type fails the import before any of the extended types is written.
+
+    ``imp_tag`` and two entities would be extended, and the third conflicts: as Atlas's ``updateTypes`` kept its
+    own transaction per type, an import could half-apply what it adds. Nothing is written, so nothing to undo.
+    """
+    conflicting = {
+        "entityDefs": [
+            *(entity_def for entity_def in NARROW_WIDE["entityDefs"] if entity_def["name"] != "imp_three"),
+            {
+                **next(def_def for def_def in WIDE["entityDefs"] if def_def["name"] == "imp_three"),
+                "attributeDefs": [{**WIDE_ATTRIBUTES, "typeName": "int"}],
+            },
+        ],
+        "classificationDefs": NARROW_WIDE["classificationDefs"],
+    }
+    store, types = await catalogue(BASE, conflicting)
+    calls = recording_updates(monkeypatch)
+
+    with pytest.raises(AtlasError) as raised:
+        await importing(store, types, wide)
+
+    assert raised.value.code is AtlasErrorCode.INVALID_IMPORT_ATTRIBUTE_TYPE_CHANGED
+    assert calls == []
+    for name in ("imp_one", "imp_two", "imp_three", "imp_tag"):
+        stored = types.registry.typedef_by_name(name)
+        assert [attribute.name for attribute in getattr(stored, "attribute_defs", None) or []] == (
+            ["wide"] if name == "imp_three" else []
+        )
 
 
 @pytest.mark.covers("aurelius_atlas_core.regular_import.RegularImport.run", rules=["IMS-05"])

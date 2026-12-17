@@ -14,7 +14,7 @@ from aurelius_atlas_model.typedef import (
     TypeCategory,
 )
 
-from aurelius_atlas_core.typedef_store import TypedefStore, types_to_create
+from aurelius_atlas_core.typedef_store import TypedefStore, types_def_of, types_to_create
 
 CREATED_METRICS = (
     ("typedef:classification", "classification_defs"),
@@ -61,16 +61,32 @@ class ImportTypeDefProcessor:
         await self._update_types(types_def, result)
 
     async def _update_types(self, types_def: AtlasTypesDef, result: AtlasImportResult) -> None:
-        """``TypeAttributeDifference.updateTypes``: each known type given what the import adds to it."""
+        """``TypeAttributeDifference.updateTypes``: each known type given what the import adds to it.
+
+        What every kind adds is collected first and written by one ``update_types_def``, so an import that
+        extends many types commits one typedef document rather than one per type, and one that cannot extend
+        a type leaves every other type as it was. Nothing is written when nothing is extended.
+
+        Raises:
+            AtlasError: as updating the definitions does; ``INVALID_IMPORT_ATTRIBUTE_TYPE_CHANGED`` for an
+                attribute of another type, before any definition is written.
+        """
+        extended: list[AtlasBaseTypeDef] = []
+        counts: dict[str, int] = {}
         for field, key in UPDATED:
             for incoming in getattr(types_def, field) or []:
                 existing = self._store.registry.typedef_by_name(incoming.name)
                 if existing is None or existing.category is not incoming.category:
                     continue
-                extended = self._extended(existing, incoming)
-                if extended is not None:
-                    await self._store.update_types_def(_types_def_of(field, extended), self._user)
-                    result.increment_metrics_counter(key)
+                found = self._extended(existing, incoming)
+                if found is not None:
+                    extended.append(found)
+                    counts[key] = counts.get(key, 0) + 1
+        if not extended:
+            return
+        await self._store.update_types_def(types_def_of(extended), self._user)
+        for key, count in counts.items():
+            result.increment_metrics_counter(key, count)
 
     def _extended(self, existing: AtlasBaseTypeDef, incoming: AtlasBaseTypeDef) -> AtlasBaseTypeDef | None:
         """The existing definition with what the incoming one adds, or None when it adds nothing.
@@ -123,7 +139,3 @@ class ImportTypeDefProcessor:
                 if end is not None and end.is_legacy_attribute and (end.type, end.name) == (type_name, attribute_name):
                     return True
         return False
-
-
-def _types_def_of(field: str, typedef: AtlasBaseTypeDef) -> AtlasTypesDef:
-    return AtlasTypesDef.model_validate({}).model_copy(update={field: [typedef]})
