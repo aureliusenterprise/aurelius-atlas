@@ -29,4 +29,9 @@ attributes is needed, and the filter semantics are the ones entity filters have.
 Classification type names on the entity only: tag filters could not be answered.
 
 **Consequences.** A search reads every instance of the types it names; an entity query names at most 65,536
-instances, Elasticsearch's `terms` limit, beyond which the search fails.
+instances, Elasticsearch's `terms` limit, beyond which the search fails. Tagged quick searches get slower as
+classifications accumulate. The audit pass read that bound as a fix to make, and the team kept this decision
+instead. The store cannot filter on the values, since the classification index stores attributes without
+indexing them (DD-070). A push-down needs searchable fields on each instance, a mapping change, code to fill
+them on each write, and a backfill of stored instances. That is a persisted-shape change of the kind ADR 023
+sends through a recorded migration, so it needs an increment of its own.
