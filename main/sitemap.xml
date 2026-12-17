@@ -13,6 +13,9 @@
         <loc>https://aureliusenterprise.github.io/main/api-reference/apps/</loc>
       </url>
       <url>
+        <loc>https://aureliusenterprise.github.io/main/api-reference/apps/aurelius-atlas-server-rest-api/</loc>
+      </url>
+      <url>
         <loc>https://aureliusenterprise.github.io/main/api-reference/apps/aurelius-atlas-server/</loc>
       </url>
       <url>
@@ -587,6 +590,9 @@
       </url>
       <url>
         <loc>https://aureliusenterprise.github.io/main/user-guide/standalone-tenants/</loc>
+      </url>
+      <url>
+        <loc>https://aureliusenterprise.github.io/main/user-guide/tenant-sign-in-entra-id/</loc>
       </url>
       <url>
         <loc>https://aureliusenterprise.github.io/main/user-guide/understand-data/</loc>

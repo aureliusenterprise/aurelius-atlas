@@ -524,6 +524,8 @@
       
         
       
+        
+      
     
     
     
@@ -691,6 +693,33 @@
     
   
   Add a Tenant on Kubernetes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/tenant-sign-in-entra-id/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sign In to a Tenant with Entra ID
 
     
   </span>
@@ -1550,6 +1579,8 @@
       
         
       
+        
+      
     
     
     
@@ -1618,6 +1649,33 @@
     
   
   aurelius-atlas-server
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api-reference/apps/aurelius-atlas-server-rest-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  aurelius-atlas-server REST API
 
     
   </span>
@@ -7650,6 +7708,13 @@ checks a PR must pass:</p>
 <td>done</td>
 </tr>
 <tr>
+<td>0.7</td>
+<td>The REST API published</td>
+<td>The OpenAPI document of every route, with the servers and the bearer scheme, and its endpoint tables on the docs site; a unit test keeps the committed copy equal to the routes (OAS-01..04, DD-1029)</td>
+<td>–</td>
+<td>in review</td>
+</tr>
+<tr>
 <td>1.1</td>
 <td>Typedef models</td>
 <td>Enum, struct, classification, entity, relationship, business-metadata definitions</td>
@@ -9046,6 +9111,13 @@ checks a PR must pass:</p>
 <td>10.20</td>
 <td>Ingress peer completion</td>
 <td>The 10.6 ingress allow-lists catch up with the call graph: the server admits validate-entity (12.7) and MCP (21.2), validate-entity admits MCP. CHT-160.</td>
+<td>–</td>
+<td>in review</td>
+</tr>
+<tr>
+<td>10.22</td>
+<td>Keycloak reaches the identity providers it brokers</td>
+<td>An opt-in egress rule for the Keycloak pods, 443/TCP to public addresses, so a tenant's organization can sign in through its own identity provider such as Entra ID; <code>KEYCLOAK_IDP_EGRESS</code> on AKS, and the user guide. CHT-172..174, DD-1028.</td>
 <td>–</td>
 <td>in review</td>
 </tr>

@@ -1673,6 +1673,9 @@ Attributes:
   Where `dashboardv3` sits in the dashboard directory, and below which path it is served.
 - **`LOGGER`** –
 - **`NAME`** –
+- **`ROUTERS`** –
+
+  Every router the server mounts, in mounting order: the routes it serves and its published spec names (OAS-01).
 
 ### BRIDGED\_LOGGERS
 
@@ -1701,6 +1704,31 @@ LOGGER = logging.getLogger(NAME)
 ```
 NAME = 'aurelius-atlas-server'
 ```
+
+### ROUTERS
+
+```
+ROUTERS = (
+    ADMIN,
+    TYPES,
+    ENTITY,
+    RELATIONSHIP,
+    DISCOVERY,
+    LINEAGE,
+    GLOSSARY,
+    LOGIN,
+    SEARCH_BY_MEANING,
+    QUALITY,
+    APP_SEARCH,
+    VIEW_SEARCH,
+    VIEW_ENTITY,
+    VIEW_RULE,
+    VIEW_TYPES,
+    TENANCY,
+)
+```
+
+Every router the server mounts, in mounting order: the routes it serves and its published spec names (OAS-01).
 
 ### build\_auth
 
