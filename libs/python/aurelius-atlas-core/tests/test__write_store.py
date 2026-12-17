@@ -107,9 +107,11 @@ class OnlyContract:
         relationship_changes: Sequence[RelationshipChange] = (),
         classification_changes: Sequence[ClassificationChange] = (),
         task_changes: Sequence[TaskChange] = (),
+        *,
+        notify: bool = True,
     ) -> None:
         """The real store's write."""
-        await self._real.write(changes, relationship_changes, classification_changes, task_changes)
+        await self._real.write(changes, relationship_changes, classification_changes, task_changes, notify=notify)
 
 
 def store() -> EntityStore:

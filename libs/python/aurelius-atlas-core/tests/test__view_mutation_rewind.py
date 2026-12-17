@@ -3,14 +3,21 @@
 ASU-07, ASU-08, DD-679, WRS-03, WRS-04, WRS-08, DD-775, DD-777.
 """
 
+import asyncio
+from collections.abc import Mapping, Sequence
+
 import pytest
+from aurelius_atlas_core.entity_documents import LinkedKind, LinkedWrite, WriteResult
 from aurelius_atlas_core.entity_store import EntityChange, EntityStore, TaskChange, WriteStore
+from aurelius_atlas_core.stored_entity import StoredEntity
 from aurelius_atlas_core.stored_task import StoredTask
 from aurelius_atlas_core.testing.memory import MemoryEntityDocuments
+from aurelius_atlas_core.typedef_document import DocumentVersion
 from aurelius_atlas_core.view_mutation import RewindStore
 from test__entity_store import Clock, new, registry
 
 R = "aurelius_atlas_core.view_mutation.RewindStore"
+S = "aurelius_atlas_core.entity_store.EntityStore"
 
 
 def store() -> EntityStore:
@@ -89,3 +96,57 @@ async def test__a_flush_wakes_the_task_worker_only_for_a_new_task() -> None:
     await recorded.write([EntityChange(new(recorded, qualifiedName="u"))], task_changes=[TaskChange(second)])
     recorded.flush()
     assert heard == ["write", "write", "task"]
+
+
+class HeldDocuments(MemoryEntityDocuments):
+    """The in-memory documents that hold their *first* bulk write open until the test lets it finish."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.entered = asyncio.Event()
+        self.unblock = asyncio.Event()
+        self._held = False
+
+    async def write(
+        self,
+        items: Sequence[tuple[StoredEntity, DocumentVersion | None]],
+        removed: Sequence[tuple[str, DocumentVersion]] = (),
+        linked: Mapping[LinkedKind, LinkedWrite] | None = None,
+    ) -> list[WriteResult]:
+        """Park inside the first bulk write until released; later writes go through as normal."""
+        if not self._held:
+            self._held = True
+            self.entered.set()
+            await self.unblock.wait()
+        return await super().write(items, removed, linked)
+
+
+@pytest.mark.covers(f"{R}._quiet", f"{S}.write", rules=["WRS-04", "WRS-08", "ASU-07"])
+async def test_a_quiet_write_leaves_the_store_listeners_alone_for_other_requests() -> None:
+    """A write the door holds back must not silence the store for anyone else.
+
+    While the door's write is in flight, another request writing through the same store still wakes its own
+    workers: the wrapper asks the store for a write without the wake instead of swapping the shared lists aside,
+    so the other request's App Search and task wakeups are not lost (WRS-04, ASU-07).
+    """
+    documents = HeldDocuments()
+    real = EntityStore(registry(), documents, clock=Clock())
+    heard: list[str] = []
+    real.write_listeners.append(lambda: heard.append("other"))
+    real.task_listeners.append(lambda: heard.append("other-task"))
+    rewind = RewindStore(real)
+    door_task = StoredTask(guid="task-door", type="PROPAGATION")
+
+    quiet = asyncio.create_task(
+        rewind.write([EntityChange(new(rewind, qualifiedName="door"))], task_changes=[TaskChange(door_task)])
+    )
+    await documents.entered.wait()  # the door's write is inside the store's write
+
+    await real.write([EntityChange(new(real, qualifiedName="other"))], task_changes=[TaskChange(task())])
+    assert heard == ["other", "other-task"]  # the in-flight door write did not silence the store
+
+    documents.unblock.set()
+    await quiet
+    assert heard == ["other", "other-task"]  # the door's own write still wakes nothing until it is flushed
+    rewind.flush()
+    assert heard == ["other", "other-task", "other", "other-task"]

@@ -210,12 +210,15 @@ class RewindStore:
         relationship_changes: Sequence[RelationshipChange] = (),
         classification_changes: Sequence[ClassificationChange] = (),
         task_changes: Sequence[TaskChange] = (),
+        *,
+        notify: bool = True,  # noqa: ARG002 - a write through this wrapper always waits for flush
     ) -> None:
         """Record what is about to change, then write through the real store without waking it (DD-590, WRS-08).
 
         The wake the real store would give is held back (``_quiet``); ``flush`` gives it once the apply succeeds,
         and a rolled-back apply drops it (DD-777). A new task among the changes is remembered so the task
-        listeners are woken too (DD-080).
+        listeners are woken too (DD-080). ``notify`` is accepted for the contract and has no effect: a write
+        through this wrapper always waits for ``flush``.
         """
         await self._record_entities([change.entity.guid for change in changes])
         await self._record_linked(
@@ -254,18 +257,11 @@ class RewindStore:
     ) -> None:
         """Write through the real store while it wakes no listener (WRS-08, DD-777).
 
-        ``EntityStore.write`` wakes the workers at the end of every write; while the wrapper holds its two
-        listener lists aside, ``_notify`` iterates empty lists and hears nothing. The real store owns the lists
-        and gets them back whether the write lands or raises (WRS-04: they are its public members).
+        ``EntityStore.write`` wakes the workers at the end of every write, so the wrapper asks for the write
+        without the wake: the real store's listener lists are never reassigned, which means a concurrent request
+        writing through the same store still wakes its own workers (WRS-04: the lists stay the store's own).
         """
-        write_listeners, task_listeners = self._real.write_listeners, self._real.task_listeners
-        self._real.write_listeners = []
-        self._real.task_listeners = []
-        try:
-            await self._real.write(changes, relationship_changes, classification_changes, task_changes)
-        finally:
-            self._real.write_listeners = write_listeners
-            self._real.task_listeners = task_listeners
+        await self._real.write(changes, relationship_changes, classification_changes, task_changes, notify=False)
 
     async def undo(self) -> None:
         """Write the recorded states back over the current ones, waking no listener (DD-590, WRS-08).
