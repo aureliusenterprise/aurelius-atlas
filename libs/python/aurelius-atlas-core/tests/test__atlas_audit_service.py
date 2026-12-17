@@ -76,9 +76,11 @@ def _count_store_writes(store: EntityStore) -> list[int]:
         relationship_changes: Sequence[RelationshipChange] = (),
         classification_changes: Sequence[ClassificationChange] = (),
         task_changes: Sequence[TaskChange] = (),
+        *,
+        notify: bool = True,
     ) -> None:
         writes.append(len(changes))
-        await written(changes, relationship_changes, classification_changes, task_changes)
+        await written(changes, relationship_changes, classification_changes, task_changes, notify=notify)
 
     store.write = counting
     return writes
