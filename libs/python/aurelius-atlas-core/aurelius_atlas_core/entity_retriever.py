@@ -206,6 +206,16 @@ class EntityRetriever:
         """
         return await self._reading(AtlasEntityExtInfo())._vertex_attribute(stored, attribute)  # noqa: SLF001 - same module
 
+    async def entity_attributes(self, storeds: Sequence[StoredEntity], attribute_name: str) -> list[Any]:
+        """Each entity's value of the attribute of ``attribute_name``, over one reading (DSP-06).
+
+        As ``entity_attribute`` for each, but the entities several of them refer to are read once rather than once
+        each, so a step that walks a relationship into them reads the shared ends in one request. The values are in
+        the order of ``storeds``; an entity whose type has no attribute of that name answers None.
+        """
+        reading = self._reading(AtlasEntityExtInfo())
+        return await reading.entity_attributes(storeds, attribute_name)
+
     async def header_by_unique_attributes(
         self, entity_type: EntityType, values: Mapping[str, Any]
     ) -> AtlasEntityHeader:
@@ -362,6 +372,52 @@ class _Reading:
                 for guid in stored.classification_guids or []
                 if guid in found
             ]
+
+    async def entity_attributes(self, storeds: Sequence[StoredEntity], attribute_name: str) -> list[Any]:
+        """Each entity's value of ``attribute_name`` over this reading, the shared referred entities read once (DSP-06).
+
+        As ``entity_attribute`` for each of ``storeds``; the ends their relationships name are read in one request,
+        so a step walking a relationship into entities several of them share reads those ends once. The attribute is
+        looked up on each entity's own type; an entity with no attribute of that name answers None.
+        """
+        attributes = [self._attribute_named(stored, attribute_name) for stored in storeds]
+        await self.preload(storeds)
+        await self._preload_relationship_ends(storeds, attributes)
+        return [
+            None if attribute is None else await self._vertex_attribute(stored, attribute)
+            for stored, attribute in zip(storeds, attributes, strict=True)
+        ]
+
+    def _attribute_named(self, stored: StoredEntity, attribute_name: str) -> AtlasAttribute | None:
+        """The entity's plain or relationship attribute of that name, None when its type has neither."""
+        entity_type = self._store.registry.entity_type(stored.type_name)
+        if entity_type is None:
+            return None
+        return entity_type.attribute(attribute_name) or entity_type.relationship_attribute(attribute_name)
+
+    async def _preload_relationship_ends(
+        self, storeds: Sequence[StoredEntity], attributes: Sequence[AtlasAttribute | None]
+    ) -> None:
+        """Read every entity the relationship attributes name, in one request, before the values are mapped."""
+        guids = [
+            other_end(edge, stored.guid)
+            for stored, attribute in zip(storeds, attributes, strict=True)
+            if attribute is not None and attribute.relationship_name is not None
+            for edge in self._ends_for(stored, attribute)
+        ]
+        await self._load(guids)
+
+    def _ends_for(self, stored: StoredEntity, attribute: AtlasAttribute) -> list[StoredRelationship]:
+        """The relationship edges the value of ``attribute`` maps: the one edge, or the array's edges."""
+        relationships = self._edges.get(stored.guid, [])
+        if attribute.attribute_type.category in _REFERENCES:
+            edge = edge_for_label(
+                stored.guid, relationships, attribute.relationship_edge_label, attribute.relationship_edge_direction
+            )
+            return [] if edge is None else [edge]
+        if isinstance(attribute.attribute_type, ArrayType):
+            return collection_elements(stored.guid, relationships, attribute)
+        return []  # pragma: no cover - an end is a reference or an array
 
     async def header_with_attributes(
         self, stored: StoredEntity, attributes: Sequence[str], *, classifications: bool

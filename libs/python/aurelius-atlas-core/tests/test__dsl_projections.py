@@ -26,7 +26,11 @@ X = "aurelius_atlas_core.dsl_query_executor.DslQueryExecutor.execute"
 C = "aurelius_atlas_core.dsl_query_composer.DslQueryComposer.compose"
 P = "aurelius_atlas_core.select_clause_projections"
 S = "aurelius_atlas_core.select_clause_composer.SelectClauseComposer"
+E = "aurelius_atlas_core.dsl_query_executor.DslQueryExecutor"
+R = "aurelius_atlas_core.entity_retriever.EntityRetriever"
 GUIDS: dict[str, str] = {}
+DOCUMENTS: list[MemoryEntityDocuments] = []
+"""The fixture's documents, for the read-counting test to read its counters from."""
 
 
 def _attribute(name: str, type_name: str = "string", **more: Any) -> dict[str, Any]:  # noqa: ANN401 - Atlas JSON
@@ -102,7 +106,9 @@ async def store() -> EntityStore:
     registry = TypeRegistry()
     with registry.update() as transient:
         transient.add_types(AtlasTypesDef.model_validate(TYPES))
-    found = EntityStore(registry, MemoryEntityDocuments())
+    DOCUMENTS.clear()
+    DOCUMENTS.append(MemoryEntityDocuments())
+    found = EntityStore(registry, DOCUMENTS[-1])
     entities = [
         _entity("hive_db", "Sales", owner="John ETL"),
         _entity("hive_db", "Reporting", owner="Jane BI"),
@@ -336,6 +342,26 @@ async def test__a_source_naming_a_reference_moves_to_the_entities_referred_to(
 ) -> None:
     """Relationship ends and plain references alike; later conditions are of the entities moved to."""
     assert await names(store, query) == expected
+
+
+@pytest.mark.covers(f"{E}._referred", f"{R}.entity_attributes", rules=["DSP-06"])
+async def test__a_step_reads_the_entities_it_traverses_once(store: EntityStore) -> None:
+    """A step into referred entities shares one reading; its reads do not grow with the step's size (DD-709).
+
+    ``hive_table, columns`` walks every table into its columns; each column names its table, and the tables are
+    shared. Reading a column's end one at a time costs one read of relationships and one of entities per column;
+    reading them together costs that pair of reads once. The answers are the same either way.
+    """
+    documents = DOCUMENTS[-1]
+    await names(store, "hive_column select table")  # warms lazy reads
+    documents.entity_reads = documents.linked_reads = 0
+    wide = await names(store, "hive_column where name = 'time_id' or name = 'customer_id', table")
+    many = documents.entity_reads + documents.linked_reads
+    documents.entity_reads = documents.linked_reads = 0
+    narrow = await names(store, "hive_column where name = 'time_id', table")
+    one = documents.entity_reads + documents.linked_reads
+    assert wide == narrow == ["sales_fact"]
+    assert many == one, "the step's reads must not grow with its size"
 
 
 @pytest.mark.covers(X, C, rules=["DSP-07"])
