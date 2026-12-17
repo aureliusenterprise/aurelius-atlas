@@ -29,6 +29,8 @@ from aurelius_atlas_typesystem.registry import TypeRegistry
 
 D = "aurelius_atlas_core.entity_discovery"
 
+LOOKUPS = 2000
+
 
 @pytest.fixture
 async def store() -> EntityStore:
@@ -84,6 +86,43 @@ def test__an_object_id_resolves_also_through_a_sub_type() -> None:
 
     assert context.resolved_object_id(AtlasObjectId(type_name="s_ref", unique_attributes=values), ["s_table"]) == "t"
     assert context.resolved_object_id(AtlasObjectId(type_name="s_ref", unique_attributes=values), []) is None
+
+
+@pytest.mark.covers(f"{D}.DiscoveryContext.resolved_object_id", rules=["EWR-05"])
+def test__many_unique_attribute_references_resolve_without_quadratic_scans(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Resolving 2000 references costs comparisons in proportion to them, not one scan of every record per lookup."""
+    comparisons = 0
+    real_eq = AtlasObjectId.__eq__
+
+    def counted(self: AtlasObjectId, other: object) -> bool:
+        nonlocal comparisons
+        comparisons += 1
+        return real_eq(self, other)
+
+    monkeypatch.setattr(AtlasObjectId, "__eq__", counted)
+
+    context = DiscoveryContext()
+    for i in range(LOOKUPS):
+        context.add_resolved_by_unique(
+            AtlasObjectId(type_name="s_table", unique_attributes={"qualifiedName": f"t{i}"}), as_assigned_guid(f"g{i}")
+        )
+    context.add_resolved_by_unique(
+        AtlasObjectId(guid="g-guid", type_name="s_table", unique_attributes={"qualifiedName": "t-guid"}),
+        as_assigned_guid("g-guid"),
+    )
+    comparisons = 0
+
+    for i in range(LOOKUPS):
+        values = {"qualifiedName": f"t{i}"}
+        assert context.resolved_object_id(AtlasObjectId(type_name="s_ref", unique_attributes=values), ["s_table"]) == (
+            f"g{i}"
+        )
+    by_guid = AtlasObjectId(guid="g-guid", type_name="s_table", unique_attributes={"qualifiedName": "t-guid"})
+    assert context.resolved_object_id(by_guid, []) == "g-guid"
+
+    assert comparisons <= 10 * LOOKUPS
 
 
 @pytest.mark.covers(f"{D}.EntityDiscovery.entity_type", f"{D}.EntityDiscovery.validate_and_normalize", rules=["EWR-07"])
