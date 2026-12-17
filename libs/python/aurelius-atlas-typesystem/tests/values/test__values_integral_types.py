@@ -79,3 +79,18 @@ def test__long_checks_a_double_exactly() -> None:
     assert LongType().get_normalized_value(2.0**63) is None
     with pytest.raises(ValueError, match="NaN"):
         LongType().get_normalized_value(math.nan)
+
+
+@pytest.mark.covers("aurelius_atlas_typesystem.atlas_type.AtlasType.validate_value", rules=["VAL-04"])
+def test__a_long_refuses_nan_and_infinity_as_invalid_values() -> None:
+    """Python's JSON reads the ``NaN`` and ``Infinity`` literals; validation reports them, it does not raise.
+
+    ``toBigInteger`` still raises for them, so the normalisation keeps its Java behaviour (VAL-04).
+    """
+    long_type, messages = LongType(), []
+
+    for value, text in ((math.nan, "NaN"), (math.inf, "Infinity"), (-math.inf, "-Infinity")):
+        assert not long_type.validate_value(value, "a", messages), text
+    assert messages == [f"a={text}: invalid value for type long" for text in ("NaN", "Infinity", "-Infinity")]
+    with pytest.raises(ValueError, match="NaN"):
+        long_type.get_normalized_value(math.nan)

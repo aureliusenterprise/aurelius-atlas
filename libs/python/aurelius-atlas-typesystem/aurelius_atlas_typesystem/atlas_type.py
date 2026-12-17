@@ -48,8 +48,19 @@ class AtlasType:
         raise NotImplementedError(UNIMPLEMENTED_VALUE_ERROR.format(type=self.type_name))
 
     def validate_value(self, value: object, name: str, messages: list[str]) -> bool:
-        """Whether ``value`` is valid; if not, add ``<name>=<value>: invalid value for type <type>`` (VAL-02)."""
-        valid = self.is_valid_value(value)
+        """Whether ``value`` is valid; if not, add ``<name>=<value>: invalid value for type <type>`` (VAL-02).
+
+        A value that fails to normalise is invalid, not an error: ``NaN`` and ``Infinity`` are numbers, but
+        ``get_normalized_value`` refuses them for ``long`` and ``bigdecimal``, as Java's ``BigDecimal.valueOf``
+        does. Only a raised ``ValueError`` counts here; a None normalisation is left to ``is_valid_value``,
+        which is what decides (an empty ``date`` is valid but has no normalised value).
+        """
+        try:
+            valid = self.is_valid_value(value)
+            if valid:
+                self.get_normalized_value(value)
+        except ValueError:
+            valid = False
         if not valid:
             messages.append(f"{name}={java_string(value)}: invalid value for type {self.type_name}")
         return valid

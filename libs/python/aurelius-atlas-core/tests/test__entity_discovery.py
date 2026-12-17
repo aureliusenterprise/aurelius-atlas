@@ -4,6 +4,8 @@ Read from ``AtlasEntityGraphDiscoveryV2``, ``IDBasedEntityResolver``, ``UniqAttr
 ``EntityGraphDiscoveryContext`` and ``EntityGraphMapper.validateCustomAttributes``/``validateLabels`` of Atlas 2.4.0.
 """
 
+import math
+
 import pytest
 from aurelius_atlas_core.entity_discovery import (
     DiscoveryContext,
@@ -22,6 +24,8 @@ from aurelius_atlas_core.testing.entity_samples import sample_entity, sample_reg
 from aurelius_atlas_core.testing.memory import MemoryEntityDocuments
 from aurelius_atlas_model.errors import AtlasError, AtlasErrorCode
 from aurelius_atlas_model.instance import AtlasEntitiesWithExtInfo, AtlasEntity, AtlasEntityExtInfo, AtlasObjectId
+from aurelius_atlas_model.typedef import AtlasTypesDef
+from aurelius_atlas_typesystem.registry import TypeRegistry
 
 D = "aurelius_atlas_core.entity_discovery"
 
@@ -108,6 +112,46 @@ async def test__an_entity_is_checked_then_normalised(store: EntityStore) -> None
         with pytest.raises(AtlasError) as raised:
             discovery.validate_and_normalize(entity, for_update=False)
         assert (raised.value.code, raised.value.message) == (code, message)
+
+
+@pytest.mark.covers(f"{D}.EntityDiscovery.validate_and_normalize", rules=["EWR-07"])
+async def test__nan_and_infinity_are_invalid_values_not_errors() -> None:
+    """Python's JSON reads the ``NaN`` and ``Infinity`` literals; validation reports them, it does not raise.
+
+    ``long`` and ``bigdecimal`` refuse them in ``get_normalized_value``, so the check reports the normal
+    invalid-value message for each attribute, on create and on update alike.
+    """
+    registry = TypeRegistry()
+    with registry.update() as transient:
+        transient.add_types(
+            AtlasTypesDef.model_validate(
+                {
+                    "entityDefs": [
+                        {
+                            "name": "n",
+                            "attributeDefs": [
+                                {"name": "a", "typeName": "long", "isOptional": True},
+                                {"name": "b", "typeName": "bigdecimal", "isOptional": True},
+                            ],
+                        }
+                    ]
+                }
+            )
+        )
+    discovery = EntityDiscovery(EntityStore(registry, MemoryEntityDocuments()), stream())
+
+    for value, text in ((math.nan, "NaN"), (math.inf, "Infinity"), (-math.inf, "-Infinity")):
+        for for_update in (False, True):
+            entity = AtlasEntity(type_name="n", attributes={"a": value, "b": value})
+            with pytest.raises(AtlasError) as raised:
+                discovery.validate_and_normalize(entity, for_update=for_update)
+            assert (raised.value.code, raised.value.message) == (
+                AtlasErrorCode.INSTANCE_CRUD_INVALID_PARAMS,
+                (
+                    "Invalid instance creation/updation parameters passed : "
+                    f"[n.a={text}: invalid value for type long, n.b={text}: invalid value for type bigdecimal]"
+                ),
+            )
 
 
 @pytest.mark.covers(f"{D}.process_dynamic_attributes", rules=["EWR-03"])

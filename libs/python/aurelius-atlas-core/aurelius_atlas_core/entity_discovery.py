@@ -180,10 +180,13 @@ class EntityDiscovery:
             entity_type.validate_value(entity, str(entity.type_name), messages)
         if messages:
             raise AtlasError(AtlasErrorCode.INSTANCE_CRUD_INVALID_PARAMS, messages)
-        if for_update:
-            entity_type.get_normalized_value_for_update(entity)
-        else:
-            entity_type.get_normalized_value(entity)
+        try:
+            if for_update:
+                entity_type.get_normalized_value_for_update(entity)
+            else:
+                entity_type.get_normalized_value(entity)
+        except ValueError as error:
+            raise AtlasError(AtlasErrorCode.INSTANCE_CRUD_INVALID_PARAMS, [str(error)]) from None
 
     async def validate_parent_safe(self, entity: AtlasEntity, entity_type: EntityType, guid: str) -> None:
         """Each parent-side candidate the entity names: refused when it is held (RPS-01, RPS-03, DD-755).
