@@ -167,6 +167,41 @@ async def test__a_create_naming_a_held_qualified_name_names_its_holder(typed: ht
     assert again.json()["guid"] != holder
 
 
+@pytest.mark.covers(D, rules=["AVW-06"])
+async def test__a_create_racing_another_create_of_the_same_name_answers_the_conflict(
+    typed: httpx.AsyncClient, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A create whose name another request committed after its check answers 409, not 500.
+
+    The door checks the unique values and only then writes through the writer, so both creates can see the name
+    free before either lands its document. The loser is refused by the store's own reservation; the door owes it
+    the same name conflict it owes a create that lost the check, naming the value and its holder (AVW-06).
+    """
+    holder = await create(typed, "s_database", qualifiedName="dup@door", title="First")
+    store = app.state.entity_store
+    real_find = store.find_by_unique_attributes
+    checked: list[Any] = []
+
+    async def blind_find(entity_type: Any, values: Any) -> Any:  # noqa: ANN401 - the store's own read
+        """See the held name as free, as every read of the losing request did before the other one committed."""
+        checked.append(dict(values))
+        if values.get("qualifiedName") == "dup@door":
+            return None
+        return await real_find(entity_type, values)
+
+    monkeypatch.setattr(store, "find_by_unique_attributes", blind_find)
+
+    refused = await save(typed, {"typeName": "s_database", "attributes": {"qualifiedName": "dup@door"}})
+    assert refused.status_code == 409, refused.text
+    body = refused.json()
+    assert body["errorCode"] == "ENTITY_NAME_TAKEN"
+    assert "dup@door" in body["errorMessage"]
+    assert holder in body["errorMessage"]
+    assert checked  # the door really did check, and the write still refused
+
+    assert (await view_of(typed, holder))["attributes"]["title"] == "First"
+
+
 @pytest.mark.covers(D, rules=["AVW-05", "AVW-09"])
 async def test__a_create_with_a_mandatory_relationship_end_lands_the_edge(typed: httpx.AsyncClient) -> None:
     """The create body carries its wanted ends, so a mandatory relationship attribute passes validation (DD-613).

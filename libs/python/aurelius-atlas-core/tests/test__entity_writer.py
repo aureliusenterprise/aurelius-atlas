@@ -5,12 +5,13 @@ The expected stored values and responses are read from ``AtlasEntityStoreV2`` (`
 discovery classes of Apache Atlas 2.4.0, and its tests ``AtlasEntityStoreV2Test`` and ``EntityV2JerseyResourceIT``.
 """
 
+import uuid
 from typing import Any
 
 import pytest
 from aurelius_atlas_core.entity_discovery import DiscoveryContext, EntityDiscovery
 from aurelius_atlas_core.entity_retriever import EntityRetriever
-from aurelius_atlas_core.entity_store import EntityChange, EntityStore
+from aurelius_atlas_core.entity_store import EntityChange, EntityStore, UniqueValueTakenError
 from aurelius_atlas_core.entity_writer import EntityWriter, StaleUpdateError, WriteTransaction, compact_attributes
 from aurelius_atlas_core.testing.entity_samples import sample_registry
 from aurelius_atlas_core.testing.memory import MemoryEntityDocuments
@@ -468,6 +469,26 @@ async def test__a_lost_race_is_run_again_once(store: EntityStore, documents: Mem
     )
     assert code is AtlasErrorCode.INTERNAL_ERROR
     assert message.startswith("Internal server error unique value s_ref.qualifiedName=same of type s_ref is held by")
+
+
+@pytest.mark.covers(f"{W}.EntityWriter.create_or_update", rules=["EWR-16", "AVW-06"])
+async def test__a_writer_asked_to_let_a_held_unique_value_through_names_its_holder(store: EntityStore) -> None:
+    """A caller that answers a held unique value itself gets the store's error, with the holder beside it.
+
+    The two entities of the request are both new, so neither is found by its unique values and both reach the
+    write; the second one's value is the one the first holds.
+    """
+    with pytest.raises(UniqueValueTakenError) as raised:
+        await EntityWriter(store).create_or_update(
+            bulk(entity("s_ref", "-1", qualifiedName="same"), entity("s_ref", "-2", qualifiedName="same")),
+            unique_value_is_failure=False,
+        )
+    assert raised.value.key.type_name == "s_ref"
+    assert raised.value.key.value == "same"
+    uuid.UUID(raised.value.holder)  # the holder is the other entity's own GUID
+
+    answer = await write(store, entity("s_ref", "-3", qualifiedName="same"))
+    assert answer["mutatedEntities"]["CREATE"][0]["guid"] == g("-3")  # the value was left free
 
 
 @pytest.mark.covers(f"{W}.EntityWriter.create_or_update", rules=["WRS-05", "WRS-06"])

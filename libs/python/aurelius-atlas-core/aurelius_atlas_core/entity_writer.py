@@ -290,7 +290,7 @@ class WritePipeline:
             response.add_entity(EntityOperation.UPDATE, await retriever.header(guid, classifications=False))
         return response
 
-    async def _run(
+    async def _run(  # noqa: PLR0913 - each option belongs to one caller, none to the request
         self,
         stream: EntityStream,
         *,
@@ -298,6 +298,7 @@ class WritePipeline:
         importing: bool = False,
         hold: TaskHold | None = None,
         pinned: Mapping[str, DocumentVersion] | None = None,
+        unique_value_is_failure: bool = True,
     ) -> tuple[EntityMutationResponse, WriteTransaction]:
         """Run the request, once more when its write loses a race (EWR-16, DD-052).
 
@@ -313,6 +314,8 @@ class WritePipeline:
             AtlasError: ``INTERNAL_ERROR`` for a second lost race, a unique value held by another entity, or a
                 write that failed.
             StaleUpdateError: a pinned entity changed between the caller's read and this write.
+            UniqueValueTakenError: a unique value another entity holds, when the caller asked to answer that
+                itself instead of taking the ``INTERNAL_ERROR``.
         """
 
         async def race() -> tuple[EntityMutationResponse, WriteTransaction]:
@@ -321,7 +324,8 @@ class WritePipeline:
             )
             return await self._mutated(response, txn), txn
 
-        return await retry_race(failed_write(race), ATTEMPTS, lost_race=internal_error)
+        wrapper = failed_write(race, unique_value_is_failure=unique_value_is_failure)
+        return await retry_race(wrapper, ATTEMPTS, lost_race=internal_error)
 
     async def _create_or_update(
         self,
@@ -899,13 +903,22 @@ class EntityWriter(WritePipeline):
         entities: AtlasEntityWithExtInfo | AtlasEntitiesWithExtInfo | None,
         *,
         pinned: Mapping[str, DocumentVersion] | None = None,
+        unique_value_is_failure: bool = True,
     ) -> EntityMutationResponse:
         """``createOrUpdate``: create the request's entities or update those already stored (EWR-02 to EWR-13).
 
         ``pinned`` is what each named entity's version was when the caller read it; an update of one the store
         has since moved on from is refused instead of applied over the other request's change (AVW-04).
+
+        With ``unique_value_is_failure`` false, a unique value another entity holds is raised as
+        :class:`UniqueValueTakenError` for the caller to answer, rather than as ``INTERNAL_ERROR``.
         """
-        response, _ = await self._run(entity_stream(entities), partial=False, pinned=pinned)
+        response, _ = await self._run(
+            entity_stream(entities),
+            partial=False,
+            pinned=pinned,
+            unique_value_is_failure=unique_value_is_failure,
+        )
         return response
 
     async def update_by_unique_attributes(

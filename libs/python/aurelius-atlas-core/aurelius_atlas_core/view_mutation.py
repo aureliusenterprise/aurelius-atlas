@@ -50,6 +50,7 @@ from aurelius_atlas_core.entity_store import (
     EntityChange,
     RelationshipChange,
     TaskChange,
+    UniqueValueTakenError,
     WriteStore,
 )
 from aurelius_atlas_core.entity_writer import EntityWriter, StaleUpdateError
@@ -436,9 +437,16 @@ class ViewMutationDoor:
         rewind = RewindStore(self._store)
         buffer = _BufferedNotifier(self._notifier)
         try:
-            response = await self._writer(rewind, buffer).create_or_update(_entity_for_create(write, entity_type))
+            response = await self._writer(rewind, buffer).create_or_update(
+                _entity_for_create(write, entity_type), unique_value_is_failure=False
+            )
             guid = _created_guid(response)
             await self._write_sets(rewind, buffer, guid, write, create=True)
+        except UniqueValueTakenError as taken:
+            # Another create held the value by the time this one reserved it: the check above had passed for
+            # both. The door owes the same name conflict it owes a create that lost the check (AVW-06).
+            await rewind.undo()
+            raise AtlasError(AtlasErrorCode.ENTITY_NAME_TAKEN, str(taken.key.value), taken.holder) from None
         except Exception:
             await rewind.undo()
             raise

@@ -6,11 +6,17 @@ through untouched.
 """
 
 import pytest
-from aurelius_atlas_core.entity_store import EntityVersionConflictError, EntityWriteError
-from aurelius_atlas_core.retry import internal_error, is_version_conflict, retry_race
+from aurelius_atlas_core.entity_store import (
+    EntityVersionConflictError,
+    EntityWriteError,
+    UniqueValueTakenError,
+)
+from aurelius_atlas_core.retry import failed_write, internal_error, is_version_conflict, retry_race
+from aurelius_atlas_core.unique_key import UniqueKey
 from aurelius_atlas_model.errors import AtlasError, AtlasErrorCode
 
 R = "aurelius_atlas_core.retry.retry_race"
+F = "aurelius_atlas_core.retry.failed_write"
 CONFLICT = "changed"
 FAILED_WRITE = "failed"
 
@@ -96,3 +102,28 @@ def test__the_conflict_check_names_only_the_version_conflict() -> None:
     assert is_version_conflict(EntityVersionConflictError(CONFLICT))
     assert not is_version_conflict(EntityWriteError(FAILED_WRITE))
     assert not is_version_conflict(AtlasError(AtlasErrorCode.INTERNAL_ERROR, "other"))
+
+
+HELD = UniqueKey(type_name="s_ref", attribute="Referenceable.qualifiedName", value="same")
+
+
+async def _taken() -> str:
+    raise UniqueValueTakenError(HELD, "the-holder")
+
+
+@pytest.mark.covers(F, rules=["EWR-16"])
+async def test__a_held_unique_value_is_answered_as_an_internal_error() -> None:
+    """What a caller that maps its failures gets for a unique value another entity holds."""
+    with pytest.raises(AtlasError) as raised:
+        await retry_race(failed_write(_taken), 2, lost_race=internal_error)
+    assert raised.value.code is AtlasErrorCode.INTERNAL_ERROR
+    assert "Referenceable.qualifiedName=same" in raised.value.message
+
+
+@pytest.mark.covers(F, rules=["EWR-16", "AVW-06"])
+async def test__a_caller_that_answers_a_held_unique_value_itself_sees_it_unchanged() -> None:
+    """Asked not to map it, the wrapper lets the held value through as it was, after one run."""
+    with pytest.raises(UniqueValueTakenError) as raised:
+        await retry_race(failed_write(_taken, unique_value_is_failure=False), 2, lost_race=internal_error)
+    assert raised.value.holder == "the-holder"
+    assert raised.value.key is HELD

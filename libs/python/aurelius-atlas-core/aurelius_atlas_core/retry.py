@@ -26,19 +26,28 @@ def internal_error(conflict: BaseException) -> AtlasError:
     return AtlasError(AtlasErrorCode.INTERNAL_ERROR, str(conflict))
 
 
-def failed_write[T](race: Callable[[], Awaitable[T]]) -> Callable[[], Awaitable[T]]:
+def failed_write[T](
+    race: Callable[[], Awaitable[T]], *, unique_value_is_failure: bool = True
+) -> Callable[[], Awaitable[T]]:
     """``race``, with a write that failed for another reason answered as ``INTERNAL_ERROR`` (DD-052).
 
     A unique value another entity holds, or a write that failed outright, is no race: no writer reruns it, and
     every writer answers it the way it answers a lost one. Callers that map those wrap their race in this and
     pass the same ``lost_race`` to :func:`retry_race`; callers that let them through, like the propagation
     tasks, do not.
+
+    With ``unique_value_is_failure`` false a held unique value is left for the caller to answer on its own: the
+    view door answers it as the name conflict it is (AVW-06) rather than as a server fault.
     """
 
     async def mapped() -> T:
         try:
             return await race()
-        except (UniqueValueTakenError, EntityWriteError) as failure:
+        except UniqueValueTakenError as failure:
+            if not unique_value_is_failure:
+                raise
+            raise internal_error(failure) from failure
+        except EntityWriteError as failure:
             raise internal_error(failure) from failure
 
     return mapped
