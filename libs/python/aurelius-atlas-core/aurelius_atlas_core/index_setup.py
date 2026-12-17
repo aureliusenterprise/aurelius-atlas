@@ -182,9 +182,20 @@ TASK_MAPPING: dict[str, Any] = {
         "createdTime": {"type": "long"},
         "claimedUntil": {"type": "long"},
         "writeId": _KEYWORD,
+        "parameters": {
+            "type": "object",
+            "dynamic": False,
+            "properties": {
+                "entityGuid": _KEYWORD,
+                "classificationVertexId": _KEYWORD,
+            },
+        },
     },
 }
-"""Tasks by status and creation time; parameters stored, not indexed (DD-079)."""
+"""Tasks by status and creation time, and by the two parameters a delete looks a pending task up by (TSK-03).
+
+The rest of ``parameters`` is stored, not indexed (DD-079).
+"""
 
 TASK_PAGE = 1000
 """How many tasks one search page holds."""

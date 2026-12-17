@@ -334,6 +334,7 @@ async def test__entities_of_a_type_are_counted_on_the_written_index(
             "of_types",
             "classified",
             "list_tasks",
+            "find_pending_tasks",
             "search",
             "classifications_of_types",
             "terms",
@@ -383,7 +384,7 @@ async def test__referring_entities_are_found_page_by_page_and_removals_are_bulk_
     assert set(await documents.get(["a", "c"])) == {"a"}
     assert set(fake.write_refreshes) == {("t-entities", "true")}
     assert fake.refreshes == []
-    assert fake.mapping_updates == ["t-entities", "t-relationships"]
+    assert fake.mapping_updates == ["t-entities", "t-relationships", "t-tasks"]
 
 
 @pytest.mark.covers(f"{E}.classified", rules=["PRO-07"])
@@ -419,6 +420,56 @@ async def test__tasks_are_listed_oldest_first_all_or_open(
     waiting = [task.guid for task, _ in await documents.list_tasks(open_only=True)]
 
     assert (every, waiting) == (["a", "b", "c"], ["a", "b"])
+
+
+@pytest.mark.covers(f"{E}.find_pending_tasks", f"{E}.prepare", rules=["TSK-03"])
+async def test__pending_tasks_of_one_instance_and_entity_are_found_by_their_parameters(
+    documents: ElasticsearchEntityDocuments, fake: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The ``PENDING`` tasks of both GUIDs, oldest first, in one search of three terms (TSK-03).
+
+    The terms filter the two parameter sub-fields, so the index maps them as keywords; a task of another
+    instance, another entity or another status is no match, and none of them is read to find that out.
+    """
+    parameters = {"classificationVertexId": "k", "entityGuid": "a", "classificationName": "c_pii"}
+    tasks = [
+        StoredTask(guid="b", type="t", created_time=2, parameters=parameters),
+        StoredTask(guid="a", type="t", created_time=1, parameters=parameters),
+        StoredTask(guid="c", type="t", created_time=3, parameters={**parameters, "entityGuid": "other"}),
+        StoredTask(guid="d", type="t", created_time=4, parameters={**parameters, "classificationVertexId": "other"}),
+        StoredTask(guid="e", type="t", created_time=5, parameters=parameters, status=TaskStatus.IN_PROGRESS),
+        StoredTask(guid="f", type="t", created_time=6),
+    ]
+    await documents.write([], [], {LinkedKind.TASK: LinkedWrite([(task, None) for task in tasks])})
+    requests: list[dict[str, Any]] = []
+    answer = fake.search
+
+    async def recorded(**request: Any) -> dict[str, Any]:  # noqa: ANN401 - Elasticsearch's keyword arguments
+        requests.append(request)
+        return await answer(**request)
+
+    monkeypatch.setattr(fake, "search", recorded)
+
+    found = await documents.find_pending_tasks(instance_guid="k", entity_guid="a")
+
+    assert [task.guid for task in found] == ["a", "b"]
+    assert [task.parameters for task in found] == [parameters, parameters]
+    assert await documents.find_pending_tasks(instance_guid="k", entity_guid="nothing") == []
+    assert len(requests) == 2
+    assert requests[0]["query"] == {
+        "bool": {
+            "filter": [
+                {"term": {"status": "PENDING"}},
+                {"term": {"parameters.classificationVertexId": "k"}},
+                {"term": {"parameters.entityGuid": "a"}},
+            ]
+        }
+    }
+    assert fake.index_mappings["t-tasks-000001"]["properties"]["parameters"] == {
+        "type": "object",
+        "dynamic": False,
+        "properties": {"entityGuid": {"type": "keyword"}, "classificationVertexId": {"type": "keyword"}},
+    }
 
 
 @pytest.mark.covers(

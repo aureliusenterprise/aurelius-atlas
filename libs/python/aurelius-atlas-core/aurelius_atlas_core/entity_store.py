@@ -194,6 +194,10 @@ class WriteStore(Protocol):
         """Every task, or those ``PENDING`` or ``IN_PROGRESS``, oldest first (TSK-04, TSK-06)."""
         ...
 
+    async def find_pending_tasks(self, *, instance_guid: str, entity_guid: str) -> list[StoredTask]:
+        """The ``PENDING`` tasks whose parameters name both these GUIDs, oldest first (TSK-03)."""
+        ...
+
     async def search(self, query: SearchQuery) -> SearchHits:
         """The entities of a search query's page, how many match it in all, their scores and facets (DD-089)."""
         ...
@@ -344,6 +348,10 @@ class EntityStore:
     async def list_tasks(self, *, open_only: bool = False) -> list[tuple[StoredTask, DocumentVersion]]:
         """Every task, or those ``PENDING`` or ``IN_PROGRESS``, oldest first (TSK-04, TSK-06)."""
         return await self._documents.list_tasks(open_only=open_only)
+
+    async def find_pending_tasks(self, *, instance_guid: str, entity_guid: str) -> list[StoredTask]:
+        """The ``PENDING`` tasks whose parameters name both these GUIDs, oldest first (TSK-03)."""
+        return await self._documents.find_pending_tasks(instance_guid=instance_guid, entity_guid=entity_guid)
 
     async def get_classifications(self, guids: Sequence[str]) -> dict[str, VersionedClassification]:
         """The classification instances with these GUIDs that exist, as last written (CLS-02, DD-070)."""

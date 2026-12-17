@@ -97,6 +97,10 @@ class OnlyContract:
         """The real store's tasks."""
         return await self._real.list_tasks(open_only=open_only)
 
+    async def find_pending_tasks(self, *, instance_guid: str, entity_guid: str) -> list[StoredTask]:
+        """The real store's pending tasks of one instance and entity."""
+        return await self._real.find_pending_tasks(instance_guid=instance_guid, entity_guid=entity_guid)
+
     async def search(self, query: SearchQuery) -> SearchHits:
         """The real store's search."""
         return await self._real.search(query)

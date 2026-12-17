@@ -260,6 +260,10 @@ class StoreDocuments(EntityDocuments, Protocol):
         """Every task, or those ``PENDING`` or ``IN_PROGRESS``, oldest first, as of now (TSK-04, TSK-06)."""
         ...
 
+    async def find_pending_tasks(self, *, instance_guid: str, entity_guid: str) -> list[StoredTask]:
+        """The ``PENDING`` tasks whose parameters name both these GUIDs, oldest first, as of now (TSK-03)."""
+        ...
+
     async def restore(self, guid: str, before: StoredEntity | None) -> None:
         """Put back an entity's state before a write, or delete one the write created."""
         ...

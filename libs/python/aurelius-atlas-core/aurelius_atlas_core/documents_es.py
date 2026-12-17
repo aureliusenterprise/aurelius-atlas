@@ -145,8 +145,8 @@ class ElasticsearchEntityDocuments:
     async def prepare(self) -> None:
         """Create each index behind its alias unless it exists (ENS-01).
 
-        An existing entity or relationship index gets the fields it lacks mapped, as ``references`` (EDL-10) and
-        ``appSearchState`` (DD-520); mapped ones stay.
+        An existing entity, relationship or task index gets the fields it lacks mapped, as ``references`` (EDL-10),
+        ``appSearchState`` (DD-520) and the task parameters a pending lookup filters on (TSK-03); mapped ones stay.
         Every existing index gets the settings of a new one, as its replicas (IDX-02). With embedding on, the entity
         index keeps each document's source as written beside its vector: a new one is created so, and an existing
         one that is not moves to a new generation behind its alias first (VEC-03, DD-434, DD-439).
@@ -200,7 +200,7 @@ class ElasticsearchEntityDocuments:
             await self._client.indices.put_mapping(
                 index=alias, properties=mapping["properties"], dynamic_templates=mapping["dynamic_templates"]
             )
-        elif alias == self._linked[LinkedKind.RELATIONSHIP]:
+        elif alias in (self._linked[LinkedKind.RELATIONSHIP], self._linked[LinkedKind.TASK]):
             await self._client.indices.put_mapping(index=alias, properties=mapping["properties"])
         await self._client.indices.put_settings(index=alias, settings=settings)
 
@@ -343,6 +343,23 @@ class ElasticsearchEntityDocuments:
             if len(hits) < TASK_PAGE:
                 return found
             after = hits[-1]["sort"]
+
+    async def find_pending_tasks(self, *, instance_guid: str, entity_guid: str) -> list[StoredTask]:
+        """``PENDING`` tasks of one instance and entity, by the indexed parameters; never the whole index (TSK-03)."""
+        index = self._linked[LinkedKind.TASK]
+        response = await self._client.search(
+            index=index,
+            size=TASK_PAGE,
+            query=es_clauses.filter_(
+                [
+                    es_clauses.term("status", TaskStatus.PENDING.value),
+                    es_clauses.term("parameters.classificationVertexId", instance_guid),
+                    es_clauses.term("parameters.entityGuid", entity_guid),
+                ]
+            ),
+            sort=[{"createdTime": "asc"}, {"guid": "asc"}],
+        )
+        return [StoredTask.model_validate(hit["_source"]) for hit in response["hits"]["hits"]]
 
     async def _listing(self, field: str, guids: Sequence[str]) -> list[VersionedEntity]:
         if not guids:
