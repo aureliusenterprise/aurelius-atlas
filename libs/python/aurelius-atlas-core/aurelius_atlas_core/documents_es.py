@@ -450,8 +450,21 @@ class ElasticsearchEntityDocuments:
         """The entries of the journal as the last refresh shows them: recovery reads only entries whose lease has
         passed, long after the index's own refresh (DD-247), and acts on each as ``get_journal`` reads it.
         """  # noqa: D205 - one sentence
-        response = await self._client.search(index=self._journal, size=JOURNAL_PAGE, query=es_clauses.match_all())
-        return [JournalEntry.model_validate(hit["_source"]) for hit in response["hits"]["hits"]]
+        found: list[JournalEntry] = []
+        after: list[Any] | None = None
+        while True:
+            response = await self._client.search(
+                index=self._journal,
+                size=JOURNAL_PAGE,
+                query=es_clauses.match_all(),
+                sort=[{"writeId": "asc"}],
+                search_after=after,
+            )
+            hits = response["hits"]["hits"]
+            found += [JournalEntry.model_validate(hit["_source"]) for hit in hits]
+            if len(hits) < JOURNAL_PAGE:
+                return found
+            after = hits[-1]["sort"]
 
     async def count_type(self, type_name: str) -> int:
         """Count the entities of the type (DD-048): every write refreshes, so the count is current (ENS-11)."""

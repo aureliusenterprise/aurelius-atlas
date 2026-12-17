@@ -219,6 +219,21 @@ async def test__the_journal_holds_writes_in_flight(documents: ElasticsearchEntit
     assert fake.refreshes == []
 
 
+@pytest.mark.covers(f"{E}.journal", rules=["ENS-07"])
+async def test__the_journal_pages_past_one_page_of_entries(
+    documents: ElasticsearchEntityDocuments, fake: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Recovery sees every entry, not only the first page: the read asks again until a page comes back short."""
+    monkeypatch.setattr(documents_es, "JOURNAL_PAGE", 4)
+    entries = [JournalEntry(write_id=f"w{i:02}", lease_until=i) for i in range(10)]
+
+    for entry in entries:
+        await documents.put_journal(entry)
+
+    assert await documents.journal() == entries
+    assert fake.write_refreshes == []
+
+
 @pytest.mark.covers(f"{D}.JournalEntry.before_entity", rules=["ENS-07"])
 def test__a_journal_entry_keeps_the_state_before() -> None:
     """``before`` holds an entity's JSON, or null for one the write created."""
