@@ -108,15 +108,56 @@ class DataAccess:
             raise AtlasError(AtlasErrorCode.INSTANCE_GUID_DELETED, obj.guid)
         return dto.from_entity(found)
 
-    async def load_all[T: ModelObject](self, objects: Sequence[T]) -> list[T]:
-        """``load`` of each, those failing to load left out."""
-        found = []
+    async def load_many[T: ModelObject](self, objects: Sequence[T], *, missing_ok: bool = False) -> list[T]:
+        """``load`` of each, the entities their GUIDs name read in one request (DD-709).
+
+        The objects sharing one type are read together through ``entities_with_ext_info``; each is then checked
+        as ``load`` checks it, so a GUID no entity has, an entity of another type, or a deleted one raises unless
+        ``missing_ok`` leaves it out. An object with no GUID yet is loaded on its own by its unique attributes.
+
+        Raises:
+            AtlasError: ``INSTANCE_GUID_NOT_FOUND``, ``UNAUTHORIZED_ACCESS``, ``UNEXPECTED_TYPE`` or
+                ``INSTANCE_GUID_DELETED`` for an object, unless ``missing_ok``.
+        """
+        to_read = [obj for obj in objects if obj.guid and not obj.guid.startswith("-")]
+        found = await EntityRetriever(self._store).entities_with_ext_info(
+            [obj.guid for obj in to_read], missing_ok=True
+        )
+        entities = {entity.guid: entity for entity in found.entities or []}
+        loaded: list[T] = []
         for obj in objects:
-            try:
-                found.append(await self.load(obj))
-            except AtlasError:
+            if not obj.guid or obj.guid.startswith("-"):
+                try:
+                    loaded.append(await self.load(obj))
+                except AtlasError:
+                    if not missing_ok:
+                        raise
                 continue
-        return found
+            dto = self._dto(obj)
+            entity = entities.get(obj.guid)
+            error = self._check_found(dto, obj.guid, entity)
+            if error is None:
+                loaded.append(dto.from_entity(AtlasEntityWithExtInfo(entity=entity)))
+            elif not missing_ok:
+                raise error
+        return loaded
+
+    def _check_found[T: ModelObject](
+        self, dto: DataTransferObject[T], guid: str, entity: AtlasEntity | None
+    ) -> AtlasError | None:
+        """The error ``load`` raises for this entity read by GUID, or None to answer it; the read is checked."""
+        if entity is None:
+            return AtlasError(AtlasErrorCode.INSTANCE_GUID_NOT_FOUND, guid)
+        self._authorizer.verify_access(AtlasPrivilege.ENTITY_READ, "read entity: guid=", guid)
+        if entity.type_name != dto.type_name:
+            return AtlasError(AtlasErrorCode.UNEXPECTED_TYPE, dto.type_name, entity.type_name)
+        if entity.status is EntityStatus.DELETED:
+            return AtlasError(AtlasErrorCode.INSTANCE_GUID_DELETED, guid)
+        return None
+
+    async def load_all[T: ModelObject](self, objects: Sequence[T]) -> list[T]:
+        """``load`` of each in one read, those failing to load left out."""
+        return await self.load_many(objects, missing_ok=True)
 
     async def delete(self, guid: str) -> None:
         """``delete``: the entity, as the server deletes entities."""

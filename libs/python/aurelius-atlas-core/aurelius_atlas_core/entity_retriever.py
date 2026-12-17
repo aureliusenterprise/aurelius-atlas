@@ -74,20 +74,27 @@ class EntityRetriever:
         """
         return await self._with_ext_info(await self._found(guid))
 
-    async def entities_with_ext_info(self, guids: Sequence[str]) -> AtlasEntitiesWithExtInfo:
+    async def entities_with_ext_info(
+        self, guids: Sequence[str], *, missing_ok: bool = False
+    ) -> AtlasEntitiesWithExtInfo:
         """The entities with these GUIDs, in order, sharing their referred entities (ERD-02, ``getByIds``).
+
+        With ``missing_ok``, a GUID no entity has is left out rather than an error; used by a batched read that
+        skips absent items the way ``DataAccess.load_all`` skips those that fail to load.
 
         Raises:
             AtlasError: ``INSTANCE_GUID_NOT_FOUND`` naming the first GUID no entity has.
         """
         found = await self._store.get_many(guids)
-        missing = next((guid for guid in guids if guid not in found), None)
-        if missing is not None:
-            raise AtlasError(AtlasErrorCode.INSTANCE_GUID_NOT_FOUND, missing)
+        if not missing_ok:
+            missing = next((guid for guid in guids if guid not in found), None)
+            if missing is not None:
+                raise AtlasError(AtlasErrorCode.INSTANCE_GUID_NOT_FOUND, missing)
         result = AtlasEntitiesWithExtInfo()
         reading = _Reading(self._store, result, min_ext_info=self._min_ext_info, relationships=self._relationships)
         for guid in guids:
-            result.add_entity(await reading.entity(found[guid].entity))
+            if guid in found:
+                result.add_entity(await reading.entity(found[guid].entity))
         result.compact()
         return result
 

@@ -35,13 +35,19 @@ MODELS = BUILTIN_MODELS_DIR / "0000-Area0"
 
 
 @pytest.fixture
-def store() -> EntityStore:
+def documents() -> MemoryEntityDocuments:
+    """The in-memory documents of the store."""
+    return MemoryEntityDocuments()
+
+
+@pytest.fixture
+def store(documents: MemoryEntityDocuments) -> EntityStore:
     """A store with the base and glossary models."""
     registry = TypeRegistry()
     with registry.update() as transient:
         for name in ("0010-base_model.json", "0011-glossary_model.json"):
             transient.add_types(AtlasTypesDef.model_validate(json.loads((MODELS / name).read_text(encoding="utf-8"))))
-    return EntityStore(registry, MemoryEntityDocuments())
+    return EntityStore(registry, documents)
 
 
 @pytest.fixture
@@ -361,3 +367,31 @@ async def test__a_glossarys_terms_are_listed_by_name(service: GlossaryService, b
     assert [term.name for term in terms] == ["c", "b"]
     detailed = await service.get_detailed_glossary(bank.guid)
     assert set((detailed.term_info or {}).keys()) == {term.guid for term in created}
+
+
+@pytest.mark.covers(
+    f"{S}.get_glossary_terms",
+    "aurelius_atlas_core.data_access.DataAccess.load_many",
+    "aurelius_atlas_core.entity_retriever.EntityRetriever.entities_with_ext_info",
+    rules=["GTM-06"],
+)
+async def test__a_glossarys_term_page_is_read_in_one_request(
+    service: GlossaryService, bank: AtlasGlossary, documents: MemoryEntityDocuments
+) -> None:
+    """Loading each term on its own is one read per term; reading the page's GUIDs together is one (DD-709).
+
+    The terms returned are the same either way, so the reads of a term page must not grow with its size.
+    """
+    for name in (f"t{n:02}" for n in range(30)):
+        await service.create_term(new_term(name, bank.guid))
+    await service.get_glossary_terms(bank.guid, 0, -1, SortOrder.ASCENDING)  # warm any lazy reads
+
+    documents.entity_reads = 0
+    one = await service.get_glossary_terms(bank.guid, 0, 1, SortOrder.ASCENDING)
+    single = documents.entity_reads
+    documents.entity_reads = 0
+    whole = await service.get_glossary_terms(bank.guid, 0, -1, SortOrder.ASCENDING)
+    assert len(one) == 1
+    assert len(whole) == 30
+    assert [term.guid for term in one] == [term.guid for term in whole[:1]]
+    assert documents.entity_reads == single, "the term page's reads must not grow with its size"
