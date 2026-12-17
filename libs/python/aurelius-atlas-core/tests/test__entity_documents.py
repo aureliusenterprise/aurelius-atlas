@@ -196,6 +196,43 @@ async def test__a_reservation_is_create_only_and_released_by_its_holder(
 
 
 @pytest.mark.covers(
+    f"{E}.reserve_many",
+    "aurelius_atlas_core.testing.memory.MemoryEntityDocuments.reserve_many",
+    rules=["ENS-05", "ENS-11", "IDX-01"],
+)
+async def test__many_reservations_rise_one_request_and_answer_the_holders(
+    documents: ElasticsearchEntityDocuments, fake: FakeClient
+) -> None:
+    """A free key is taken by the request; a held one answers its holder, its own holder included; memory agrees.
+
+    The taken keys come back by ``mget``, so the request costs two reads at most and none for an empty list (ENS-11).
+    """
+    first = Reservation.model_validate({"key": "k", "guid": "a", "write_id": "w1"})
+    second = Reservation.model_validate({"key": "m", "guid": "b", "write_id": "w1"})
+
+    assert await documents.reserve_many([first, second]) == {}
+    assert await documents.reserve_many(
+        [
+            Reservation.model_validate({"key": "k", "guid": "b", "write_id": "w2"}),
+            Reservation.model_validate({"key": "m", "guid": "b", "write_id": "w2"}),
+        ]
+    ) == {"k": first, "m": second}
+    assert await documents.reserve_many([]) == {}
+    assert await documents.reservations(["k", "m"]) == {"k": first, "m": second}
+    assert fake.write_refreshes == []
+
+    memory = MemoryEntityDocuments()
+    assert await memory.reserve_many([first, second]) == {}
+    assert await memory.reserve_many(
+        [
+            Reservation.model_validate({"key": "k", "guid": "b", "write_id": "w2"}),
+            Reservation.model_validate({"key": "m", "guid": "b", "write_id": "w2"}),
+        ]
+    ) == {"k": first, "m": second}
+    assert await memory.reserve_many([]) == {}
+
+
+@pytest.mark.covers(
     f"{E}.put_journal", f"{E}.journal", f"{E}.get_journal", f"{E}.delete_journal", rules=["ENS-07", "ENS-11", "IDX-01"]
 )
 async def test__the_journal_holds_writes_in_flight(documents: ElasticsearchEntityDocuments, fake: FakeClient) -> None:
@@ -217,6 +254,47 @@ async def test__the_journal_holds_writes_in_flight(documents: ElasticsearchEntit
     assert await documents.get_journal("w") is None
     assert fake.write_refreshes == []
     assert fake.refreshes == []
+
+
+@pytest.mark.covers(f"{E}.journal", rules=["ENS-07"])
+async def test__the_journal_pages_past_one_page_of_entries(
+    documents: ElasticsearchEntityDocuments, fake: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Recovery sees every entry, not only the first page: the read asks again until a page comes back short."""
+    monkeypatch.setattr(documents_es, "JOURNAL_PAGE", 4)
+    entries = [JournalEntry(write_id=f"w{i:02}", lease_until=i) for i in range(10)]
+
+    for entry in entries:
+        await documents.put_journal(entry)
+
+    assert await documents.journal() == entries
+    assert fake.write_refreshes == []
+
+
+@pytest.mark.covers(f"{E}.journal", f"{E}.prepare", rules=["ENS-07", "ENS-01"])
+async def test__the_journal_sorts_on_a_field_its_index_maps(
+    documents: ElasticsearchEntityDocuments, fake: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Recovery sorts the journal by ``writeId``, so the index must map it as a keyword.
+
+    Elasticsearch refuses to sort on a field an index does not map, and the fake answers any sort regardless, so
+    this reads the sort the paging search asks and checks it against the field the create-time mapping declares.
+    """
+    await documents.put_journal(JournalEntry(write_id="w", lease_until=1))
+    searches: list[dict[str, Any]] = []
+    answer = fake.search
+
+    async def recorded(**request: Any) -> dict[str, Any]:  # noqa: ANN401 - Elasticsearch's keyword arguments
+        searches.append(request)
+        return await answer(**request)
+
+    monkeypatch.setattr(fake, "search", recorded)
+    await documents.journal()
+
+    sorted_fields = {field for clause in searches[0]["sort"] for field in clause}
+    mapped = set(fake.index_mappings["t-entity-journal-000001"]["properties"])
+    assert sorted_fields == {"writeId"}
+    assert sorted_fields <= mapped
 
 
 @pytest.mark.covers(f"{D}.JournalEntry.before_entity", rules=["ENS-07"])
@@ -270,6 +348,7 @@ async def test__entities_of_a_type_are_counted_on_the_written_index(
             "prepare",
             "restore",
             "reserve",
+            "reserve_many",
             "reservations",
             "release",
             "put_journal",
@@ -281,6 +360,7 @@ async def test__entities_of_a_type_are_counted_on_the_written_index(
             "of_types",
             "classified",
             "list_tasks",
+            "find_pending_tasks",
             "search",
             "classifications_of_types",
             "terms",
@@ -330,7 +410,7 @@ async def test__referring_entities_are_found_page_by_page_and_removals_are_bulk_
     assert set(await documents.get(["a", "c"])) == {"a"}
     assert set(fake.write_refreshes) == {("t-entities", "true")}
     assert fake.refreshes == []
-    assert fake.mapping_updates == ["t-entities", "t-relationships"]
+    assert fake.mapping_updates == ["t-entities", "t-entity-journal", "t-relationships", "t-tasks"]
 
 
 @pytest.mark.covers(f"{E}.classified", rules=["PRO-07"])
@@ -366,6 +446,56 @@ async def test__tasks_are_listed_oldest_first_all_or_open(
     waiting = [task.guid for task, _ in await documents.list_tasks(open_only=True)]
 
     assert (every, waiting) == (["a", "b", "c"], ["a", "b"])
+
+
+@pytest.mark.covers(f"{E}.find_pending_tasks", f"{E}.prepare", rules=["TSK-03"])
+async def test__pending_tasks_of_one_instance_and_entity_are_found_by_their_parameters(
+    documents: ElasticsearchEntityDocuments, fake: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The ``PENDING`` tasks of both GUIDs, oldest first, in one search of three terms (TSK-03).
+
+    The terms filter the two parameter sub-fields, so the index maps them as keywords; a task of another
+    instance, another entity or another status is no match, and none of them is read to find that out.
+    """
+    parameters = {"classificationVertexId": "k", "entityGuid": "a", "classificationName": "c_pii"}
+    tasks = [
+        StoredTask(guid="b", type="t", created_time=2, parameters=parameters),
+        StoredTask(guid="a", type="t", created_time=1, parameters=parameters),
+        StoredTask(guid="c", type="t", created_time=3, parameters={**parameters, "entityGuid": "other"}),
+        StoredTask(guid="d", type="t", created_time=4, parameters={**parameters, "classificationVertexId": "other"}),
+        StoredTask(guid="e", type="t", created_time=5, parameters=parameters, status=TaskStatus.IN_PROGRESS),
+        StoredTask(guid="f", type="t", created_time=6),
+    ]
+    await documents.write([], [], {LinkedKind.TASK: LinkedWrite([(task, None) for task in tasks])})
+    requests: list[dict[str, Any]] = []
+    answer = fake.search
+
+    async def recorded(**request: Any) -> dict[str, Any]:  # noqa: ANN401 - Elasticsearch's keyword arguments
+        requests.append(request)
+        return await answer(**request)
+
+    monkeypatch.setattr(fake, "search", recorded)
+
+    found = await documents.find_pending_tasks(instance_guid="k", entity_guid="a")
+
+    assert [task.guid for task in found] == ["a", "b"]
+    assert [task.parameters for task in found] == [parameters, parameters]
+    assert await documents.find_pending_tasks(instance_guid="k", entity_guid="nothing") == []
+    assert len(requests) == 2
+    assert requests[0]["query"] == {
+        "bool": {
+            "filter": [
+                {"term": {"status": "PENDING"}},
+                {"term": {"parameters.classificationVertexId": "k"}},
+                {"term": {"parameters.entityGuid": "a"}},
+            ]
+        }
+    }
+    assert fake.index_mappings["t-tasks-000001"]["properties"]["parameters"] == {
+        "type": "object",
+        "dynamic": False,
+        "properties": {"entityGuid": {"type": "keyword"}, "classificationVertexId": {"type": "keyword"}},
+    }
 
 
 @pytest.mark.covers(

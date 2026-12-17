@@ -194,6 +194,10 @@ class WriteStore(Protocol):
         """Every task, or those ``PENDING`` or ``IN_PROGRESS``, oldest first (TSK-04, TSK-06)."""
         ...
 
+    async def find_pending_tasks(self, *, instance_guid: str, entity_guid: str) -> list[StoredTask]:
+        """The ``PENDING`` tasks whose parameters name both these GUIDs, oldest first (TSK-03)."""
+        ...
+
     async def search(self, query: SearchQuery) -> SearchHits:
         """The entities of a search query's page, how many match it in all, their scores and facets (DD-089)."""
         ...
@@ -204,8 +208,14 @@ class WriteStore(Protocol):
         relationship_changes: Sequence[RelationshipChange] = (),
         classification_changes: Sequence[ClassificationChange] = (),
         task_changes: Sequence[TaskChange] = (),
+        *,
+        notify: bool = True,
     ) -> None:
-        """Write the changes of one request, all or nothing (ENS-05, ENS-07, ENS-08)."""
+        """Write the changes of one request, all or nothing (ENS-05, ENS-07, ENS-08).
+
+        With ``notify`` false the committed write wakes no listener, so a wrapper that wakes them itself later
+        can hold one write back without touching the shared lists (WRS-08, DD-777).
+        """
         ...
 
 
@@ -339,6 +349,10 @@ class EntityStore:
         """Every task, or those ``PENDING`` or ``IN_PROGRESS``, oldest first (TSK-04, TSK-06)."""
         return await self._documents.list_tasks(open_only=open_only)
 
+    async def find_pending_tasks(self, *, instance_guid: str, entity_guid: str) -> list[StoredTask]:
+        """The ``PENDING`` tasks whose parameters name both these GUIDs, oldest first (TSK-03)."""
+        return await self._documents.find_pending_tasks(instance_guid=instance_guid, entity_guid=entity_guid)
+
     async def get_classifications(self, guids: Sequence[str]) -> dict[str, VersionedClassification]:
         """The classification instances with these GUIDs that exist, as last written (CLS-02, DD-070)."""
         found = await self._documents.get_linked(LinkedKind.CLASSIFICATION, list(dict.fromkeys(guids)))
@@ -354,11 +368,14 @@ class EntityStore:
         relationship_changes: Sequence[RelationshipChange] = (),
         classification_changes: Sequence[ClassificationChange] = (),
         task_changes: Sequence[TaskChange] = (),
+        *,
+        notify: bool = True,
     ) -> None:
         """Write new, changed and removed entities and the documents they list, all or nothing, through the journal.
 
         ENS-05, ENS-07, ENS-08. Each written entity carries the GUIDs its references name (DD-057); removals,
-        relationships and classification instances are journaled too (DD-056, DD-062, DD-071).
+        relationships and classification instances are journaled too (DD-056, DD-062, DD-071). With ``notify``
+        false the committed write wakes no listener (WRS-08, DD-777).
 
         Raises:
             UniqueValueTakenError: A unique value is held by another entity.
@@ -417,7 +434,8 @@ class EntityStore:
         for key, guid in released:
             await self._documents.release(key.id, guid)
         await self._documents.delete_journal(write_id)
-        self._notify(task_changes)
+        if notify:
+            self._notify(task_changes)
 
     def _notify(self, task_changes: Sequence[TaskChange]) -> None:
         """Wake the write listeners after every committed write (ASU-07), and the task listeners after one that
@@ -555,10 +573,13 @@ class EntityStore:
         return needed, released
 
     async def _reserve(self, needed: Sequence[tuple[UniqueKey, str]], write_id: str) -> UniqueValueTakenError | None:
-        """Reserve each value; the error for the first one another entity holds, else None."""
+        """Reserve each value in one request; the error for the first one another entity holds, else None."""
+        wanted = [
+            Reservation.model_validate({"key": key.id, "guid": guid, "write_id": write_id}) for key, guid in needed
+        ]
+        holders = await self._documents.reserve_many(wanted)
         for key, guid in needed:
-            wanted = Reservation.model_validate({"key": key.id, "guid": guid, "write_id": write_id})
-            holder = await self._documents.reserve(wanted)
+            holder = holders.get(key.id)
             if holder is not None and holder.guid != guid:
                 return UniqueValueTakenError(key, holder.guid)
         return None

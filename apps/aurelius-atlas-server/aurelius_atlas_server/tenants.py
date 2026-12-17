@@ -5,6 +5,7 @@ served; provisioning and removal pass through ``provisioning`` and ``removing``,
 half made or half removed. ``TenantDirectory`` keeps the server's view of the provisioned tenants current.
 """
 
+import asyncio
 import dataclasses
 import time
 from collections.abc import Callable
@@ -145,6 +146,7 @@ class TenantDirectory:
         self._refresh = refresh_seconds
         self._clock = clock
         self._read_at: float | None = None
+        self._refreshing = asyncio.Lock()
         self.tenancy = base
 
     async def load(self) -> Tenancy:
@@ -155,7 +157,12 @@ class TenantDirectory:
         return self.tenancy
 
     async def current(self) -> Tenancy:
-        """The provisioned tenants, read again when the last read is ``refresh_seconds`` old (DD-575)."""
-        if self._read_at is None or self._clock() - self._read_at >= self._refresh:
-            return await self.load()
-        return self.tenancy
+        """The provisioned tenants, read again when the last read is ``refresh_seconds`` old; concurrent callers
+        after expiry wait for the one read, not one each (DD-575).
+        """  # noqa: D205 - one sentence
+        if self._read_at is not None and self._clock() - self._read_at < self._refresh:
+            return self.tenancy
+        async with self._refreshing:
+            if self._read_at is None or self._clock() - self._read_at >= self._refresh:
+                return await self.load()
+            return self.tenancy

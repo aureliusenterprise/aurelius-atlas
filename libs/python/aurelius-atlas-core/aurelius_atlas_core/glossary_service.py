@@ -113,14 +113,13 @@ class GlossaryService:
                 size=MAX_GLOSSARIES,
             )
         )
-        retriever = EntityRetriever(self._store)
-        found = []
-        for stored in paginate(hits.entities, offset, limit):
-            entity = (await retriever.entity_with_ext_info(stored.guid)).entity
-            self._authorizer.verify_access(AtlasPrivilege.ENTITY_READ, "read entity: guid=", stored.guid)
-            if entity is not None:
-                found.append(glossary_from(entity))
-        return found
+        page = paginate(hits.entities, offset, limit)
+        found = await EntityRetriever(self._store).entities_with_ext_info([stored.guid for stored in page])
+        glossaries = []
+        for entity in found.entities or []:
+            self._authorizer.verify_access(AtlasPrivilege.ENTITY_READ, "read entity: guid=", str(entity.guid))
+            glossaries.append(glossary_from(entity))
+        return glossaries
 
     async def create_glossary(self, glossary: AtlasGlossary | None) -> AtlasGlossary:
         """``createGlossary`` (GLS-02).
@@ -272,7 +271,7 @@ class GlossaryService:
     ) -> list[AtlasGlossaryCategory]:
         """``getGlossaryCategories``: the categories of those headers (GLS-05)."""
         headers = await self.get_glossary_categories_headers(guid, offset, limit, sort_order)
-        return [await self._data_access.load(category_skeleton(header.category_guid)) for header in headers]
+        return await self._data_access.load_many([category_skeleton(str(header.category_guid)) for header in headers])
 
     async def get_related_categories(self, guid: str) -> dict[str, list[AtlasRelatedCategoryHeader]]:
         """``getRelatedCategories``: its parent and children, each only when there is one (GCT-07)."""
@@ -481,7 +480,7 @@ class GlossaryService:
     ) -> list[AtlasGlossaryTerm]:
         """``getGlossaryTerms``: the terms of those headers (GTM-06)."""
         headers = await self.get_glossary_terms_headers(guid, offset, limit, sort_order)
-        return [await self._data_access.load(term_skeleton(header.term_guid)) for header in headers]
+        return await self._data_access.load_many([term_skeleton(str(header.term_guid)) for header in headers])
 
     async def get_category_terms(
         self, guid: str, offset: int, limit: int, sort_order: SortOrder

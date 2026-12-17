@@ -22,6 +22,8 @@ MAX_ENTRIES = 10_000
 """The most entries a ZIP may hold; a ZIP past this is refused as a zip bomb."""
 MAX_TOTAL_SIZE = 512 * 1024 * 1024
 """The most bytes the ZIP's entries may hold decompressed; a ZIP past this is refused as a zip bomb."""
+READ_CHUNK_SIZE = 64 * 1024
+"""How many decompressed bytes of an entry are read at a time, so the size guard can stop before the entry ends."""
 
 
 class ZipSource:
@@ -43,10 +45,8 @@ class ZipSource:
                     raise AtlasError(AtlasErrorCode.PAYLOAD_TOO_LARGE, "zip", MAX_ENTRIES)
                 for name in names:
                     key = name.replace(".json", "")
-                    data = archive.read(name)
+                    data = self._read(archive, name, total_size)
                     total_size += len(data)
-                    if total_size > MAX_TOTAL_SIZE:
-                        raise AtlasError(AtlasErrorCode.PAYLOAD_TOO_LARGE, "zip", MAX_TOTAL_SIZE)
                     self._entries.setdefault(key, data.decode("utf-8", errors="replace"))
         except zipfile.BadZipFile:
             self._entries = {}
@@ -59,6 +59,23 @@ class ZipSource:
         """``getPosition``: how many entities were read."""
         self.import_transform: ImportTransforms | None = None
         """``setImportTransform``: the transforms each entity read goes through (ITR-01)."""
+
+    @staticmethod
+    def _read(archive: zipfile.ZipFile, name: str, already_read: int) -> bytes:
+        """One entry's bytes, read in chunks so a zip bomb is refused before its whole entry is held.
+
+        ``already_read`` is what the ZIP's earlier entries took. The entry is refused as soon as the two pass
+        ``MAX_TOTAL_SIZE``, so an entry that decompresses to gigabytes costs one chunk more, never the lot.
+        """
+        chunks: list[bytes] = []
+        read = 0
+        with archive.open(name) as entry:
+            while chunk := entry.read(READ_CHUNK_SIZE):
+                chunks.append(chunk)
+                read += len(chunk)
+                if already_read + read > MAX_TOTAL_SIZE:
+                    raise AtlasError(AtlasErrorCode.PAYLOAD_TOO_LARGE, "zip", MAX_TOTAL_SIZE)
+        return b"".join(chunks)
 
     def types_def(self) -> AtlasTypesDef:
         """``getTypesDef``: the export's types, none when the ZIP holds none."""

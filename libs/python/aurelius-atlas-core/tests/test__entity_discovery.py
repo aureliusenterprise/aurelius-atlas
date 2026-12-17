@@ -4,6 +4,8 @@ Read from ``AtlasEntityGraphDiscoveryV2``, ``IDBasedEntityResolver``, ``UniqAttr
 ``EntityGraphDiscoveryContext`` and ``EntityGraphMapper.validateCustomAttributes``/``validateLabels`` of Atlas 2.4.0.
 """
 
+import math
+
 import pytest
 from aurelius_atlas_core.entity_discovery import (
     DiscoveryContext,
@@ -22,8 +24,12 @@ from aurelius_atlas_core.testing.entity_samples import sample_entity, sample_reg
 from aurelius_atlas_core.testing.memory import MemoryEntityDocuments
 from aurelius_atlas_model.errors import AtlasError, AtlasErrorCode
 from aurelius_atlas_model.instance import AtlasEntitiesWithExtInfo, AtlasEntity, AtlasEntityExtInfo, AtlasObjectId
+from aurelius_atlas_model.typedef import AtlasTypesDef
+from aurelius_atlas_typesystem.registry import TypeRegistry
 
 D = "aurelius_atlas_core.entity_discovery"
+
+LOOKUPS = 2000
 
 
 @pytest.fixture
@@ -82,6 +88,43 @@ def test__an_object_id_resolves_also_through_a_sub_type() -> None:
     assert context.resolved_object_id(AtlasObjectId(type_name="s_ref", unique_attributes=values), []) is None
 
 
+@pytest.mark.covers(f"{D}.DiscoveryContext.resolved_object_id", rules=["EWR-05"])
+def test__many_unique_attribute_references_resolve_without_quadratic_scans(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Resolving 2000 references costs comparisons in proportion to them, not one scan of every record per lookup."""
+    comparisons = 0
+    real_eq = AtlasObjectId.__eq__
+
+    def counted(self: AtlasObjectId, other: object) -> bool:
+        nonlocal comparisons
+        comparisons += 1
+        return real_eq(self, other)
+
+    monkeypatch.setattr(AtlasObjectId, "__eq__", counted)
+
+    context = DiscoveryContext()
+    for i in range(LOOKUPS):
+        context.add_resolved_by_unique(
+            AtlasObjectId(type_name="s_table", unique_attributes={"qualifiedName": f"t{i}"}), as_assigned_guid(f"g{i}")
+        )
+    context.add_resolved_by_unique(
+        AtlasObjectId(guid="g-guid", type_name="s_table", unique_attributes={"qualifiedName": "t-guid"}),
+        as_assigned_guid("g-guid"),
+    )
+    comparisons = 0
+
+    for i in range(LOOKUPS):
+        values = {"qualifiedName": f"t{i}"}
+        assert context.resolved_object_id(AtlasObjectId(type_name="s_ref", unique_attributes=values), ["s_table"]) == (
+            f"g{i}"
+        )
+    by_guid = AtlasObjectId(guid="g-guid", type_name="s_table", unique_attributes={"qualifiedName": "t-guid"})
+    assert context.resolved_object_id(by_guid, []) == "g-guid"
+
+    assert comparisons <= 10 * LOOKUPS
+
+
 @pytest.mark.covers(f"{D}.EntityDiscovery.entity_type", f"{D}.EntityDiscovery.validate_and_normalize", rules=["EWR-07"])
 async def test__an_entity_is_checked_then_normalised(store: EntityStore) -> None:
     """The GUID, the type, then the type's messages; a valid entity is normalised in place."""
@@ -108,6 +151,46 @@ async def test__an_entity_is_checked_then_normalised(store: EntityStore) -> None
         with pytest.raises(AtlasError) as raised:
             discovery.validate_and_normalize(entity, for_update=False)
         assert (raised.value.code, raised.value.message) == (code, message)
+
+
+@pytest.mark.covers(f"{D}.EntityDiscovery.validate_and_normalize", rules=["EWR-07"])
+async def test__nan_and_infinity_are_invalid_values_not_errors() -> None:
+    """Python's JSON reads the ``NaN`` and ``Infinity`` literals; validation reports them, it does not raise.
+
+    ``long`` and ``bigdecimal`` refuse them in ``get_normalized_value``, so the check reports the normal
+    invalid-value message for each attribute, on create and on update alike.
+    """
+    registry = TypeRegistry()
+    with registry.update() as transient:
+        transient.add_types(
+            AtlasTypesDef.model_validate(
+                {
+                    "entityDefs": [
+                        {
+                            "name": "n",
+                            "attributeDefs": [
+                                {"name": "a", "typeName": "long", "isOptional": True},
+                                {"name": "b", "typeName": "bigdecimal", "isOptional": True},
+                            ],
+                        }
+                    ]
+                }
+            )
+        )
+    discovery = EntityDiscovery(EntityStore(registry, MemoryEntityDocuments()), stream())
+
+    for value, text in ((math.nan, "NaN"), (math.inf, "Infinity"), (-math.inf, "-Infinity")):
+        for for_update in (False, True):
+            entity = AtlasEntity(type_name="n", attributes={"a": value, "b": value})
+            with pytest.raises(AtlasError) as raised:
+                discovery.validate_and_normalize(entity, for_update=for_update)
+            assert (raised.value.code, raised.value.message) == (
+                AtlasErrorCode.INSTANCE_CRUD_INVALID_PARAMS,
+                (
+                    "Invalid instance creation/updation parameters passed : "
+                    f"[n.a={text}: invalid value for type long, n.b={text}: invalid value for type bigdecimal]"
+                ),
+            )
 
 
 @pytest.mark.covers(f"{D}.process_dynamic_attributes", rules=["EWR-03"])

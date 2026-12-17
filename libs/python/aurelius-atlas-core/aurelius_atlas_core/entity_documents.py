@@ -260,12 +260,20 @@ class StoreDocuments(EntityDocuments, Protocol):
         """Every task, or those ``PENDING`` or ``IN_PROGRESS``, oldest first, as of now (TSK-04, TSK-06)."""
         ...
 
+    async def find_pending_tasks(self, *, instance_guid: str, entity_guid: str) -> list[StoredTask]:
+        """The ``PENDING`` tasks whose parameters name both these GUIDs, oldest first, as of now (TSK-03)."""
+        ...
+
     async def restore(self, guid: str, before: StoredEntity | None) -> None:
         """Put back an entity's state before a write, or delete one the write created."""
         ...
 
     async def reserve(self, reservation: Reservation) -> Reservation | None:
         """Make a reservation, create-only; the one holding the key when it is taken."""
+        ...
+
+    async def reserve_many(self, reservations: Sequence[Reservation]) -> dict[str, Reservation]:
+        """Reserve each in one request; the keys another entity holds, with their holder."""
         ...
 
     async def reservations(self, keys: Sequence[str]) -> dict[str, Reservation]:

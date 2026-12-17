@@ -217,6 +217,38 @@ async def test__a_classification_with_a_pending_task_cannot_be_deleted(store: En
 
 
 @pytest.mark.covers(
+    f"{C}.delete_classification", "aurelius_atlas_core.entity_store.EntityStore.find_pending_tasks", rules=["TSK-03"]
+)
+async def test__a_pending_task_check_reads_only_its_own_tasks(
+    store: EntityStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The check reads the tasks of the instance and entity, not every open task of the store (TSK-03).
+
+    ``a`` and each other entity of the chain waits on a task; the check still asks for its two GUIDs alone.
+    """
+    await chain(store)
+    for name in ("p1", "p2", "p3"):
+        await EntityClassifications(store, tasks=True).add_classifications(GUIDS[name], [tag("c_secret")])
+    classifier = EntityClassifications(store, tasks=True)
+    await classifier.add_classifications(GUIDS["a"], [tag()])
+    listed: list[bool] = []
+    original = EntityStore.list_tasks
+
+    async def counted(self: EntityStore, *, open_only: bool = False) -> list[Any]:
+        """The real listing, after recording that it was asked for open tasks."""
+        listed.append(open_only)
+        return await original(self, open_only=open_only)
+
+    monkeypatch.setattr(EntityStore, "list_tasks", counted)
+
+    with pytest.raises(AtlasError) as waiting:
+        await classifier.delete_classification(GUIDS["a"], "c_pii")
+
+    assert waiting.value.code is AtlasErrorCode.DELETE_TAG_PROPAGATION_NOT_ALLOWED
+    assert listed == []
+
+
+@pytest.mark.covers(
     f"{P}.relationship_created", "aurelius_atlas_core.entity_writer.EntityWriter.create_or_update", rules=["TSK-02"]
 )
 async def test__a_new_relationship_and_a_new_classified_entity_record_add_tasks(store: EntityStore) -> None:

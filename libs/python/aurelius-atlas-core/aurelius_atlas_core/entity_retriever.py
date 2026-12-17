@@ -29,6 +29,7 @@ from aurelius_atlas_typesystem.atlas_type import AtlasType, resolved
 from aurelius_atlas_typesystem.attribute import AtlasAttribute
 from aurelius_atlas_typesystem.entity_type import EntityType
 from aurelius_atlas_typesystem.map_type import MapType
+from aurelius_atlas_typesystem.registry import TypeRegistry
 from aurelius_atlas_typesystem.relationship_type import RelationshipType
 from pydantic.alias_generators import to_camel
 
@@ -73,20 +74,27 @@ class EntityRetriever:
         """
         return await self._with_ext_info(await self._found(guid))
 
-    async def entities_with_ext_info(self, guids: Sequence[str]) -> AtlasEntitiesWithExtInfo:
+    async def entities_with_ext_info(
+        self, guids: Sequence[str], *, missing_ok: bool = False
+    ) -> AtlasEntitiesWithExtInfo:
         """The entities with these GUIDs, in order, sharing their referred entities (ERD-02, ``getByIds``).
+
+        With ``missing_ok``, a GUID no entity has is left out rather than an error; used by a batched read that
+        skips absent items the way ``DataAccess.load_all`` skips those that fail to load.
 
         Raises:
             AtlasError: ``INSTANCE_GUID_NOT_FOUND`` naming the first GUID no entity has.
         """
         found = await self._store.get_many(guids)
-        missing = next((guid for guid in guids if guid not in found), None)
-        if missing is not None:
-            raise AtlasError(AtlasErrorCode.INSTANCE_GUID_NOT_FOUND, missing)
+        if not missing_ok:
+            missing = next((guid for guid in guids if guid not in found), None)
+            if missing is not None:
+                raise AtlasError(AtlasErrorCode.INSTANCE_GUID_NOT_FOUND, missing)
         result = AtlasEntitiesWithExtInfo()
         reading = _Reading(self._store, result, min_ext_info=self._min_ext_info, relationships=self._relationships)
         for guid in guids:
-            result.add_entity(await reading.entity(found[guid].entity))
+            if guid in found:
+                result.add_entity(await reading.entity(found[guid].entity))
         result.compact()
         return result
 
@@ -198,6 +206,16 @@ class EntityRetriever:
         """
         return await self._reading(AtlasEntityExtInfo())._vertex_attribute(stored, attribute)  # noqa: SLF001 - same module
 
+    async def entity_attributes(self, storeds: Sequence[StoredEntity], attribute_name: str) -> list[Any]:
+        """Each entity's value of the attribute of ``attribute_name``, over one reading (DSP-06).
+
+        As ``entity_attribute`` for each, but the entities several of them refer to are read once rather than once
+        each, so a step that walks a relationship into them reads the shared ends in one request. The values are in
+        the order of ``storeds``; an entity whose type has no attribute of that name answers None.
+        """
+        reading = self._reading(AtlasEntityExtInfo())
+        return await reading.entity_attributes(storeds, attribute_name)
+
     async def header_by_unique_attributes(
         self, entity_type: EntityType, values: Mapping[str, Any]
     ) -> AtlasEntityHeader:
@@ -261,7 +279,15 @@ class _Reading:
         entity.attributes = {}
         self._ext_info.add_referred_entity_as(stored.guid, entity)
         self._stored[stored.guid] = stored
-        await self._load(_references_of(stored.attributes, entity_type.all_attributes.values(), qualified=True))
+        await self._load(
+            _references_of(
+                stored.attributes,
+                entity_type.all_attributes.values(),
+                qualified=True,
+                registry=self._store.registry,
+                ext_info=True,
+            )
+        )
         entity.business_attributes = await self.business_attributes(stored)
         for name, attribute in entity_type.all_attributes.items():
             entity.set_attribute(name, await self._entity_attribute(stored, attribute, ext_info=True))
@@ -346,6 +372,52 @@ class _Reading:
                 for guid in stored.classification_guids or []
                 if guid in found
             ]
+
+    async def entity_attributes(self, storeds: Sequence[StoredEntity], attribute_name: str) -> list[Any]:
+        """Each entity's value of ``attribute_name`` over this reading, the shared referred entities read once (DSP-06).
+
+        As ``entity_attribute`` for each of ``storeds``; the ends their relationships name are read in one request,
+        so a step walking a relationship into entities several of them share reads those ends once. The attribute is
+        looked up on each entity's own type; an entity with no attribute of that name answers None.
+        """
+        attributes = [self._attribute_named(stored, attribute_name) for stored in storeds]
+        await self.preload(storeds)
+        await self._preload_relationship_ends(storeds, attributes)
+        return [
+            None if attribute is None else await self._vertex_attribute(stored, attribute)
+            for stored, attribute in zip(storeds, attributes, strict=True)
+        ]
+
+    def _attribute_named(self, stored: StoredEntity, attribute_name: str) -> AtlasAttribute | None:
+        """The entity's plain or relationship attribute of that name, None when its type has neither."""
+        entity_type = self._store.registry.entity_type(stored.type_name)
+        if entity_type is None:
+            return None
+        return entity_type.attribute(attribute_name) or entity_type.relationship_attribute(attribute_name)
+
+    async def _preload_relationship_ends(
+        self, storeds: Sequence[StoredEntity], attributes: Sequence[AtlasAttribute | None]
+    ) -> None:
+        """Read every entity the relationship attributes name, in one request, before the values are mapped."""
+        guids = [
+            other_end(edge, stored.guid)
+            for stored, attribute in zip(storeds, attributes, strict=True)
+            if attribute is not None and attribute.relationship_name is not None
+            for edge in self._ends_for(stored, attribute)
+        ]
+        await self._load(guids)
+
+    def _ends_for(self, stored: StoredEntity, attribute: AtlasAttribute) -> list[StoredRelationship]:
+        """The relationship edges the value of ``attribute`` maps: the one edge, or the array's edges."""
+        relationships = self._edges.get(stored.guid, [])
+        if attribute.attribute_type.category in _REFERENCES:
+            edge = edge_for_label(
+                stored.guid, relationships, attribute.relationship_edge_label, attribute.relationship_edge_direction
+            )
+            return [] if edge is None else [edge]
+        if isinstance(attribute.attribute_type, ArrayType):
+            return collection_elements(stored.guid, relationships, attribute)
+        return []  # pragma: no cover - an end is a reference or an array
 
     async def header_with_attributes(
         self, stored: StoredEntity, attributes: Sequence[str], *, classifications: bool
@@ -638,7 +710,15 @@ class _Reading:
         stored = value.get("attributes")
         stored = stored if isinstance(stored, Mapping) else {}
         if struct_type is not None:
-            await self._load(_references_of(stored, struct_type.all_attributes.values(), qualified=False))
+            await self._load(
+                _references_of(
+                    stored,
+                    struct_type.all_attributes.values(),
+                    qualified=False,
+                    registry=self._store.registry,
+                    ext_info=ext_info,
+                )
+            )
             for name, attribute in struct_type.all_attributes.items():
                 struct.set_attribute(name, await self._attribute(attribute, stored.get(name), ext_info=ext_info))
         return struct
@@ -718,25 +798,86 @@ def _legacy(value: object) -> Any:  # noqa: ANN401 - Atlas JSON
     return value
 
 
-def _references_of(values: Mapping[str, Any], attributes: Iterable[AtlasAttribute], *, qualified: bool) -> list[str]:
-    """The GUIDs of the plain references among these values, to read in one request."""
+def _references_of(
+    values: Mapping[str, Any],
+    attributes: Iterable[AtlasAttribute],
+    *,
+    qualified: bool,
+    registry: TypeRegistry,
+    ext_info: bool = False,
+) -> list[str]:
+    """The GUIDs these values' references name, to read in one request.
+
+    Plain references, the references held inside structs, and — when ``ext_info`` and the attribute owns them —
+    the entities named by soft references (``typeName:guid``): everything the mapping of these attributes reads
+    through ``_get``, so ``entity`` and ``_struct`` can read it in one ``_load`` rather than one per reference.
+    """
     guids: list[str] = []
     for attribute in attributes:
         value = values.get(attribute.qualified_name if qualified else str(attribute.name))
-        if value is None or attribute.attribute_def.is_soft_referenced() or attribute.relationship_name is not None:
+        if value is None or attribute.relationship_name is not None:
             continue
-        type_ = attribute.attribute_type
-        contained = _contained(type_)
-        if type_.category in _REFERENCES:
-            guids.append(str(value))
-        elif contained is not None and contained.category in _REFERENCES:
-            if isinstance(value, Mapping):
-                items: list[Any] = list(value.values())
-            elif isinstance(value, list):
-                items = value
-            else:
-                items = []
-            guids += [str(item) for item in items if item is not None]
+        if attribute.attribute_def.is_soft_referenced():
+            if ext_info and attribute.is_owned_ref:
+                guids += _soft_reference_guids(value)
+            continue
+        _reference_guids(attribute.attribute_type, value, registry=registry, ext_info=ext_info, guids=guids)
+    return guids
+
+
+def _reference_guids(
+    type_: AtlasType,
+    value: Any,  # noqa: ANN401 - Atlas JSON
+    *,
+    registry: TypeRegistry,
+    ext_info: bool,
+    guids: list[str],
+) -> None:
+    """The GUIDs ``value`` of ``type_`` names, as ``_value`` maps it: plain, in collections, and inside structs."""
+    if value is None:
+        return
+    if type_.category in _REFERENCES:
+        guids.append(str(value))
+        return
+    if type_.category is TypeCategory.STRUCT and isinstance(value, Mapping):
+        struct_type = registry.struct_type(str(value.get("typeName")))
+        stored = value.get("attributes")
+        if struct_type is not None and isinstance(stored, Mapping):
+            guids += _references_of(
+                stored, struct_type.all_attributes.values(), qualified=False, registry=registry, ext_info=ext_info
+            )
+        return
+    contained = _contained(type_)
+    if contained is None:
+        return
+    if isinstance(value, Mapping):
+        items: list[Any] = list(value.values())
+    elif isinstance(value, list):
+        items = value
+    else:
+        items = []
+    for item in items:
+        _reference_guids(contained, item, registry=registry, ext_info=ext_info, guids=guids)
+
+
+def _soft_reference_guids(value: Any) -> list[str]:  # noqa: ANN401 - Atlas JSON
+    """The GUIDs the ``typeName:guid`` values of a soft-referenced attribute name (``_soft_references``)."""
+    tokens: list[Any]
+    if isinstance(value, list):
+        tokens = value
+    elif isinstance(value, Mapping):
+        tokens = list(value.values())
+    elif isinstance(value, str) and value:
+        tokens = [value]
+    else:
+        return []
+    guids = []
+    for token in tokens:
+        if not isinstance(token, str):
+            continue
+        parts = [part for part in token.split(SOFT_REFERENCE_SEPARATOR) if part]
+        if len(parts) >= 2:  # noqa: PLR2004 - type name and GUID, as ``_soft_reference`` requires
+            guids.append(parts[1])
     return guids
 
 

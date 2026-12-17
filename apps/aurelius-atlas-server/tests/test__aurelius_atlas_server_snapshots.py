@@ -165,7 +165,7 @@ def test__the_command_takes_lists_and_restores_a_snapshot(
     assert out[1].startswith("snapshot-1\tSUCCESS\t2023-11-14T22:13:20+00:00\t1")
     assert out[2].startswith("Restored snapshot-1: 1 indices in ")
     assert out[2].endswith(" s (1 deleted first)")
-    assert "e" in fake_es.documents["aurelius-atlas-entities-000001"]
+    assert "e" in fake_es.documents["aurelius-atlas-entities-000001-restored"]
 
 
 @pytest.mark.covers("aurelius_atlas_server.snapshots.main", rules=["SNP-05"])
@@ -182,6 +182,23 @@ def test__a_restore_into_a_store_in_use_is_refused_without_replace(
 
     assert "already holds aurelius-atlas-entities-000001" in capsys.readouterr().err
     assert "aurelius-atlas-entities-000001" in fake_es.documents
+
+
+@pytest.mark.covers("aurelius_atlas_server.snapshots.main", rules=["SNP-05"])
+@pytest.mark.usefixtures("store_environment")
+def test__a_failed_restore_leaves_the_store_s_indices_alone(
+    fake_es: FakeClient, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The command fails with the shard count, and the store keeps its indices behind their alias."""
+    asyncio.run(_catalogue(fake_es))
+    assert command.main(["take"]) == 0
+    fake_es.restore_shard_failures = 1
+
+    assert command.main(["restore", "--replace"]) == 1
+
+    assert "failed for 1 of" in capsys.readouterr().err
+    assert "e" in fake_es.documents["aurelius-atlas-entities-000001"]
+    assert fake_es.aliases["aurelius-atlas-entities"] == "aurelius-atlas-entities-000001"
 
 
 @pytest.mark.usefixtures("store_environment")

@@ -230,3 +230,38 @@ async def test__unsafe_reparent_is_read_as_a_query_flag(client: httpx.AsyncClien
 
     assert moved.status_code == 200, moved.text
     assert found.json()["entity"]["relationshipAttributes"]["note"]["guid"] == note
+
+
+@pytest.mark.covers(f"{E}.create_or_update", rules=["EWR-07"])
+async def test__nan_and_infinity_are_refused_as_invalid_values_not_server_errors(typed: httpx.AsyncClient) -> None:
+    """Python's JSON reads the ``NaN`` and ``Infinity`` literals; ``long`` and ``bigdecimal`` refuse them.
+
+    The refusal is the normal invalid-value answer (``INSTANCE_CRUD_INVALID_PARAMS``), not a 500.
+    """
+    created = await typed.post(
+        "/api/atlas/v2/types/typedefs",
+        json={
+            "entityDefs": [
+                {
+                    "name": "n",
+                    "attributeDefs": [
+                        {"name": "a", "typeName": "long", "isOptional": True},
+                        {"name": "b", "typeName": "bigdecimal", "isOptional": True},
+                    ],
+                }
+            ]
+        },
+    )
+    assert created.status_code == 200, created.text
+
+    for value, text in ((b"NaN", "NaN"), (b"Infinity", "Infinity"), (b"-Infinity", "-Infinity")):
+        attributes = b'{"a": ' + value + b', "b": ' + value + b"}"
+        body = b'{"entity": {"typeName": "n", "guid": "-1", "attributes": ' + attributes + b"}}"
+        assert await send(typed, "POST", "", content=body) == (
+            404,
+            error(
+                "ATLAS-404-00-007",
+                "Invalid instance creation/updation parameters passed : "
+                f"[n.a={text}: invalid value for type long, n.b={text}: invalid value for type bigdecimal]",
+            ),
+        )

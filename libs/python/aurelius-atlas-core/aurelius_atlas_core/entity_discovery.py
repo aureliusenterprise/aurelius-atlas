@@ -89,25 +89,59 @@ class DiscoveryContext:
     resolved_guids: dict[str | None, AssignedGuid] = field(default_factory=dict)
     """What each GUID a request names resolves to: an assigned GUID, never a placeholder (DV-162)."""
     resolved_by_unique: list[tuple[AtlasObjectId, AssignedGuid]] = field(default_factory=list)
+    """Every pair recorded, in order: the source of truth the indexes below only narrow."""
     local_guids: set[str | None] = field(default_factory=set)
     stored: dict[str, VersionedEntity] = field(default_factory=dict)
+    _by_guid: dict[str, list[tuple[AtlasObjectId, AssignedGuid]]] = field(default_factory=dict, repr=False)
+    _by_values: dict[tuple[Any, ...], list[tuple[AtlasObjectId, AssignedGuid]]] = field(
+        default_factory=dict, repr=False
+    )
+    _by_values_partial: bool = field(default=False, repr=False)
+    """True when an object id could not be filed in ``_by_values``, so a miss there must fall back to the list."""
 
     def add_resolved_by_unique(self, object_id: AtlasObjectId, guid: AssignedGuid) -> None:
-        """Record that ``object_id`` names the entity with ``guid``."""
-        self.resolved_by_unique.append((_plain(object_id), guid))
+        """Record that ``object_id`` names the entity with ``guid``, and file the pair in its index."""
+        entry = (_plain(object_id), guid)
+        self.resolved_by_unique.append(entry)
+        if entry[0].guid:
+            self._by_guid.setdefault(entry[0].guid, []).append(entry)
+            return
+        try:
+            self._by_values.setdefault(_values_key(entry[0]), []).append(entry)
+        except TypeError:
+            # unique values that no dict key accepts: the entry stays reachable only through the list
+            self._by_values_partial = True
 
     def resolved_object_id(self, object_id: AtlasObjectId, sub_types: Sequence[str]) -> AssignedGuid | None:
-        """``getResolvedEntityVertex(AtlasObjectId)``: its entity, also when recorded for one of ``sub_types``."""
+        """``getResolvedEntityVertex(AtlasObjectId)``: its entity, also when recorded for one of ``sub_types``.
+
+        Each candidate is read from the one index it can sit in and confirmed by ``==``, so a request resolves its
+        references without walking every recorded pair; the list is scanned only for an object id whose unique
+        values could not be indexed.
+        """
         wanted = _plain(object_id)
         candidates = [wanted] + [
             AtlasObjectId(guid=wanted.guid, type_name=name, unique_attributes=wanted.unique_attributes)
             for name in sub_types
         ]
         for candidate in candidates:
-            found = next((guid for known, guid in self.resolved_by_unique if known == candidate), None)
+            found = self._resolved_candidate(candidate)
             if found is not None:
                 return found
         return None
+
+    def _resolved_candidate(self, candidate: AtlasObjectId) -> AssignedGuid | None:
+        """The GUID recorded for ``candidate``, read from its index; the list when no index can hold it."""
+        if candidate.guid:
+            entries = self._by_guid.get(candidate.guid, [])
+        else:
+            try:
+                entries = self._by_values.get(_values_key(candidate), [])
+            except TypeError:
+                entries = self.resolved_by_unique
+            if not entries and self._by_values_partial:
+                entries = self.resolved_by_unique
+        return next((guid for known, guid in entries if known == candidate), None)
 
 
 class EntityDiscovery:
@@ -180,10 +214,13 @@ class EntityDiscovery:
             entity_type.validate_value(entity, str(entity.type_name), messages)
         if messages:
             raise AtlasError(AtlasErrorCode.INSTANCE_CRUD_INVALID_PARAMS, messages)
-        if for_update:
-            entity_type.get_normalized_value_for_update(entity)
-        else:
-            entity_type.get_normalized_value(entity)
+        try:
+            if for_update:
+                entity_type.get_normalized_value_for_update(entity)
+            else:
+                entity_type.get_normalized_value(entity)
+        except ValueError as error:
+            raise AtlasError(AtlasErrorCode.INSTANCE_CRUD_INVALID_PARAMS, [str(error)]) from None
 
     async def validate_parent_safe(self, entity: AtlasEntity, entity_type: EntityType, guid: str) -> None:
         """Each parent-side candidate the entity names: refused when it is held (RPS-01, RPS-03, DD-755).
@@ -491,6 +528,24 @@ def validate_labels(labels: Sequence[str] | set[str] | None) -> None:
             raise AtlasError(AtlasErrorCode.INVALID_LABEL_LENGTH, label, str(LABEL_MAX_LENGTH))
         if not NAME_PATTERN.match(label):
             raise AtlasError(AtlasErrorCode.INVALID_LABEL_CHARACTERS, label)
+
+
+def _freeze(value: Any) -> Any:  # noqa: ANN401 - a unique attribute value as given
+    """``value`` as far as a dict key allows: maps become sorted pairs, sequences and sets become tuples."""
+    if isinstance(value, Mapping):
+        return tuple(sorted((key, _freeze(item)) for key, item in value.items()))
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return tuple(_freeze(item) for item in value)
+    return value
+
+
+def _values_key(object_id: AtlasObjectId) -> tuple[Any, ...]:
+    """A hashable stand-in for an object id without a guid, for the by-values index.
+
+    Values are JSON scalars, lists and maps; ``_freeze`` makes them hashable. An object id whose values cannot be
+    frozen lands under a key no lookup finds, so the entry is only reachable through the list.
+    """
+    return (object_id.type_name, _freeze(object_id.unique_attributes))
 
 
 def _plain(object_id: AtlasObjectId) -> AtlasObjectId:

@@ -5,9 +5,12 @@ After ``AtlasEntityStoreV2``, ``EntityGraphMapper`` and ``AtlasGraphUtilsV2.find
 
 import re
 import uuid
+from collections.abc import Sequence
+from typing import Any, cast
 
 import pytest
-from aurelius_atlas_core.entity_documents import JournalEntry
+from aurelius_atlas_core.documents_es import ElasticsearchEntityDocuments
+from aurelius_atlas_core.entity_documents import JournalEntry, Reservation
 from aurelius_atlas_core.entity_store import (
     LEASE_MILLISECONDS,
     EntityChange,
@@ -22,9 +25,14 @@ from aurelius_atlas_core.testing.memory import MemoryEntityDocuments, SimulatedC
 from aurelius_atlas_core.unique_key import UniqueKey
 from aurelius_atlas_model.instance import AtlasEntity, EntityStatus
 from aurelius_atlas_model.typedef import AtlasAttributeDef, AtlasEntityDef, AtlasTypesDef
+from aurelius_atlas_store_es.testing.fake import FakeClient
 from aurelius_atlas_typesystem.registry import TypeRegistry
+from elasticsearch import AsyncElasticsearch
 
 S = "aurelius_atlas_core.entity_store.EntityStore"
+E = "aurelius_atlas_core.documents_es.ElasticsearchEntityDocuments"
+RESERVATION_BULK = b'"_index":"t-unique-values"'
+"""Marks the bulk bodies that reserved unique values, as opposed to the one that wrote the entities."""
 
 
 class Clock:
@@ -140,6 +148,74 @@ async def test__a_unique_value_is_held_once_per_type(store: EntityStore, documen
     assert await store.get(clash.guid) is None
     assert len(documents.unique_values) == 2
     assert documents.journal_entries == {}
+
+
+def es_store(fake: FakeClient, clock: Clock) -> tuple[EntityStore, ElasticsearchEntityDocuments]:
+    """A store of the test types on Elasticsearch documents over ``fake``, with its indices created."""
+    documents = ElasticsearchEntityDocuments(cast("AsyncElasticsearch", fake), prefix="t")
+    return EntityStore(registry(), documents, clock=clock), documents
+
+
+def count_bulks(fake: FakeClient, monkeypatch: pytest.MonkeyPatch) -> list[bytes]:
+    """Every bulk body ``fake`` answers, appended in call order."""
+    bodies: list[bytes] = []
+    answer = fake.bulk
+
+    async def recorded(operations: bytes, **options: Any) -> dict[str, Any]:  # noqa: ANN401 - Elasticsearch's answer
+        bodies.append(operations)
+        return await answer(operations=operations, **options)
+
+    monkeypatch.setattr(fake, "bulk", recorded)
+    return bodies
+
+
+@pytest.mark.covers(f"{S}._reserve", f"{E}.reserve_many", rules=["ENS-05"])
+async def test__reserving_an_entity_s_unique_values_costs_one_bulk_request(
+    monkeypatch: pytest.MonkeyPatch, clock: Clock
+) -> None:
+    """One bulk reserves every unique value of the write, and the values are held afterwards (DD-045).
+
+    Two of them — ``ref.qualifiedName`` and ``table.code`` — so a per-value request would show as two.
+    """
+    fake = FakeClient()
+    store, documents = es_store(fake, clock)
+    await documents.prepare()
+    bodies = count_bulks(fake, monkeypatch)
+    table = new(store, qualifiedName="t", code=7)
+
+    await store.write([EntityChange(table)])
+
+    reservations = [body for body in bodies if RESERVATION_BULK in body]
+    keys = [UniqueKey("table", "ref.qualifiedName", "t"), UniqueKey("table", "table.code", 7)]
+    written = await store.get(table.guid)
+    assert written is not None
+    assert len(reservations) == 1
+    assert await documents.reservations([key.id for key in keys]) == {
+        key.id: Reservation.model_validate({"key": key.id, "guid": table.guid, "write_id": written.entity.write_id})
+        for key in keys
+    }
+
+
+@pytest.mark.covers(f"{S}._reserve", f"{E}.reserve_many", rules=["ENS-05"])
+async def test__a_held_value_still_answers_its_holder_through_one_bulk(
+    monkeypatch: pytest.MonkeyPatch, clock: Clock
+) -> None:
+    """The clash still names the holder when the reservations ride one bulk: the taken keys come back by ``mget``."""
+    fake = FakeClient()
+    store, documents = es_store(fake, clock)
+    await documents.prepare()
+    holder = new(store, qualifiedName="t", code=7)
+    await store.write([EntityChange(holder)])
+    bodies = count_bulks(fake, monkeypatch)
+    clash = new(store, qualifiedName="t", code=7)
+
+    with pytest.raises(UniqueValueTakenError, match="held by entity") as raised:
+        await store.write([EntityChange(clash)])
+
+    assert raised.value.holder == holder.guid
+    assert len([body for body in bodies if RESERVATION_BULK in body]) == 1
+    assert await store.get(clash.guid) is None
+    assert await documents.reservations([UniqueKey("table", "ref.qualifiedName", "t").id]) != {}
 
 
 @pytest.mark.covers(f"{S}.write", rules=["ENS-05"])
@@ -262,13 +338,13 @@ async def test__a_write_past_its_lease_gives_up(
     store: EntityStore, documents: MemoryEntityDocuments, clock: Clock
 ) -> None:
     """A write must not start writing after recovery may have undone it (DD-046)."""
-    original_reserve = documents.reserve
+    original_reserve_many = documents.reserve_many
 
-    async def slow_reserve(reservation: object) -> object:
+    async def slow_reserve_many(reservations: Sequence[Reservation]) -> dict[str, Reservation]:
         clock.now += LEASE_MILLISECONDS / 1000 + 1
-        return await original_reserve(reservation)  # type: ignore[arg-type]
+        return await original_reserve_many(reservations)
 
-    documents.reserve = slow_reserve  # type: ignore[method-assign]
+    documents.reserve_many = slow_reserve_many
     table = new(store, qualifiedName="t")
     expired = EntityChange(table)
 

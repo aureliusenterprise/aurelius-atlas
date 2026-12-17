@@ -13,7 +13,6 @@ from typing import Any
 
 from aurelius_atlas_model.errors import AtlasError, AtlasErrorCode
 from aurelius_atlas_model.instance import AtlasClassification, EntityOperation, EntityStatus
-from aurelius_atlas_model.tasks import TaskStatus
 from aurelius_atlas_typesystem.classification_type import ClassificationType
 from aurelius_atlas_typesystem.entity_type import EntityType
 from aurelius_atlas_typesystem.registry import TypeRegistry
@@ -464,14 +463,8 @@ class EntityClassifications:
         Raises:
             AtlasError: ``DELETE_TAG_PROPAGATION_NOT_ALLOWED``.
         """  # noqa: D205 - one sentence
-        for task, _ in await self._store.list_tasks(open_only=True):
-            parameters = task.parameters or {}
-            if (
-                task.status is TaskStatus.PENDING
-                and not (self._hold is not None and self._hold.holds(task))
-                and parameters.get("classificationVertexId") == instance_guid
-                and parameters.get("entityGuid") == guid
-            ):
+        for task in await self._store.find_pending_tasks(instance_guid=instance_guid, entity_guid=guid):
+            if not (self._hold is not None and self._hold.holds(task)):
                 raise AtlasError(AtlasErrorCode.DELETE_TAG_PROPAGATION_NOT_ALLOWED, instance_guid, guid)
 
     async def _entity(self, guid: str) -> VersionedEntity:

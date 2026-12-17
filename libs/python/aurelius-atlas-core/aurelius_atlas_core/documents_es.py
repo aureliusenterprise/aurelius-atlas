@@ -145,8 +145,9 @@ class ElasticsearchEntityDocuments:
     async def prepare(self) -> None:
         """Create each index behind its alias unless it exists (ENS-01).
 
-        An existing entity or relationship index gets the fields it lacks mapped, as ``references`` (EDL-10) and
-        ``appSearchState`` (DD-520); mapped ones stay.
+        An existing entity, journal, relationship or task index gets the fields it lacks mapped, as ``references``
+        (EDL-10), ``appSearchState`` (DD-520), the journal's ``writeId``, which recovery sorts the entries on, and
+        the task parameters a pending lookup filters on (TSK-03); mapped ones stay.
         Every existing index gets the settings of a new one, as its replicas (IDX-02). With embedding on, the entity
         index keeps each document's source as written beside its vector: a new one is created so, and an existing
         one that is not moves to a new generation behind its alias first (VEC-03, DD-434, DD-439).
@@ -171,7 +172,10 @@ class ElasticsearchEntityDocuments:
         return {
             self._entities: entity_mapping,
             self._unique_values: {"dynamic": False, "properties": {"guid": _KEYWORD, "writeId": _KEYWORD}},
-            self._journal: {"dynamic": False, "properties": {"leaseUntil": {"type": "long"}}},
+            self._journal: {
+                "dynamic": False,
+                "properties": {"writeId": _KEYWORD, "leaseUntil": {"type": "long"}},
+            },
             self._linked[LinkedKind.RELATIONSHIP]: RELATIONSHIP_MAPPING,
             self._linked[LinkedKind.CLASSIFICATION]: CLASSIFICATION_MAPPING,
             self._linked[LinkedKind.TASK]: TASK_MAPPING,
@@ -200,7 +204,7 @@ class ElasticsearchEntityDocuments:
             await self._client.indices.put_mapping(
                 index=alias, properties=mapping["properties"], dynamic_templates=mapping["dynamic_templates"]
             )
-        elif alias == self._linked[LinkedKind.RELATIONSHIP]:
+        elif alias in (self._linked[LinkedKind.RELATIONSHIP], self._linked[LinkedKind.TASK], self._journal):
             await self._client.indices.put_mapping(index=alias, properties=mapping["properties"])
         await self._client.indices.put_settings(index=alias, settings=settings)
 
@@ -344,6 +348,23 @@ class ElasticsearchEntityDocuments:
                 return found
             after = hits[-1]["sort"]
 
+    async def find_pending_tasks(self, *, instance_guid: str, entity_guid: str) -> list[StoredTask]:
+        """``PENDING`` tasks of one instance and entity, by the indexed parameters; never the whole index (TSK-03)."""
+        index = self._linked[LinkedKind.TASK]
+        response = await self._client.search(
+            index=index,
+            size=TASK_PAGE,
+            query=es_clauses.filter_(
+                [
+                    es_clauses.term("status", TaskStatus.PENDING.value),
+                    es_clauses.term("parameters.classificationVertexId", instance_guid),
+                    es_clauses.term("parameters.entityGuid", entity_guid),
+                ]
+            ),
+            sort=[{"createdTime": "asc"}, {"guid": "asc"}],
+        )
+        return [StoredTask.model_validate(hit["_source"]) for hit in response["hits"]["hits"]]
+
     async def _listing(self, field: str, guids: Sequence[str]) -> list[VersionedEntity]:
         if not guids:
             return []
@@ -401,6 +422,23 @@ class ElasticsearchEntityDocuments:
             return held or reservation
         return None
 
+    async def reserve_many(self, reservations: Sequence[Reservation]) -> dict[str, Reservation]:
+        """One bulk of ``create`` ops: of two processes reserving one value, one fails (DD-045)."""
+        if not reservations:
+            return {}
+        lines: list[bytes] = []
+        for reservation in reservations:
+            lines.append(codec.dumps({"create": {"_index": self._unique_values, "_id": reservation.key}}))
+            lines.append(codec.dumps(reservation.to_json()))
+        body = b"\n".join(lines) + b"\n"  # NDJSON bytes: the transport sends them as they are
+        answer = await self._client.bulk(operations=body)  # pyright: ignore[reportArgumentType]
+        taken = [
+            next(iter(item.values()))["_id"]
+            for item in answer["items"]
+            if next(iter(item.values()))["status"] == 409  # noqa: PLR2004
+        ]
+        return await self.reservations(taken)
+
     async def reservations(self, keys: Sequence[str]) -> dict[str, Reservation]:
         """``mget`` of the reservations, in real time."""
         if not keys:
@@ -450,8 +488,21 @@ class ElasticsearchEntityDocuments:
         """The entries of the journal as the last refresh shows them: recovery reads only entries whose lease has
         passed, long after the index's own refresh (DD-247), and acts on each as ``get_journal`` reads it.
         """  # noqa: D205 - one sentence
-        response = await self._client.search(index=self._journal, size=JOURNAL_PAGE, query=es_clauses.match_all())
-        return [JournalEntry.model_validate(hit["_source"]) for hit in response["hits"]["hits"]]
+        found: list[JournalEntry] = []
+        after: list[Any] | None = None
+        while True:
+            response = await self._client.search(
+                index=self._journal,
+                size=JOURNAL_PAGE,
+                query=es_clauses.match_all(),
+                sort=[{"writeId": "asc"}],
+                search_after=after,
+            )
+            hits = response["hits"]["hits"]
+            found += [JournalEntry.model_validate(hit["_source"]) for hit in hits]
+            if len(hits) < JOURNAL_PAGE:
+                return found
+            after = hits[-1]["sort"]
 
     async def count_type(self, type_name: str) -> int:
         """Count the entities of the type (DD-048): every write refreshes, so the count is current (ENS-11)."""

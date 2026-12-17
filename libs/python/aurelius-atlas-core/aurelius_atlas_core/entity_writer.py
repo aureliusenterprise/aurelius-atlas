@@ -43,7 +43,7 @@ from aurelius_atlas_core.entity_change_notifier import EntityChangeNotifier, Req
 from aurelius_atlas_core.entity_classifications import EntityClassifications
 from aurelius_atlas_core.entity_comparator import EntityComparator
 from aurelius_atlas_core.entity_discovery import DiscoveryContext, EntityDiscovery, EntityStream, object_id_of
-from aurelius_atlas_core.entity_documents import VersionedEntity
+from aurelius_atlas_core.entity_documents import DocumentVersion, VersionedEntity
 from aurelius_atlas_core.entity_mapper import EntityMapper
 from aurelius_atlas_core.entity_retriever import EntityRetriever
 from aurelius_atlas_core.entity_store import (
@@ -68,6 +68,19 @@ NO_ENTITY_TO_UPDATE = "no entity to update."
 NO_GUIDS = "Guid(s) not specified"
 ATTEMPTS = 2
 """A request that loses a race is run once more (DD-052)."""
+
+
+class StaleUpdateError(Exception):
+    """A write pinned to the document a caller read found it changed before the writer read it (AVW-04).
+
+    The caller checked the entity, then handed the write over; between the two, another request wrote it. The
+    writer refuses rather than apply its update over the change, so the caller answers its own conflict instead
+    of losing the other request's edit. It is no lost race: ``retry_race`` reruns neither it nor maps it.
+    """
+
+    def __init__(self, guid: str) -> None:
+        super().__init__(f"entity {guid} changed after the caller read it")
+        self.guid = guid
 
 
 @dataclass
@@ -140,6 +153,8 @@ class WriteTransaction:
     """The GUIDs an import gives ``DELETED`` that are ``ACTIVE``; deleted after the entities land (IMP-04)."""
     guids: dict[str, str] = field(default_factory=dict)
     """The GUID each request GUID became, for an import's classification replace (IMP-06)."""
+    pinned: Mapping[str, DocumentVersion] = field(default_factory=dict)
+    """The version each entity had when the caller read it; an update of one that changed since is refused (AVW-04)."""
 
 
 class WritePipeline:
@@ -173,6 +188,23 @@ class WritePipeline:
         self._tasks = tasks
         self._notifier = notifier
         self._unsafe_reparent = unsafe_reparent
+
+    async def _headers(
+        self, retriever: EntityRetriever, guids: Sequence[str], *, classifications: bool
+    ) -> list[AtlasEntityHeader]:
+        """The headers of these GUIDs over one reading, in the order given (EWR-13).
+
+        ``header_by_guids``'s batch read, but a GUID with no entity fails as ``header`` does: the write must still
+        answer ``INSTANCE_GUID_NOT_FOUND`` naming it, where ``headers`` silently leaves such a GUID out.
+        """
+        unique = list(dict.fromkeys(guids))
+        if not unique:
+            return []
+        found = await self._store.get_many(unique)
+        missing = next((guid for guid in unique if guid not in found), None)
+        if missing is not None:
+            raise AtlasError(AtlasErrorCode.INSTANCE_GUID_NOT_FOUND, missing)
+        return await retriever.headers([found[guid].entity for guid in unique], [], classifications=classifications)
 
     async def _deletable(self, guids: Sequence[str]) -> list[VersionedEntity]:
         """The stored entities of the GUIDs, each needing ``ENTITY_DELETE`` (AUZ-07)."""
@@ -263,7 +295,7 @@ class WritePipeline:
         txn.record = RequestRecord()
         txn.record.merge(deletion.added, deletion.removed)
         retriever = EntityRetriever(self._store)
-        headers = [await retriever.header(guid, classifications=purge) for guid in deletion.deleted]
+        headers = await self._headers(retriever, list(deletion.deleted), classifications=purge)
         if deletion.changes or deletion.relationship_changes or deletion.classification_changes:
             await self._store.write(
                 deletion.changes, deletion.relationship_changes, deletion.classification_changes, deletion.task_changes
@@ -271,17 +303,20 @@ class WritePipeline:
         response = EntityMutationResponse()
         for header in headers:
             response.add_entity(EntityOperation.PURGE if purge else EntityOperation.DELETE, header)
-        for guid in [] if purge else deletion.updated:
-            response.add_entity(EntityOperation.UPDATE, await retriever.header(guid, classifications=False))
+        updated = [] if purge else list(deletion.updated)
+        for header in await self._headers(retriever, updated, classifications=False):
+            response.add_entity(EntityOperation.UPDATE, header)
         return response
 
-    async def _run(
+    async def _run(  # noqa: PLR0913 - each option belongs to one caller, none to the request
         self,
         stream: EntityStream,
         *,
         partial: bool,
         importing: bool = False,
         hold: TaskHold | None = None,
+        pinned: Mapping[str, DocumentVersion] | None = None,
+        unique_value_is_failure: bool = True,
     ) -> tuple[EntityMutationResponse, WriteTransaction]:
         """Run the request, once more when its write loses a race (EWR-16, DD-052).
 
@@ -290,21 +325,36 @@ class WritePipeline:
         transaction, so a retry never reads what the lost attempt left behind (WRS-05, WRS-06). The import's
         ``importing`` flag and task ``hold`` ride that transaction, so no writer field holds them (WRS-07).
 
+        ``pinned`` is what each entity's version was when the caller read it: an update of a pinned entity the
+        writer finds changed since is refused rather than applied over the change (AVW-04).
+
         Raises:
             AtlasError: ``INTERNAL_ERROR`` for a second lost race, a unique value held by another entity, or a
                 write that failed.
+            StaleUpdateError: a pinned entity changed between the caller's read and this write.
+            UniqueValueTakenError: a unique value another entity holds, when the caller asked to answer that
+                itself instead of taking the ``INTERNAL_ERROR``.
         """
 
         async def race() -> tuple[EntityMutationResponse, WriteTransaction]:
-            response, txn = await self._create_or_update(_copy(stream), partial=partial, importing=importing, hold=hold)
+            response, txn = await self._create_or_update(
+                _copy(stream), partial=partial, importing=importing, hold=hold, pinned=pinned
+            )
             return await self._mutated(response, txn), txn
 
-        return await retry_race(failed_write(race), ATTEMPTS, lost_race=internal_error)
+        wrapper = failed_write(race, unique_value_is_failure=unique_value_is_failure)
+        return await retry_race(wrapper, ATTEMPTS, lost_race=internal_error)
 
     async def _create_or_update(
-        self, stream: EntityStream, *, partial: bool, importing: bool, hold: TaskHold | None
+        self,
+        stream: EntityStream,
+        *,
+        partial: bool,
+        importing: bool,
+        hold: TaskHold | None,
+        pinned: Mapping[str, DocumentVersion] | None = None,
     ) -> tuple[EntityMutationResponse, WriteTransaction]:
-        txn = WriteTransaction(importing=importing, hold=hold)
+        txn = WriteTransaction(importing=importing, hold=hold, pinned=pinned or {})
         discovery = EntityDiscovery(self._store, stream, importing=importing)
         context = await discovery.discover()
         mutation = await self._prepare(discovery, context, txn, partial=partial)
@@ -516,7 +566,7 @@ class WritePipeline:
         deletion = await handler.delete_entities([found[guid] for guid in dropped if guid in found])
         txn.record.merge(deletion.added, deletion.removed)
         retriever = EntityRetriever(self._store)
-        headers = [await retriever.header(guid, classifications=False) for guid in deletion.deleted]
+        headers = await self._headers(retriever, list(deletion.deleted), classifications=False)
         for change in deletion.changes:
             changes[change.entity.guid] = change
         for change in deletion.relationship_changes:
@@ -567,8 +617,15 @@ class WritePipeline:
         *,
         partial: bool,
     ) -> None:
-        """``preCreateOrUpdate`` of a request entity resolving to a stored one, or leaving it out (EWR-06, IMP-04)."""
+        """``preCreateOrUpdate`` of a request entity resolving to a stored one, or leaving it out (EWR-06, IMP-04).
+
+        Raises:
+            StaleUpdateError: the caller pinned this entity's version and the store holds a newer one.
+        """
         stored = context.stored[found]
+        pinned = txn.pinned.get(str(found))
+        if pinned is not None and stored.version != pinned:
+            raise StaleUpdateError(str(found))
         if txn.importing and stored.entity.is_incomplete and entity.is_incomplete:
             return  # an import leaves a shell entity it gives as a shell (IMP-04)
         discovery.validate_and_normalize(entity, for_update=partial)
@@ -770,21 +827,23 @@ class WritePipeline:
         retriever = EntityRetriever(self._store)
         response = EntityMutationResponse()
         operation = EntityOperation.PARTIAL_UPDATE if partial else EntityOperation.UPDATE
-        for entity, _ in mutation.created:
-            header = await retriever.header(str(entity.guid))
+        created = [str(entity.guid) for entity, _ in mutation.created]
+        for header in await self._headers(retriever, created, classifications=False):
             header.classifications, header.classification_names = [], []  # constructHeader runs before they attach
             response.add_entity(EntityOperation.CREATE, header)
-        for entity, _, _ in mutation.updated:
-            if entity.guid in mutation.reactivated:
-                response.add_entity(EntityOperation.CREATE, await retriever.header(str(entity.guid)))
-            if entity.guid not in skipped:
-                response.add_entity(operation, await retriever.header(str(entity.guid)))
+        reactivated = [str(entity.guid) for entity, _, _ in mutation.updated if entity.guid in mutation.reactivated]
+        for header in await self._headers(retriever, reactivated, classifications=True):
+            response.add_entity(EntityOperation.CREATE, header)
+        updated = [str(entity.guid) for entity, _, _ in mutation.updated if entity.guid not in skipped]
+        for header in await self._headers(retriever, updated, classifications=True):
+            response.add_entity(operation, header)
         taken = {str(header.guid): header for header in deleted.headers}
         for header in deleted.headers:
             response.add_entity(EntityOperation.DELETE, header)
+        missing = [guid for guid in dict.fromkeys(reported) if guid not in taken]
+        answers = dict(zip(missing, await self._headers(retriever, missing, classifications=False), strict=True))
         for guid in dict.fromkeys(reported):
-            header = taken.get(guid) or await retriever.header(guid, classifications=False)  # as recorded before
-            response.add_entity(operation, header)
+            response.add_entity(operation, taken.get(guid) or answers[guid])  # as recorded before
         response.guid_assignments = {key: str(guid) for key, guid in mutation.guid_assignments.items()}
         return response
 
@@ -860,10 +919,26 @@ class EntityWriter(WritePipeline):
         return await self._delete(deleted, WriteTransaction(), DeleteType.HARD, purge=True)
 
     async def create_or_update(
-        self, entities: AtlasEntityWithExtInfo | AtlasEntitiesWithExtInfo | None
+        self,
+        entities: AtlasEntityWithExtInfo | AtlasEntitiesWithExtInfo | None,
+        *,
+        pinned: Mapping[str, DocumentVersion] | None = None,
+        unique_value_is_failure: bool = True,
     ) -> EntityMutationResponse:
-        """``createOrUpdate``: create the request's entities or update those already stored (EWR-02 to EWR-13)."""
-        response, _ = await self._run(entity_stream(entities), partial=False)
+        """``createOrUpdate``: create the request's entities or update those already stored (EWR-02 to EWR-13).
+
+        ``pinned`` is what each named entity's version was when the caller read it; an update of one the store
+        has since moved on from is refused instead of applied over the other request's change (AVW-04).
+
+        With ``unique_value_is_failure`` false, a unique value another entity holds is raised as
+        :class:`UniqueValueTakenError` for the caller to answer, rather than as ``INTERNAL_ERROR``.
+        """
+        response, _ = await self._run(
+            entity_stream(entities),
+            partial=False,
+            pinned=pinned,
+            unique_value_is_failure=unique_value_is_failure,
+        )
         return response
 
     async def update_by_unique_attributes(

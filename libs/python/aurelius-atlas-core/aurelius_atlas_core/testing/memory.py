@@ -235,6 +235,17 @@ class MemoryEntityDocuments(StoreDocuments):
         self.unique_values[reservation.key] = reservation
         return None
 
+    async def reserve_many(self, reservations: Sequence[Reservation]) -> dict[str, Reservation]:
+        """Create-only in order, as one bulk would be; the keys already held, with their holder."""
+        held: dict[str, Reservation] = {}
+        for reservation in reservations:
+            existing = self.unique_values.get(reservation.key)
+            if existing is None:
+                self.unique_values[reservation.key] = reservation
+            else:
+                held[reservation.key] = existing
+        return held
+
     async def reservations(self, keys: Sequence[str]) -> dict[str, Reservation]:
         """The reservations that exist."""
         return {key: self.unique_values[key] for key in keys if key in self.unique_values}
@@ -290,6 +301,19 @@ class MemoryEntityDocuments(StoreDocuments):
         if open_only:
             tasks = [(task, v) for task, v in tasks if task.status in {TaskStatus.PENDING, TaskStatus.IN_PROGRESS}]
         return sorted(tasks, key=lambda item: (item[0].created_time, item[0].guid))
+
+    async def find_pending_tasks(self, *, instance_guid: str, entity_guid: str) -> list[StoredTask]:
+        """The ``PENDING`` tasks whose parameters name both these GUIDs, oldest first."""
+        found = await self.get_linked(LinkedKind.TASK, list(self.linked[LinkedKind.TASK]))
+        tasks = [task for task, _ in found.values() if isinstance(task, StoredTask)]
+        wanted = [
+            task
+            for task in tasks
+            if task.status is TaskStatus.PENDING
+            and (task.parameters or {}).get("classificationVertexId") == instance_guid
+            and (task.parameters or {}).get("entityGuid") == entity_guid
+        ]
+        return sorted(wanted, key=lambda task: (task.created_time, task.guid))
 
     async def count_type(self, type_name: str) -> int:
         """Entities of exactly the type."""

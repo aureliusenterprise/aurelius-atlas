@@ -6,8 +6,9 @@ each move to referred entities, then the final entities, answered as headers, a 
 Atlas's translation cache is not ported.
 """
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import replace
+from itertools import chain
 from typing import Any, cast
 
 from aurelius_atlas_dsl.atlas_dsl import QueryMetadata, parse
@@ -103,10 +104,7 @@ class DslQueryExecutor:
             sources = await self._all(
                 SearchQuery(type_names=None, filter=await self._resolved(_and(step.filter, restriction)))
             )
-            referred: set[str] = set()
-            for stored in sources:
-                referred.update(await self._referred(stored, step.attribute_name))
-            restriction = _guids_criterion(GUID_FIELD, referred)
+            restriction = _guids_criterion(GUID_FIELD, await self._referred(sources, step.attribute_name))
         return cast(
             "SearchQuery",
             replace(plan.search, filter=await self._resolved(_and(plan.search.filter, restriction))),
@@ -170,11 +168,9 @@ class DslQueryExecutor:
                 if end in targets
             )
         found = await self._store.get_many(sorted(candidates))
-        return {
-            guid
-            for guid, versioned in found.items()
-            if targets & await self._referred(versioned.entity, referring.attribute_name)
-        }
+        entities = [versioned.entity for versioned in found.values()]
+        referred = await self._referred_lists(entities, referring.attribute_name)
+        return {stored.guid for stored, ends in zip(entities, referred, strict=True) if targets & ends}
 
     async def _classified(self, classified: Classified) -> set[str]:
         """The classification instances of the types whose attributes meet the filter (DSP-08, DD-090)."""
@@ -187,15 +183,14 @@ class DslQueryExecutor:
                 guids.add(instance.guid)
         return guids
 
-    async def _referred(self, stored: StoredEntity, attribute_name: str) -> set[str]:
-        """The GUIDs the entity's attribute of that name refers to, a plain reference or a relationship end."""
-        entity_type = self._store.registry.entity_type(stored.type_name)
-        if entity_type is None:
-            return set()
-        attribute = entity_type.attribute(attribute_name) or entity_type.relationship_attribute(attribute_name)
-        if attribute is None:
-            return set()
-        return set(_guids(await self._retriever.entity_attribute(stored, attribute)))
+    async def _referred(self, storeds: Sequence[StoredEntity], attribute_name: str) -> set[str]:
+        """Every GUID the entities' attribute of that name refers to; the shared ones read once (DSP-06)."""
+        return set(chain.from_iterable(await self._referred_lists(storeds, attribute_name)))
+
+    async def _referred_lists(self, storeds: Sequence[StoredEntity], attribute_name: str) -> list[set[str]]:
+        """Each entity's referred GUIDs, in the order of ``storeds``; the entities they share are read once."""
+        values = await self._retriever.entity_attributes(list(storeds), attribute_name)
+        return [set(_guids(value)) for value in values]
 
     async def _add_headers(self, result: AtlasSearchResult, found: Iterable[StoredEntity]) -> None:
         """``processVertices``: each entity's header with its classifications (DSE-13)."""

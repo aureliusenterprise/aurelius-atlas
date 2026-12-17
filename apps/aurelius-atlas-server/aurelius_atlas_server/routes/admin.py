@@ -416,10 +416,9 @@ async def import_data(
         AtlasError: ``UNAUTHORIZED_ACCESS``; ``FAILED_TO_OBTAIN_IMPORT_EXPORT_LOCK``; what the import fails with.
     """
     verify_access(authorized, AtlasPrivilege.ADMIN_IMPORT, "importData")
-    form = await request.form()
-    text = form.get("request")
-    import_request = _import_request(text if isinstance(text, str) else "{}")
-    content = await read_upload(request, settings, "data", "data")
+    upload = await read_upload(request, settings, "data", "data", text_fields=("request",))
+    import_request = _import_request(upload.fields.get("request", "{}"))
+    content = upload.content
     exclusive = import_request is not None and not import_request.is_replication_option_set()
     async with _exclusively(found, exclusive=exclusive):
         try:

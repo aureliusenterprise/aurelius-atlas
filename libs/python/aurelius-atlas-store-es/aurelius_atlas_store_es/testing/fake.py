@@ -196,30 +196,38 @@ class FakeSnapshot:
         names = list(held) if snapshot == "_all" else [snapshot]
         return {"snapshots": [held[name]["info"] for name in names]}
 
-    async def restore(  # NOSONAR - async in the client
+    async def restore(  # noqa: PLR0913 - Elasticsearch's keyword arguments  # NOSONAR - async in the client
         self,
         *,
         repository: str,
         snapshot: str,
         indices: str,
         include_aliases: bool = True,
+        rename_pattern: str | None = None,
+        rename_replacement: str | None = None,
         **_options: object,
     ) -> dict[str, Any]:
-        """Bring back the snapshot's indices matching ``indices``; an index that exists fails the restore."""
+        """Bring back the snapshot's indices matching ``indices``, renamed as asked; an index that exists fails it."""
         taken = self._held(repository).get(snapshot)
         if taken is None:
             raise _not_found()
         patterns = indices.split(",")
-        names = [name for name in taken["indices"] if any(fnmatch.fnmatchcase(name, p) for p in patterns)]
+        sources = [name for name in taken["indices"] if any(fnmatch.fnmatchcase(name, p) for p in patterns)]
+        if rename_pattern is not None and rename_replacement is not None:
+            replacement = re.sub(r"\$(\d+)", r"\\g<\1>", rename_replacement)
+            names = [re.sub(rename_pattern, replacement, name) for name in sources]
+        else:
+            names = sources
         if any(name in self._client.documents for name in names):
             raise _conflict()
-        for name in names:
-            documents, settings, aliases = copy.deepcopy(taken["indices"][name])
+        for source, name in zip(sources, names, strict=True):
+            documents, settings, aliases = copy.deepcopy(taken["indices"][source])
             self._client.documents[name], self._client.index_settings[name] = documents, settings
             if include_aliases:
                 self._client.aliases.update(dict.fromkeys(aliases, name))
-        total = len(names)
-        return {"snapshot": {"snapshot": snapshot, "indices": names, "shards": {"total": total, "failed": 0}}}
+        failed = self._client.restore_shard_failures
+        total = max(len(names), failed)
+        return {"snapshot": {"snapshot": snapshot, "indices": names, "shards": {"total": total, "failed": failed}}}
 
 
 class FakeSlm:
@@ -294,6 +302,8 @@ class FakeClient:
         self.snapshot_error: str | None = None
         """When set, each policy run fails with these details instead of taking a snapshot."""
         self.aliases: dict[str, str] = {}
+        self.restore_shard_failures: int = 0
+        """When set, a restore creates its indices and then reports this many failed shards."""
         self.create_error: Exception | None = None
         """When set, each index create raises it instead of answering (a failed create other than the race)."""
         self.bulk_conflict: bool = False

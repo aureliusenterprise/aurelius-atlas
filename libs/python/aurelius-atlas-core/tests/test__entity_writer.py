@@ -5,13 +5,21 @@ The expected stored values and responses are read from ``AtlasEntityStoreV2`` (`
 discovery classes of Apache Atlas 2.4.0, and its tests ``AtlasEntityStoreV2Test`` and ``EntityV2JerseyResourceIT``.
 """
 
+import uuid
 from typing import Any
 
 import pytest
 from aurelius_atlas_core.entity_discovery import DiscoveryContext, EntityDiscovery
+from aurelius_atlas_core.entity_documents import VersionedEntity
 from aurelius_atlas_core.entity_retriever import EntityRetriever
-from aurelius_atlas_core.entity_store import EntityChange, EntityStore
-from aurelius_atlas_core.entity_writer import EntityWriter, WriteTransaction, compact_attributes
+from aurelius_atlas_core.entity_store import EntityChange, EntityStore, UniqueValueTakenError
+from aurelius_atlas_core.entity_writer import (
+    EntityWriter,
+    StaleUpdateError,
+    WritePipeline,
+    WriteTransaction,
+    compact_attributes,
+)
 from aurelius_atlas_core.testing.entity_samples import sample_registry
 from aurelius_atlas_core.testing.memory import MemoryEntityDocuments
 from aurelius_atlas_model import codec
@@ -470,6 +478,26 @@ async def test__a_lost_race_is_run_again_once(store: EntityStore, documents: Mem
     assert message.startswith("Internal server error unique value s_ref.qualifiedName=same of type s_ref is held by")
 
 
+@pytest.mark.covers(f"{W}.EntityWriter.create_or_update", rules=["EWR-16", "AVW-06"])
+async def test__a_writer_asked_to_let_a_held_unique_value_through_names_its_holder(store: EntityStore) -> None:
+    """A caller that answers a held unique value itself gets the store's error, with the holder beside it.
+
+    The two entities of the request are both new, so neither is found by its unique values and both reach the
+    write; the second one's value is the one the first holds.
+    """
+    with pytest.raises(UniqueValueTakenError) as raised:
+        await EntityWriter(store).create_or_update(
+            bulk(entity("s_ref", "-1", qualifiedName="same"), entity("s_ref", "-2", qualifiedName="same")),
+            unique_value_is_failure=False,
+        )
+    assert raised.value.key.type_name == "s_ref"
+    assert raised.value.key.value == "same"
+    uuid.UUID(raised.value.holder)  # the holder is the other entity's own GUID
+
+    answer = await write(store, entity("s_ref", "-3", qualifiedName="same"))
+    assert answer["mutatedEntities"]["CREATE"][0]["guid"] == g("-3")  # the value was left free
+
+
 @pytest.mark.covers(f"{W}.EntityWriter.create_or_update", rules=["WRS-05", "WRS-06"])
 async def test__the_retry_of_a_write_starts_from_a_fresh_transaction(
     store: EntityStore, documents: MemoryEntityDocuments, monkeypatch: pytest.MonkeyPatch
@@ -534,3 +562,123 @@ async def test__an_entity_attribute_reads_as_a_read_answers_it(store: EntityStor
     value = await EntityRetriever(store).entity_attribute(found.entity, table_type.all_attributes["db"])
 
     assert as_json(value) == {"guid": g("-1"), "typeName": "s_database", "uniqueAttributes": {"qualifiedName": "db@cl"}}
+
+
+@pytest.mark.covers(f"{W}.EntityWriter.create_or_update", f"{W}.WritePipeline._to_updated", rules=["AVW-04", "EWR-06"])
+async def test__a_pinned_update_of_a_changed_entity_is_refused(store: EntityStore) -> None:
+    """A caller that read the entity first can pin the version it saw; a newer one is refused, not overwritten.
+
+    The pin is what makes a check-then-write safe: the caller checked the entity, another request wrote it, and
+    the writer must refuse rather than map its update onto the newer version and lose that other request's edit.
+    """
+    await write(store, entity("s_database", "-1", qualifiedName="db@pin", title="First"))
+    guid = g("-1")
+    seen = await store.get(guid)
+    assert seen is not None
+
+    await write(store, entity("s_database", guid, qualifiedName="db@pin", title="Second"))
+
+    with pytest.raises(StaleUpdateError) as raised:
+        await EntityWriter(store).create_or_update(
+            AtlasEntityWithExtInfo.model_validate(
+                {"entity": {"guid": guid, "typeName": "s_database", "attributes": {"title": "Third"}}}
+            ),
+            pinned={guid: seen.version},
+        )
+    assert raised.value.guid == guid
+    assert await stored(store, guid) == {"qualifiedName": "db@pin", "title": "Second"}
+
+    fresh = await store.get(guid)
+    assert fresh is not None
+    await EntityWriter(store).create_or_update(
+        AtlasEntityWithExtInfo.model_validate(
+            {"entity": {"guid": guid, "typeName": "s_database", "attributes": {"title": "Third"}}}
+        ),
+        pinned={guid: fresh.version},
+    )
+    assert await stored(store, guid) == {"qualifiedName": "db@pin", "title": "Third"}
+
+
+def count_entity_reads(monkeypatch: pytest.MonkeyPatch) -> dict[str, int]:
+    """A live count of the store's single-entity reads, which one write of any size must not need per entity."""
+    counts = {"get": 0}
+    original = EntityStore.get
+
+    async def counted(self: EntityStore, guid: str) -> VersionedEntity | None:
+        counts["get"] += 1
+        return await original(self, guid)
+
+    monkeypatch.setattr(EntityStore, "get", counted)
+    return counts
+
+
+@pytest.mark.covers(f"{W}.WritePipeline._response", rules=["EWR-13"])
+async def test__a_bulk_create_answers_its_headers_from_one_batch(
+    store: EntityStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Five created entities answer five headers, read in one batch rather than one read each (EWR-13)."""
+    counts = count_entity_reads(monkeypatch)
+    request = [entity("s_database", f"-{index}", qualifiedName=f"db{index}@cl") for index in range(5)]
+
+    answer = await write(store, *request)
+
+    created = answer["mutatedEntities"]["CREATE"]
+    assert [h["guid"] for h in created] == [g(f"-{index}") for index in range(5)]
+    assert created == [
+        header(g(f"-{index}"), "s_database", f"db{index}@cl") for index in range(5)
+    ]  # classifications blanked, as before
+    assert counts["get"] <= 2  # one batch for the headers, at most one read elsewhere; per-entity it was five
+
+
+@pytest.mark.covers(f"{W}.WritePipeline._deleted", rules=["EWR-13"])
+async def test__a_bulk_delete_answers_its_headers_from_one_batch(
+    store: EntityStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Four deleted entities answer four headers, read in one batch rather than one read each (EWR-13)."""
+    await write(store, *[entity("s_database", f"-{index}", qualifiedName=f"db{index}@cl") for index in range(4)])
+    guids = [g(f"-{index}") for index in range(4)]
+    counts = count_entity_reads(monkeypatch)
+
+    answer = as_json(await EntityWriter(store).delete_by_ids(guids))
+
+    deleted = answer["mutatedEntities"]["DELETE"]
+    assert [h["guid"] for h in deleted] == guids
+    assert deleted == [
+        header(guid, "s_database", f"db{index}@cl", classifications=False) for index, guid in enumerate(guids)
+    ]
+    assert counts["get"] <= 2  # one batch for the headers, at most one read elsewhere; per-entity it was four
+
+
+@pytest.mark.covers(f"{W}.WritePipeline._response", rules=["EWR-13"])
+async def test__a_header_batch_that_lost_an_entity_names_it(
+    store: EntityStore, documents: MemoryEntityDocuments
+) -> None:
+    """An entity that vanished between the write and the response still fails as a single header read does."""
+    await write(
+        store, entity("s_database", "-1", qualifiedName="db@cl"), entity("s_database", "-2", qualifiedName="db2@cl")
+    )
+    second = g("-2")
+    documents.entities.pop(second)  # it went between the write and the response
+    retriever = EntityRetriever(store)
+
+    with pytest.raises(AtlasError) as raised:
+        await WritePipeline(store)._headers(retriever, [g("-1"), second], classifications=False)  # noqa: SLF001 - the batch the response reads through
+    assert (raised.value.code, raised.value.message) == (
+        AtlasErrorCode.INSTANCE_GUID_NOT_FOUND,
+        f"Given instance guid {second} is invalid/not found",
+    )
+
+
+@pytest.mark.covers(f"{W}.WritePipeline._to_updated", rules=["AVW-04"])
+async def test__an_unpinned_update_overwrites_as_it_always_did(store: EntityStore) -> None:
+    """Nothing changes for a caller that names no pin: the update lands over what it had not read."""
+    await write(store, entity("s_database", "-1", qualifiedName="db@nopin", title="First"))
+    guid = g("-1")
+    await write(store, entity("s_database", guid, qualifiedName="db@nopin", title="Second"))
+
+    await EntityWriter(store).create_or_update(
+        AtlasEntityWithExtInfo.model_validate(
+            {"entity": {"guid": guid, "typeName": "s_database", "attributes": {"title": "Third"}}}
+        )
+    )
+    assert await stored(store, guid) == {"qualifiedName": "db@nopin", "title": "Third"}

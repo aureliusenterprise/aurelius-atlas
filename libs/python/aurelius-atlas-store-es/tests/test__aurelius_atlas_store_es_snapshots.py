@@ -7,6 +7,7 @@ import pytest
 from aurelius_atlas_store_es.snapshots import (
     POLICY,
     REPOSITORY,
+    RESTORE_SUFFIX,
     SnapshotError,
     SnapshotPolicy,
     SnapshotStatus,
@@ -163,7 +164,45 @@ async def test__a_restore_into_a_store_that_holds_the_indices_needs_replace() ->
     assert result.deleted == ("catalogue-audits-000001", "catalogue-entities-000001", "catalogue-new-000001")
     assert "catalogue-new" not in fake.aliases
     assert "other-000001" in fake.documents
-    assert "lost" not in fake.documents["catalogue-entities-000001"]
+    assert fake.aliases["catalogue-entities"] == "catalogue-entities-000001-restored"
+    assert "catalogue-entities-000001" not in fake.documents
+    assert "lost" not in fake.documents["catalogue-entities-000001-restored"]
+
+
+@pytest.mark.covers("aurelius_atlas_store_es.snapshots.restore", rules=["SNP-05"])
+async def test__a_failed_restore_leaves_the_store_s_indices_alone() -> None:
+    """The restore runs beside the store; its failed shard deletes what it staged and nothing of the store."""
+    fake = FakeClient()
+    await catalogue(fake)
+    await prepare_snapshots(es(fake), SnapshotPolicy(indices=POLICY_INDICES))
+    name = await take_snapshot(es(fake))
+    await fake.index(index="catalogue-entities", id="lost", document={"name": "lost"})
+    fake.restore_shard_failures = 1
+
+    client = es(fake)
+    with pytest.raises(SnapshotError, match="failed for 1 of"):
+        await restore(client, indices=POLICY_INDICES, location="aurelius-atlas", snapshot=name, replace=True)
+
+    assert "lost" in fake.documents["catalogue-entities-000001"]
+    assert fake.aliases["catalogue-entities"] == "catalogue-entities-000001"
+    assert not [index for index in fake.documents if index.endswith(RESTORE_SUFFIX)]
+
+
+@pytest.mark.covers("aurelius_atlas_store_es.snapshots.restore", rules=["SNP-05"])
+async def test__a_restore_of_a_snapshot_holding_none_of_the_store_is_refused() -> None:
+    """Nothing would come back staged, so the restore is refused rather than swapping the store for nothing."""
+    fake = FakeClient()
+    await catalogue(fake)
+    await prepare_snapshots(es(fake), SnapshotPolicy(indices=("other-*",)))
+    name = await take_snapshot(es(fake))
+
+    client = es(fake)
+    with pytest.raises(SnapshotError, match="holds none of the store's indices"):
+        await restore(client, indices=POLICY_INDICES, location="aurelius-atlas", snapshot=name, replace=True)
+
+    assert "catalogue-entities-000001" in fake.documents
+    assert fake.aliases["catalogue-entities"] == "catalogue-entities-000001"
+    assert not [index for index in fake.documents if index.endswith(RESTORE_SUFFIX)]
 
 
 async def test__a_restore_needs_a_successful_snapshot_and_every_shard() -> None:

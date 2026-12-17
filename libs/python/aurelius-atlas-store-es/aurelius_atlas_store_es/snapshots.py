@@ -36,6 +36,12 @@ STORE_NOT_EMPTY_ERROR = "The store already holds {indices}; restore with replace
 SNAPSHOT_FAILED_ERROR = "Snapshot {name} ended {state}"
 RESTORE_FAILED_ERROR = "Restoring {name} failed for {failed} of {total} shards"
 
+RESTORE_EMPTY_ERROR = "Snapshot {name} holds none of the store's indices"
+
+RESTORE_SUFFIX = "-restored"
+"""The name a staged index is restored under: the snapshot's name plus this, so it sits beside the live index,
+matches the snapshot's own index pattern, and keeps its ``-000001`` generation suffix for ``_next_generation``."""
+
 
 class SnapshotError(StoreError):
     """A snapshot or a restore did not complete."""
@@ -193,11 +199,14 @@ async def restore(  # noqa: PLR0913 - the restore's choices; each a keyword
     """Restore ``indices`` with their aliases from ``snapshot``, by default the newest successful one (SNP-05).
 
     The repository is registered at ``location`` first, so a clean cluster can restore. A store that already
-    holds any of ``indices`` is refused unless ``replace``, which deletes them before the restore; indices of
-    the store that the snapshot does not hold are deleted too, so the store comes back as it was.
+    holds any of ``indices`` is refused unless ``replace``. A store in use is restored beside itself, under
+    names ending in ``RESTORE_SUFFIX``, and the aliases move only once every shard came back; then the old
+    indices are deleted, those of the store that the snapshot does not hold too. A failed restore leaves the
+    store as it was.
 
     Raises:
-        SnapshotError: When there is no snapshot to restore, the store is not empty, or a shard fails.
+        SnapshotError: When there is no snapshot to restore, the store is not empty, the snapshot holds none of
+            the store's indices, or a shard fails.
     """
     started = clock()
     await prepare_repository(client, location)
@@ -207,25 +216,63 @@ async def restore(  # noqa: PLR0913 - the restore's choices; each a keyword
             raise SnapshotError(NO_SNAPSHOT_ERROR)
         snapshot = successful[-1].name
     pattern = ",".join(indices)
-    existing = tuple(sorted(await client.indices.get(index=pattern, expand_wildcards="all", ignore_unavailable=True)))
+    held = await client.indices.get(index=pattern, expand_wildcards="all", ignore_unavailable=True)
+    existing = tuple(sorted(held))
     if existing and not replace:
         raise SnapshotError(STORE_NOT_EMPTY_ERROR.format(indices=", ".join(existing)))
-    if existing:
-        await client.indices.delete(index=",".join(existing))
-    answer = await client.snapshot.restore(
+    stale = tuple(name for name in existing if name.endswith(RESTORE_SUFFIX))
+    live = tuple(name for name in existing if name not in stale)
+    if stale:
+        await client.indices.delete(index=",".join(stale))
+    if not live:
+        answer = await client.snapshot.restore(
+            repository=REPOSITORY,
+            snapshot=snapshot,
+            indices=pattern,
+            include_aliases=True,
+            include_global_state=False,
+            wait_for_completion=True,
+        )
+        shards = answer["snapshot"]["shards"]
+        if shards["failed"]:
+            raise SnapshotError(
+                RESTORE_FAILED_ERROR.format(name=snapshot, failed=shards["failed"], total=shards["total"])
+            )
+        return RestoreResult(
+            snapshot=snapshot,
+            deleted=stale,
+            restored=tuple(answer["snapshot"]["indices"]),
+            seconds=clock() - started,
+        )
+    staged = await client.snapshot.restore(
         repository=REPOSITORY,
         snapshot=snapshot,
         indices=pattern,
-        include_aliases=True,
+        include_aliases=False,
         include_global_state=False,
         wait_for_completion=True,
+        rename_pattern="(.+)",
+        rename_replacement=f"$1{RESTORE_SUFFIX}",
     )
-    shards = answer["snapshot"]["shards"]
-    if shards["failed"]:
-        raise SnapshotError(RESTORE_FAILED_ERROR.format(name=snapshot, failed=shards["failed"], total=shards["total"]))
-    return RestoreResult(
-        snapshot=snapshot,
-        deleted=existing,
-        restored=tuple(answer["snapshot"]["indices"]),
-        seconds=clock() - started,
-    )
+    restored = tuple(staged["snapshot"]["indices"])
+    shards = staged["snapshot"]["shards"]
+    if shards["failed"] or not restored:
+        if restored:
+            await client.indices.delete(index=",".join(restored))
+        if shards["failed"]:
+            raise SnapshotError(
+                RESTORE_FAILED_ERROR.format(name=snapshot, failed=shards["failed"], total=shards["total"])
+            )
+        raise SnapshotError(RESTORE_EMPTY_ERROR.format(name=snapshot))
+    actions = [{"remove": {"index": name, "alias": alias}} for name in live for alias in held[name]["aliases"]]
+    # Only the indices the snapshot actually held come back staged; an alias of an index it does not hold is
+    # dropped with the index, not pointed at a staged index that was never restored.
+    actions += [
+        {"add": {"index": f"{name}{RESTORE_SUFFIX}", "alias": alias, "is_write_index": True}}
+        for name in live
+        if f"{name}{RESTORE_SUFFIX}" in restored
+        for alias in held[name]["aliases"]
+    ]
+    await client.indices.update_aliases(actions=actions)
+    await client.indices.delete(index=",".join(live))
+    return RestoreResult(snapshot=snapshot, deleted=existing, restored=restored, seconds=clock() - started)

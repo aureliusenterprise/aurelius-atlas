@@ -67,3 +67,15 @@ def test__big_decimals_keep_digits_and_take_other_numbers_through_double() -> No
     assert not any(big.is_valid_value(value) for value in INVALID)
     with pytest.raises(ValueError, match="NaN"):
         big.get_normalized_value(math.nan)
+
+
+@pytest.mark.covers("aurelius_atlas_typesystem.atlas_type.AtlasType.validate_value", rules=["VAL-07"])
+def test__a_big_decimal_refuses_nan_and_infinity_as_invalid_values() -> None:
+    """``is_valid_value`` says yes to ``NaN`` — a number — so validation catches what normalisation raises."""
+    big, messages = BigDecimalType(), []
+
+    for value, text in ((math.nan, "NaN"), (math.inf, "Infinity"), (-math.inf, "-Infinity")):
+        assert not big.validate_value(value, "a", messages), text
+    assert messages == [f"a={text}: invalid value for type bigdecimal" for text in ("NaN", "Infinity", "-Infinity")]
+    with pytest.raises(ValueError, match="NaN"):
+        big.get_normalized_value(math.nan)

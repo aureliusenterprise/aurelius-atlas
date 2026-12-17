@@ -2,6 +2,7 @@
 
 import io
 import zipfile
+from collections.abc import AsyncIterator
 from pathlib import Path
 
 import httpx2 as httpx
@@ -122,3 +123,99 @@ async def test__an_upload_past_the_limit_is_refused(
     assert refused.json()["errorCode"] == "AURELIUS-413-00-001"
     assert refused.json()["errorMessage"] == "The uploaded data is larger than 1024 bytes"
     assert empty.status_code == 200
+
+
+BOUNDARY = "wp05boundary"
+"""The boundary the counted uploads below frame their parts with."""
+
+
+class CountedStream(httpx.AsyncByteStream):
+    """The body of an upload, counting the bytes the server actually asked for."""
+
+    def __init__(self, chunks: list[bytes]) -> None:
+        self._chunks = chunks
+        self.pulled = 0
+        """Bytes handed to the server so far."""
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        for chunk in self._chunks:
+            self.pulled += len(chunk)
+            yield chunk
+
+
+def multipart_body(field: str, file_name: str, content: bytes) -> bytes:
+    """A multipart form body whose only part is ``field``/``file_name`` holding ``content``."""
+    head = (
+        f"--{BOUNDARY}\r\n"
+        f'Content-Disposition: form-data; name="{field}"; filename="{file_name}"\r\n'
+        "Content-Type: application/octet-stream\r\n\r\n"
+    ).encode()
+    return head + content + f"\r\n--{BOUNDARY}--\r\n".encode()
+
+
+def chunked(body: bytes, size: int = 256) -> list[bytes]:
+    """``body`` cut into pieces of at most ``size`` bytes."""
+    return [body[start : start + size] for start in range(0, len(body), size)]
+
+
+@pytest.mark.covers(
+    "aurelius_atlas_server.uploads.read_upload",
+    "aurelius_atlas_server.uploads._feed",
+    rules=["SRV-12"],
+)
+async def test__an_oversized_upload_is_refused_before_its_whole_body_is_read(
+    app: FastAPI, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The server stops reading the socket once the file passes the limit, so it never holds the whole upload."""
+    monkeypatch.setitem(
+        app.dependency_overrides,
+        read_settings,
+        lambda: app.state.settings.model_copy(update={"upload_max_bytes": 1024}),
+    )
+    body = multipart_body("data", "big.zip", b"0" * (200 * 1024))
+    stream = CountedStream(chunked(body))
+    request = client.build_request(
+        "POST",
+        f"{ADMIN}/import",
+        content=stream,
+        headers={"content-type": f"multipart/form-data; boundary={BOUNDARY}", "transfer-encoding": "chunked"},
+    )
+
+    refused = await client.send(request)
+
+    assert refused.status_code == 413
+    assert refused.json()["errorCode"] == "AURELIUS-413-00-001"
+    assert stream.pulled < 8 * 1024, f"the server read {stream.pulled} of {len(body)} bytes"
+
+
+@pytest.mark.covers(
+    "aurelius_atlas_server.uploads.read_upload",
+    "aurelius_atlas_server.uploads._declared_length",
+    rules=["SRV-12"],
+)
+async def test__an_oversized_declared_length_is_refused_without_reading_the_body(
+    app: FastAPI, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A body that declares itself past the bound is refused before a single byte of it is read."""
+    monkeypatch.setitem(
+        app.dependency_overrides,
+        read_settings,
+        lambda: app.state.settings.model_copy(update={"upload_max_bytes": 1024}),
+    )
+    body = multipart_body("data", "big.zip", b"0" * 64)
+    stream = CountedStream(chunked(body))
+    request = client.build_request(
+        "POST",
+        f"{ADMIN}/import",
+        content=stream,
+        headers={
+            "content-type": f"multipart/form-data; boundary={BOUNDARY}",
+            "content-length": str(10 * 1024 * 1024),
+        },
+    )
+
+    refused = await client.send(request)
+
+    assert refused.status_code == 413
+    assert refused.json()["errorCode"] == "AURELIUS-413-00-001"
+    assert stream.pulled == 0

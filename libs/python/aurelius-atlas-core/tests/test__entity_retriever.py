@@ -316,3 +316,30 @@ async def test__a_dataset_in_a_collection_reads_one_collection() -> None:
     assert isinstance(collections, AtlasObjectId)
     assert collections.type_name == "m4i_collection"
     assert collections.guid == assigned["-c"]
+
+
+@pytest.mark.covers(f"{R}.entity_with_ext_info", rules=["ERD-04", "ERD-06"])
+async def test__an_entity_with_soft_and_struct_references_reads_them_in_one_request(
+    store: EntityStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One request reads every reference kind, not one read per reference (ERD-04).
+
+    ``t`` reaches ``c3`` through a struct and through a soft reference, and names a soft reference that is gone.
+    """
+    calls: list[list[str]] = []
+    original = EntityStore.get_many
+
+    async def counted(self: EntityStore, guids: Any) -> Any:  # noqa: ANN401 - the store's answer
+        calls.append(list(dict.fromkeys(guids)))
+        return await original(self, guids)
+
+    monkeypatch.setattr(EntityStore, "get_many", counted)
+
+    found = await EntityRetriever(store).entity_with_ext_info("t")
+
+    assert found.entity is not None
+    spare = found.entity.get_attribute("spare")
+    assert isinstance(spare, list)
+    assert [item.guid for item in spare] == ["c3", "nowhere"]
+    assert len(calls) == 1, calls
+    assert set(calls[0]) >= {"d", "c1", "c2", "c3", "gone", "nowhere"}

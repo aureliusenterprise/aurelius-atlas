@@ -7,8 +7,10 @@ with the glossaries and categories of its ``GlossaryServiceTest``, on its ``0011
 import json
 
 import pytest
-from aurelius_atlas_core.entity_store import EntityStore
+from aurelius_atlas_core.entity_store import EntityChange, EntityStore
+from aurelius_atlas_core.glossary_dto import glossary_data_access
 from aurelius_atlas_core.glossary_service import GlossaryService, SortOrder, is_name_invalid, paginate
+from aurelius_atlas_core.glossary_utils import category_skeleton, glossary_skeleton
 from aurelius_atlas_core.model_loader import BUILTIN_MODELS_DIR
 from aurelius_atlas_core.testing.memory import MemoryEntityDocuments
 from aurelius_atlas_model.errors import AtlasError, AtlasErrorCode
@@ -18,6 +20,7 @@ from aurelius_atlas_model.glossary import (
     AtlasGlossaryHeader,
     AtlasRelatedCategoryHeader,
 )
+from aurelius_atlas_model.instance import EntityStatus
 from aurelius_atlas_model.typedef import AtlasTypesDef
 from aurelius_atlas_typesystem.registry import TypeRegistry
 
@@ -28,13 +31,25 @@ MODELS = BUILTIN_MODELS_DIR / "0000-Area0"
 
 
 @pytest.fixture
-def service() -> GlossaryService:
-    """A service on a store with the base and glossary models."""
+def documents() -> MemoryEntityDocuments:
+    """The in-memory documents of the store."""
+    return MemoryEntityDocuments()
+
+
+@pytest.fixture
+def store(documents: MemoryEntityDocuments) -> EntityStore:
+    """A store with the base and glossary models."""
     registry = TypeRegistry()
     with registry.update() as transient:
         for name in ("0010-base_model.json", "0011-glossary_model.json"):
             transient.add_types(AtlasTypesDef.model_validate(json.loads((MODELS / name).read_text(encoding="utf-8"))))
-    return GlossaryService(EntityStore(registry, MemoryEntityDocuments()))
+    return EntityStore(registry, documents)
+
+
+@pytest.fixture
+def service(store: EntityStore) -> GlossaryService:
+    """The service on that store."""
+    return GlossaryService(store)
 
 
 async def glossary(service: GlossaryService, name: str, **fields: str) -> AtlasGlossary:
@@ -302,3 +317,76 @@ async def test__a_glossary_s_categories_by_display_text(service: GlossaryService
     assert [header.display_text for header in headers] == ["a", "b", "c"]
     page = await service.get_glossary_categories(created.guid, 1, 1, SortOrder.DESCENDING)
     assert [found.name for found in page] == ["b"]
+
+
+@pytest.mark.covers(
+    f"{S}.get_glossaries",
+    f"{S}.get_glossary_categories",
+    f"{S}.get_detailed_glossary",
+    "aurelius_atlas_core.data_access.DataAccess.load_many",
+    "aurelius_atlas_core.entity_retriever.EntityRetriever.entities_with_ext_info",
+    rules=["GLS-05", "GLS-06"],
+)
+async def test__a_glossary_list_reads_its_page_once(service: GlossaryService, documents: MemoryEntityDocuments) -> None:
+    """A glossary list, a category page and a detailed glossary read their entities in one request (DD-709).
+
+    Loading each object on its own costs one read per item; reading the page's GUIDs together costs that read once.
+    The objects returned are the same either way, so the reads of a page must not grow with its size.
+    """
+    created = await glossary(service, "g")
+    for name in (f"c{n:02}" for n in range(30)):
+        await category(service, name, created.guid)
+    await glossary(service, "h")
+
+    await service.get_glossaries(-1, 0, SortOrder.ASCENDING)  # warm any lazy reads
+    documents.entity_reads = 0
+    one = await service.get_glossaries(1, 0, SortOrder.ASCENDING)
+    single = documents.entity_reads
+    documents.entity_reads = 0
+    whole = await service.get_glossaries(-1, 0, SortOrder.ASCENDING)
+    assert len(one) < len(whole)
+    assert [g.guid for g in one] == [g.guid for g in whole[: len(one)]]
+    assert documents.entity_reads == single, "the glossary list's reads must not grow with its size"
+
+    documents.entity_reads = 0
+    one_page = await service.get_glossary_categories(created.guid, 0, 1, SortOrder.ASCENDING)
+    single = documents.entity_reads
+    documents.entity_reads = 0
+    whole_page = await service.get_glossary_categories(created.guid, 0, -1, SortOrder.ASCENDING)
+    assert len(one_page) < len(whole_page)
+    assert [c.guid for c in one_page] == [c.guid for c in whole_page[: len(one_page)]]
+    assert documents.entity_reads == single, "the category page's reads must not grow with its size"
+
+    documents.entity_reads = 0
+    detailed = await service.get_detailed_glossary(created.guid)
+    reads = documents.entity_reads
+    assert len(detailed.category_info or {}) == 30
+    assert reads < len(detailed.category_info or {}), "the detailed glossary must not read each category apart"
+
+
+@pytest.mark.covers(
+    "aurelius_atlas_core.data_access.DataAccess.load_many",
+    "aurelius_atlas_core.entity_retriever.EntityRetriever.entities_with_ext_info",
+    rules=["GLS-06"],
+)
+async def test__a_batch_read_checks_each_object_as_a_read_does(service: GlossaryService, store: EntityStore) -> None:
+    """``load_many`` reads the GUIDs at once, then checks each as ``load`` does; ``missing_ok`` leaves those out."""
+    created = await glossary(service, "g")
+    category_found = await category(service, "c", created.guid)
+    access = glossary_data_access(store)
+
+    loaded = await access.load_many([glossary_skeleton(created.guid), category_skeleton(category_found.guid)])
+    assert (loaded[0].guid, loaded[1].guid, loaded[1].name) == (created.guid, category_found.guid, "c")
+    assert await failure(access.load_many([glossary_skeleton("nope")])) is AtlasErrorCode.INSTANCE_GUID_NOT_FOUND
+    assert await failure(access.load_many([glossary_skeleton(category_found.guid)])) is AtlasErrorCode.UNEXPECTED_TYPE
+
+    found = await store.get(created.guid)
+    assert found is not None
+    await store.write([EntityChange(found.entity.model_copy(update={"state": EntityStatus.DELETED}), found.version)])
+    assert await failure(access.load_many([glossary_skeleton(created.guid)])) is AtlasErrorCode.INSTANCE_GUID_DELETED
+
+    skipped = [glossary_skeleton("nope"), glossary_skeleton(created.guid), glossary_skeleton(category_found.guid)]
+    assert await access.load_many(skipped, missing_ok=True) == []
+    assert [obj.guid for obj in await access.load_many([category_skeleton(category_found.guid)])] == [
+        category_found.guid
+    ]

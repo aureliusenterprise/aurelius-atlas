@@ -50,9 +50,10 @@ from aurelius_atlas_core.entity_store import (
     EntityChange,
     RelationshipChange,
     TaskChange,
+    UniqueValueTakenError,
     WriteStore,
 )
-from aurelius_atlas_core.entity_writer import EntityWriter
+from aurelius_atlas_core.entity_writer import EntityWriter, StaleUpdateError
 from aurelius_atlas_core.glossary_service import GlossaryService
 from aurelius_atlas_core.glossary_term_utils import TERM_ASSIGNMENT
 from aurelius_atlas_core.graph_helper import (
@@ -200,6 +201,10 @@ class RewindStore:
         """The real store's tasks."""
         return await self._real.list_tasks(open_only=open_only)
 
+    async def find_pending_tasks(self, *, instance_guid: str, entity_guid: str) -> list[StoredTask]:
+        """The real store's pending tasks of one instance and entity."""
+        return await self._real.find_pending_tasks(instance_guid=instance_guid, entity_guid=entity_guid)
+
     async def search(self, query: SearchQuery) -> SearchHits:
         """The real store's search."""
         return await self._real.search(query)
@@ -210,12 +215,15 @@ class RewindStore:
         relationship_changes: Sequence[RelationshipChange] = (),
         classification_changes: Sequence[ClassificationChange] = (),
         task_changes: Sequence[TaskChange] = (),
+        *,
+        notify: bool = True,  # noqa: ARG002 - a write through this wrapper always waits for flush
     ) -> None:
         """Record what is about to change, then write through the real store without waking it (DD-590, WRS-08).
 
         The wake the real store would give is held back (``_quiet``); ``flush`` gives it once the apply succeeds,
         and a rolled-back apply drops it (DD-777). A new task among the changes is remembered so the task
-        listeners are woken too (DD-080).
+        listeners are woken too (DD-080). ``notify`` is accepted for the contract and has no effect: a write
+        through this wrapper always waits for ``flush``.
         """
         await self._record_entities([change.entity.guid for change in changes])
         await self._record_linked(
@@ -254,18 +262,11 @@ class RewindStore:
     ) -> None:
         """Write through the real store while it wakes no listener (WRS-08, DD-777).
 
-        ``EntityStore.write`` wakes the workers at the end of every write; while the wrapper holds its two
-        listener lists aside, ``_notify`` iterates empty lists and hears nothing. The real store owns the lists
-        and gets them back whether the write lands or raises (WRS-04: they are its public members).
+        ``EntityStore.write`` wakes the workers at the end of every write, so the wrapper asks for the write
+        without the wake: the real store's listener lists are never reassigned, which means a concurrent request
+        writing through the same store still wakes its own workers (WRS-04: the lists stay the store's own).
         """
-        write_listeners, task_listeners = self._real.write_listeners, self._real.task_listeners
-        self._real.write_listeners = []
-        self._real.task_listeners = []
-        try:
-            await self._real.write(changes, relationship_changes, classification_changes, task_changes)
-        finally:
-            self._real.write_listeners = write_listeners
-            self._real.task_listeners = task_listeners
+        await self._real.write(changes, relationship_changes, classification_changes, task_changes, notify=False)
 
     async def undo(self) -> None:
         """Write the recorded states back over the current ones, waking no listener (DD-590, WRS-08).
@@ -440,9 +441,16 @@ class ViewMutationDoor:
         rewind = RewindStore(self._store)
         buffer = _BufferedNotifier(self._notifier)
         try:
-            response = await self._writer(rewind, buffer).create_or_update(_entity_for_create(write, entity_type))
+            response = await self._writer(rewind, buffer).create_or_update(
+                _entity_for_create(write, entity_type), unique_value_is_failure=False
+            )
             guid = _created_guid(response)
             await self._write_sets(rewind, buffer, guid, write, create=True)
+        except UniqueValueTakenError as taken:
+            # Another create held the value by the time this one reserved it: the check above had passed for
+            # both. The door owes the same name conflict it owes a create that lost the check (AVW-06).
+            await rewind.undo()
+            raise AtlasError(AtlasErrorCode.ENTITY_NAME_TAKEN, str(taken.key.value), taken.holder) from None
         except Exception:
             await rewind.undo()
             raise
@@ -460,24 +468,36 @@ class ViewMutationDoor:
         if write.update_time is None:
             _refuse(["An update through the view door names the updateTime of the view it edited"])
         if write.update_time != found.entity.update_time:
-            stored_type = self._store.registry.entity_type(found.entity.type_name)
-            if stored_type is None:
-                raise ViewVersionConflictError(_bare_view(found.entity).model_copy(update={"stale": False}))
-            ends = await read_ends(self._store, found.entity, stored_type)
-            propagated = await read_propagations(self._store, found.entity)
-            view = view_of(found.entity, stored_type, ends=ends, propagated=propagated)
-            raise ViewVersionConflictError(view.model_copy(update={"stale": False}))
+            raise await self._conflict(guid, found=found)
         rewind = RewindStore(self._store)
         buffer = _BufferedNotifier(self._notifier)
         try:
-            await self._writer(rewind, buffer).create_or_update(_entity_for_update(write))
+            await self._writer(rewind, buffer).create_or_update(_entity_for_update(write), pinned={guid: found.version})
             await self._write_sets(rewind, buffer, guid, write, create=False)
+        except StaleUpdateError:
+            # The entity moved between the read above and the writer's own read: the same lost update, caught
+            # too late to be seen in the check (AVW-04). Nothing of this attempt survives the rewind.
+            await rewind.undo()
+            raise await self._conflict(guid) from None
         except Exception:
             await rewind.undo()
             raise
         rewind.flush()
         await buffer.replay()
         return await self._view(guid)
+
+    async def _conflict(self, guid: str, *, found: VersionedEntity | None = None) -> ViewVersionConflictError:
+        """The lost-update answer beside the entity's stored view, read fresh when not already read (AVW-04)."""
+        current = found if found is not None else await self._store.get(guid)
+        if current is None:
+            raise AtlasError(AtlasErrorCode.INSTANCE_GUID_NOT_FOUND, guid)
+        stored_type = self._store.registry.entity_type(current.entity.type_name)
+        if stored_type is None:
+            return ViewVersionConflictError(_bare_view(current.entity).model_copy(update={"stale": False}))
+        ends = await read_ends(self._store, current.entity, stored_type)
+        propagated = await read_propagations(self._store, current.entity)
+        view = view_of(current.entity, stored_type, ends=ends, propagated=propagated)
+        return ViewVersionConflictError(view.model_copy(update={"stale": False}))
 
     async def _write_sets(
         self, rewind: RewindStore, buffer: _BufferedNotifier, guid: str, write: _Write, *, create: bool
