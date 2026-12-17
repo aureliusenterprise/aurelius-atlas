@@ -23,7 +23,6 @@ from aurelius_atlas_model.lists import GlossaryCategories, GlossaryTerms, Relate
 from aurelius_atlas_model.maps import AttributeValues
 from aurelius_atlas_model.params import PageParams, read_params
 from fastapi import APIRouter, Depends, Request, Response
-from starlette.datastructures import UploadFile
 
 from aurelius_atlas_server.authentication import acting_user
 from aurelius_atlas_server.authorization import AtlasPrivilege, verify_access
@@ -150,10 +149,8 @@ async def import_glossary_data(
         AtlasError: ``UNAUTHORIZED_ACCESS`` without ``ENTITY_CREATE``.
     """
     verify_access(authorized, AtlasPrivilege.ENTITY_CREATE, "import glossary")
-    upload = (await request.form()).get("file")
-    file_name = upload.filename if isinstance(upload, UploadFile) else None
-    content = await read_upload(request, settings, "file", "file")
-    return _json((await service.import_glossary_data(file_name, content)).to_json())
+    upload = await read_upload(request, settings, "file", "file")
+    return _json((await service.import_glossary_data(upload.file_name, upload.content)).to_json())
 
 
 @GLOSSARY.get(

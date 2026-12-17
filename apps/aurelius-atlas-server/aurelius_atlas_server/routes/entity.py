@@ -34,7 +34,6 @@ from aurelius_atlas_model.params import (
     PartialAttributeParams,
 )
 from fastapi import APIRouter, Depends, Request, Response
-from starlette.datastructures import UploadFile
 
 from aurelius_atlas_server.authorization import AtlasPrivilege, verify_access
 from aurelius_atlas_server.bodies import Body, json_model, json_root, model_body
@@ -593,10 +592,8 @@ async def import_bm_attributes(
         AtlasError: ``UNAUTHORIZED_ACCESS`` without ``ENTITY_UPDATE_BUSINESS_METADATA``.
     """  # noqa: D205 - one sentence
     verify_access(authorized, AtlasPrivilege.ENTITY_UPDATE_BUSINESS_METADATA, "import business-metadata")
-    upload = (await request.form()).get("file")
-    file_name = upload.filename if isinstance(upload, UploadFile) else None
-    content = await read_upload(request, settings, "file", "file")
-    found = await business_metadata.bulk_create_or_update_business_attributes(file_name, content)
+    upload = await read_upload(request, settings, "file", "file")
+    found = await business_metadata.bulk_create_or_update_business_attributes(upload.file_name, upload.content)
     return _json(found.to_json())
 
 
