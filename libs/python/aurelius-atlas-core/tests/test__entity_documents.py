@@ -271,6 +271,32 @@ async def test__the_journal_pages_past_one_page_of_entries(
     assert fake.write_refreshes == []
 
 
+@pytest.mark.covers(f"{E}.journal", f"{E}.prepare", rules=["ENS-07", "ENS-01"])
+async def test__the_journal_sorts_on_a_field_its_index_maps(
+    documents: ElasticsearchEntityDocuments, fake: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Recovery sorts the journal by ``writeId``, so the index must map it as a keyword.
+
+    Elasticsearch refuses to sort on a field an index does not map, and the fake answers any sort regardless, so
+    this reads the sort the paging search asks and checks it against the field the create-time mapping declares.
+    """
+    await documents.put_journal(JournalEntry(write_id="w", lease_until=1))
+    searches: list[dict[str, Any]] = []
+    answer = fake.search
+
+    async def recorded(**request: Any) -> dict[str, Any]:  # noqa: ANN401 - Elasticsearch's keyword arguments
+        searches.append(request)
+        return await answer(**request)
+
+    monkeypatch.setattr(fake, "search", recorded)
+    await documents.journal()
+
+    sorted_fields = {field for clause in searches[0]["sort"] for field in clause}
+    mapped = set(fake.index_mappings["t-entity-journal-000001"]["properties"])
+    assert sorted_fields == {"writeId"}
+    assert sorted_fields <= mapped
+
+
 @pytest.mark.covers(f"{D}.JournalEntry.before_entity", rules=["ENS-07"])
 def test__a_journal_entry_keeps_the_state_before() -> None:
     """``before`` holds an entity's JSON, or null for one the write created."""
@@ -384,7 +410,7 @@ async def test__referring_entities_are_found_page_by_page_and_removals_are_bulk_
     assert set(await documents.get(["a", "c"])) == {"a"}
     assert set(fake.write_refreshes) == {("t-entities", "true")}
     assert fake.refreshes == []
-    assert fake.mapping_updates == ["t-entities", "t-relationships", "t-tasks"]
+    assert fake.mapping_updates == ["t-entities", "t-entity-journal", "t-relationships", "t-tasks"]
 
 
 @pytest.mark.covers(f"{E}.classified", rules=["PRO-07"])
