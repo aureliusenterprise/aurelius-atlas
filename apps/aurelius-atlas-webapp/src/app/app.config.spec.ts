@@ -169,6 +169,14 @@ describe("app providers (7.3)", () => {
         expect(api.urlPattern.test("/config.json")).toBe(false);
     });
 
+    it("bearerTokenConfig never matches a cross-origin URL (APC-06)", () => {
+        // The patterns are anchored to same-origin relative paths: an absolute
+        // URL that happens to contain /api/ must not receive the token.
+        expect(bearerTokenConfig[0].urlPattern.test("https://evil.example/api/x")).toBe(false);
+        expect(bearerTokenConfig[1].urlPattern.test("https://evil.example/lineage-model/x")).toBe(false);
+        expect(bearerTokenConfig[2].urlPattern.test("https://evil.example/validate-entity/x")).toBe(false);
+    });
+
     it("assembles the bearer config into the provider set (APC-06)", async () => {
         const providers = await bootstrap(makeKeycloakStub());
 
@@ -412,6 +420,18 @@ describe("app providers (7.3)", () => {
         const cfg = parseAppConfig(configPayload);
 
         expect(metricsUrl(cfg)).toBe("/otel/v1/metrics");
+    });
+
+    it("metricsUrl derives it from a traces endpoint with a trailing slash (SHL-14)", () => {
+        const cfg = parseAppConfig({ ...configPayload, otelExporterUrl: "/otel/v1/traces/" });
+
+        expect(metricsUrl(cfg)).toBe("/otel/v1/metrics/");
+    });
+
+    it("metricsUrl fails loudly when the traces endpoint has an unexpected shape (SHL-14)", () => {
+        const cfg = parseAppConfig({ ...configPayload, otelExporterUrl: "/otel/v1/spans" });
+
+        expect(() => metricsUrl(cfg)).toThrow(/Cannot derive the metrics endpoint/);
     });
 
     it("initialize fails loudly when /config.json answers 500 (SHL-02)", async () => {
