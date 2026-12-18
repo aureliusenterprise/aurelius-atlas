@@ -6,6 +6,8 @@ defaults, sets, appending on partial update, a dynamic attribute, a legacy relat
 type with attributes and tag propagation.
 """
 
+import json
+import re
 from typing import Any
 
 from aurelius_atlas_model.instance import AtlasEntity
@@ -365,3 +367,31 @@ def sample_entities(registry: TypeRegistry) -> list[StoredEntity]:
             home_id="home",
         ),
     ]
+
+
+CATALOGUE_PREFIX = "m4i_"
+"""The prefix of the catalogue's types: the only ones the view family's search door holds (AVR-14, DD-1031)."""
+
+
+def _sample_entity_names() -> frozenset[str]:
+    return frozenset(
+        entity_def["name"]
+        for types in (SAMPLE_TYPES, WRITE_TYPES, RELATIONSHIP_TYPES, CLASSIFICATION_TYPES)
+        for entity_def in types.get("entityDefs", [])
+    )
+
+
+def catalogue_name(name: str) -> str:
+    """A sample entity type's name as a catalogue type (``s_table`` -> ``m4i_s_table``); other names unchanged."""
+    return f"{CATALOGUE_PREFIX}{name}" if name in _sample_entity_names() else name
+
+
+def catalogue_typed(types: dict[str, Any]) -> dict[str, Any]:
+    """A copy of sample typedefs with every sample entity type renamed as a catalogue type, wherever named.
+
+    The search door holds only the catalogue's ``m4i_`` types (AVR-14), so a test that searches the sample
+    entities registers them under these names: entity, super and end types, attribute types (``array<...>``
+    included) and a classification's entity types all follow.
+    """
+    pattern = re.compile(r"(?<=[\"<,])(" + "|".join(map(re.escape, sorted(_sample_entity_names()))) + r")(?=[\">,])")
+    return json.loads(pattern.sub(lambda found: catalogue_name(found.group(1)), json.dumps(types)))
