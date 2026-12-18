@@ -214,6 +214,25 @@ describe("SearchStore (SRH-02..06, SDX-01..07, VSR-03..09)", () => {
         expect(type.items.find((item) => item.value === "m4i_data_attribute")?.checked).toBe(false);
     });
 
+    it("a duplicate tick keeps one copy of the type in the selection (SDX-04)", () => {
+        const { store, httpMock } = setup();
+
+        store.run("data");
+        httpMock.expectOne(DOOR).flush(page(0, 3, 116, typeFacet([["m4i_data_domain", 9]])));
+
+        store.toggleType("m4i_data_domain", true);
+        httpMock.expectOne(DOOR).flush(page(0, 1, 9, typeFacet([["m4i_data_domain", 9]])));
+
+        // A programmatic second tick of the same row must not duplicate the value.
+        store.toggleType("m4i_data_domain", true);
+        const request = httpMock.expectOne(DOOR);
+        expect(request.request.body).toMatchObject({
+            filters: { any: [{ typeName: ["m4i_data_domain"] }, { superTypeNames: ["m4i_data_domain"] }] },
+        });
+        request.flush(page(0, 1, 9, typeFacet([["m4i_data_domain", 9]])));
+        expect(store.typeSelection()).toEqual(["m4i_data_domain"]);
+    });
+
     it("the seen type values stay visible with their last counts while the counts narrow (SDX-07, DD-426)", () => {
         const { store, httpMock } = setup();
 
@@ -386,6 +405,26 @@ describe("SearchStore (SRH-02..06, SDX-01..07, VSR-03..09)", () => {
         ]);
         // Only the alias rows name the type they belong to (SDX-14).
         expect(rows.map((row) => row.aliasOfType)).toEqual([undefined, undefined, "m4i_dataset", "m4i_dataset"]);
+    });
+
+    it("an alias facet without a type facet still shows its rows (SDX-12, SDX-11)", () => {
+        const { store, httpMock } = setup();
+
+        store.run("data");
+        httpMock.expectOne(DOOR).flush(
+            page(0, 3, 3, {
+                typeAlias: [{ value: "Kafka Topic", typeName: "m4i_dataset", count: 2 }],
+                status: [{ value: "ACTIVE", count: 3 }],
+            }),
+        );
+
+        // The answer named no type facet and carried no type rows, but the alias
+        // facet's rows still render in the type menu (SDX-12).
+        const facets = store.facets();
+        expect(facets.map((facet) => facet.key)).toEqual(["typeName", "status"]);
+        expect(facets[0].items.map((row) => [row.value, row.label, row.aliasOfType])).toEqual([
+            ["Kafka Topic", "Kafka Topic (Dataset)", "m4i_dataset"],
+        ]);
     });
 
     it("two types sharing one alias keep two rows and two ticks (SDX-13, DD-973)", () => {

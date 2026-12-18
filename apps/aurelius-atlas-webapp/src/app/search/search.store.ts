@@ -12,7 +12,7 @@ import {
 } from "aurelius-atlas-data-access";
 import { FacetItem } from "aurelius-atlas-ui";
 
-import { SearchMode, SearchModeService } from "../settings/search-mode.service";
+import { SearchModeService } from "../settings/search-mode.service";
 import { nameDisplay } from "./meta/type-display";
 import { TYPE_ICONS } from "./meta/type-icons";
 import { type AlertNotice } from "./shared/alert-on-failure";
@@ -213,7 +213,9 @@ export class SearchStore {
         const rows = this.typeRows();
         const aliases = this.aliasRows();
         const typeAsked = this.facetKeys().includes(TYPE_FACET);
-        if (rows.length > 0 || typeAsked) {
+        // The alias rows ride the type menu (SDX-12), so an answer carrying an alias facet
+        // without a type facet still shows them (SDX-11's title rule does not hide them).
+        if (rows.length > 0 || typeAsked || aliases.length > 0) {
             const selected = this.typeSelection();
             const ticked = new Set(this.aliasSelection().map((pair) => pairKey(pair.alias, pair.typeName)));
             views.push({
@@ -283,7 +285,7 @@ export class SearchStore {
     constructor() {
         // A mode chosen in the settings panel searches the shown query again
         // (SBX-02); the store ends with the search subtree, and so does this.
-        this.searchMode.changed.pipe(takeUntilDestroyed()).subscribe((mode) => this.modeChanged(mode));
+        this.searchMode.changed.pipe(takeUntilDestroyed()).subscribe(() => this.modeChanged());
     }
 
     /** Mark the held failures shown ({@link alertOnFailure}, DD-871). */
@@ -358,7 +360,8 @@ export class SearchStore {
     toggleType(value: string, checked: boolean, aliasOfType?: string): void {
         if (aliasOfType === undefined) {
             const selected = this.typeSelection();
-            this.typeSelection.set(checked ? [...selected, value] : selected.filter((name) => name !== value));
+            const left = selected.filter((name) => name !== value);
+            this.typeSelection.set(checked ? [...left, value] : left);
         } else {
             const pairs = this.aliasSelection();
             const wanted = { alias: value, typeName: aliasOfType };
@@ -382,11 +385,12 @@ export class SearchStore {
     /**
      * A new mode from the settings (SBX-02, SBW-05): a search that has a
      * query restarts at its first page, the type selection kept; without a
-     * query there is nothing to search differently.
-     * @param mode the stored mode
+     * query there is nothing to search differently. The mode is already
+     * stored when `changed` emits (`SearchModeService.set` writes the
+     * preference first), so the query is the whole condition.
      */
-    private modeChanged(mode: SearchMode): void {
-        if (mode === this.mode() && this.queryText().trim() !== "") {
+    private modeChanged(): void {
+        if (this.queryText().trim() !== "") {
             this.restart(true);
         }
     }
