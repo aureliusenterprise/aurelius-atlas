@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
     EntityCard as ViewCard,
     FacetEntry,
+    ViewSearchAnswer,
     ViewSearchFilters,
     ViewSearchMode,
     ViewSearchRequest,
@@ -15,6 +16,7 @@ import { SearchMode, SearchModeService } from "../settings/search-mode.service";
 import { nameDisplay } from "./meta/type-display";
 import { TYPE_ICONS } from "./meta/type-icons";
 import { type AlertNotice } from "./shared/alert-on-failure";
+import { ReadIntoSignals } from "./shared/read-into-signals";
 
 /** The door's type-facet key (VSR-06) — the one facet the screen filters on (DD-426). */
 const TYPE_FACET = "typeName";
@@ -116,6 +118,10 @@ export class SearchStore {
 
     private readonly searchMode = inject(SearchModeService);
 
+    /** The read seam (22.2): owns loading, the supersede guard, the teardown.
+     * Declared before {@link loading}, which reads it. */
+    private readonly read = new ReadIntoSignals<ViewSearchAnswer>();
+
     /** The last page came back full: by meaning, the sign there is more (SBW-04, DD-479). */
     private readonly lastPageFull = signal(true);
 
@@ -177,8 +183,10 @@ export class SearchStore {
     /** The header's count (SBW-04, DD-479, VSR-05): the entities shown by meaning, the door's count by words. */
     readonly shownCount = computed(() => (this.byMeaning() ? this.entries().length : this.total()));
 
-    /** A page is in flight — the container's spinner (SRH-04). */
-    readonly loading = signal(false);
+    /** A page is in flight — the container's spinner (SRH-04). Owned by the
+     * seam (FCH-03): it clears only for the current ask, so an answer for a
+     * superseded search no longer flickers it off while the newest read runs. */
+    readonly loading = this.read.loading;
 
     /**
      * The session type selection (SDX-04/06, DD-425): the explore buttons'
@@ -456,26 +464,23 @@ export class SearchStore {
 
     /**
      * Run the current search's next page (SDX-01, VSR-03): one door, whatever
-     * the mode — the body's `mode` key names it (ASV-01, DD-602).
+     * the mode — the body's `mode` key names it (ASV-01, DD-602). The read
+     * seam holds the lifecycle (22.2, DD-907): a newer ask supersedes the one
+     * in flight, so a restart's fresh ask drops the old query's late answer
+     * (FCH-01), and the provider's destroy ends the read (FCH-04).
      */
     private load(): void {
-        if (this.loading()) {
-            return;
-        }
         this.searched = true;
         const byMeaning = this.byMeaning();
-        this.loading.set(true);
-        this.door.search(this.request()).subscribe({
+        this.read.ask(this.door.search(this.request()), {
             next: (answer) => {
                 this.total.set(answer.total);
                 this.entries.update((entries) => [...entries, ...answer.cards]);
                 this.lastPageFull.set(answer.cards.length >= SearchStore.PAGE_SIZE);
                 this.offset += SearchStore.PAGE_SIZE;
                 this.applyFacets(answer.facets);
-                this.loading.set(false);
             },
             error: (error: unknown) => {
-                this.loading.set(false);
                 if (byMeaning && isEmbeddingOff(error)) {
                     this.meaningUnavailable();
                     return;

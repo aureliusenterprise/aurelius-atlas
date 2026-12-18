@@ -1,5 +1,6 @@
 import { provideHttpClient } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
+import { Component, inject } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { EntityCard, FacetEntry, ViewSearchAnswer } from "aurelius-atlas-data-access";
 
@@ -61,6 +62,26 @@ function aliasFacet(types: [string, number][], aliases: [string, string, number]
 function setup() {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), SearchStore] });
     return { store: TestBed.inject(SearchStore), httpMock: TestBed.inject(HttpTestingController) };
+}
+
+/** The host that owns the store, so destroy has a lifecycle (FCH-04). */
+@Component({ template: "", providers: [SearchStore] })
+class Host {
+    readonly store = inject(SearchStore);
+}
+
+function setupHost(): { store: SearchStore; httpMock: HttpTestingController; destroy: () => void } {
+    TestBed.configureTestingModule({
+        imports: [Host],
+        providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges(); // the store's constructor runs in the fixture's injection context
+    return {
+        store: fixture.componentInstance.store,
+        httpMock: TestBed.inject(HttpTestingController),
+        destroy: () => fixture.destroy(),
+    };
 }
 
 describe("SearchStore (SRH-02..06, SDX-01..07, VSR-03..09)", () => {
@@ -725,6 +746,54 @@ describe("SearchStore (SRH-02..06, SDX-01..07, VSR-03..09)", () => {
         // The store holds the legacy quiet task line for the screen's relay
         // (DD-214's visible path, DD-871's seam) — byte-identical.
         expect(store.failures()).toEqual([{ severity: "error", message: "Loading a page of search results" }]);
+    });
+
+    it("a new search supersedes the page in flight and the old answer paints nothing (SRH-04, FCH-01)", () => {
+        const { store, httpMock } = setup();
+
+        store.run("one");
+        const stale = httpMock.expectOne((request) => request.body.query === "one");
+
+        // A second search while the first is still unanswered: the store asks
+        // for it instead of dropping it (finding 1), and the seam makes the
+        // second ask current.
+        store.run("two");
+        const fresh = httpMock.expectOne((request) => request.body.query === "two");
+        expect(store.loading()).toBe(true);
+
+        // The old query's answer lands late: it paints nothing — no cards, no
+        // count, no facets — and the loading flag stays for the current ask.
+        stale.flush(page(0, 3, 3, typeFacet([["m4i_data_domain", 9]])));
+        expect(store.entries()).toEqual([]);
+        expect(store.total()).toBe(0);
+        expect(store.facets()).toEqual([]);
+        expect(store.loading()).toBe(true);
+
+        // The second answer is the one that shows.
+        fresh.flush(page(0, 2, 2, typeFacet([["m4i_dataset", 2]])));
+        expect(store.entries().map((card) => card.displayText)).toEqual(["entity-0", "entity-1"]);
+        expect(store.total()).toBe(2);
+        expect(store.facets()[0].items.map((item) => item.value)).toEqual(["m4i_dataset"]);
+        expect(store.loading()).toBe(false);
+        httpMock.verify();
+    });
+
+    it("a destroyed store drops a pending answer (FCH-04)", () => {
+        const { store, httpMock, destroy } = setupHost();
+
+        store.run("pending");
+        const request = httpMock.expectOne(DOOR);
+        expect(store.loading()).toBe(true);
+
+        destroy(); // the search subtree is gone
+
+        // The seam's teardown ends the read: the request is cancelled and its
+        // answer can never paint.
+        expect(request.cancelled).toBe(true);
+        expect(() => request.flush(page(0, 3, 3))).toThrow();
+        expect(store.entries()).toEqual([]);
+        expect(store.total()).toBe(0);
+        expect(store.loading()).toBe(false);
     });
 });
 
