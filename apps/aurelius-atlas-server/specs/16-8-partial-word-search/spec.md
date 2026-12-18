@@ -1,7 +1,7 @@
 # 16.8 The search door finds a part of a word
 
 - **Status:** in review
-- **Pull request:** to be opened
+- **Pull request:** [#562](https://github.com/aureliusenterprise/aurelius-atlas/pull/562)
 - **Records:** DD-1032 (a query word of three letters or more also matches inside a name or qualified name;
   amends AVR-04 in place). Relies on AVR-04 (the query's whole words, DD-525), ASV-01 (the door's modes) and
   DD-092 (a search keyword field and its analysed `.text` sub-field).
