@@ -7,6 +7,7 @@ import { EntityViewCache } from "aurelius-atlas-data-access";
 
 import { AlertsStore } from "../alerts/alerts.store";
 import { type AppConfig } from "../config";
+import { resetSignInLockForTests } from "../keycloak-login";
 import { APP_CONFIG } from "../tokens";
 import { ShellHeader } from "./header.component";
 import { TENANCY } from "../tenancy";
@@ -64,6 +65,15 @@ function render() {
 
     return fixture.nativeElement as HTMLElement;
 }
+
+// The tenant switch signs in through `signInOnce`, whose lock is module state
+// for the page load (DD-1028). The runner shares one module registry across
+// every spec file on a worker, so a sign-in left in flight by an earlier test
+// would strand a later click on a lock it never took. Each test starts from an
+// unlocked page.
+beforeEach(() => {
+    resetSignInLockForTests();
+});
 
 describe("ShellHeader", () => {
     beforeEach(() => {
