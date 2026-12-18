@@ -449,12 +449,17 @@ export class Details {
         // The document title names the entity once it answers (TITLE-001,
         // WCAG 2.4.2): the title strategy set the route's fallback on
         // arrival, and the data moment replaces it — the strategy owns
-        // navigation, this owns the entity (title-strategy.ts).
+        // navigation, this owns the entity (title-strategy.ts). With no
+        // entity (a 404, a failed read, or a new guid still loading) the
+        // tab returns to the fallback rather than keeping the previous
+        // entity's name.
         const titleService = inject(Title);
         const appName = inject(APP_CONFIG).appName;
         effect(() => {
             if (this.entity()) {
                 titleService.setTitle(`${this.title()} - ${appName}`);
+            } else {
+                titleService.setTitle(`${this.titleFallback} - ${appName}`);
             }
         });
 

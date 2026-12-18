@@ -539,6 +539,21 @@ describe("Details data spine (DET-08..DET-13)", () => {
         expect(TestBed.inject(AlertsStore).hasAlerts()).toBe(false);
     });
 
+    it("returns the tab to the fallback title when the entity is gone (TITLE-001)", () => {
+        const { fixture, paramMap, httpMock } = setup();
+        arrive(fixture, httpMock);
+        expect(document.title).toBe("genomic_variants - Aurelius Atlas Data Governance");
+
+        // A new guid loads and its read fails: the entity clears, and the
+        // tab must not keep the previous entity's name.
+        paramMap.next(convertToParamMap({ guid: "gone" }));
+        fixture.detectChanges();
+        httpMock.expectOne(`${VIEW_URL}gone`).flush({ error: "boom" }, { status: 500, statusText: "Server Error" });
+        fixture.detectChanges();
+
+        expect(document.title).toBe("Entity type - Aurelius Atlas Data Governance");
+    });
+
     it("keeps the guid from the route as the screen's address (DET-01, DET-07)", () => {
         const { fixture, httpMock } = setup("guid-from-route");
         httpMock.expectOne("/api/aurelius/v1/entity/guid/guid-from-route").flush(ANSWER);
