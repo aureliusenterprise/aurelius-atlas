@@ -413,6 +413,36 @@ describe("EditorStore on the view doors (VDE-01, VDE-05..VDE-11)", () => {
         httpMock.expectOne(`${VIEW_URL}7a1b`).flush(view());
     });
 
+    it("one write at a time: a save and a delete are refused while a restore is in flight (finding 2)", () => {
+        const { state, httpMock } = setup();
+        state.view.set(view());
+        const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
+
+        state.restore("7a1b", "description", "the old text");
+        expect(state.restoring()).toBe("description");
+        expect(state.writing()).toBe(true);
+
+        // A Save pressed while the restore travels asks nothing: it would race
+        // the restore's re-read and its `restoring` flag (finding 2).
+        state.save(body());
+        httpMock.expectNone(VIEW_POST_URL);
+        expect(state.saving()).toBe(false);
+
+        // A Delete pressed while the restore travels asks nothing either.
+        state.delete("7a1b");
+        httpMock.expectNone(ATLAS_DELETE_URL);
+        expect(state.deleting()).toBe(false);
+
+        // The restore settles: the write lands and the re-read answers.
+        httpMock.expectOne((request) => request.url === ATLAS_DELETE_URL && request.method === "PUT").flush({});
+        httpMock.expectOne(`${VIEW_URL}7a1b`).flush(view());
+
+        expect(state.restoring()).toBeNull();
+        expect(state.writing()).toBe(false);
+        expect(navigate).not.toHaveBeenCalled();
+        httpMock.verify();
+    });
+
     it("a create seeds no temporary guid and clears the tag box (VDE-05, DD-592)", () => {
         const { state } = setup();
         state.chosen.set(["PII"]);

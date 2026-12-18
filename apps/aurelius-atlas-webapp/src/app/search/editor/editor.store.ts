@@ -156,6 +156,13 @@ export class EditorStore {
      * when nothing waits. */
     readonly restored = signal<AuditRestore | null>(null);
 
+    /** Whether any write is in flight (finding 2): a save, a delete, or a
+     * restore. The three write paths are mutually exclusive — a save or delete
+     * pressed while a restore runs would race the restore's re-read and its
+     * `restoring` flag — so every guard and both foot buttons read this one
+     * computed. Declared after the three signals it reads (ORD-04). */
+    readonly writing = computed(() => this.saving() || this.deleting() || this.restoring() !== null);
+
     /** The entity type the form renders (edit: the entity's, create: the pick). */
     readonly typeName = computed(() =>
         this.mode() === "create" ? this.selectedTypeName() : (this.entity()?.typeName ?? null),
@@ -341,7 +348,7 @@ export class EditorStore {
      * @param body the entity's desired state as a door body (`bodyFromEdits`)
      */
     save(body: ViewSaveRequest): void {
-        if (this.saving()) {
+        if (this.writing()) {
             return;
         }
         this.saving.set(true);
@@ -413,7 +420,7 @@ export class EditorStore {
      * @param guid the entity's guid (edit mode only — the button's gate)
      */
     delete(guid: string): void {
-        if (this.deleting() || this.saving()) {
+        if (this.writing()) {
             return;
         }
         this.deleting.set(true);
@@ -456,7 +463,7 @@ export class EditorStore {
      * @param value its stored old value (HST-11 offers only what EWR-15 takes)
      */
     restore(guid: string, name: string, value: string | number | boolean): void {
-        if (this.restoring() !== null || this.saving() || this.deleting()) {
+        if (this.writing()) {
             return;
         }
         this.restoring.set(name);
