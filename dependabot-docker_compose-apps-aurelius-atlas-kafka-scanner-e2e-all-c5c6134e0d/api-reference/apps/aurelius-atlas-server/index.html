@@ -20,7 +20,7 @@
         <link rel="prev" href="../">
       
       
-        <link rel="next" href="../../libs/">
+        <link rel="next" href="../aurelius-atlas-server-rest-api/">
       
       
         
@@ -524,6 +524,8 @@
       
         
       
+        
+      
     
     
     
@@ -691,6 +693,33 @@
     
   
   Add a Tenant on Kubernetes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user-guide/tenant-sign-in-entra-id/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sign In to a Tenant with Entra ID
 
     
   </span>
@@ -1553,6 +1582,8 @@
       
         
           
+        
+      
         
       
         
@@ -2540,6 +2571,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#aurelius_atlas_server.settings.ServerSettings.public_url" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;public_url
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#aurelius_atlas_server.settings.ServerSettings.revision" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2902,6 +2944,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;NAME
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aurelius_atlas_server.app.ROUTERS" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;ROUTERS
       </span>
     </span>
   </a>
@@ -3513,6 +3566,33 @@
   
 </nav>
       
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../aurelius-atlas-server-rest-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  aurelius-atlas-server REST API
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -10086,6 +10166,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#aurelius_atlas_server.settings.ServerSettings.public_url" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;public_url
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#aurelius_atlas_server.settings.ServerSettings.revision" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -10448,6 +10539,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;NAME
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aurelius_atlas_server.app.ROUTERS" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;ROUTERS
       </span>
     </span>
   </a>
@@ -11137,6 +11239,8 @@
       
         
       
+        
+      
     
     
     
@@ -11303,6 +11407,18 @@ Elasticsearch settings; it does not start without its store.</p>
 <span class="w">      </span><span class="nt">"default"</span><span class="p">:</span><span class="w"> </span><span class="s2">"127.0.0.1"</span><span class="p">,</span>
 <span class="w">      </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Forwarded Allow Ips"</span><span class="p">,</span>
 <span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"public_url"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"anyOf"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"null"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"default"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Public Url"</span>
 <span class="w">    </span><span class="p">},</span>
 <span class="w">    </span><span class="nt">"dashboard_dir"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">      </span><span class="nt">"anyOf"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
@@ -12005,6 +12121,15 @@ Elasticsearch settings; it does not start without its store.</p>
       pydantic-field
    (aurelius_atlas_server.settings.ServerSettings.forwarded_allow_ips)" href="./#aurelius_atlas_server.settings.ServerSettings.forwarded_allow_ips">forwarded_allow_ips</a></code>
                 (<code><span title="str">str</span></code>)
+            </li>
+            <li>
+              <code><a class="autorefs autorefs-internal" title="            public_url
+
+
+  
+      pydantic-field
+   (aurelius_atlas_server.settings.ServerSettings.public_url)" href="./#aurelius_atlas_server.settings.ServerSettings.public_url">public_url</a></code>
+                (<code><span title="str">str</span> | None</code>)
             </li>
             <li>
               <code><a class="autorefs autorefs-internal" title="            dashboard_dir
@@ -14533,6 +14658,32 @@ read: the 60s dev token cannot ride a static header (DD-196).</p>
 
 
 
+<h3 id="aurelius_atlas_server.settings.ServerSettings.public_url" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">public_url</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-pydantic-field"><code>pydantic-field</code></small>
+  </span>
+
+<a href="#aurelius_atlas_server.settings.ServerSettings.public_url" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature codehilite"><pre><span></span><code><span class="n">public_url</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The public base URL of the server, such as <code>https://atlas.example:9000</code>; when set, the OIDC redirect
+URIs are built from it instead of the request's <code>Host</code> header, preventing Host header injection. When
+unset, the request's base URL is used (the default, which trusts the proxy to set <code>Host</code> correctly).</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
 <h3 id="aurelius_atlas_server.settings.ServerSettings.revision" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">revision</span>
 
@@ -15335,6 +15486,18 @@ scenario (ADR 052).</p>
             
           </div>
         </li>
+        <li class="doc-section-item field-body">
+          <b><code><a class="autorefs autorefs-internal" title="            ROUTERS
+
+
+  
+      module-attribute
+   (aurelius_atlas_server.app.ROUTERS)" href="./#aurelius_atlas_server.app.ROUTERS">ROUTERS</a></code></b>
+          –
+          <div class="doc-md-description">
+            <p>Every router the server mounts, in mounting order: the routes it serves and its published spec names (OAS-01).</p>
+          </div>
+        </li>
     </ul>
 
 
@@ -15444,6 +15607,52 @@ scenario (ADR 052).</p>
 </code></pre></div>
 
     <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="aurelius_atlas_server.app.ROUTERS" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">ROUTERS</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#aurelius_atlas_server.app.ROUTERS" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature codehilite"><pre><span></span><code><span class="n">ROUTERS</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n"><a class="autorefs autorefs-internal" title="            ADMIN
+
+
+  
+      module-attribute
+   (aurelius_atlas_server.routes.ADMIN)" href="./#aurelius_atlas_server.routes.admin.ADMIN">ADMIN</a></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.TYPES">TYPES</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.ENTITY">ENTITY</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.RELATIONSHIP">RELATIONSHIP</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.DISCOVERY">DISCOVERY</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.LINEAGE">LINEAGE</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.GLOSSARY">GLOSSARY</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.LOGIN">LOGIN</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.SEARCH_BY_MEANING">SEARCH_BY_MEANING</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.QUALITY">QUALITY</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.APP_SEARCH">APP_SEARCH</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.VIEW_SEARCH">VIEW_SEARCH</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.VIEW_ENTITY">VIEW_ENTITY</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.VIEW_RULE">VIEW_RULE</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.VIEW_TYPES">VIEW_TYPES</span></span><span class="p">,</span>
+    <span class="n"><span title="aurelius_atlas_server.routes.TENANCY">TENANCY</span></span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Every router the server mounts, in mounting order: the routes it serves and its published spec names (OAS-01).</p>
 
     </div>
 
@@ -16726,12 +16935,24 @@ as tasks and answered; none queued is 204 (AGE-01 to AGE-03). It needs <code>ADM
   </span>
 
 <a href="#aurelius_atlas_server.routes.admin.delete_task" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">delete_task</span><span class="p">(</span><span class="n"><span title="aurelius_atlas_server.routes.admin.delete_task(request)">request</span></span><span class="p">:</span> <span class="n"><span title="fastapi.Request">Request</span></span><span class="p">,</span> <span class="n"><span title="aurelius_atlas_server.routes.admin.delete_task(found)">found</span></span><span class="p">:</span> <span class="n"><span title="aurelius_atlas_server.deps.StoreSet">StoreSet</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="fastapi.Response">Response</span></span>
+<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">delete_task</span><span class="p">(</span><span class="n"><span title="aurelius_atlas_server.routes.admin.delete_task(request)">request</span></span><span class="p">:</span> <span class="n"><span title="fastapi.Request">Request</span></span><span class="p">,</span> <span class="n"><span title="aurelius_atlas_server.routes.admin.delete_task(found)">found</span></span><span class="p">:</span> <span class="n"><span title="aurelius_atlas_server.deps.StoreSet">StoreSet</span></span><span class="p">,</span> <span class="n"><span title="aurelius_atlas_server.routes.admin.delete_task(authorized)">authorized</span></span><span class="p">:</span> <span class="n"><span title="aurelius_atlas_server.deps.Authorizer">Authorizer</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="fastapi.Response">Response</span></span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
         <p><code>deleteTask</code>: remove the tasks of the <code>guids</code> given (TSK-06).</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="aurelius_atlas_server.errors.AtlasError">AtlasError</span></code>
+            –
+          <div class="doc-md-description">
+            <p><code>UNAUTHORIZED_ACCESS</code> without <code>ADMIN_AUDITS</code>.</p>
+          </div>
+        </li>
+    </ul>
 
 
     </div>
@@ -17194,12 +17415,24 @@ permissions are the user's (AUZ-06). <code>atlas.tasks.enabled</code> is the ser
   </span>
 
 <a href="#aurelius_atlas_server.routes.admin.get_task_status" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">get_task_status</span><span class="p">(</span><span class="n"><span title="aurelius_atlas_server.routes.admin.get_task_status(request)">request</span></span><span class="p">:</span> <span class="n"><span title="fastapi.Request">Request</span></span><span class="p">,</span> <span class="n"><span title="aurelius_atlas_server.routes.admin.get_task_status(found)">found</span></span><span class="p">:</span> <span class="n"><span title="aurelius_atlas_server.deps.StoreSet">StoreSet</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="            AtlasJSONResponse (aurelius_atlas_server.errors.AtlasJSONResponse)" href="./#aurelius_atlas_server.errors.AtlasJSONResponse">AtlasJSONResponse</a></span>
+<div class="doc-signature codehilite"><pre><span></span><code><span class="nf">get_task_status</span><span class="p">(</span><span class="n"><span title="aurelius_atlas_server.routes.admin.get_task_status(request)">request</span></span><span class="p">:</span> <span class="n"><span title="fastapi.Request">Request</span></span><span class="p">,</span> <span class="n"><span title="aurelius_atlas_server.routes.admin.get_task_status(found)">found</span></span><span class="p">:</span> <span class="n"><span title="aurelius_atlas_server.deps.StoreSet">StoreSet</span></span><span class="p">,</span> <span class="n"><span title="aurelius_atlas_server.routes.admin.get_task_status(authorized)">authorized</span></span><span class="p">:</span> <span class="n"><span title="aurelius_atlas_server.deps.Authorizer">Authorizer</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="            AtlasJSONResponse (aurelius_atlas_server.errors.AtlasJSONResponse)" href="./#aurelius_atlas_server.errors.AtlasJSONResponse">AtlasJSONResponse</a></span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
         <p><code>getTaskStatus</code>: the tasks of the <code>guids</code> given that exist, in their order, else every task (TSK-06).</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="aurelius_atlas_server.errors.AtlasError">AtlasError</span></code>
+            –
+          <div class="doc-md-description">
+            <p><code>UNAUTHORIZED_ACCESS</code> without <code>ADMIN_AUDITS</code>.</p>
+          </div>
+        </li>
+    </ul>
 
 
     </div>

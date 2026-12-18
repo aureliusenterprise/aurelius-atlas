@@ -524,6 +524,8 @@
       
         
       
+        
+      
     
     
     
@@ -691,6 +693,33 @@
     
   
   Add a Tenant on Kubernetes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/tenant-sign-in-entra-id/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sign In to a Tenant with Entra ID
 
     
   </span>
@@ -1550,6 +1579,8 @@
       
         
       
+        
+      
     
     
     
@@ -1618,6 +1649,33 @@
     
   
   aurelius-atlas-server
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api-reference/apps/aurelius-atlas-server-rest-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  aurelius-atlas-server REST API
 
     
   </span>
@@ -7650,6 +7708,13 @@ checks a PR must pass:</p>
 <td>done</td>
 </tr>
 <tr>
+<td>0.7</td>
+<td>The REST API published</td>
+<td>The OpenAPI document of every route, with the servers and the bearer scheme, and its endpoint tables on the docs site; a unit test keeps the committed copy equal to the routes (OAS-01..04, DD-1029)</td>
+<td>–</td>
+<td>in review</td>
+</tr>
+<tr>
 <td>1.1</td>
 <td>Typedef models</td>
 <td>Enum, struct, classification, entity, relationship, business-metadata definitions</td>
@@ -8623,6 +8688,34 @@ checks a PR must pass:</p>
 <td>in progress</td>
 </tr>
 <tr>
+<td>7.66</td>
+<td>Admins create, rename, and delete classifications</td>
+<td>a holder of <code>atlas-classifications</code> (a new role, administrators get it; CLD-14, CLD-15, DD-1009, DV-213) or <code>atlas-types</code> gets a Classifications modal under "Switch tenant" in the account menu (CLD-03, CLD-04, DD-1007) that lists the tenant's classifications with their names per language and entity counts (CLD-05); one dialog creates and edits with a name per locale, the internal name derived from the English one (CLD-06..09, DD-1003, DD-1004), and limits entity types, refused while that leaves a tagged entity out (CLD-16, CLD-18..20, DD-1010, DV-214); delete is refused while in use (CLD-10); the names ride the definition's <code>options</code> (CLD-01, DD-1002), shown on every screen, else the catalogue's, else English (CLD-02, DD-1008); per tenant (CLD-11, CLD-12); the model loader keeps them (CLD-13, DD-1006, DV-212)</td>
+<td><code>TypesREST</code> create/update/delete, <code>AtlasClassificationDefStoreV2.deleteByName</code>, <code>AtlasTypeDefStoreInitializer</code></td>
+<td>done</td>
+</tr>
+<tr>
+<td>7.67</td>
+<td>Editor fields ride a static order, side by side</td>
+<td>the editor's fields ride one static reading order instead of the label sort (EDT-03/EDT-13 amended in place, DD-1014): the identity pair (Type alias beside Name) first, then the people pairs (owner, steward, domain lead), then each type's own attributes, and the prose field last; a field the static list does not name keeps an affordance and still renders — after every named one, in the alphabetical order of the label the reader sees (DD-727's rule as the tail), so an installed type's own fields are never dropped and keep a readable place, and both builders ride the one list so a plain field and a picker answer the same order; the rule's shared fields ride the grid (DD-1017)</td>
+<td>– (Aurelius chrome: the legacy editor prints one flat field list per type in its own hand-kept order, so the static order is neither port (ADR 046, ADR 053)</td>
+<td>in review</td>
+</tr>
+<tr>
+<td>7.68</td>
+<td>The governance rule editor</td>
+<td>the drawer renders the governance rule form (<code>m4i_gov_data_quality</code>) from the engine's served vocabulary instead of the flat attribute list: a kind picker over the two presence kinds, the kind's dimension, its two parameters, the <code>active</code> checkbox and the rule's two verdict messages, and no threshold — a governance verdict is boolean (EDT-41..45, DD-1018/DD-1019); the two shared fields ride the general section through the generic renderer and the Save validates through 12.10's endpoint before the POST (EDT-44)</td>
+<td>– (Aurelius chrome: the legacy editor is one flat field list per type, so the vocabulary form is neither port (ADR 046, ADR 053))</td>
+<td>in review</td>
+</tr>
+<tr>
+<td>7.69</td>
+<td>Editor pickers match the mockups' order and plain pills</td>
+<td>the relationship pickers read each form's parent and children before its held attributes — "where it sits, then what it holds" — moving the data entity, dataset, data field and system orders and adding the data domain's own override (EDT-13 amended in place, DD-1022); the <code>source</code> end joins the hidden relationship ends so no form offers a Source picker until source attribution is reworked, the <code>meanings</code> mechanism keeping a stored edge untouched (EDT-13 amended in place, DD-1023); a relationship chip becomes a plain pill with no type lead — the name and its delete, the lead's colour kept on the label tag — withdrawing DD-341's word lead (EDT-14 amended in place, DD-1024); the picker's input leads with a search icon marking it typed-into (EDT-14 amended in place, DD-1025); a picker's label states its plurality, with a sibling plural map for the three names the metamodel carries at both cardinalities (EDT-33/EDT-34 amended in place, DD-1026); and the wide modal card grows to three quarters of the viewport so the editor fills more of the screen (UIC-46 amended in place, DD-1027)</td>
+<td>– (Aurelius chrome: the legacy editor is one flat field list per type and its chips are stock select2 tags, so neither the order nor the pill is port (ADR 046, ADR 053))</td>
+<td>in review</td>
+</tr>
+<tr>
 <td>8.0</td>
 <td>Auxiliary API foundation</td>
 <td>Shared foundation for the ADR 055 data surface: <code>aurelius-atlas-otel</code> + <code>aurelius-atlas-auth</code> libs, per-service ingest clients (AUX-01..05, DD-108)</td>
@@ -9022,6 +9115,13 @@ checks a PR must pass:</p>
 <td>in review</td>
 </tr>
 <tr>
+<td>10.22</td>
+<td>Keycloak reaches the identity providers it brokers</td>
+<td>An opt-in egress rule for the Keycloak pods, 443/TCP to public addresses, so a tenant's organization can sign in through its own identity provider such as Entra ID; <code>KEYCLOAK_IDP_EGRESS</code> on AKS, and the user guide. CHT-172..174, DD-1028.</td>
+<td>–</td>
+<td>in review</td>
+</tr>
+<tr>
 <td>11.1</td>
 <td>Spike: Apache HugeGraph as the store</td>
 <td>Whether HugeGraph, with HugeGraph-AI, can replace Elasticsearch behind the three store protocols: conditional writes, unique values, runtime schema, text ranking, facets by <code>groupCount()</code>, filtered kNN, backup (HGS-01..11); measured against Elasticsearch at up to 1,000,000 entities (HGS-20..26); ends in ADR 059, Proposed</td>
@@ -9180,6 +9280,13 @@ checks a PR must pass:</p>
 <td>The demo corpus ships per-field quality scores</td>
 <td><code>sample_data.zip</code> gains the 42 per-field <code>m4i_dq_score</code> records the legacy deployment measured (one per rule over 25 fields of 2 datasets, the frozen 14.1 quality fixture), keyed as 12.2 keys a scanner's score. No code changes: 14.5's quality round derives their results and ASQ-04/ASQ-05 add them up per field, data attribute and breadcrumb, so the 7.25c score surfaces (DET-56, DET-58, DET-60) light up and the demo store reproduces the 81 rolled-up documents of the frozen oracle. The records carry only the five attributes the read path consumes (DD-858, DD-859, DV-206)</td>
 <td>Aurelius <code>m4i-atlas-post-install</code> (<code>propagate_quality</code>) - the averaging job over the quality scan 14.1 froze</td>
+<td>in review</td>
+</tr>
+<tr>
+<td>12.10</td>
+<td>The governance rule vocabulary endpoint</td>
+<td><code>GET /api/aurelius/v1/quality/gov/kinds</code> serves the engine's closed governance vocabulary (the two presence kinds, their dimension, parameters and reason lines) and <code>POST /api/aurelius/v1/quality/gov/rules/validate</code> checks a stored governance-rule shape through the engine's parser, answering 200 with the engine's own reason (QRE-06..08, DD-1020). The governance rule editor (7.68) renders its form from these answers</td>
+<td>– (the legacy editor kept its rule form's fields in the browser, DV-146)</td>
 <td>in review</td>
 </tr>
 <tr>
@@ -9474,7 +9581,7 @@ checks a PR must pass:</p>
 <td>A data entity uses other data entities</td>
 <td>The dictionary gains <code>m4i_data_entity_usage</code>, an association with two <code>SET</code> ends on the data entity, <code>uses</code> and <code>usedBy</code>, both editable; the loader creates it in an existing store. A type option refuses an entity that uses itself, and another makes a soft delete end the link from either end (DV-211). The details page draws <strong>Uses</strong> and <strong>Used By</strong> boxes with stats and navigation, the editor labels both pickers, <code>sample_data.zip</code> ships eight links, and the search derivation walks no usage link (EUS-01..10, DD-997..1001).</td>
 <td>Usage links for other types; search filters on usage (derivation version <code>5</code>); a graph view; governance rules over usage.</td>
-<td>in review</td>
+<td>done</td>
 </tr>
 <tr>
 <td>19.1</td>
