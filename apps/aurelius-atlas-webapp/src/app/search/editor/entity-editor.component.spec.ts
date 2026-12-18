@@ -18,7 +18,7 @@
  * `governance-lines.component.spec.ts` with the lines (7.48), and the field
  * controls' render specs to `entity-fields.component.spec.ts` with the controls
  * (7.49); the fixtures and settle helpers all five specs share live in
- * `editor-testing.ts`.
+ * `src/testing/editor-testing.ts`.
  */
 import { provideHttpClient } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
@@ -75,7 +75,7 @@ import {
     setup,
     stateAuditEvent,
     withDataSetRelationships,
-} from "./editor-testing";
+} from "../../../testing/editor-testing";
 
 describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => {
     it("fetches its own view and its type material on arrival (EDT-02, EDT-04, VDE-01, VDE-02)", () => {
