@@ -101,6 +101,61 @@ describe("EditorStore on the view doors (VDE-01, VDE-05..VDE-11)", () => {
         expect(state.failures()).toEqual([{ severity: "error", message: "Retrieving the entity details" }]);
     });
 
+    it("a newer guid supersedes the read in flight and the old answer paints nothing (FCH-01)", () => {
+        const { state, httpMock } = setup();
+
+        // The editor is reused across edit/:guid navigations (routes.ts:166):
+        // the first guid's read is left pending while the second is asked.
+        state.loadEntity("7a1b");
+        const stale = httpMock.expectOne(`${VIEW_URL}7a1b`);
+        state.loadEntity("9c2d");
+        const fresh = httpMock.expectOne(`${VIEW_URL}9c2d`);
+        expect(state.loading()).toBe(true);
+
+        // The older guid's answer lands late: it paints nothing — no view, no
+        // tags — and the loading flag stays for the current ask (FCH-01, FCH-03).
+        stale.flush(view({ classificationNames: ["PII"] }));
+        expect(state.view()).toBeNull();
+        expect(state.chosen()).toEqual([]);
+        expect(state.loading()).toBe(true);
+
+        // The second guid's answer is the one the store holds.
+        fresh.flush(
+            view({
+                guid: "9c2d",
+                displayText: "other_entity",
+                classificationNames: ["FINANCE"],
+                attributes: { name: "other_entity", qualifiedName: "other_entity@cluster" },
+            }),
+        );
+        expect(state.loading()).toBe(false);
+        expect(state.view()?.guid).toBe("9c2d");
+        expect(state.chosen()).toEqual(["FINANCE"]);
+        expect(state.entity()?.attributes?.["name"]).toBe("other_entity");
+        httpMock.verify();
+    });
+
+    it("a failed read clears the previous entity's form (finding 4)", () => {
+        const { state, httpMock } = setup();
+
+        // One entity is on screen first.
+        state.loadEntity("7a1b");
+        httpMock.expectOne(`${VIEW_URL}7a1b`).flush(view());
+        expect(state.view()?.guid).toBe("7a1b");
+        expect(state.chosen()).toEqual(["PII"]);
+
+        // The next guid's read fails: the previous entity's form must not stay.
+        state.loadEntity("missing");
+        httpMock.expectOne(`${VIEW_URL}missing`).flush({}, { status: 404, statusText: "Not Found" });
+
+        expect(state.loading()).toBe(false);
+        expect(state.view()).toBeNull();
+        expect(state.chosen()).toEqual([]);
+        expect(state.entity()).toBeNull();
+        expect(state.failures()).toEqual([{ severity: "error", message: "Retrieving the entity details" }]);
+        httpMock.verify();
+    });
+
     it("an update save is one door POST carrying the base's version (VDE-05, AVW-04)", () => {
         const { state, httpMock } = setup();
         state.view.set(view());

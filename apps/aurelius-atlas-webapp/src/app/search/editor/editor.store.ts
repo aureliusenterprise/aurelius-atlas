@@ -25,6 +25,7 @@ import { TYPE_ICONS } from "../meta/type-icons";
 import { type AlertNotice } from "../shared/alert-on-failure";
 import { EntityWritten } from "../shared/entity-written";
 import { entityFromView } from "../shared/entity-from-view";
+import { ReadIntoSignals } from "../shared/read-into-signals";
 import type { AuditRestore } from "./history/audit-details";
 import { tagsAfterConflict } from "./view-as-entity";
 
@@ -68,6 +69,10 @@ export class EditorStore {
 
     /** The saved-tick bus (DD-327): the details screen underneath re-reads. */
     private readonly entityWritten = inject(EntityWritten);
+
+    /** The read seam (22.2): owns loading, the supersede guard, the teardown.
+     * Declared before {@link loading}, which reads it. */
+    private readonly read = new ReadIntoSignals<EntityView>();
 
     /** The create-mode draft (VDE-05, DD-592): the type and the client's qualified name. */
     private readonly draft = signal<AtlasEntity | null>(null);
@@ -120,8 +125,10 @@ export class EditorStore {
     /** The conflict the component must re-seed from, or null (VDE-07, DD-610). */
     readonly conflict = signal<ConflictEvent | null>(null);
 
-    /** Whether the entity read is in flight (EDT-02's loading line). */
-    readonly loading = signal(false);
+    /** Whether the entity read is in flight (EDT-02's loading line). Owned by
+     * the seam (FCH-03): it clears only for the current ask, so an answer for
+     * a superseded guid no longer flickers it off while the newest read runs. */
+    readonly loading = this.read.loading;
 
     /** Whether a save is in flight (the Save button's busy state). */
     readonly saving = signal(false);
@@ -290,21 +297,28 @@ export class EditorStore {
      * `classificationNames` (VDE-03 — propagated ones never enter, so
      * DD-326's filter retires), and the pickers seed from its `sections`
      * (VDE-04). The GUID cache (DD-605) serves a drawer opened from the
-     * details screen with no request at all (VDR-07). A failed read (a 404
-     * among them) alerts and leaves the form empty; the drawer stays open
+     * details screen with no request at all (VDR-07). The read seam holds the
+     * lifecycle (22.2, DD-907): the editor is reused across `edit/:guid`
+     * navigations, so a newer guid supersedes the read in flight and the older
+     * answer paints nothing (FCH-01), and the provider's destroy ends the read
+     * (FCH-04). A failed read (a 404 among them) clears the form the way
+     * `DetailsStore` clears its entity and alerts; the drawer stays open
      * (EDT-02's shape).
      * @param guid the route's entity address
      */
     loadEntity(guid: string): void {
-        this.loading.set(true);
-        this.views.view(guid).subscribe({
+        this.read.ask(this.views.view(guid), {
             next: (view) => {
-                this.loading.set(false);
                 this.view.set(view);
                 this.chosen.set(view.classificationNames ?? []);
             },
             error: () => {
-                this.loading.set(false);
+                // A failed read leaves no entity: the previous guid's form
+                // must not stay on screen (finding 4). The seam keeps the raw
+                // error and alerts nothing (FCH-05); this handler owns the
+                // posture.
+                this.view.set(null);
+                this.chosen.set([]);
                 this.pushFailure({
                     severity: "error",
                     message: $localize`:@@search.services.entityDetails.retrieve:Retrieving the entity details`,
