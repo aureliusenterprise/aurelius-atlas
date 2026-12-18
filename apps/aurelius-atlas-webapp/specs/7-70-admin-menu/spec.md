@@ -1,7 +1,7 @@
 # 7.70 The Admin menu
 
 - **Status:** in review
-- **Pull request:** to be opened
+- **Pull request:** [#557](https://github.com/aureliusenterprise/aurelius-atlas/pull/557)
 - **Records:** DD-1030 (an Admin button left of the gear opens the admin pages, shown to whoever may use one;
   amends CLD-04 in place). Relies on CLD-03 and CLD-14 (who may manage classifications), CLD-22 (the overview
   opens in the `admin` outlet), SPL-01 and DD-166 (the settings gear and the utility group it sits in).
