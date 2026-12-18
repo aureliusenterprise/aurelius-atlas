@@ -6,13 +6,20 @@ import { SessionExpiry } from "../shell/session-expiry";
 import { AlertsStore } from "./alerts.store";
 
 /**
- * The same shape the bearer interceptor keys on (APC-06): the Atlas API and
- * the lineage-model and validate-entity aux APIs. The aux chain belongs in
- * the drawer too — a failed lineage fetch stays invisible on the box by
- * design (LDG-10, DD-392), so the drawer is where its 5xx reads, and the
- * editor's governance leg reports its 5xx the same way.
+ * The URLs whose failure reaches the drawer (ALR-05): the Atlas API and the
+ * lineage-model aux API. The aux chain belongs here too — a failed lineage
+ * fetch stays invisible on the box by design (LDG-10, DD-392), so the drawer
+ * is where its 5xx reads.
+ *
+ * `validate-entity` is deliberately absent, though it is a bearer URL (see
+ * {@link BEARER_URL}). Both of its call sites swallow a failed call on
+ * purpose: the editor's governance banner renders no lines and raises no
+ * alert (EDT-23), and the quality leg renders an empty box and alerts nothing
+ * (DET-42). The banner is advisory — an aux API outage must not interrupt the
+ * edit — so reporting it here would break both rules. The e2e
+ * `test__an_aborted_validation_leaves_the_drawer_usable` pins the silence.
  */
-const REPORTED_URL = /\/api\/|\/lineage-model\/|\/validate-entity\//;
+const REPORTED_URL = /\/api\/|\/lineage-model\//;
 
 /**
  * The URLs that carry a bearer token — `bearerTokenConfig` (APC-06, app.config).

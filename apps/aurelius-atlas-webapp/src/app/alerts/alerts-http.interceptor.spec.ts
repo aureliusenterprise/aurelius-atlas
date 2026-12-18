@@ -178,10 +178,13 @@ describe("alertsHttpInterceptor (ALR-05)", () => {
         expect(alerts.alerts()[0].message).toBe("Request failed: GET /lineage-model/ 502");
     });
 
-    it("reports a 5xx on the validate-entity aux API (ALR-05)", () => {
+    it("keeps the validate-entity aux API out of the 5xx set (ALR-05, EDT-23, DET-42)", () => {
         const { http, controller, alerts } = setup();
 
-        // The editor's governance leg: a 5xx there reaches the drawer too.
+        // The governance banner and the quality leg both swallow a failed
+        // validate call on purpose, so it stays out of REPORTED_URL even
+        // though it is a bearer URL: an aux API outage must not interrupt the
+        // edit. The e2e aborted-validation test pins the same silence.
         http.post("/validate-entity/", {}).subscribe({ error: () => undefined });
         controller
             .match("/validate-entity/")[0]
@@ -190,9 +193,7 @@ describe("alertsHttpInterceptor (ALR-05)", () => {
                 { status: 502, statusText: "Bad Gateway" },
             );
 
-        expect(alerts.alerts()).toHaveLength(1);
-        expect(alerts.alerts()[0]).toMatchObject({ severity: "error" });
-        expect(alerts.alerts()[0].message).toBe("Request failed: POST /validate-entity/ 502: upstream unavailable");
+        expect(alerts.alerts()).toHaveLength(0);
     });
 
     it("keeps a 4xx other than 401 on the aux API silent too (ALR-05, DD-392)", () => {
