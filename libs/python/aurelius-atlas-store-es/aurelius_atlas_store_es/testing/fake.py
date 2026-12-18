@@ -660,12 +660,20 @@ def _nearest(documents: dict[str, tuple[dict[str, Any], int]], knn: dict[str, An
 
 
 def _score(source: dict[str, Any], query: dict[str, Any] | None) -> float:
-    """A document's score: what its ``simple_query_string`` clauses, alone or in a ``bool``'s ``must``, give it."""
+    """A document's score: what its ``simple_query_string`` clauses, alone or in a ``bool``'s ``must`` or matched
+    ``should``, give it, and a matched ``wildcard`` its ``boost`` (a constant score, as Elasticsearch gives one).
+    """  # noqa: D205 - one sentence
     if query is None:
         return 0.0
     if "simple_query_string" in query:
         return _text_score(source, query["simple_query_string"])
-    return sum((_score(source, clause) for clause in query.get("bool", {}).get("must", [])), 0.0)
+    if "wildcard" in query:
+        ((field, options),) = query["wildcard"].items()
+        boost = options.get("boost", 0.0) if isinstance(options, dict) else 0.0
+        return float(boost) if _field_matches(source, "wildcard", field, options) else 0.0
+    clauses = query.get("bool", {})
+    should = [clause for clause in clauses.get("should", []) if _matches(source, clause)]
+    return sum((_score(source, clause) for clause in [*clauses.get("must", []), *should]), 0.0)
 
 
 def _text_score(source: dict[str, Any], options: dict[str, Any]) -> float:

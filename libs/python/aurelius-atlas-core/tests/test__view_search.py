@@ -19,7 +19,14 @@ from aurelius_atlas_core.stored_entity import (
     StoredEntity,
     StoredQualityTotals,
 )
-from aurelius_atlas_core.view_search import ViewSearchEngine, door_fields, query_fields
+from aurelius_atlas_core.view_search import (
+    FRAGMENT_MIN_LENGTH,
+    ViewSearchEngine,
+    door_fields,
+    fragment_paths,
+    fragments,
+    query_fields,
+)
 from aurelius_atlas_model.errors import AtlasError, AtlasErrorCode
 from aurelius_atlas_model.instance import EntityStatus
 from aurelius_atlas_model.typedef import AtlasEntityDef
@@ -110,6 +117,45 @@ async def test__query_words_match_the_analysed_names_and_the_other_fields_whole(
     assert await held(door, {"query": "legacy"}) == ["a-1"]
     assert await held(door, {"query": "m4i_data_entity"}) == ["d-1"]
     assert await held(door, {"query": "data"}) == []
+
+
+@pytest.mark.covers(X, rules=["AVR-15"])
+async def test__a_word_of_three_letters_also_matches_inside_a_name_or_qualified_name(m4i: TypeRegistry) -> None:
+    """``tes`` and ``est`` find ``test``, in any case, inside a name or a qualified name; a whole word ranks first.
+
+    The description keeps whole words, a word shorter than three letters matches whole words only, and a
+    ``*`` in the query keeps its prefix meaning without widening the fragment (AVR-15, DD-1032).
+    """
+    door = await opened(
+        hold(m4i, "t-1", name="Test table"),
+        hold(m4i, "c-1", name="Contest results"),
+        hold(m4i, "q-1", name="Q", qualifiedName="sales.testing@x"),
+        hold(m4i, "d-1", name="D", description="a test of things"),
+        m4i=m4i,
+    )
+
+    inside = ["c-1", "q-1", "t-1"]
+    assert sorted(await held(door, {"query": "tes"})) == inside
+    assert sorted(await held(door, {"query": "est"})) == inside
+    assert sorted(await held(door, {"query": "TES"})) == inside
+    ranked = await held(door, {"query": "test"})
+    assert ranked[0] == "t-1"  # whole in the name, and inside it
+    assert ranked[1] == "d-1"  # whole in the description only
+    assert sorted(ranked[2:]) == ["c-1", "q-1"]  # inside a longer word only
+    assert await held(door, {"query": "te"}) == []
+    assert sorted(await held(door, {"query": "te*"})) == ["d-1", "q-1", "t-1"]  # words beginning with te
+
+
+@pytest.mark.covers(f"{V}.fragments", f"{V}.fragment_paths", rules=["AVR-15"])
+def test__fragments_are_the_query_s_words_of_three_letters_once_over_the_name_paths(m4i: TypeRegistry) -> None:
+    """The fragments are the words of at least three letters, lower-cased, once; matched in name and qualified name."""
+    assert FRAGMENT_MIN_LENGTH == 3
+    assert fragments("Tes te ORDERS tes* a-b") == ("tes", "orders")
+    assert fragments("") == ()
+    paths = fragment_paths(m4i)
+    assert paths
+    assert all(path.endswith((".name", ".qualifiedName")) for path in paths)
+    assert not any(path.endswith(".description") for path in paths)
 
 
 @pytest.mark.covers(X, f"{V}.door_fields", rules=["AVR-03"])
