@@ -4112,6 +4112,11 @@ The technical data governance model consists of the following types of entities:
         <target>Copyright</target>
         <note priority="1" from="description">Aurelius dictionary key: shell.footer.copyright</note>
       </trans-unit>
+      <trans-unit id="shell.header.admin" datatype="html">
+        <source>Admin</source>
+        <target>Beheer</target>
+        <note priority="1" from="description">Aurelius dictionary key: shell.header.admin</note>
+      </trans-unit>
       <trans-unit id="shell.header.alerts" datatype="html">
         <source>Alerts</source>
         <target>Meldingen</target>

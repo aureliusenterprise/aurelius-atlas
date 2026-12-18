@@ -18,7 +18,8 @@
             "tenant": "Tenant",
             "switchTenant": "Switch tenant",
             "dashboards": "Dashboards",
-            "classifications": "Classifications"
+            "classifications": "Classifications",
+            "admin": "Admin"
         },
         "pipeline": {
             "error": "Something went wrong while",
