@@ -1,7 +1,7 @@
 # 16.7 The search door holds the catalogue's types only
 
 - **Status:** in review
-- **Pull request:** to be opened
+- **Pull request:** [#559](https://github.com/aureliusenterprise/aurelius-atlas/pull/559)
 - **Records:** DD-1031 (the search door holds the `m4i_` types only, superseding DD-586's every type; amends
   AVR-11 in place). Relies on AVR-03 and AVR-08 (the door's filters and answer), AVR-09 (active entities
   only), ASD-04 (an entity awaiting its document is stale) and ADR 058 (the data dictionary's `m4i_` types).
