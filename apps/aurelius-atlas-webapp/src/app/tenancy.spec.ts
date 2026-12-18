@@ -61,6 +61,20 @@ describe("tenancy", () => {
         expect(rememberedTenant()).toBeUndefined();
     });
 
+    it("forgets a blank or malformed remembered alias (TNW-05, DD-634)", () => {
+        localStorage.setItem(TENANT_KEY, JSON.stringify(""));
+
+        expect(rememberedTenant()).toBeUndefined();
+
+        localStorage.setItem(TENANT_KEY, JSON.stringify("   "));
+
+        expect(rememberedTenant()).toBeUndefined();
+
+        localStorage.setItem(TENANT_KEY, JSON.stringify("a b"));
+
+        expect(rememberedTenant()).toBeUndefined();
+    });
+
     it("asks the silent check for the remembered organization only, and nothing with tenancy off (TNW-05, TNW-10)", () => {
         expect(silentScope(NO_TENANCY, "acme")).toBeUndefined();
         expect(silentScope(ON, undefined)).toBe("openid organization");
