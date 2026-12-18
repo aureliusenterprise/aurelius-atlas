@@ -410,18 +410,47 @@ describe("ShellHeader with tenancy on (TNW-06, DD-635)", () => {
         return { login };
     }
 
+    function switchTenantButton(compiled: HTMLElement): HTMLButtonElement | undefined {
+        return [...compiled.querySelectorAll<HTMLButtonElement>("button.navbar-item")].find((item) =>
+            item.textContent?.includes("Switch tenant"),
+        );
+    }
+
     it("shows the tenant, and switching signs in again for the organization scope, back to the page", () => {
         const { login } = setupTenancy("acme");
         const compiled = render();
 
         expect(normalize(compiled.querySelector(".navbar-dropdown")?.textContent)).toContain("Tenant: acme");
 
-        const button = [...compiled.querySelectorAll<HTMLButtonElement>("button.navbar-item")].find((item) =>
-            item.textContent?.includes("Switch tenant"),
-        );
-        button?.click();
+        switchTenantButton(compiled)?.click();
 
         expect(login).toHaveBeenCalledWith({ redirectUri: globalThis.location.href, scope: "openid organization" });
+    });
+
+    it("starts one sign-in for two clicks while the first is in flight (DD-1028)", async () => {
+        // The lock is module state for the page load (DD-1028): a second click
+        // while the first navigation is in flight joins it rather than starting
+        // a second document request.
+        const { login } = setupTenancy("acme");
+        let settle!: () => void;
+        login.mockImplementation(
+            () =>
+                new Promise<void>((resolve) => {
+                    settle = resolve;
+                }),
+        );
+        const button = switchTenantButton(render());
+
+        button?.click();
+        button?.click();
+
+        expect(login).toHaveBeenCalledTimes(1);
+        expect(login).toHaveBeenCalledWith({ redirectUri: globalThis.location.href, scope: "openid organization" });
+
+        // Let the pending sign-in settle so the module-level lock is released
+        // for the next test (the keycloak-login spec resets the module instead).
+        settle();
+        await Promise.resolve();
     });
 
     it("shows no tenant when the token names none, and still offers the switch", () => {
