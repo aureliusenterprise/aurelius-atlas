@@ -7,11 +7,12 @@ import { AlertsStore } from "./alerts.store";
 
 /**
  * The same shape the bearer interceptor keys on (APC-06): the Atlas API and
- * the lineage-model aux API. The aux chain belongs in the drawer too — a
- * failed lineage fetch stays invisible on the box by design (LDG-10,
- * DD-392), so the drawer is where its 5xx reads.
+ * the lineage-model and validate-entity aux APIs. The aux chain belongs in
+ * the drawer too — a failed lineage fetch stays invisible on the box by
+ * design (LDG-10, DD-392), so the drawer is where its 5xx reads, and the
+ * editor's governance leg reports its 5xx the same way.
  */
-const REPORTED_URL = /\/api\/|\/lineage-model\//;
+const REPORTED_URL = /\/api\/|\/lineage-model\/|\/validate-entity\//;
 
 /**
  * The URLs that carry a bearer token — `bearerTokenConfig` (APC-06, app.config).
@@ -83,7 +84,8 @@ function isExpiredSession(error: unknown): error is HttpErrorResponse {
 
 /**
  * The alert's message: method, path, status (ALR-05). The server's
- * message rides when it sent a plain one.
+ * message rides when it sent one: Atlas bodies carry `errorMessage`
+ * (SRV-04, VEV-01), and a non-Atlas body's `error` is the fallback.
  * @param method the request method
  * @param url the request URL (the path the user can read)
  * @param error the reportable response
@@ -91,7 +93,14 @@ function isExpiredSession(error: unknown): error is HttpErrorResponse {
  */
 function describe(method: string, url: string, error: HttpErrorResponse): string {
     const status = error.status === 0 ? "no response" : String(error.status);
-    const server = typeof error.error?.error === "string" ? `: ${error.error.error}` : "";
+    const body = error.error;
+    const message =
+        typeof body?.errorMessage === "string"
+            ? body.errorMessage
+            : typeof body?.error === "string"
+              ? body.error
+              : undefined;
+    const server = message === undefined ? "" : `: ${message}`;
 
     return `Request failed: ${method} ${url} ${status}${server}`;
 }
