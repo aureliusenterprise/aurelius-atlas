@@ -12,21 +12,26 @@ import { provideHttpClient } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
 import { Component, inject } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { describe, expect, it } from "vitest";
+import { of } from "rxjs";
+import { describe, expect, it, vi } from "vitest";
 
-import type { EntityAuditEventV2 } from "aurelius-atlas-data-access";
+import { AtlasEntitiesService, type EntityAuditEventV2 } from "aurelius-atlas-data-access";
 
 import { AUDIT_RETRIEVE_LINE, AuditStore } from "./audit.store";
 
 /** The entity the trail opens for. */
 const GUID = "7a1b";
+/** A second entity, for the guid-switch tests (finding 5). */
+const OTHER_GUID = "9c2d";
 /** The newest-page read (HST-08): the page size named explicitly (DD-820). */
 const AUDIT_URL = `/api/atlas/v2/entity/${GUID}/audit?count=100`;
+/** The second entity's newest-page read (finding 5). */
+const OTHER_AUDIT_URL = `/api/atlas/v2/entity/${OTHER_GUID}/audit?count=100`;
 
 /** One audit row of a page, newest first as the server answers it (AUD-08). */
-function event(key: string): EntityAuditEventV2 {
+function event(key: string, guid = GUID): EntityAuditEventV2 {
     return {
-        entityId: GUID,
+        entityId: guid,
         eventKey: `${key}:0`,
         timestamp: Number(key),
         user: "analyst-3",
@@ -155,6 +160,74 @@ describe("AuditStore (HST-03, HST-05, HST-06, HST-08)", () => {
         trail.loadMore();
         httpMock.expectOne((request) => request.params.get("startKey") === "101:0").flush([]);
         expect(trail.changeOpen(trail.audits()[0])).toBe(true);
+    });
+
+    it("a guid switch supersedes the read in flight and the old answer paints nothing (finding 5)", () => {
+        const { trail, httpMock } = setup();
+
+        trail.open(GUID);
+        const first = httpMock.expectOne(AUDIT_URL);
+
+        // A different entity is a different trail: the read in flight belongs
+        // to the entity left, so the switch asks for the new one at once.
+        trail.open(OTHER_GUID);
+        const second = httpMock.expectOne(OTHER_AUDIT_URL);
+
+        // The first entity's answer lands late: it paints nothing, and the
+        // loading flag still stands for the read that owes an answer.
+        first.flush(page(3, 2));
+        expect(trail.audits()).toEqual([]);
+        expect(trail.auditsLoading()).toBe(true);
+
+        second.flush([event("7", OTHER_GUID), event("6", OTHER_GUID)]);
+        expect(trail.audits().map((row) => row.eventKey)).toEqual(["7:0", "6:0"]);
+        expect(trail.audits().every((row) => row.entityId === OTHER_GUID)).toBe(true);
+        expect(trail.auditsLoading()).toBe(false);
+        httpMock.verify();
+    });
+
+    it("a guid switch clears the open rows and the held failures (finding 5)", () => {
+        const { trail, httpMock } = setup();
+
+        trail.open(GUID);
+        httpMock.expectOne(AUDIT_URL).flush(page(3, 2));
+        const row = trail.audits()[0];
+        trail.toggleChanges(row);
+        expect(trail.changeOpen(row)).toBe(true);
+
+        // A failed refresh holds a failure for the shell's relay (HST-06).
+        trail.refresh();
+        httpMock.expectOne(AUDIT_URL).flush({}, { status: 500, statusText: "Server Error" });
+        expect(trail.failures()).toHaveLength(1);
+
+        trail.open(OTHER_GUID);
+        httpMock.expectOne(OTHER_AUDIT_URL).flush([event("7", OTHER_GUID)]);
+
+        // Nothing of the entity left rides into the new trail.
+        expect(trail.auditsOpen().size).toBe(0);
+        expect(trail.failures()).toEqual([]);
+        expect(trail.audits().map((row) => row.eventKey)).toEqual(["7:0"]);
+        httpMock.verify();
+    });
+
+    it("a read that answers synchronously leaves the store open for the next ask (finding 5)", () => {
+        const { trail, httpMock } = setup();
+        const entities = TestBed.inject(AtlasEntitiesService);
+        const read = vi.spyOn(entities, "getAuditEvents").mockReturnValue(of([event("3"), event("2")]));
+
+        trail.open(GUID);
+
+        expect(trail.audits().map((row) => row.eventKey)).toEqual(["3:0", "2:0"]);
+        expect(trail.auditsLoading()).toBe(false);
+
+        // The synchronous answer must not leave a closed subscription behind
+        // to block the next ask: a switch to another entity still reads.
+        trail.open(OTHER_GUID);
+        expect(read).toHaveBeenCalledTimes(2);
+        expect(trail.audits().map((row) => row.eventKey)).toEqual(["3:0", "2:0"]);
+
+        read.mockRestore();
+        httpMock.verify();
     });
 });
 
