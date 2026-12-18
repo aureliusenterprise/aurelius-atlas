@@ -40,6 +40,11 @@
     "aliases": []
   },
   {
+    "version": "fix-deploy-aks-helm-version",
+    "title": "fix-deploy-aks-helm-version",
+    "aliases": []
+  },
+  {
     "version": "fix-core-propagation-tell-skips-deleted",
     "title": "fix-core-propagation-tell-skips-deleted",
     "aliases": []
