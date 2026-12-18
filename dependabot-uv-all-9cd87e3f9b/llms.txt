@@ -14,6 +14,7 @@
 - [Settings and Alerts](<https://aureliusenterprise.github.io/aurelius-atlas/dependabot-uv-all-9cd87e3f9b/user-guide/settings-and-alerts/index.md>)
 - [Standalone Server](<https://aureliusenterprise.github.io/aurelius-atlas/dependabot-uv-all-9cd87e3f9b/user-guide/standalone-server/index.md>)
 - [Add a Tenant to the Standalone Server](<https://aureliusenterprise.github.io/aurelius-atlas/dependabot-uv-all-9cd87e3f9b/user-guide/standalone-tenants/index.md>)
+- [Sign In to a Tenant with Entra ID](<https://aureliusenterprise.github.io/aurelius-atlas/dependabot-uv-all-9cd87e3f9b/user-guide/tenant-sign-in-entra-id/index.md>)
 - [Understand Data](<https://aureliusenterprise.github.io/aurelius-atlas/dependabot-uv-all-9cd87e3f9b/user-guide/understand-data/index.md>)
 - [Write Quality Rules](<https://aureliusenterprise.github.io/aurelius-atlas/dependabot-uv-all-9cd87e3f9b/user-guide/write-quality-rules/index.md>)
 
@@ -36,6 +37,7 @@
 
 ## API Reference
 
+- [aurelius-atlas-server REST API](<https://aureliusenterprise.github.io/aurelius-atlas/dependabot-uv-all-9cd87e3f9b/api-reference/apps/aurelius-atlas-server-rest-api/index.md>)
 - [aurelius-atlas-server](<https://aureliusenterprise.github.io/aurelius-atlas/dependabot-uv-all-9cd87e3f9b/api-reference/apps/aurelius-atlas-server/index.md>)
 - [Apps](<https://aureliusenterprise.github.io/aurelius-atlas/dependabot-uv-all-9cd87e3f9b/api-reference/apps/index.md>)
 - [API Reference](<https://aureliusenterprise.github.io/aurelius-atlas/dependabot-uv-all-9cd87e3f9b/api-reference/index.md>)

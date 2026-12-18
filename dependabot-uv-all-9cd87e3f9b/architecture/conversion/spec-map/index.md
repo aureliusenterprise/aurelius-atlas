@@ -14,6 +14,7 @@ This table is the reference for a move: it fixes the home before files are touch
 | 0.4 | Parity harness | `libs/python/aurelius-atlas-parity` + `libs/python/aurelius-atlas-trace` | SCN, TRC |
 | 0.5 | Server skeleton | `apps/aurelius-atlas-server` | ADM, SRV |
 | 0.6 | Dashboards served | `apps/aurelius-atlas-dashboard` + `apps/aurelius-atlas-server` | DSH |
+| 0.7 | The REST API published | `apps/aurelius-atlas-server` | OAS |
 | 1.1 | Typedef models | `libs/python/aurelius-atlas-model` | TDM |
 | 1.2 | Type registry | `libs/python/aurelius-atlas-typesystem` | TRG |
 | 1.3 | Type hierarchies | `libs/python/aurelius-atlas-typesystem` | THY |
@@ -134,6 +135,7 @@ This table is the reference for a move: it fixes the home before files are touch
 | 10.17 | Identity restore rehearsal | `infra/keycloak` + `apps/aurelius-atlas-server` | CHT + RSR |
 | 10.18 | Keycloak theme on the cluster | `infra/keycloak` + `helm/bin` | CHT |
 | 10.20 | Ingress peer completion | `helm/` + `apps/aurelius-atlas-server` + `apps/aurelius-atlas-validate-entity` | CHT |
+| 10.22 | Keycloak identity-provider egress | `infra/keycloak` + `helm/bin` | CHT |
 | 17.1 | Infrastructure components at the root | `specs/17-1-infra-root/` + `infra/` | IRT |
 | 17.2 | Standalone host and certificates | `specs/17-2-standalone-host-and-certs/` + `docker/` | SPS |
 | 17.3 | The standalone bundle | `specs/17-3-standalone-bundle/` + `docker/` + `tools/` | SBD |

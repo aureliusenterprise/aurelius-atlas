@@ -528,6 +528,8 @@
       
         
       
+        
+      
     
     
     
@@ -695,6 +697,33 @@
     
   
   Add a Tenant on Kubernetes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user-guide/tenant-sign-in-entra-id/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sign In to a Tenant with Entra ID
 
     
   </span>
@@ -1559,6 +1588,8 @@
       
         
       
+        
+      
     
     
     
@@ -1630,6 +1661,33 @@
     
   
   aurelius-atlas-server
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../apps/aurelius-atlas-server-rest-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  aurelius-atlas-server REST API
 
     
   </span>
@@ -32209,6 +32267,10 @@ that the definitions it then creates resolve against them.</p>
     <div class="doc doc-contents ">
 
         <p>Whether <code>value</code> is valid; if not, add <code>&lt;name&gt;=&lt;value&gt;: invalid value for type &lt;type&gt;</code> (VAL-02).</p>
+<p>A value that fails to normalise is invalid, not an error: <code>NaN</code> and <code>Infinity</code> are numbers, but
+<code>get_normalized_value</code> refuses them for <code>long</code> and <code>bigdecimal</code>, as Java's <code>BigDecimal.valueOf</code>
+does. Only a raised <code>ValueError</code> counts here; a None normalisation is left to <code>is_valid_value</code>,
+which is what decides (an empty <code>date</code> is valid but has no normalised value).</p>
 
 
     </div>
@@ -32672,6 +32734,10 @@ that the definitions it then creates resolve against them.</p>
     <div class="doc doc-contents ">
 
         <p>Whether <code>value</code> is valid; if not, add <code>&lt;name&gt;=&lt;value&gt;: invalid value for type &lt;type&gt;</code> (VAL-02).</p>
+<p>A value that fails to normalise is invalid, not an error: <code>NaN</code> and <code>Infinity</code> are numbers, but
+<code>get_normalized_value</code> refuses them for <code>long</code> and <code>bigdecimal</code>, as Java's <code>BigDecimal.valueOf</code>
+does. Only a raised <code>ValueError</code> counts here; a None normalisation is left to <code>is_valid_value</code>,
+which is what decides (an empty <code>date</code> is valid but has no normalised value).</p>
 
 
     </div>
@@ -37513,6 +37579,10 @@ group that names no second attribute of this type holds one attribute and enforc
     <div class="doc doc-contents ">
 
         <p>Whether <code>value</code> is valid; if not, add <code>&lt;name&gt;=&lt;value&gt;: invalid value for type &lt;type&gt;</code> (VAL-02).</p>
+<p>A value that fails to normalise is invalid, not an error: <code>NaN</code> and <code>Infinity</code> are numbers, but
+<code>get_normalized_value</code> refuses them for <code>long</code> and <code>bigdecimal</code>, as Java's <code>BigDecimal.valueOf</code>
+does. Only a raised <code>ValueError</code> counts here; a None normalisation is left to <code>is_valid_value</code>,
+which is what decides (an empty <code>date</code> is valid but has no normalised value).</p>
 
 
     </div>
@@ -38628,6 +38698,10 @@ group that names no second attribute of this type holds one attribute and enforc
     <div class="doc doc-contents ">
 
         <p>Whether <code>value</code> is valid; if not, add <code>&lt;name&gt;=&lt;value&gt;: invalid value for type &lt;type&gt;</code> (VAL-02).</p>
+<p>A value that fails to normalise is invalid, not an error: <code>NaN</code> and <code>Infinity</code> are numbers, but
+<code>get_normalized_value</code> refuses them for <code>long</code> and <code>bigdecimal</code>, as Java's <code>BigDecimal.valueOf</code>
+does. Only a raised <code>ValueError</code> counts here; a None normalisation is left to <code>is_valid_value</code>,
+which is what decides (an empty <code>date</code> is valid but has no normalised value).</p>
 
 
     </div>
@@ -40968,6 +41042,10 @@ group that names no second attribute of this type holds one attribute and enforc
     <div class="doc doc-contents ">
 
         <p>Whether <code>value</code> is valid; if not, add <code>&lt;name&gt;=&lt;value&gt;: invalid value for type &lt;type&gt;</code> (VAL-02).</p>
+<p>A value that fails to normalise is invalid, not an error: <code>NaN</code> and <code>Infinity</code> are numbers, but
+<code>get_normalized_value</code> refuses them for <code>long</code> and <code>bigdecimal</code>, as Java's <code>BigDecimal.valueOf</code>
+does. Only a raised <code>ValueError</code> counts here; a None normalisation is left to <code>is_valid_value</code>,
+which is what decides (an empty <code>date</code> is valid but has no normalised value).</p>
 
 
     </div>
@@ -48889,6 +48967,10 @@ group that names no second attribute of this type holds one attribute and enforc
     <div class="doc doc-contents ">
 
         <p>Whether <code>value</code> is valid; if not, add <code>&lt;name&gt;=&lt;value&gt;: invalid value for type &lt;type&gt;</code> (VAL-02).</p>
+<p>A value that fails to normalise is invalid, not an error: <code>NaN</code> and <code>Infinity</code> are numbers, but
+<code>get_normalized_value</code> refuses them for <code>long</code> and <code>bigdecimal</code>, as Java's <code>BigDecimal.valueOf</code>
+does. Only a raised <code>ValueError</code> counts here; a None normalisation is left to <code>is_valid_value</code>,
+which is what decides (an empty <code>date</code> is valid but has no normalised value).</p>
 
 
     </div>
@@ -51083,6 +51165,10 @@ group that names no second attribute of this type holds one attribute and enforc
     <div class="doc doc-contents ">
 
         <p>Whether <code>value</code> is valid; if not, add <code>&lt;name&gt;=&lt;value&gt;: invalid value for type &lt;type&gt;</code> (VAL-02).</p>
+<p>A value that fails to normalise is invalid, not an error: <code>NaN</code> and <code>Infinity</code> are numbers, but
+<code>get_normalized_value</code> refuses them for <code>long</code> and <code>bigdecimal</code>, as Java's <code>BigDecimal.valueOf</code>
+does. Only a raised <code>ValueError</code> counts here; a None normalisation is left to <code>is_valid_value</code>,
+which is what decides (an empty <code>date</code> is valid but has no normalised value).</p>
 
 
     </div>
@@ -51546,6 +51632,10 @@ group that names no second attribute of this type holds one attribute and enforc
     <div class="doc doc-contents ">
 
         <p>Whether <code>value</code> is valid; if not, add <code>&lt;name&gt;=&lt;value&gt;: invalid value for type &lt;type&gt;</code> (VAL-02).</p>
+<p>A value that fails to normalise is invalid, not an error: <code>NaN</code> and <code>Infinity</code> are numbers, but
+<code>get_normalized_value</code> refuses them for <code>long</code> and <code>bigdecimal</code>, as Java's <code>BigDecimal.valueOf</code>
+does. Only a raised <code>ValueError</code> counts here; a None normalisation is left to <code>is_valid_value</code>,
+which is what decides (an empty <code>date</code> is valid but has no normalised value).</p>
 
 
     </div>
@@ -52009,6 +52099,10 @@ group that names no second attribute of this type holds one attribute and enforc
     <div class="doc doc-contents ">
 
         <p>Whether <code>value</code> is valid; if not, add <code>&lt;name&gt;=&lt;value&gt;: invalid value for type &lt;type&gt;</code> (VAL-02).</p>
+<p>A value that fails to normalise is invalid, not an error: <code>NaN</code> and <code>Infinity</code> are numbers, but
+<code>get_normalized_value</code> refuses them for <code>long</code> and <code>bigdecimal</code>, as Java's <code>BigDecimal.valueOf</code>
+does. Only a raised <code>ValueError</code> counts here; a None normalisation is left to <code>is_valid_value</code>,
+which is what decides (an empty <code>date</code> is valid but has no normalised value).</p>
 
 
     </div>
@@ -52472,6 +52566,10 @@ group that names no second attribute of this type holds one attribute and enforc
     <div class="doc doc-contents ">
 
         <p>Whether <code>value</code> is valid; if not, add <code>&lt;name&gt;=&lt;value&gt;: invalid value for type &lt;type&gt;</code> (VAL-02).</p>
+<p>A value that fails to normalise is invalid, not an error: <code>NaN</code> and <code>Infinity</code> are numbers, but
+<code>get_normalized_value</code> refuses them for <code>long</code> and <code>bigdecimal</code>, as Java's <code>BigDecimal.valueOf</code>
+does. Only a raised <code>ValueError</code> counts here; a None normalisation is left to <code>is_valid_value</code>,
+which is what decides (an empty <code>date</code> is valid but has no normalised value).</p>
 
 
     </div>
@@ -53015,6 +53113,10 @@ group that names no second attribute of this type holds one attribute and enforc
     <div class="doc doc-contents ">
 
         <p>Whether <code>value</code> is valid; if not, add <code>&lt;name&gt;=&lt;value&gt;: invalid value for type &lt;type&gt;</code> (VAL-02).</p>
+<p>A value that fails to normalise is invalid, not an error: <code>NaN</code> and <code>Infinity</code> are numbers, but
+<code>get_normalized_value</code> refuses them for <code>long</code> and <code>bigdecimal</code>, as Java's <code>BigDecimal.valueOf</code>
+does. Only a raised <code>ValueError</code> counts here; a None normalisation is left to <code>is_valid_value</code>,
+which is what decides (an empty <code>date</code> is valid but has no normalised value).</p>
 
 
     </div>
@@ -53478,6 +53580,10 @@ group that names no second attribute of this type holds one attribute and enforc
     <div class="doc doc-contents ">
 
         <p>Whether <code>value</code> is valid; if not, add <code>&lt;name&gt;=&lt;value&gt;: invalid value for type &lt;type&gt;</code> (VAL-02).</p>
+<p>A value that fails to normalise is invalid, not an error: <code>NaN</code> and <code>Infinity</code> are numbers, but
+<code>get_normalized_value</code> refuses them for <code>long</code> and <code>bigdecimal</code>, as Java's <code>BigDecimal.valueOf</code>
+does. Only a raised <code>ValueError</code> counts here; a None normalisation is left to <code>is_valid_value</code>,
+which is what decides (an empty <code>date</code> is valid but has no normalised value).</p>
 
 
     </div>
@@ -53941,6 +54047,10 @@ group that names no second attribute of this type holds one attribute and enforc
     <div class="doc doc-contents ">
 
         <p>Whether <code>value</code> is valid; if not, add <code>&lt;name&gt;=&lt;value&gt;: invalid value for type &lt;type&gt;</code> (VAL-02).</p>
+<p>A value that fails to normalise is invalid, not an error: <code>NaN</code> and <code>Infinity</code> are numbers, but
+<code>get_normalized_value</code> refuses them for <code>long</code> and <code>bigdecimal</code>, as Java's <code>BigDecimal.valueOf</code>
+does. Only a raised <code>ValueError</code> counts here; a None normalisation is left to <code>is_valid_value</code>,
+which is what decides (an empty <code>date</code> is valid but has no normalised value).</p>
 
 
     </div>
@@ -54404,6 +54514,10 @@ group that names no second attribute of this type holds one attribute and enforc
     <div class="doc doc-contents ">
 
         <p>Whether <code>value</code> is valid; if not, add <code>&lt;name&gt;=&lt;value&gt;: invalid value for type &lt;type&gt;</code> (VAL-02).</p>
+<p>A value that fails to normalise is invalid, not an error: <code>NaN</code> and <code>Infinity</code> are numbers, but
+<code>get_normalized_value</code> refuses them for <code>long</code> and <code>bigdecimal</code>, as Java's <code>BigDecimal.valueOf</code>
+does. Only a raised <code>ValueError</code> counts here; a None normalisation is left to <code>is_valid_value</code>,
+which is what decides (an empty <code>date</code> is valid but has no normalised value).</p>
 
 
     </div>
@@ -54947,6 +55061,10 @@ group that names no second attribute of this type holds one attribute and enforc
     <div class="doc doc-contents ">
 
         <p>Whether <code>value</code> is valid; if not, add <code>&lt;name&gt;=&lt;value&gt;: invalid value for type &lt;type&gt;</code> (VAL-02).</p>
+<p>A value that fails to normalise is invalid, not an error: <code>NaN</code> and <code>Infinity</code> are numbers, but
+<code>get_normalized_value</code> refuses them for <code>long</code> and <code>bigdecimal</code>, as Java's <code>BigDecimal.valueOf</code>
+does. Only a raised <code>ValueError</code> counts here; a None normalisation is left to <code>is_valid_value</code>,
+which is what decides (an empty <code>date</code> is valid but has no normalised value).</p>
 
 
     </div>
@@ -55490,6 +55608,10 @@ group that names no second attribute of this type holds one attribute and enforc
     <div class="doc doc-contents ">
 
         <p>Whether <code>value</code> is valid; if not, add <code>&lt;name&gt;=&lt;value&gt;: invalid value for type &lt;type&gt;</code> (VAL-02).</p>
+<p>A value that fails to normalise is invalid, not an error: <code>NaN</code> and <code>Infinity</code> are numbers, but
+<code>get_normalized_value</code> refuses them for <code>long</code> and <code>bigdecimal</code>, as Java's <code>BigDecimal.valueOf</code>
+does. Only a raised <code>ValueError</code> counts here; a None normalisation is left to <code>is_valid_value</code>,
+which is what decides (an empty <code>date</code> is valid but has no normalised value).</p>
 
 
     </div>
@@ -56004,6 +56126,10 @@ group that names no second attribute of this type holds one attribute and enforc
     <div class="doc doc-contents ">
 
         <p>Whether <code>value</code> is valid; if not, add <code>&lt;name&gt;=&lt;value&gt;: invalid value for type &lt;type&gt;</code> (VAL-02).</p>
+<p>A value that fails to normalise is invalid, not an error: <code>NaN</code> and <code>Infinity</code> are numbers, but
+<code>get_normalized_value</code> refuses them for <code>long</code> and <code>bigdecimal</code>, as Java's <code>BigDecimal.valueOf</code>
+does. Only a raised <code>ValueError</code> counts here; a None normalisation is left to <code>is_valid_value</code>,
+which is what decides (an empty <code>date</code> is valid but has no normalised value).</p>
 
 
     </div>
@@ -56547,6 +56673,10 @@ group that names no second attribute of this type holds one attribute and enforc
     <div class="doc doc-contents ">
 
         <p>Whether <code>value</code> is valid; if not, add <code>&lt;name&gt;=&lt;value&gt;: invalid value for type &lt;type&gt;</code> (VAL-02).</p>
+<p>A value that fails to normalise is invalid, not an error: <code>NaN</code> and <code>Infinity</code> are numbers, but
+<code>get_normalized_value</code> refuses them for <code>long</code> and <code>bigdecimal</code>, as Java's <code>BigDecimal.valueOf</code>
+does. Only a raised <code>ValueError</code> counts here; a None normalisation is left to <code>is_valid_value</code>,
+which is what decides (an empty <code>date</code> is valid but has no normalised value).</p>
 
 
     </div>
@@ -57010,6 +57140,10 @@ group that names no second attribute of this type holds one attribute and enforc
     <div class="doc doc-contents ">
 
         <p>Whether <code>value</code> is valid; if not, add <code>&lt;name&gt;=&lt;value&gt;: invalid value for type &lt;type&gt;</code> (VAL-02).</p>
+<p>A value that fails to normalise is invalid, not an error: <code>NaN</code> and <code>Infinity</code> are numbers, but
+<code>get_normalized_value</code> refuses them for <code>long</code> and <code>bigdecimal</code>, as Java's <code>BigDecimal.valueOf</code>
+does. Only a raised <code>ValueError</code> counts here; a None normalisation is left to <code>is_valid_value</code>,
+which is what decides (an empty <code>date</code> is valid but has no normalised value).</p>
 
 
     </div>
