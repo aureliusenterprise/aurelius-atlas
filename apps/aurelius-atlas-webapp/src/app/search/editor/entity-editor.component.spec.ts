@@ -1647,6 +1647,24 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
             "This entity has a description",
         ]);
     });
+
+    it("a type switch re-validates immediately, undebounced (EDT-23)", () => {
+        vi.useFakeTimers();
+        const { fixture, httpMock, paramMap } = setup({ create: true, createType: "m4i_collection" });
+        arriveTypeDefs(fixture, httpMock, "m4i_collection", chainFor(TYPEDEFS, "m4i_collection"));
+        expect(httpMock.match((request) => request.url === VALIDATE_URL)).toHaveLength(0); // the open round settled
+
+        // Re-pick the type: the route answers with the new type, and the form
+        // re-opens on it.
+        paramMap.next(convertToParamMap({ type: "m4i_dataset" }));
+        fixture.detectChanges();
+
+        // The open round fires at once, not after the 200 ms debounce.
+        const validation = httpMock.expectOne(VALIDATE_URL);
+        expect((validation.request.body as { typeName: string }).typeName).toBe("m4i_dataset");
+        validation.flush(VALIDATION);
+        vi.useRealTimers();
+    });
 });
 
 /* ------------------------------------------------------------------ */
