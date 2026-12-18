@@ -2626,6 +2626,37 @@ describe("Details governance rule page (DET-50..DET-55, DD-848..DD-850)", () => 
         httpMock.verify();
     });
 
+    it("a re-read whose verdict GUIDs match asks each box's chunk once (finding 8)", () => {
+        const { fixture, httpMock } = setup("gv-1");
+        arriveRule(fixture, httpMock);
+
+        // The editor's save tick again: the view door answers with an equal but
+        // new object, and the verdicts door answers with the same two rows. The
+        // verdict read passes through its blanked state on the way back, and the
+        // screen hands the seed a fresh GUID array each time — so the old screen
+        // re-POSTed both boxes' chunks twice for a set that never moved.
+        const searchUrl = "/api/aurelius/v1/search";
+        expect(httpMock.match((request) => request.url === searchUrl)).toHaveLength(0);
+
+        TestBed.inject(EntityWritten).notify("gv-1", "saved");
+        fixture.detectChanges();
+        httpMock.expectOne((request) => request.url.startsWith(VIEW_URL)).flush({ ...m4iGovRule() });
+        fixture.detectChanges();
+        settleTypeDefs(httpMock);
+        httpMock.expectOne(VERDICTS_URL).flush({ verdicts: [verdictRow("e-1", false), verdictRow("e-2", true)] });
+        fixture.detectChanges();
+
+        const rounds = httpMock.match((request) => request.url === searchUrl);
+        expect(rounds).toHaveLength(2); // one chunk per box, not two rounds of each
+        expect(rounds.map((request) => (request.request.body as { filters: { guid: string[] } }).filters.guid)).toEqual(
+            [["e-1"], ["e-2"]],
+        );
+        for (const request of rounds) {
+            request.flush(doorAnswer([]));
+        }
+        httpMock.verify();
+    });
+
     it("no other page asks the verdicts door (DET-51's gate)", () => {
         const { fixture, compiled, httpMock } = setup("m4i-1");
         arriveSections(fixture, httpMock);

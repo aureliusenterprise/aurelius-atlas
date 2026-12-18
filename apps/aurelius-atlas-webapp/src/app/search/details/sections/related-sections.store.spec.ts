@@ -1,5 +1,6 @@
 import { provideHttpClient } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
+import { Component, inject } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import type { EntityCard, EntityView, RuleScore } from "aurelius-atlas-data-access";
 
@@ -63,6 +64,27 @@ function setup() {
     const store = TestBed.inject(RelatedSectionsStore);
     const httpMock = TestBed.inject(HttpTestingController);
     return { store, httpMock };
+}
+
+/** The host that owns the store, so destroy has a lifecycle (finding 8). */
+@Component({ template: "", providers: [RelatedSectionsStore] })
+class Host {
+    readonly store = inject(RelatedSectionsStore);
+}
+
+/** The store with a host to destroy (FCH-04's idiom). */
+function setupHost(): { store: RelatedSectionsStore; httpMock: HttpTestingController; destroy: () => void } {
+    TestBed.configureTestingModule({
+        imports: [Host],
+        providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges(); // the store's constructor runs in the fixture's injection context
+    return {
+        store: fixture.componentInstance.store,
+        httpMock: TestBed.inject(HttpTestingController),
+        destroy: () => fixture.destroy(),
+    };
 }
 
 /** The door requests still in flight. */
@@ -325,7 +347,11 @@ describe("Related sections store (DET-17..DET-22)", () => {
             LAYOUT,
         );
 
-        before[0].flush({ cards: [resolved("a1", "gone")], facets: {}, total: 1 }); // superseded: paints nothing
+        // Finding 8: the re-seed ends the prior chunk reads, so the superseded
+        // answer cannot reach the store at all — the guard is the backstop, not
+        // the only defence.
+        expect(before.map((request) => request.cancelled)).toEqual([true]);
+        expect(() => before[0].flush({ cards: [resolved("a1", "gone")], facets: {}, total: 1 })).toThrow();
         const views = store.views();
         expect(views.find((view) => view.anchor === "related-attributes")?.cards.map((card) => card.guid)).toEqual([
             "b1",
@@ -338,6 +364,21 @@ describe("Related sections store (DET-17..DET-22)", () => {
                 .find((view) => view.anchor === "related-attributes")
                 ?.cards.map((card) => card.guid),
         ).toEqual(["b1"]);
+        httpMock.verify();
+    });
+
+    it("a destroyed store drops its pending chunk reads (finding 8)", () => {
+        const { store, httpMock, destroy } = setupHost();
+        store.seed(opened([related("a1", "Alpha"), related("a2", "Beta")]), LAYOUT);
+        const requests = searchRequests(httpMock);
+        expect(store.views().find((view) => view.anchor === "related-attributes")?.loading).toBe(true);
+
+        destroy(); // the details screen is gone
+
+        // The reads end with the screen: nothing is left open, and an answer
+        // that arrives afterwards cannot reach the store's signals.
+        expect(requests.map((request) => request.cancelled)).toEqual([true]);
+        expect(() => requests[0].flush({ cards: [resolved("a1", "Alpha")], facets: {}, total: 1 })).toThrow();
         httpMock.verify();
     });
 
