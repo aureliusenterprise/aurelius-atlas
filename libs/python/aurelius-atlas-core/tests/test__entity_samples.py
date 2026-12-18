@@ -7,6 +7,8 @@ from aurelius_atlas_core.testing.entity_samples import (
     SAMPLE_TYPES,
     catalogue_name,
     catalogue_typed,
+    sample_entities,
+    sample_registry,
 )
 
 SAMPLES = "aurelius_atlas_core.testing.entity_samples"
@@ -43,3 +45,15 @@ def test__catalogue_typed_leaves_the_sample_typedefs_themselves_unchanged() -> N
     catalogue_typed(SAMPLE_TYPES)
 
     assert any(d["name"] == "s_table" for d in SAMPLE_TYPES["entityDefs"])
+
+
+@pytest.mark.covers(f"{SAMPLES}.sample_registry", f"{SAMPLES}.sample_entities", rules=["AVR-14"])
+def test__the_sample_entities_can_be_registered_and_made_under_their_catalogue_names() -> None:
+    """``catalogue`` registers the renamed types and makes the entities, soft references included, under them."""
+    registry = sample_registry(classifications=True, catalogue=True)
+    entities = {entity.guid: entity for entity in sample_entities(registry, catalogue=True)}
+
+    assert registry.entity_type("s_table") is None
+    assert {entity.type_name for entity in entities.values()} == {"m4i_s_database", "m4i_s_column", "m4i_s_table"}
+    assert entities["t"].attributes["m4i_s_table.primary"] == "m4i_s_column:c3"  # stored by its owner type
+    assert sample_entities(sample_registry())[0].type_name == "s_database"
