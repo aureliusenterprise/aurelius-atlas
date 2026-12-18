@@ -413,10 +413,12 @@ export class EditorStore {
      * Delete the entity (EDT-19, DD-347, VDE-11): one `DELETE .../guid/{guid}` —
      * the hold-to-confirm lives at the button, so the store trusts its
      * caller. No `deleteType` rides: the server's own strategy answers
-     * (EDL-04, the reference's shape). Success closes the drawer and lands
-     * on the browse landing — the deleted entity's details are not a
-     * destination; a refusal adds one alert and keeps the drawer (EDT-08's
-     * shape).
+     * (EDL-04, the reference's shape). Success evicts the deleted guid from
+     * the read cache before firing the tick, so a later read asks the door
+     * instead of resurrecting the deleted view from memory (finding 3), then
+     * closes the drawer and lands on the browse landing — the deleted
+     * entity's details are not a destination; a refusal adds one alert and
+     * keeps the drawer (EDT-08's shape).
      * @param guid the entity's guid (edit mode only — the button's gate)
      */
     delete(guid: string): void {
@@ -427,6 +429,11 @@ export class EditorStore {
         this.entities.deleteEntityByGuid(guid).subscribe({
             next: () => {
                 this.deleting.set(false);
+                // The deleted entity is gone: drop its remembered view first,
+                // the way the save and restore paths do (VDR-07), so a later
+                // read of this guid asks the door instead of answering the
+                // deleted entity from memory (finding 3).
+                this.views.evict(guid);
                 // The outcome rides the same tick the save fires (WFE-01,
                 // WFE-02, DD-803): the code that performed the delete says
                 // so, and the drawer reads its outcome line off the tick —

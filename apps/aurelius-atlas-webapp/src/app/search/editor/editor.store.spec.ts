@@ -309,6 +309,27 @@ describe("EditorStore on the view doors (VDE-01, VDE-05..VDE-11)", () => {
         ]);
     });
 
+    it("a delete evicts the guid from the view cache, so a later read asks the door (finding 3)", () => {
+        const { state, httpMock } = setup();
+        vi.spyOn(TestBed.inject(Router), "navigate");
+
+        // Cache the guid: the read door answers it from memory (VDR-07).
+        state.loadEntity("7a1b");
+        httpMock.expectOne(`${VIEW_URL}7a1b`).flush(view());
+
+        state.delete("7a1b");
+        httpMock.expectOne(ATLAS_DELETE_URL).flush({ guidAssignments: {} });
+
+        // The deleted entity is gone from the cache: the next read asks the
+        // door instead of resurrecting the deleted view from memory (finding 3).
+        state.loadEntity("7a1b");
+        const reread = httpMock.expectOne(`${VIEW_URL}7a1b`);
+        expect(reread.request.method).toBe("GET");
+        reread.flush({}, { status: 404, statusText: "Not Found" });
+        expect(state.view()).toBeNull();
+        httpMock.verify();
+    });
+
     it("a restore writes one attribute and re-reads the stored view (HST-11, HST-17, EWR-15, DD-822)", () => {
         const { state, httpMock } = setup();
         state.loadEntity("7a1b");
