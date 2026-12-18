@@ -826,6 +826,34 @@ def test__hero_search_shows_seeded_results_in_both_locales(authenticated: Page, 
     expect(authenticated.locator(".results-count")).to_have_text(re.compile(r"3\s+resultaten"))
 
 
+# impact=major, likelihood=medium (the search bar's partial words: a user types a piece of a name)
+@pytest.mark.high
+def test__hero_search_finds_a_name_by_a_part_of_a_word(authenticated: Page, root_url: str, user_token: str) -> None:
+    """A piece from inside a name, typed in the hero's field in capitals, finds the entity (AVR-15, DD-1032).
+
+    The door matches a query word of three letters or more inside a name or a
+    qualified name, in any case: the piece is neither the name's start nor a
+    whole word of it, and holds this run's token, so only this seed answers it.
+    """
+    run = secrets.token_hex(4)
+    name = f"zz{run}fragmentprobe"
+    guid = _seed_entities(authenticated, root_url, user_token, "m4i_dataset", [name])["-0"]
+
+    try:
+        authenticated.goto(urljoin(root_url, "/en-US/search"))
+        field = authenticated.locator(".hero aurelius-atlas-ui-search-field input")
+        expect(field).to_be_visible()
+        field.fill(f"{run}FRAG".upper())
+        authenticated.locator(".hero aurelius-atlas-ui-search-field button.button.is-success").click()
+
+        rows = authenticated.locator(".result-row")
+        # The fresh seed searches asynchronously (the store's refresh lags the seed answer).
+        expect(rows).to_have_count(1, timeout=30_000)
+        expect(rows.first).to_contain_text(name)
+    finally:
+        _delete_entity(authenticated, root_url, user_token, guid)
+
+
 @pytest.mark.critical
 def test__facet_sidebar_filters_by_type(authenticated: Page, root_url: str, user_token: str) -> None:
     """The door's answer fills the facet sidebar; ticking a type narrows the list (SDX-02..11).
