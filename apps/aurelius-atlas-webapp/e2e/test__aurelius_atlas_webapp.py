@@ -41,6 +41,36 @@ def test__root_redirects_to_preferred_locale(page: Page, root_url: str) -> None:
 
 # impact=severe, likelihood=low (the spine path moves rarely between increments)
 @pytest.mark.high
+def test__root_redirects_to_dutch_when_nl_is_not_first(page: Page, root_url: str) -> None:
+    """A header that lists Dutch after English still redirects to nl-NL (finding 34)."""
+    response = page.request.get(
+        urljoin(root_url, "/?redirect-check=1"), headers={"Accept-Language": "en-US,nl;q=0.9"}, max_redirects=0
+    )
+
+    assert response.status == 302
+    assert response.headers["location"].endswith("/nl-NL/?redirect-check=1")
+
+
+# impact=low, likelihood=low (a static header set; the weekly proof is enough)
+@pytest.mark.medium
+def test__silent_check_sso_carries_the_security_headers(page: Page, root_url: str) -> None:
+    """The silent-SSO asset repeats the non-CSP headers the server block sets (finding 17).
+
+    ``add_header`` in a ``location`` replaces the inherited set, so the block
+    must re-declare every header it wants; a dropped ``Permissions-Policy`` is
+    the regression this pins.
+    """
+    response = page.request.get(urljoin(root_url, "/silent-check-sso.html"))
+
+    assert response.status == 200
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "SAMEORIGIN"
+    assert response.headers["referrer-policy"] == "no-referrer"
+    assert "camera=()" in response.headers["permissions-policy"]
+
+
+# impact=severe, likelihood=low (the spine path moves rarely between increments)
+@pytest.mark.high
 @pytest.mark.parametrize("locale", ["en-US", "nl-NL"])
 def test__locale_routes_fall_back_to_localized_app(page: Page, root_url: str, locale: str) -> None:
     """Client-side routes serve the index belonging to their locale."""
