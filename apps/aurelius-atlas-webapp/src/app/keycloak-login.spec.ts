@@ -34,8 +34,15 @@ beforeEach(async () => {
     ({ signInOnce } = await import("./keycloak-login"));
 });
 
+// The Angular unit-test runner shares one module registry between the spec
+// files of a worker (`isolate: false`), so a test that leaves a sign-in in
+// flight would leave the lock held for whichever spec imports the module next:
+// session-expiry.spec.ts then saw no sign-in at all. Fire the release timer
+// before the real timers return, and drop this file's instance.
 afterEach(() => {
+    vi.runOnlyPendingTimers();
     vi.useRealTimers();
+    vi.resetModules();
 });
 
 describe("signInOnce (DD-1028)", () => {

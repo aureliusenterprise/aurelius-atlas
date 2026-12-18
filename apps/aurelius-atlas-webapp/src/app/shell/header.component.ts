@@ -1,6 +1,15 @@
-import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, viewChild } from "@angular/core";
+import {
+    ChangeDetectionStrategy,
+    Component,
+    ElementRef,
+    HostListener,
+    effect,
+    inject,
+    signal,
+    viewChild,
+} from "@angular/core";
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
-import { faBell, faBook, faGear } from "@fortawesome/free-solid-svg-icons";
+import { faBell, faBook, faGear, faScrewdriverWrench } from "@fortawesome/free-solid-svg-icons";
 import { RouterLink, RouterLinkActive } from "@angular/router";
 import { Badge, Header } from "aurelius-atlas-ui";
 import Keycloak from "keycloak-js";
@@ -72,6 +81,10 @@ const BELL_SWING: Keyframe[] = [
  * (SPL-01, SPL-06): switching language stays a full-page navigation into the
  * locale tree, since the locale builds are separate bundles (DD-128).
  *
+ * Left of the gear, the Admin button opens a menu of the admin pages (ADN-01,
+ * DD-1030), today the Classifications overview; it shows only for a person who
+ * may use one of them (ADN-02).
+ *
  * The gear opens the settings panel by navigating the `drawer` aux outlet
  * (SPL-01, SPL-14, DD-166) — the open state lives in the URL, so a locale
  * switch's full-page reload keeps the panel open on the same page.
@@ -88,6 +101,9 @@ export class ShellHeader {
 
     /** The bell's icon element, the ring animation's target (ALR-02a). */
     private readonly bellIcon = viewChild<ElementRef<HTMLElement>>("bellIcon");
+
+    /** The Admin button: focus returns here when Escape closes the panel (ADN-04). */
+    private readonly adminTrigger = viewChild<ElementRef<HTMLButtonElement>>("adminTrigger");
 
     private readonly keycloak = inject(Keycloak);
 
@@ -119,8 +135,17 @@ export class ShellHeader {
     /** Whether the server serves tenants: the menu then shows the tenant and switching (TNW-06). */
     protected readonly tenancy = inject(TENANCY);
 
-    /** Whether the menu offers the Classifications page (CLD-03, CLD-04, CLD-14): `atlas-classifications` or `atlas-types`. */
+    protected readonly faScrewdriverWrench = faScrewdriverWrench;
+
+    /**
+     * Whether the Admin menu offers the Classifications page (CLD-03, CLD-14, ADN-02):
+     * `atlas-classifications` or `atlas-types`. While it is the menu's only entry, it
+     * is also whether the Admin button shows.
+     */
     protected readonly canManageClassifications = canManageClassifications();
+
+    /** Whether the Admin menu's panel is open (ADN-04). */
+    protected readonly adminOpen = signal(false);
 
     constructor() {
         // A new alert group rings the bell once (ALR-02a). The effect
@@ -160,14 +185,36 @@ export class ShellHeader {
      * page shown: Keycloak asks the person to choose an organization (TNW-06,
      * DD-635).
      */
-    /**
-     * Close the account menu behind a followed in-app entry (CLD-04): the
-     * hoverable dropdown also opens while focus is inside it, so the
-     * followed link would keep it open over the page it led to.
-     * @param event the entry's click
-     */
-    protected leaveMenu(event: Event): void {
-        (event.currentTarget as HTMLElement | null)?.blur();
+    /** Open or close the Admin menu's panel (ADN-04). */
+    protected toggleAdmin(): void {
+        this.adminOpen.update((open) => !open);
+    }
+
+    /** Close the Admin menu's panel behind a followed entry (ADN-04). */
+    protected closeAdmin(): void {
+        this.adminOpen.set(false);
+    }
+
+    /** A click outside the open Admin menu closes it (ADN-04). */
+    @HostListener("document:click", ["$event"])
+    protected onDocumentClick(event: MouseEvent): void {
+        if (!this.adminOpen()) {
+            return;
+        }
+        const menu = this.adminTrigger()?.nativeElement.closest(".aurelius-admin-menu");
+        if (menu instanceof HTMLElement && !menu.contains(event.target as Node)) {
+            this.adminOpen.set(false);
+        }
+    }
+
+    /** Escape closes the open Admin menu and returns focus to its button (ADN-04). */
+    @HostListener("document:keydown.escape")
+    protected onEscape(): void {
+        if (!this.adminOpen()) {
+            return;
+        }
+        this.adminOpen.set(false);
+        this.adminTrigger()?.nativeElement.focus();
     }
 
     protected switchTenant(): void {

@@ -75,6 +75,11 @@ beforeEach(() => {
     resetSignInLockForTests();
 });
 
+/** The Admin menu's button, or null when the header shows none (ADN-01, ADN-02). */
+function adminButton(compiled: HTMLElement): HTMLButtonElement | null {
+    return compiled.querySelector<HTMLButtonElement>(".aurelius-admin-menu > button.aurelius-admin-trigger");
+}
+
 describe("ShellHeader", () => {
     beforeEach(() => {
         setup();
@@ -471,28 +476,31 @@ describe("ShellHeader with tenancy on (TNW-06, DD-635)", () => {
         expect(text).toContain("Switch tenant");
     });
 
-    describe("the Classifications entry (CLD-03, CLD-04, DD-1007)", () => {
+    describe("the Admin menu with tenancy on (ADN-02, CLD-03)", () => {
         const URL = "https://atlas.example/grafana/d/tenant-catalogue?orgId=7";
 
-        function classificationsLink(compiled: HTMLElement): HTMLAnchorElement | undefined {
-            return [...compiled.querySelectorAll<HTMLAnchorElement>(".navbar-dropdown a.navbar-item")].find((item) =>
-                item.textContent?.includes("Classifications"),
-            );
-        }
-
-        it("CLD-04: with the tenant's /atlas-classifications group, sits right under Switch tenant, above Dashboards", () => {
+        it("ADN-02: with the tenant's /atlas-classifications group, shows the Admin button", () => {
             setupTenancy("acme", URL, ["/atlas-read", "/atlas-classifications"]);
-            const link = classificationsLink(render());
 
-            expect(link?.getAttribute("href")).toBe("/(admin:classifications)");
-            expect(link?.previousElementSibling?.textContent).toContain("Switch tenant");
-            expect(link?.nextElementSibling?.textContent).toContain("Dashboards");
+            expect(adminButton(render())).not.toBeNull();
         });
 
-        it("CLD-03: with neither the /atlas-classifications nor the /atlas-types group, offers no entry, whatever the client roles say", () => {
-            setupTenancy("acme", URL, ["/atlas-read", "/atlas-write"]);
+        it("ADN-02: with neither the /atlas-classifications nor the /atlas-types group, shows no Admin button, whatever the client roles say", () => {
+            setupTenancy("acme", URL, ["/atlas-read", "/atlas-write", "/atlas-admin"]);
 
-            expect(classificationsLink(render())).toBeUndefined();
+            expect(adminButton(render())).toBeNull();
+        });
+
+        it("ADN-03: the account menu no longer offers Classifications; Dashboards follows Switch tenant", () => {
+            setupTenancy("acme", URL, ["/atlas-read", "/atlas-types"]);
+            const compiled = render();
+            const account = compiled.querySelector(".navbar-dropdown");
+
+            expect(account?.textContent).not.toContain("Classifications");
+            const dashboards = [...(account?.querySelectorAll("a.navbar-item") ?? [])].find((item) =>
+                item.textContent?.includes("Dashboards"),
+            );
+            expect(dashboards?.previousElementSibling?.textContent).toContain("Switch tenant");
         });
     });
 
@@ -530,41 +538,128 @@ describe("ShellHeader with tenancy on (TNW-06, DD-635)", () => {
     });
 });
 
-describe("the Classifications entry (CLD-04, DD-1007)", () => {
-    function classificationsLink(compiled: HTMLElement): HTMLAnchorElement | undefined {
-        return [...compiled.querySelectorAll<HTMLAnchorElement>(".navbar-dropdown a.navbar-item")].find((item) =>
-            item.textContent?.includes("Classifications"),
-        );
+describe("the Admin menu (ADN-01..ADN-05, DD-1030)", () => {
+    const ROUTES: Routes = [{ path: "classifications", outlet: "admin", component: DrawerPanelPlaceholder }];
+
+    function open(compiled: HTMLElement, fixture: { detectChanges(): void }): HTMLButtonElement {
+        const button = adminButton(compiled) as HTMLButtonElement;
+        button.click();
+        fixture.detectChanges();
+
+        return button;
     }
 
-    it("CLD-04: with tenancy off and atlas-types, leads the menu, then a divider", () => {
+    function renderFixture() {
+        const fixture = TestBed.createComponent(ShellHeader);
+        fixture.detectChanges();
+
+        return { fixture, compiled: fixture.nativeElement as HTMLElement };
+    }
+
+    it("ADN-01: the Admin button sits in the utility group, directly left of the settings gear", () => {
         setup("ann", [], {}, ["atlas-types"]);
         const compiled = render();
-        const link = classificationsLink(compiled);
+        const menu = compiled.querySelector(".aurelius-navbar-utility > .aurelius-admin-menu");
+        const gear = compiled.querySelector('.aurelius-navbar-utility > a[aria-label="Settings"]');
 
-        expect(link?.getAttribute("href")).toBe("/(admin:classifications)");
-        expect(compiled.querySelector(".navbar-dropdown")?.firstElementChild).toBe(link);
-        expect(link?.nextElementSibling?.matches("hr.navbar-divider")).toBe(true);
+        expect(menu).not.toBeNull();
+        expect(menu?.nextElementSibling).toBe(gear);
+        expect(normalize(adminButton(compiled)?.textContent)).toBe("Admin");
     });
 
-    it("CLD-04: following the entry gives up focus, so the hoverable menu closes over the page", () => {
-        // A route for the link, so the click's navigation succeeds inside the test.
-        setup("ann", [{ path: "classifications", outlet: "admin", component: DrawerPanelPlaceholder }], {}, [
-            "atlas-classifications",
-        ]);
-        const link = classificationsLink(render());
-        link?.focus();
-        expect(document.activeElement).toBe(link);
+    it("ADN-02: with atlas-classifications or atlas-types, the button shows; with neither, it is not in the page", () => {
+        setup("ann", [], {}, ["atlas-classifications"]);
+        expect(adminButton(render())).not.toBeNull();
 
-        link?.click();
-
-        expect(document.activeElement).not.toBe(link);
-    });
-
-    it("CLD-03: with tenancy off and neither atlas-classifications nor atlas-types, offers no entry", () => {
+        TestBed.resetTestingModule();
         setup("ann", [], {}, ["atlas-write"]);
+        const compiled = render();
+        expect(adminButton(compiled)).toBeNull();
+        expect(compiled.querySelector(".aurelius-admin-menu")).toBeNull();
+    });
 
-        expect(classificationsLink(render())).toBeUndefined();
+    it("ADN-03: the open menu holds Classifications, a link into the admin outlet; the account menu does not", () => {
+        setup("ann", [], {}, ["atlas-types"]);
+        const { fixture, compiled } = renderFixture();
+        open(compiled, fixture);
+        const link = compiled.querySelector<HTMLAnchorElement>("#aurelius-admin-panel a.dropdown-item");
+
+        expect(normalize(link?.textContent)).toBe("Classifications");
+        expect(link?.getAttribute("href")).toBe("/(admin:classifications)");
+        expect(compiled.querySelector(".navbar-dropdown")?.textContent).not.toContain("Classifications");
+        expect(compiled.querySelector(".navbar-dropdown")?.firstElementChild?.textContent).toContain(
+            "Account security",
+        );
+    });
+
+    it("ADN-04: the button opens and closes the panel and marks aria-expanded", () => {
+        setup("ann", [], {}, ["atlas-types"]);
+        const { fixture, compiled } = renderFixture();
+        const menu = compiled.querySelector(".aurelius-admin-menu");
+        const button = adminButton(compiled) as HTMLButtonElement;
+
+        expect(menu?.classList.contains("is-active")).toBe(false);
+        expect(button.getAttribute("aria-expanded")).toBe("false");
+        expect(button.getAttribute("aria-controls")).toBe("aurelius-admin-panel");
+
+        open(compiled, fixture);
+        expect(menu?.classList.contains("is-active")).toBe(true);
+        expect(button.getAttribute("aria-expanded")).toBe("true");
+
+        button.click();
+        fixture.detectChanges();
+        expect(menu?.classList.contains("is-active")).toBe(false);
+    });
+
+    it("ADN-04: a click outside closes the panel; a click inside does not", () => {
+        setup("ann", [], {}, ["atlas-types"]);
+        const { fixture, compiled } = renderFixture();
+        document.body.appendChild(compiled);
+        open(compiled, fixture);
+        const menu = compiled.querySelector(".aurelius-admin-menu");
+
+        compiled.querySelector<HTMLElement>(".dropdown-content")?.click();
+        fixture.detectChanges();
+        expect(menu?.classList.contains("is-active")).toBe(true);
+
+        document.body.click();
+        fixture.detectChanges();
+        expect(menu?.classList.contains("is-active")).toBe(false);
+        compiled.remove();
+    });
+
+    it("ADN-04: Escape closes the panel and returns focus to the button", () => {
+        setup("ann", [], {}, ["atlas-types"]);
+        const { fixture, compiled } = renderFixture();
+        document.body.appendChild(compiled);
+        const button = open(compiled, fixture);
+
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+        fixture.detectChanges();
+
+        expect(compiled.querySelector(".aurelius-admin-menu")?.classList.contains("is-active")).toBe(false);
+        expect(document.activeElement).toBe(button);
+        compiled.remove();
+    });
+
+    it("ADN-04: following Classifications closes the panel over the page it opens", async () => {
+        setup("ann", ROUTES, {}, ["atlas-classifications"]);
+        const { fixture, compiled } = renderFixture();
+        open(compiled, fixture);
+
+        compiled.querySelector<HTMLAnchorElement>("#aurelius-admin-panel a.dropdown-item")?.click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(compiled.querySelector(".aurelius-admin-menu")?.classList.contains("is-active")).toBe(false);
+        expect(TestBed.inject(Router).url).toBe("/(admin:classifications)");
+    });
+
+    it("ADN-05: the button's label is the dictionary's shell.header.admin", () => {
+        setup("ann", [], {}, ["atlas-types"]);
+
+        expect(adminButton(render())?.querySelector("[aria-hidden='true']")).not.toBeNull();
+        expect(normalize(adminButton(render())?.textContent)).toBe("Admin");
     });
 });
 
