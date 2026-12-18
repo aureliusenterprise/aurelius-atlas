@@ -130,6 +130,20 @@ describe("ClassificationNamesStore (CLD-02, DD-1008)", () => {
         expect(store.definitions()).toHaveLength(5);
     });
 
+    it("CCH-04: a read started before clear does not repopulate the names", () => {
+        const { store, httpMock } = setup();
+        store.ensureLoaded();
+        const request = httpMock.expectOne(CLASSIFICATION_SLICE_URL);
+
+        store.clear();
+        request.flush(DEFINITIONS);
+
+        expect(store.definitions()).toEqual([]);
+        expect(store.loaded()).toBe(false);
+        expect(store.display("c_both")).toBe("c_both");
+        httpMock.verify();
+    });
+
     it("CLD-12: clear forgets the names, and the next ensureLoaded reads again", () => {
         const { store, httpMock } = loaded();
 

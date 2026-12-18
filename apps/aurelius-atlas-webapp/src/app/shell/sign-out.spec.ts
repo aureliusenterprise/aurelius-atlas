@@ -9,6 +9,8 @@ import { TENANCY } from "../tenancy";
 import { CLASSIFICATION_SLICE_URL, VIEW_URL } from "../../testing/api";
 import { provideFakeAppConfig } from "../../testing/config";
 import { view } from "../../testing/view-fixtures";
+import { LineageStore } from "../lineage/lineage.store";
+import type { Ar3Model } from "../lineage/parse-ar3";
 import { ClassificationNamesStore } from "../search/meta/classification-names.store";
 import { DashboardsService } from "./dashboards.service";
 import { SignOut } from "./sign-out";
@@ -90,6 +92,31 @@ describe("SignOut (CCH-04)", () => {
         names.ensureLoaded();
         httpMock.expectOne(CLASSIFICATION_SLICE_URL).flush({ classificationDefs: [] }); // asked again
         httpMock.verify();
+    });
+
+    it("CCH-04: forgets the lineage model, metadata, selection, drawn view, and categories", () => {
+        const { signOut } = setup(false);
+        const lineage = TestBed.inject(LineageStore);
+        const model: Ar3Model = {
+            name: "lineage",
+            elements: new Map(),
+            relations: new Map(),
+            views: [],
+            organizations: [],
+        };
+        lineage.model.set(model);
+        lineage.metadata.set([{ id: "e-1", data: { owner: "team-a" } }]);
+        lineage.selected.set("e-1");
+        lineage.drawnViewId.set("view-1");
+        lineage.categories.set({ "e-1": "bronze" });
+
+        signOut.clearAll();
+
+        expect(lineage.model()).toBeNull();
+        expect(lineage.metadata()).toEqual([]);
+        expect(lineage.selected()).toBeNull();
+        expect(lineage.drawnViewId()).toBeNull();
+        expect(lineage.categories()).toBeNull();
     });
 
     it("CCH-04: reaches every member, and survives one that holds nothing", () => {
