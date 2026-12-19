@@ -61,7 +61,7 @@ server chart, and an external embedder would have no way in.
 refused at render. Off by default because the embedder takes about a gigabyte
 of memory.
 
-### DD-1035. The search searches by Both by default
+### DD-1035. The starting search mode is the deployment's choice
 
 - **Status:** Proposed
 - **Increment:** 10.23
@@ -70,17 +70,23 @@ of memory.
 
 **Context.** SBX-01 (11.5b, beside DD-473's stored setting) made Words the
 default while search by meaning was new and clusters ran no embedder. With the
-chart, a cluster can run one.
+chart, a cluster can run one, and then Both is the better start. Whether it
+runs differs per deployment.
 
-**Decision.** A browser that stored no mode, or a corrupt one, searches by
-Both (SBX-01 as amended). On a server without an embedder, SBW-06 is
-unchanged: the first such search warns, stores Words and searches again by
-words, so the warning shows once per browser.
+**Decision.** The webapp reads `defaultSearchMode` from `/config.json`: the
+mode a browser that stored none, or a corrupt one, starts with (SBX-01 as
+amended). Without the key it is Words, as before. The webapp chart serves
+`config.defaultSearchMode` and refuses a value that names no mode (CHT-179).
+`deploy-aks.sh` sets it from `DEFAULT_SEARCH_MODE`, which follows the embedder
+when unset: `hybrid` with `EMBEDDER_ENABLED=true`, `words` otherwise. On a
+server without an embedder SBW-06 is unchanged: a meaning search warns, stores
+Words and searches again.
 
-**Alternatives.** (a) Ask the server whether it embeds before choosing the
-default: a new endpoint for a one-time warning. (b) Keep Words: the better
-search stays hidden behind a setting few people open.
+**Alternatives.** (a) Both, hard-coded: every deployment without an embedder
+would warn on its first search. (b) Ask the server whether it embeds: a new
+endpoint for what the deployment already knows. (c) Couple the default to the
+embedder flag in the chart: the webapp chart cannot see it, and a deployment
+may want Words even with an embedder.
 
-**Consequences.** A browser that already stored Words, for example through an
-earlier fallback, keeps it until the person chooses again. The unit specs
-whose subject is the Words search store Words first.
+**Consequences.** A browser that already stored a mode keeps it: the deployment
+sets the start, not the person's choice.

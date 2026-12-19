@@ -57,8 +57,8 @@ Keycloak sign-in page and returns you to the page you asked for.
 The search box sits above every screen, so you never lose it. Type a name and press Enter.
 
 1. Click in the search box, type `NL1-HR-001`, and press Enter.
-2. The results screen lists the matches. By default the webapp searches by Both: the words you
-   typed and their meaning, merged into one list.
+2. The results screen lists the matches. The webapp searches by words by default, which looks for
+   the exact words you typed.
 3. Click **NL1-HR-001** in the list. Each result card shows the record's name and, on the right, its
    type badge.
 

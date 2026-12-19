@@ -2,7 +2,7 @@
 
 - **Status:** in review
 - **Pull request:** [#564](https://github.com/aureliusenterprise/aurelius-atlas/pull/564)
-- **Records:** CHT-175..CHT-178 (adds), DD-1033, DD-1034, DD-1035 (adds).
+- **Records:** CHT-175..CHT-179 (adds), DD-1033, DD-1034, DD-1035 (adds).
   Amends SBX-01 (11.5b) in place. Supersedes DD-432's clause that token
   authentication, OTLP export and network policy come together with the chart.
   Relies on 11.2 (EMB), 11.3 (VEC-08), 10.6 (CHT-66, CHT-70, CHT-71) and
@@ -30,7 +30,9 @@ This increment delivers:
   server's leg without an embedder (CHT-178).
 - `deploy-aks.sh`: `EMBEDDER_ENABLED` turns both on, `EMBEDDER_IMAGE_TAG`
   picks the image.
-- The webapp's default search mode becomes Both (SBX-01 as amended, DD-1035).
+- The webapp's starting search mode becomes a deployment value: `config.defaultSearchMode` in the
+  webapp chart, served in `/config.json`, and `DEFAULT_SEARCH_MODE` in `deploy-aks.sh`, which
+  follows the embedder when unset (CHT-179, SBX-01 as amended, DD-1035).
 
 This increment does not deliver: token authentication or OTLP export on the
 embedder (DD-1033 keeps DD-432's internal posture, with the network policy as
@@ -44,9 +46,10 @@ the closed network), a GPU option, or more than one replica's tuning.
 | CHT-176 | The embedder pod runs as the image's nonroot user with a read-only root filesystem and a 64 MiB `/tmp`; it requests 500m CPU and 1 GiB of memory, limits memory to 2 GiB and no CPU, and caps ONNX Runtime at two threads per inference                                                                                                                                                                                                                       |
 | CHT-177 | The embedder's ingress allow admits the Atlas server's pods alone, on its port, by pod labels (CHT-70), with `networkPolicy.peers.server` renaming them; `networkPolicy.enabled=false` drops it                                                                                                                                                                                                                                                               |
 | CHT-178 | With `atlas-server.embedding.enabled`, the server Deployment and the provisioning environment carry `AURELIUS_ATLAS_SERVER_EMBEDDING_URL` (`https://<embedder Service>:21004`, `embedding.service` overriding the name) and `AURELIUS_ATLAS_SERVER_EMBEDDING_CA_FILE` (the server's mounted `ca.crt`); without it they carry neither. The umbrella refuses to render the leg when `atlas-embedder.enabled` is false and `embedding.service` names no embedder |
+| CHT-179 | The webapp chart's `config.defaultSearchMode` is served as `defaultSearchMode` in `/config.json` when set; empty leaves the key out. A value other than `words`, `semantic` or `hybrid` fails the render. `deploy-aks.sh` sets it from `DEFAULT_SEARCH_MODE`, which defaults to `hybrid` when `EMBEDDER_ENABLED=true` and to `words` otherwise                                                                                                                |
 
-SBX-01 (11.5b) is amended in place: Both is the default, and a corrupt store is
-Both.
+SBX-01 (11.5b) is amended in place: the default is the deployment's
+`defaultSearchMode`, Words without one, and a corrupt store is that default.
 
 ## Java origin
 
@@ -59,10 +62,10 @@ superseded by DD-1033.
 
 ## Acceptance
 
-- `tests/test__charts_embedder.py` names CHT-175..CHT-178;
+- `tests/test__charts_embedder.py` names CHT-175..CHT-179;
   `tests/test__charts_umbrella.py` pins the dependency list.
-- `npx nx run aurelius-atlas-webapp:test -c ci`: the SBX-01 specs.
-- The webapp e2e `test__the_default_both_falls_back_to_words_on_a_server_without_embedding`:
-  the e2e stack runs no embedder, so the default meets SBW-06's fallback.
+- `npx nx run aurelius-atlas-webapp:test -c ci`: the SBX-01 specs and the config parser's
+  `defaultSearchMode`.
 - Hand check on azure.aurelius-atlas.com (reported in the PR): with
-  `EMBEDDER_ENABLED=true`, a Both search answers 200 and the setting stays.
+  `EMBEDDER_ENABLED=true` and `DEFAULT_SEARCH_MODE=hybrid`, a fresh browser starts on
+  Both, a Both search answers 200, and the setting stays.

@@ -31,20 +31,20 @@ list them. The third button searches the signed-in account's e-mail address.
 The webapp searches in one of three modes. The mode is not a control on the search screen. Open
 Settings with the gear icon, and choose one under **Search by**:
 
-| Mode    | Finds                                                               | Needs                      |
-| ------- | ------------------------------------------------------------------- | -------------------------- |
-| Words   | Records whose name, qualified name, or description holds your words | Nothing extra              |
-| Meaning | Records about your idea, even when they do not hold the word        | The server's meaning index |
-| Both    | The two together, merged into one list (the default)                | The server's meaning index |
+| Mode    | Finds                                                               | Needs                       |
+| ------- | ------------------------------------------------------------------- | --------------------------- |
+| Words   | Records whose name, qualified name, or description holds your words | Nothing extra (the default) |
+| Meaning | Records about your idea, even when they do not hold the word        | The server's meaning index  |
+| Both    | The two together, merged into one list                              | The server's meaning index  |
 
-Both is the default. In Words, a word may end in `*` to match words that begin with it, so `employ*` finds
+Words is the default, unless your administrator set another one for the deployment. A word may end
+in `*` to match words that begin with it, so `employ*` finds
 `employee`. Type names and identifiers match only as whole words.
 
 Changing the mode while a search is on screen runs that search again from the first page. If the
 server has no meaning index, a search by Meaning or Both shows the alert
 "Search by meaning is not available on this server" and returns you to Words. The setting then
-stays on Words, so the alert shows once; choose Both again after your administrator turns the
-meaning index on.
+stays on Words, so the alert shows once.
 
 ## What a result card states
 
