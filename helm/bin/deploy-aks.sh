@@ -67,8 +67,10 @@ if [[ -f $CHART/Chart.yaml ]]; then
 fi
 MCP_HOST_ENABLED=${MCP_HOST_ENABLED:-false}
 TENANCY_ENABLED=${TENANCY_ENABLED:-false}
+EMBEDDER_ENABLED=${EMBEDDER_ENABLED:-false}
 SERVER_IMAGE_TAG=${SERVER_IMAGE_TAG:-}
 WEBAPP_IMAGE_TAG=${WEBAPP_IMAGE_TAG:-}
+EMBEDDER_IMAGE_TAG=${EMBEDDER_IMAGE_TAG:-}
 
 EG_NS=envoy-gateway-system
 GATEWAY_CLASS=envoy-gateway
@@ -224,6 +226,12 @@ atlas-server:
     tenancy:
         enabled: $TENANCY_ENABLED
         tenants:${tenants:+$'\n'}${tenants:- []}
+    embedding:
+        enabled: $EMBEDDER_ENABLED
+atlas-embedder:
+    enabled: $EMBEDDER_ENABLED
+    image:
+        tag: "$EMBEDDER_IMAGE_TAG"
 atlas-keycloak:
     networkPolicy:
         egress:

@@ -45,16 +45,18 @@ All settings live in one file. Copy the example, then fill it in:
 cp helm/environments/aks.env.example helm/environments/aks.env
 ```
 
-| Setting                                | What to put there                                                                  |
-| -------------------------------------- | ---------------------------------------------------------------------------------- |
-| `KUBE_CONTEXT`                         | Your kubectl context; the script never switches your current one                   |
-| `AKS_RESOURCE_GROUP`, `AKS_CLUSTER`    | Where the cluster lives in Azure                                                   |
-| `DOMAIN`                               | The final domain; `auth.` and `observability.` are added to it                     |
-| `CHART_VERSION`                        | The published chart version to install; ignored when `CHART=helm`                  |
-| `CLUSTER_ISSUER`                       | The name of your Let's Encrypt ClusterIssuer                                       |
-| `DHI_USER`, `DHI_TOKEN`                | A Docker Hub username and access token, for the hardened base images               |
-| `GHCR_USER`, `GHCR_TOKEN`              | A GitHub username and classic token with `read:packages`                           |
-| `SERVER_IMAGE_TAG`, `WEBAPP_IMAGE_TAG` | Optional image tags for the server and the webapp; empty takes the chart's version |
+| Setting                                | What to put there                                                                                                                                               |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `KUBE_CONTEXT`                         | Your kubectl context; the script never switches your current one                                                                                                |
+| `AKS_RESOURCE_GROUP`, `AKS_CLUSTER`    | Where the cluster lives in Azure                                                                                                                                |
+| `DOMAIN`                               | The final domain; `auth.` and `observability.` are added to it                                                                                                  |
+| `CHART_VERSION`                        | The published chart version to install; ignored when `CHART=helm`                                                                                               |
+| `CLUSTER_ISSUER`                       | The name of your Let's Encrypt ClusterIssuer                                                                                                                    |
+| `DHI_USER`, `DHI_TOKEN`                | A Docker Hub username and access token, for the hardened base images                                                                                            |
+| `GHCR_USER`, `GHCR_TOKEN`              | A GitHub username and classic token with `read:packages`                                                                                                        |
+| `SERVER_IMAGE_TAG`, `WEBAPP_IMAGE_TAG` | Optional image tags for the server and the webapp; empty takes the chart's version                                                                              |
+| `EMBEDDER_ENABLED`                     | `true` runs the embedder, so the search can search by meaning (the Meaning and Both modes); it takes about 1 GiB of memory. Off, those modes fall back to Words |
+| `EMBEDDER_IMAGE_TAG`                   | Optional image tag for the embedder; empty takes the chart's version                                                                                            |
 
 `aks.env` is gitignored because it holds the registry tokens. The script uses
 the tokens only to create a pull Secret that is missing.
@@ -138,13 +140,14 @@ its certificate.
 
 ## Troubleshooting
 
-| Symptom                                             | Likely cause and fix                                                                                                                                |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dns` stays `BLOCKED` after you set the records     | The provider has not published them yet, or a resolver still caches the old answer. Ask the provider's name server directly.                        |
-| Pods stay `ImagePullBackOff` on `dhi.io` images     | `dhi-pull` holds the wrong credential, for example a GitHub token. dhi.io needs a Docker Hub username and token.                                    |
-| `trust-manager` is `BLOCKED`                        | trust-manager serves another namespace. It reads from one namespace per cluster, so the script does not move it.                                    |
-| `verify` times out with the certificates `Ready`    | A workload is not running yet. Read `kubectl -n atlas get pods` and the events of any pod that is not `Running`.                                    |
-| The site and the issuer answer `500`, Grafana `200` | trust-manager lost its Role in the namespace, for example after the namespace was deleted. Run `apply` again: the `trust-manager` step restores it. |
+| Symptom                                                  | Likely cause and fix                                                                                                                                                                 |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `dns` stays `BLOCKED` after you set the records          | The provider has not published them yet, or a resolver still caches the old answer. Ask the provider's name server directly.                                                         |
+| Pods stay `ImagePullBackOff` on `dhi.io` images          | `dhi-pull` holds the wrong credential, for example a GitHub token. dhi.io needs a Docker Hub username and token.                                                                     |
+| `trust-manager` is `BLOCKED`                             | trust-manager serves another namespace. It reads from one namespace per cluster, so the script does not move it.                                                                     |
+| `verify` times out with the certificates `Ready`         | A workload is not running yet. Read `kubectl -n atlas get pods` and the events of any pod that is not `Running`.                                                                     |
+| The search warns that search by meaning is not available | `EMBEDDER_ENABLED` is not `true`, or the embedder pod is not ready yet. Turn it on and run `apply`; then pick Meaning or Both again in the settings, since the warning stored Words. |
+| The site and the issuer answer `500`, Grafana `200`      | trust-manager lost its Role in the namespace, for example after the namespace was deleted. Run `apply` again: the `trust-manager` step restores it.                                  |
 
 To replace a pull Secret, apply a new one over it; the pods pick it up on their
 next pull:
