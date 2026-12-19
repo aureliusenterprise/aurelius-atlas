@@ -171,3 +171,13 @@ def test__a_vector_query_nearest_among_a_filter() -> None:
         "filter": allowed,
         "boost": 2.0,
     }
+
+
+@pytest.mark.covers(f"{E}.contains", rules=["AVR-15"])
+def test__contains_matches_a_fragment_anywhere_in_any_case_its_wildcards_escaped() -> None:
+    """A fragment is a case-insensitive ``*fragment*`` at its boost; its ``*``, ``?`` and backslash match themselves."""
+    assert es_clauses.contains("search.keyword.Referenceable.name", "est", 0.5) == {
+        "wildcard": {"search.keyword.Referenceable.name": {"value": "*est*", "case_insensitive": True, "boost": 0.5}}
+    }
+    escaped = es_clauses.contains("p", "a*b?c\\d", 1.0)["wildcard"]["p"]["value"]
+    assert escaped == "*a\\*b\\?c\\\\d*"
