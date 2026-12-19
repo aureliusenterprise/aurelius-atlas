@@ -15,7 +15,12 @@ from aurelius_atlas_core.app_search_document import StoredVerdict
 from aurelius_atlas_core.entity_store import EntityChange, EntityStore
 from aurelius_atlas_core.relationship_store import RelationshipStore
 from aurelius_atlas_core.stored_entity import StoredEntity, StoredQualityResult
-from aurelius_atlas_core.testing.entity_samples import CLASSIFICATION_TYPES, SAMPLE_TYPES, sample_entity
+from aurelius_atlas_core.testing.entity_samples import (
+    CLASSIFICATION_TYPES,
+    SAMPLE_TYPES,
+    catalogue_typed,
+    sample_entity,
+)
 from aurelius_atlas_model.instance import AtlasObjectId, AtlasRelationship
 from aurelius_atlas_server import ServerSettings, create_app
 from aurelius_atlas_server.routes import view_entity
@@ -46,17 +51,17 @@ def as_roles(issuer: FakeIssuer, user: str, *roles: str) -> dict[str, str]:
 @pytest.fixture
 async def seeded(client: httpx.AsyncClient, app: FastAPI) -> httpx.AsyncClient:
     """The client of a server holding a table, a database, and an entity of no name."""
-    created = await client.post("/api/atlas/v2/types/typedefs", json=SAMPLE_TYPES)
+    created = await client.post("/api/atlas/v2/types/typedefs", json=catalogue_typed(SAMPLE_TYPES))
     assert created.status_code == 200, created.text
     store: EntityStore = app.state.entity_store
     registry = store.registry
     await store.write(
         [
-            EntityChange(sample_entity(registry, "s_database", DB, {"qualifiedName": "db@cl"})),
+            EntityChange(sample_entity(registry, "m4i_s_database", DB, {"qualifiedName": "db@cl"})),
             EntityChange(
                 sample_entity(
                     registry,
-                    "s_table",
+                    "m4i_s_table",
                     TABLE,
                     {"qualifiedName": "t@cl", "name": "orders"},
                     labels=["reporting"],
@@ -105,21 +110,21 @@ async def test__the_search_door_answers_cards_facets_and_a_total(seeded: httpx.A
     (card,) = answer["cards"]
     assert card["guid"] == TABLE
     assert card["name"] == card["displayText"] == "orders"
-    assert card["typeName"] == "s_table"
+    assert card["typeName"] == "m4i_s_table"
     assert "typeAlias" not in card  # no attribute: the key is left out, as every null field (AVS-01, MMS-09)
     assert card["labels"] == ["reporting"]
     assert card["status"] == "ACTIVE"
     assert card["breadcrumb"] == []
     assert card["relations"] == []
     assert card["quality"] == []
-    assert card["stale"] is False
+    assert card["stale"] is True  # a catalogue entity the indexer has not derived yet awaits its document (ASD-04)
     assert "governed" not in card
 
     everything = await seeded.post(SEARCH, json={"facets": ["typeName"]})
     assert everything.json()["total"] == 2
     assert everything.json()["facets"]["typeName"] == [
-        {"value": "s_database", "count": 1},
-        {"value": "s_table", "count": 1},
+        {"value": "m4i_s_database", "count": 1},
+        {"value": "m4i_s_table", "count": 1},
     ]
 
 
@@ -152,7 +157,7 @@ async def test__the_read_door_answers_the_view_with_the_read_role(
 
     view = (await seeded.get(f"{VIEW}/{TABLE}")).json()
     assert view["guid"] == TABLE
-    assert view["typeName"] == "s_table"
+    assert view["typeName"] == "m4i_s_table"
     assert view["name"] == view["displayText"] == "orders"
     assert view["qualifiedName"] == "t@cl"
     assert view["status"] == "ACTIVE"
@@ -162,7 +167,7 @@ async def test__the_read_door_answers_the_view_with_the_read_role(
     assert view["relations"] == []
     assert view["quality"] == []
     assert view["sections"] == []
-    assert view["stale"] is False
+    assert view["stale"] is True  # a catalogue entity the indexer has not derived yet awaits its document (ASD-04)
     assert "governed" not in view
 
 
@@ -193,15 +198,15 @@ async def test__the_read_door_answers_the_ends_of_its_entity_own_relationships(
     created = await RelationshipStore(store, user="u").create(
         AtlasRelationship(
             type_name="s_table_home",
-            end1=AtlasObjectId(guid=TABLE, type_name="s_table"),
-            end2=AtlasObjectId(guid=DB, type_name="s_database"),
+            end1=AtlasObjectId(guid=TABLE, type_name="m4i_s_table"),
+            end2=AtlasObjectId(guid=DB, type_name="m4i_s_database"),
         )
     )
     assert created.guid is not None
 
     view = (await seeded.get(f"{VIEW}/{TABLE}")).json()
     assert view["sections"] == [
-        {"attribute": "home", "entities": [{"guid": DB, "typeName": "s_database", "status": "ACTIVE"}]}
+        {"attribute": "home", "entities": [{"guid": DB, "typeName": "m4i_s_database", "status": "ACTIVE"}]}
     ]
     other = (await seeded.get(f"{VIEW}/{DB}")).json()
     assert [(r["attribute"], [e["guid"] for e in r["entities"]]) for r in other["sections"]] == [("tables", [TABLE])]
@@ -220,7 +225,7 @@ async def test__the_read_door_answers_a_propagated_tag_with_the_entity_it_came_f
     ``a`` carries ``c_pii``; the process reads it and writes ``b``, so the tag propagates downstream (PRO-01).
     ``b``'s view answers the name with ``a`` as its source, and never moves it into the entity's own names.
     """
-    created = await seeded.post("/api/atlas/v2/types/typedefs", json=CLASSIFICATION_TYPES)
+    created = await seeded.post("/api/atlas/v2/types/typedefs", json=catalogue_typed(CLASSIFICATION_TYPES))
     assert created.status_code == 200, created.text
     store: EntityStore = app.state.entity_store
     registry = store.registry
@@ -229,23 +234,23 @@ async def test__the_read_door_answers_a_propagated_tag_with_the_entity_it_came_f
     p1 = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
     await store.write(
         [
-            EntityChange(sample_entity(registry, "p_data", a, {"qualifiedName": "a", "name": "A"})),
-            EntityChange(sample_entity(registry, "p_data", b, {"qualifiedName": "b", "name": "B"})),
-            EntityChange(sample_entity(registry, "p_process", p1, {"qualifiedName": "p1", "name": "P1"})),
+            EntityChange(sample_entity(registry, "m4i_p_data", a, {"qualifiedName": "a", "name": "A"})),
+            EntityChange(sample_entity(registry, "m4i_p_data", b, {"qualifiedName": "b", "name": "B"})),
+            EntityChange(sample_entity(registry, "m4i_p_process", p1, {"qualifiedName": "p1", "name": "P1"})),
         ]
     )
     await RelationshipStore(store, user="u").create(
         AtlasRelationship(
             type_name="p_input",
-            end1=AtlasObjectId(guid=a, type_name="p_data"),
-            end2=AtlasObjectId(guid=p1, type_name="p_process"),
+            end1=AtlasObjectId(guid=a, type_name="m4i_p_data"),
+            end2=AtlasObjectId(guid=p1, type_name="m4i_p_process"),
         )
     )
     await RelationshipStore(store, user="u").create(
         AtlasRelationship(
             type_name="p_output",
-            end1=AtlasObjectId(guid=p1, type_name="p_process"),
-            end2=AtlasObjectId(guid=b, type_name="p_data"),
+            end1=AtlasObjectId(guid=p1, type_name="m4i_p_process"),
+            end2=AtlasObjectId(guid=b, type_name="m4i_p_data"),
         )
     )
     attached = await seeded.post(f"/api/atlas/v2/entity/guid/{a}/classifications", json=[{"typeName": "c_pii"}])
@@ -254,7 +259,7 @@ async def test__the_read_door_answers_a_propagated_tag_with_the_entity_it_came_f
     view = (await seeded.get(f"{VIEW}/{b}")).json()
     assert view["classificationNames"] == []  # the tag is a's, not b's (AVS-01)
     assert view["propagatedClassifications"] == [
-        {"typeName": "c_pii", "entities": [{"guid": a, "name": "A", "typeName": "p_data", "status": "ACTIVE"}]}
+        {"typeName": "c_pii", "entities": [{"guid": a, "name": "A", "typeName": "m4i_p_data", "status": "ACTIVE"}]}
     ]
 
     own = (await seeded.get(f"{VIEW}/{a}")).json()
@@ -264,7 +269,7 @@ async def test__the_read_door_answers_a_propagated_tag_with_the_entity_it_came_f
     card = (await seeded.post(SEARCH, json={"query": "b"})).json()["cards"][0]
     # a result line names the propagated tag and its source too (VDR-12, DD-836)
     assert card["propagatedClassifications"] == [
-        {"typeName": "c_pii", "entities": [{"guid": a, "name": "A", "typeName": "p_data", "status": "ACTIVE"}]}
+        {"typeName": "c_pii", "entities": [{"guid": a, "name": "A", "typeName": "m4i_p_data", "status": "ACTIVE"}]}
     ]
 
 

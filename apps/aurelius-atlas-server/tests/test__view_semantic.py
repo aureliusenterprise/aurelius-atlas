@@ -28,7 +28,7 @@ VECTORS = {"orders": [1.0, 0.0], "order lines": [0.8, 0.2], "customers": [0.0, 1
 DATASET = {
     "entityDefs": [
         {
-            "name": "m_dataset",
+            "name": "m4i_test_dataset",
             "superTypes": [],
             "attributeDefs": [
                 {
@@ -72,7 +72,7 @@ async def searching(
         async with httpx.AsyncClient(transport=transport, base_url=BASE_URL, headers=auth_headers) as client:
             assert (await client.post(TYPES, json=DATASET)).status_code == 200
             entities = [
-                {"typeName": "m_dataset", "attributes": {"qualifiedName": f"{n}@x", "name": n}} for n in VECTORS
+                {"typeName": "m4i_test_dataset", "attributes": {"qualifiedName": f"{n}@x", "name": n}} for n in VECTORS
             ]
             created = (await client.post("/api/atlas/v2/entity/bulk", json={"entities": entities})).json()
             by_name = {header["attributes"]["name"]: header["guid"] for header in created["mutatedEntities"]["CREATE"]}
