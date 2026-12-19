@@ -8716,6 +8716,13 @@ checks a PR must pass:</p>
 <td>in review</td>
 </tr>
 <tr>
+<td>7.70</td>
+<td>The Admin menu</td>
+<td>An Admin button left of the settings gear, shown to whoever may use one of its entries, opens a menu of the admin pages; Classifications moves there from the account menu (ADN-01..05, DD-1030)</td>
+<td>–</td>
+<td>in review</td>
+</tr>
+<tr>
 <td>8.0</td>
 <td>Auxiliary API foundation</td>
 <td>Shared foundation for the ADR 055 data surface: <code>aurelius-atlas-otel</code> + <code>aurelius-atlas-auth</code> libs, per-service ingest clients (AUX-01..05, DD-108)</td>
@@ -9491,6 +9498,13 @@ checks a PR must pass:</p>
 <td>The <code>/api/as/v1</code> engines go when the original webapp's last installation does: the wire's routes, request models and parity fixtures deleted, the derived documents and the facet machinery kept; operators' notice in the release notes (ASR, supersedes ADR 060's wire clauses at that date)</td>
 <td>Aurelius <code>m4i-search-api</code> proxy routes (the same exit, one release later)</td>
 <td>planned</td>
+</tr>
+<tr>
+<td>16.7</td>
+<td>The search door holds the catalogue's types only</td>
+<td>The view search door answers only <code>m4i_</code> entities: results, facets and totals leave out Atlas's own and the server's bookkeeping types (<code>__AtlasMetricsStat</code>, <code>__AtlasAuditEntry</code>), in every tenant (AVR-14, DD-1031)</td>
+<td>–</td>
+<td>in review</td>
 </tr>
 <tr>
 <td>16.8</td>
