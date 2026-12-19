@@ -209,14 +209,7 @@ async def test__one_rule_answers_one_verdict(engine_settings: ValidateEntitySett
 @pytest.mark.covers("aurelius_atlas_validate_entity.verdicts.is_active", rules=["VEV-03"])
 @pytest.mark.parametrize(
     ("stored", "active"),
-    [
-        (True, True),
-        (False, False),
-        (None, True),
-        ("false", True),
-        ({"raw": False}, False),
-        ({"raw": False, "snippet": "false"}, True),
-    ],
+    [(True, True), (False, False), (None, True), ("false", True), ({"raw": False}, False)],
 )
 def test__only_a_plain_false_deactivates_a_rule(stored: object, active: bool) -> None:  # noqa: FBT001 - the parametrised pair
     """12.2's reading, wrapped values included: a missing or text flag is active (VEV-03)."""

@@ -73,7 +73,7 @@ The stored ``expression`` is asked to be seen — the vocabulary never reads it 
 
 def _raw(value: object) -> object:
     """The bare value of a webapp-wrapped attribute: ``{"raw": x}`` is ``x`` (DV-132)."""
-    if isinstance(value, dict) and set(value) == {"raw"}:
+    if isinstance(value, dict) and "raw" in value:
         return value["raw"]
     return value
 
