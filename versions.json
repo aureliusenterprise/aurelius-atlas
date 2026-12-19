@@ -85,11 +85,6 @@
     "aliases": []
   },
   {
-    "version": "feat-embedder-helm-chart",
-    "title": "feat-embedder-helm-chart",
-    "aliases": []
-  },
-  {
     "version": "feat-cluster-validation-10-5",
     "title": "feat-cluster-validation-10-5",
     "aliases": []
