@@ -9507,6 +9507,13 @@ checks a PR must pass:</p>
 <td>in review</td>
 </tr>
 <tr>
+<td>16.8</td>
+<td>The search door finds a part of a word</td>
+<td>A query word of three letters or more also matches inside a name or qualified name, in any case: <code>tes</code> and <code>est</code> find <code>test</code>, a whole word still ranks first (AVR-15, DD-1032)</td>
+<td>–</td>
+<td>in review</td>
+</tr>
+<tr>
 <td>17.1</td>
 <td>Infrastructure components at the root</td>
 <td>The Elasticsearch, Keycloak and observability slices move from <code>dev/</code> to <code>infra/</code> with their project, compose and network names; the standalone stack extends their services instead of owning copies (IRT, DD-667..672, ADR 066)</td>
