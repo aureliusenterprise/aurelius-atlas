@@ -110,11 +110,6 @@
     "aliases": []
   },
   {
-    "version": "docs-plain-english-pass",
-    "title": "docs-plain-english-pass",
-    "aliases": []
-  },
-  {
     "version": "docs-adr-075-address-split-by-code-origin",
     "title": "docs-adr-075-address-split-by-code-origin",
     "aliases": []
