@@ -30,11 +30,6 @@
     "aliases": []
   },
   {
-    "version": "fix-webapp-review-wr-01-20",
-    "title": "fix-webapp-review-wr-01-20",
-    "aliases": []
-  },
-  {
     "version": "fix-header-read-n-plus-one",
     "title": "fix-header-read-n-plus-one",
     "aliases": []
