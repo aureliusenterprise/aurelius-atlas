@@ -1,0 +1,13 @@
+{{/*
+CHT-178 (DD-1034): the server's embedding leg needs an embedder — this
+release's atlas-embedder chart, or one named by atlas-server.embedding.service.
+A server pointed at no embedder would start, map the vector field and then fail
+every embedding call; the render refuses it instead (ADR 018's spirit). Renders
+nothing.
+*/}}
+{{- $server := index .Values "atlas-server" | default dict -}}
+{{- $embedding := $server.embedding | default dict -}}
+{{- $embedder := index .Values "atlas-embedder" | default dict -}}
+{{- if and $server.enabled $embedding.enabled (not $embedder.enabled) (not $embedding.service) -}}
+{{- fail "atlas-server.embedding.enabled needs an embedder: set atlas-embedder.enabled, or name one in atlas-server.embedding.service" -}}
+{{- end -}}
