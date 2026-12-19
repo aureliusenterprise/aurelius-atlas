@@ -112,7 +112,7 @@ Any acceptable arrangement must deliver:
     Failing open would make availability the tiebreaker on every security
     question; this record's posture
     ([037](./037-the-system-itself-promises-nothing-about-staying-up.md))
-    refuses promises it can't keep in either direction. The posture it takes
+    refuses promises it cannot keep in either direction. The posture it takes
     is the obligation: the behaviour is a named design decision at the seam,
     not an accident of timeout handling.
 

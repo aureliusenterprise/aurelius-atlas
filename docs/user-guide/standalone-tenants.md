@@ -4,7 +4,7 @@ This page adds a tenant, a customer or department with its own catalogue and its
 [Standalone Server](./standalone-server.md) with tenancy on. One command does it: `docker/bin/tenant.sh` makes
 the tenant, its people and, if you name one, its sample catalogue. You edit no file. The tenant and its people
 live in the store and in Keycloak, which the stack keeps across restarts until `down -v` (15.7). The example
-tenant is `globex`; replace it with yours throughout.
+tenant is `globex`. Replace it with yours throughout.
 
 !!! NOTE "Before you start"
 
@@ -52,10 +52,10 @@ bash docker/bin/tenant.sh add globex --users all --sample small   # three users 
 ```
 
 `samples` lists the export ZIPs in the stack's sample folder, `SAMPLE_DIR`, by name without `.zip`, such as
-`sample_data`, `small` and `only_gov_quality`. A name it doesn't list is refused before anything is done.
+`sample_data`, `small` and `only_gov_quality`. A name that it does not list is refused before anything is done.
 
-Running `add` again is safe. A tenant that exists is left as it is and gets no sample; the command makes only
-the users it is missing, and a user that exists keeps their password, so none is printed for them.
+Running `add` again is safe. A tenant that exists is left as it is and gets no sample. The command makes only
+the missing users. A user that exists keeps their password, so none is printed for them.
 
 ## Add more people
 
@@ -71,10 +71,10 @@ bash docker/bin/tenant.sh user globex add jane --role steward --email jane@globe
 | `steward`   | read and write the catalogue         |
 | `scientist` | read the catalogue, the default      |
 
-A new person gets a temporary password in the summary, as above; the email is `<username>@example.com` unless
-you give one. A person the realm has already, such as a member of another tenant, joins this tenant too and keeps
-their password. The role `atlas` grants the groups, not the tenant's administration: to make someone a tenant
-administrator, run `bash docker/bin/tenant.sh admin globex add jane`.
+A new person gets a temporary password in the summary, as above. The email is `<username>@example.com` unless
+you give one. A person who already exists in the realm, such as a member of another tenant, joins this tenant
+too and keeps their password. The role `atlas` grants the groups, not the tenant's administration. To make
+someone a tenant administrator, run `bash docker/bin/tenant.sh admin globex add jane`.
 
 To take a person out of a tenant, with their groups and administration there:
 
@@ -95,18 +95,18 @@ Keycloak asks for a new one, then the webapp opens globex's catalogue without as
 
 !!! NOTE "A sign-in refused right after the start"
 
-    A new Keycloak signs with new keys. The server reads them again within a minute of seeing a token it can't
-    verify, so a sign-in in that minute can fail; try again.
+    A new Keycloak signs with new keys. The server reads them again within a minute of seeing a token that it
+    cannot verify. A sign-in in that minute can fail. Try again.
 
 ## The tenant's dashboards
 
 `add`, `user add` and `user remove` keep the tenant's Grafana organization in step: its data sources, which
 read the tenant's indices alone, and its dashboards _catalogue_ and _activity_. Its Viewers are the tenant's
-people with the role `atlas` or `steward`, and the operators the tenant trusts; a `scientist` doesn't see
-them. Those people find "Dashboards" in the webapp's account menu, under "Switch tenant": it opens the
-tenant's catalogue in Grafana in a new tab. Grafana is also at `https://localhost:9000/grafana/`. A person in
-more than one tenant switches between them with Grafana's organization menu; operators also see the main
-organization, with the stack's own telemetry.
+people with the role `atlas` or `steward`, and the operators that the tenant trusts. A `scientist` does not see
+them. Those people find "Dashboards" in the webapp's account menu, under "Switch tenant". It opens the tenant's
+catalogue in Grafana in a new tab. Grafana is also at `https://localhost:9000/grafana/`. A person in more than
+one tenant switches between them with Grafana's organization menu. Operators also see the main organization,
+with the stack's own telemetry.
 
 People added or removed in Keycloak's console, not with the command, reach Grafana with:
 
@@ -114,19 +114,19 @@ People added or removed in Keycloak's console, not with the command, reach Grafa
 bash docker/bin/tenant.sh grafana sync
 ```
 
-It also deletes the Grafana users who are no tenant's Viewer any more and aren't operators. A role changed in
+It also deletes the Grafana users who are no tenant's Viewer any more and are not operators. A role changed in
 Keycloak's console reaches Grafana the same way, and the webapp's menu at the person's next sign-in.
 
 ## Who manages classifications
 
-The tenant's Classifications overview, a window the account menu opens over the current screen, creates,
-renames and deletes its classifications, and limits each to the entity types it may tag. A type can be dropped
-from that list only while no entity of that type carries the classification.
-It is open to the members of the tenant's group `atlas-classifications`, which changes classifications and
-no other kind of type, and to those of `atlas-types`, which changes every kind. A person added with the role
-`atlas` is in both. To let someone else manage classifications, a steward for example, add them to the
-tenant's `atlas-classifications` group in Keycloak's admin console, under the tenant's organization; they
-see the page at their next sign-in.
+The tenant's Classifications overview, a window the Admin menu (left of the settings gear) opens over the
+current screen. It creates, renames, and deletes classifications. It limits each classification to the entity
+types that it can tag. A type can be dropped from that list only while no entity of that type carries the
+classification. Members of the tenant's group `atlas-classifications` can change classifications and no other
+kind of type. Members of `atlas-types` can change every kind. A person added with the role `atlas` is in both
+groups. To let someone else manage classifications, such
+as a steward, add them to the tenant's `atlas-classifications` group in Keycloak's admin console, under the
+tenant's organization. They see the page at their next sign-in.
 
 A tenant made before the group existed gets it with:
 
@@ -144,9 +144,9 @@ bash docker/bin/tenant.sh remove globex
 ```
 
 `remove` deletes the tenant's indices, about a minute after the server stops serving it, then its
-organization, its Grafana organization and its record. Its people stay in Keycloak, members of no tenant;
-delete them in Keycloak's admin console at `https://localhost:9000/auth/admin/` if they should go too, and run
-`bash docker/bin/tenant.sh grafana sync` to delete them from Grafana.
+organization, its Grafana organization, and its record. Its people stay in Keycloak as members of no tenant.
+Delete them in Keycloak's admin console at `https://localhost:9000/auth/admin/` if you want to remove them too,
+and run `bash docker/bin/tenant.sh grafana sync` to delete them from Grafana.
 
 ## The seeded tenants demo and acme
 

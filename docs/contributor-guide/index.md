@@ -1,9 +1,9 @@
 # How to Contribute
 
 Aurelius Atlas is built one reviewed increment at a time (ADR 051). Start with the
-[Development Environment](development-environment.md) to get a working machine, then the
-[Conversion roadmap](../architecture/conversion/index.md) to see what is in flight and how an
-increment runs: spec, code, parity scenarios, traceability, two approvals.
+[Development Environment](development-environment.md) to get a working machine. Then read the
+[Conversion roadmap](../architecture/conversion/index.md) to see the current increments and the increment
+workflow. The increment includes a spec, code, parity scenarios, traceability, and two approvals.
 
 | Guide                                                 | For                                                                                      |
 | ----------------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -20,5 +20,5 @@ increment runs: spec, code, parity scenarios, traceability, two approvals.
 | [Adopting the Template](adopting-the-template.md)     | For template forks: the rename and re-founding checklist                                 |
 
 Workspace-wide rules for humans and agents live in the root
-[`AGENTS.md`](https://github.com/aureliusenterprise/aurelius-atlas/blob/main/AGENTS.md); every project
+[`AGENTS.md`](https://github.com/aureliusenterprise/aurelius-atlas/blob/main/AGENTS.md). Every project
 carries a colocated `AGENTS.md` and `README.md` with its own wiring (ADR 003).

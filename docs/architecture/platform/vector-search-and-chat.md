@@ -3,10 +3,10 @@
 !!! INFO "Proposal"
 
     A comparison written on 2026-11-07, ahead of any increment. It records no decision: a change
-    of store would supersede [ADR 047](../adr/047-one-search-store-is-the-system-of-record.md), and
-    the vector search and chat endpoints need an ADR and a spec of their own.
+    of store requires superseding [ADR 047](../adr/047-one-search-store-is-the-system-of-record.md). The
+    vector search and chat endpoints need an ADR and a spec of their own.
 
-Keep Elasticsearch 9.5 as the one store and add the vectors to it; no second database is needed.
+Keep Elasticsearch 9.5 as the one store and add the vectors to it. No second database is needed.
 Each entity document gets a `dense_vector` field. One query then mixes BM25 text matching, kNN on
 that vector and the filters already in use: type, state, owner and the user's access rights. The
 chat is a retrieval-augmented service in the Atlas server, not a database feature. It retrieves
@@ -22,7 +22,7 @@ the system of record, with no graph database beside it.
 - **A dedicated vector database:** Qdrant is the strongest Apache 2.0 candidate, but it pays off
   only at many millions of vectors. Below that it adds a second store to keep in sync and a second
   copy of the access rules.
-- **A graph database instead of Elasticsearch,** FalkorDB or ArcadeDB, would lose search and
+- **A graph database instead of Elasticsearch,** FalkorDB or ArcadeDB, can lose search and
   facets or bring back a second store. The chat's graph context comes from the relationships index.
 
 ## What the feature needs
@@ -32,7 +32,7 @@ The store holds Atlas's model in the indices `aurelius-atlas-entities`, `-relati
 `aurelius-atlas-typedefs`. Search and facets (`search/basic`, and `search/quick` with
 `aggregationMetrics`) are Elasticsearch queries on the entities index. The webapp's breadcrumb
 trail is empty today (DD-317, increment 7.20). The legacy stack derived it from the parent chain
-into `breadcrumbguid`, `breadcrumbname` and `breadcrumbtype` arrays; the relationships index can
+into `breadcrumbguid`, `breadcrumbname`, and `breadcrumbtype` arrays. The relationships index can
 supply it again.
 
 | Need                         | What it means here                                                                 |
@@ -52,8 +52,8 @@ A worker re-embeds an entity whenever it changes.
 
 A database passes when its licence allows free commercial use and hosting Aurelius Atlas on it, as
 long as customers reach Aurelius Atlas and not the database itself: the terms Elasticsearch has under
-the Elastic License 2.0. Open-source licences pass, the permissive ones and the copyleft ones alike;
-source-available licences pass when their limit is on offering the database itself.
+the Elastic License 2.0. Open-source licences pass, the permissive ones and the copyleft ones alike.
+Source-available licences pass when their limit is on offering the database itself.
 
 | Licence                                   | Free commercial use | Hosting Aurelius Atlas on it                                                                                                                                      | Passes  |
 | ----------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
@@ -104,12 +104,12 @@ Aurelius Atlas offered as a hosted service, with Elasticsearch hosted behind it,
 limit. Customers reach the Atlas REST API and the webapp, and the server builds its own queries from
 their calls: no route passes Elasticsearch's API or query DSL through. Elastic's licence FAQ names
 this case, Elasticsearch as the backend of one's own SaaS product, as allowed. Exposing
-Elasticsearch to customers, or passing its query DSL through nearly unchanged, would not be. The
-vector search and chat endpoints keep to Aurelius's own requests for that reason, and so would any
+Elasticsearch to customers, or passing its query DSL through nearly unchanged, is not allowed. The
+vector search and chat endpoints keep to Aurelius's own requests for that reason. The same applies to any
 other database in the table.
 
 FalkorDB stays unclear because the Server Side Public License words its limit more broadly than the
-Elastic License. A hosted Aurelius Atlas whose chat runs on FalkorDB's graph queries could count as
+Elastic License. A hosted Aurelius Atlas whose chat runs on FalkorDB's graph queries can count as
 "enabling third parties to interact with the functionality" of FalkorDB. The price of being wrong is
 high: the source of every program used to run the service, under the same licence. MongoDB reads its
 own SSPL as not covering an application built on the database, but that reading is not part of the
@@ -119,7 +119,7 @@ licence. It needs a legal review, or a commercial FalkorDB licence, before it is
 
 Only Elasticsearch and OpenSearch cover hybrid search, filters, facets and the Atlas store in one
 database. The feature descriptions are from memory of each product's documentation, not checked
-for this page; check a feature before relying on it.
+for this page. Check a feature before relying on it.
 
 | Database              | Role for Aurelius          | Text + vector hybrid                             | Facets on the hits             | Change to Aurelius Atlas                        | Footprint                         |
 | --------------------- | -------------------------- | ------------------------------------------------ | ------------------------------ | ----------------------------------------------- | --------------------------------- |
@@ -155,20 +155,20 @@ the vector search. Built-in LLM support differs:
   there. A vector field on the entities index keeps one document per entity, one write path and
   one place where access filters apply. Its licence allows running Aurelius Atlas yourself, at a
   customer or as a hosted service, as long as Elasticsearch stays behind the server. Some ranking
-  and ML features may need a paid tier.
+  and ML features can require a paid tier.
 - **OpenSearch 3: the fallback under Apache 2.0.** The same capabilities, plus ready-made RAG
   pipelines. It means porting `aurelius-atlas-store-es` to `opensearch-py`, re-indexing, and giving
   up Elasticsearch 9 features such as retrievers.
 - **Qdrant: the best dedicated vector database.** Fast, memory-efficient filtered vector search.
-  The vectors would sit apart from the entities, so every write and access rule must reach it too,
-  while facets and graph context still come from Elasticsearch. Worth it only at tens of millions
+  In this proposal, the vectors sit apart from the entities. Every write and access rule must reach them too,
+  while facets and graph context still come from Elasticsearch. This is worthwhile only at tens of millions
   of vectors.
 - **Milvus: built for billions of vectors.** The same split-store cost as Qdrant, with a heavier
   deployment.
 - **Vespa: the best ranking, the hardest to adopt.** A rewrite of the store and every search on a
   new query language and operating model.
-- **Apache Solr 9: Apache Atlas's own index.** It has kNN and strong facets, but switching would
-  undo the move to Elasticsearch and gain nothing over it.
+- **Apache Solr 9: Apache Atlas's own index.** It has kNN and strong facets, but switching undoes
+  the move to Elasticsearch and gains nothing over it.
 - **ArcadeDB: the strongest graph candidate.** Graph, document, full-text and vector indexes in
   one server, under Apache 2.0. Its facets are `GROUP BY` queries,
   not search aggregations.
@@ -186,7 +186,7 @@ the vector search. Built-in LLM support differs:
 
 ## A graph database instead of Elasticsearch
 
-A graph database as the only store would lose search and facets, or bring back a second store.
+A graph database as the only store can lose search and facets, or bring back a second store.
 Java Atlas keeps its graph in JanusGraph but still needs Solr or Elasticsearch beside it for
 full-text search and facets. Graph databases walk relationships well, but rank text and aggregate
 counts poorly. That leaves two options:
@@ -195,7 +195,7 @@ counts poorly. That leaves two options:
   rebuilt on a weaker engine.
 - **A graph database plus a search index:** two stores to keep in sync, which ADR 047 ended.
 
-Either way, the store library and every increment built on it would be ported again.
+Either way, the store library and every increment built on it must be ported again.
 
 ### FalkorDB as the only store
 
@@ -204,15 +204,15 @@ FalkorDB as the only store, in place of Elasticsearch, costs more than it gives:
 - **Search and facets get weaker.** `search/basic`, `search/quick` and the facet counts
   (`aggregationMetrics`) are built on Elasticsearch's ranking and aggregations. FalkorDB has a
   full-text index and Cypher `count` grouping, but nothing like Elasticsearch's aggregations. The
-  facet sidebar and DSL search would be rebuilt on a weaker engine.
+  facet sidebar and DSL search are rebuilt on a weaker engine.
 - **The whole store library is rewritten.** `aurelius-atlas-store-es` and every increment built on
   it assume Elasticsearch indices: entities, relationships, classifications, audits, the journal,
   unique values and typedefs. Moving means porting all of it again and checking parity again. It
-  would also supersede [ADR 047](../adr/047-one-search-store-is-the-system-of-record.md).
+  This option also supersedes [ADR 047](../adr/047-one-search-store-is-the-system-of-record.md).
 - **The graph lives in memory.** FalkorDB is a Redis module, so the whole graph has to fit in one
   node's RAM. A single graph is not sharded across nodes, which caps its size and sets its cost per
   node. Elasticsearch keeps its data on disk.
-- **Filtering during vector search may be weaker.** FalkorDB's vector query returns the top k nodes
+- **Filtering during vector search can be weaker.** FalkorDB's vector query returns the top k nodes
   first, and Cypher filters them afterwards. With access rights and type filters, hits are lost after
   the top-k cut instead of being filtered before it. Elasticsearch filters inside the kNN search.
 - **It is younger.** FalkorDB grew out of RedisGraph in 2023, so it has a shorter track record and a
@@ -229,7 +229,7 @@ from the relationships index, not a new store.
 
 ## Elasticsearch's own graph features
 
-Elasticsearch has graph-like features, but none walks a stored property graph; the traversal stays
+Elasticsearch has graph-like features, but none walks a stored property graph. The traversal stays
 in the Atlas server. The licence tiers are from memory and must be checked.
 
 | Feature                                  | What it does                             | Use for Aurelius Atlas                        | Licence tier    |
@@ -251,7 +251,7 @@ limits. For the chat that is enough:
 
 ## The chat on Elasticsearch
 
-The chat is a new endpoint in the Atlas server; Elasticsearch stays the only store.
+The chat is a new endpoint in the Atlas server. Elasticsearch stays the only store.
 
 ```mermaid
 flowchart LR
@@ -274,17 +274,17 @@ quantisation, and a quarter of that or less with int8 or BBQ quantisation.
 
 ## Open questions
 
-- Should customers ever reach Elasticsearch itself, for example its query DSL or Kibana? Then the
+- Do customers ever need to reach Elasticsearch itself, for example its query DSL or Kibana? Then the
   Elastic License 2.0 rules out Elasticsearch, and OpenSearch is the choice. A hosted Aurelius Atlas
   with Elasticsearch behind the server is allowed.
 - Which hybrid ranking and inference features are in Elastic's free Basic tier at 9.5, especially
   the RRF and linear retrievers and `semantic_text` with an external model? Without them, the
   server combines a kNN and a BM25 clause in one query itself.
 - Which embedding model and LLM, and where do they run? A local model keeps catalogue metadata on
-  site; a hosted API is simpler.
+  site. A hosted API is simpler.
 - Which text makes up an entity's embedding: name, description, type, classifications, breadcrumb
   path, owner?
-- Should the breadcrumb path be stored on the entity document at write time? It would feed both the
+- Do we need to store the breadcrumb path on the entity document at write time? It feeds both the
   embedding and the empty trail of DD-317.
 - The vector search and chat endpoints go beyond the Apache Atlas REST API. They need an ADR, and a
   spec of their own as an Aurelius extension.

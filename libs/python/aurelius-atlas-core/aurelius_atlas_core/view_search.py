@@ -1,11 +1,12 @@
-"""``view_search``: the search door of the view family (AVR-02..09, AVR-11, AVR-13, DD-584 to DD-587).
+"""``view_search``: the search door of the view family (AVR-02..09, AVR-11, AVR-13, AVR-14, DD-584 to DD-587).
 
-One door over the entity index for every active entity (DD-586): the 14.4 engine's machinery — its field
-table idea, filter, facet and sort composition (DD-523, DD-525) — pointed at the view's field names
-(AVR-03) instead of the engine's. The request is the door's own: flat values, ``limit``/``offset`` paging,
-``{cards, facets, total}`` out (AVR-08); the wire the engine keeps for legacy parity is not reused (DD-584).
-Each hit's stored document becomes a 16.1 card, so a card holds the entity's own values plus what the
-indexer stored; a card of an entity without a document has empty derived fields (AVR-11, AVS-02).
+One door over the entity index for every active entity of a catalogue (``m4i_``) type (DD-586, DD-1031):
+the 14.4 engine's machinery — its field table idea, filter, facet and sort composition (DD-523, DD-525) —
+pointed at the view's field names (AVR-03) instead of the engine's. The request is the door's own: flat
+values, ``limit``/``offset`` paging, ``{cards, facets, total}`` out (AVR-08); the wire the engine keeps for
+legacy parity is not reused (DD-584). Each hit's stored document becomes a 16.1 card, so a card holds the
+entity's own values plus what the indexer stored; a card of an entity without a document has empty derived
+fields (AVR-11, AVS-02).
 """
 
 from collections.abc import Mapping, Sequence
@@ -15,6 +16,7 @@ from typing import Any, NoReturn
 from aurelius_atlas_model.errors import AtlasError, AtlasErrorCode
 from aurelius_atlas_model.typedef import TypeCategory
 from aurelius_atlas_model.views import EntityCard
+from aurelius_atlas_store_es.text_analysis import WORD
 from aurelius_atlas_typesystem.entity_type import EntityType
 from aurelius_atlas_typesystem.registry import TypeRegistry
 
@@ -49,11 +51,16 @@ from aurelius_atlas_core.view_derivation import (
 )
 
 VIEW_ENGINE = "view"
-"""The door's population by name: every active entity, typed out by ``filters.typeName`` (AVR-11, DD-586)."""
+"""The door's population by name: every active catalogue entity, typed out by ``filters.typeName`` (AVR-11, AVR-14)."""
 
-HOLDS = (es_clauses.term("state", "ACTIVE"),)
-"""The door holds every active entity — not only the ones with a document, as the engine's population does
-(AVR-11, DD-586); ``filters.typeName`` narrows as ASE-03's population did."""
+CATALOGUE_TYPE_PREFIX = "m4i_"
+"""The prefix of the catalogue's own types (the data dictionary, ADR 058): the only types the door holds (AVR-14)."""
+
+HOLDS = (es_clauses.term("state", "ACTIVE"), es_clauses.prefix("typeName", CATALOGUE_TYPE_PREFIX))
+"""The door holds every active entity of a catalogue type — with a document or not, unlike the engine's population
+(AVR-11, DD-586) — and no entity of another type: Atlas's own types and the server's bookkeeping
+(``__AtlasMetricsStat``, ``__AtlasAuditEntry``) are in no answer, facet or total, whatever the filters ask
+(AVR-14, DD-1031, superseding DD-586's every type). ``filters.typeName`` narrows within it."""
 
 DEFAULT_LIMIT = 10
 MAX_LIMIT = 100
@@ -73,6 +80,15 @@ NEAREST_WINDOW = MAX_NEAREST
 _NAME_ATTRIBUTES = ("name", "qualifiedName", "description")
 """The card fields matched as words, however many types store them under their own qualified name (AVR-04 as
 amended by 18.8/SPA-05: the prose field is ``description``, the m4i dictionary's ``definition`` is retired)."""
+
+FRAGMENT_ATTRIBUTES = ("name", "qualifiedName")
+"""The name attributes a query word is also matched inside of (AVR-15, DD-1032); ``description`` keeps whole words."""
+
+FRAGMENT_MIN_LENGTH = 3
+"""The shortest query word matched inside a value (AVR-15): a shorter one would match nearly every name."""
+
+FRAGMENT_BOOST = 0.5
+"""The score a fragment match adds, below a whole word's (DD-1032)."""
 
 _MATCHED = (
     "typeName",
@@ -238,6 +254,21 @@ def query_fields(registry: TypeRegistry) -> dict[str, float]:
     for paths in name_paths(registry).values():
         fields.update({f"{path}.text": 1.0 for path in paths})
     return fields
+
+
+def fragment_paths(registry: TypeRegistry) -> tuple[str, ...]:
+    """The keyword paths a query word is matched inside of: every type's name and qualified name (AVR-15)."""
+    paths = name_paths(registry)
+    return tuple(path for name in FRAGMENT_ATTRIBUTES for path in paths[name])
+
+
+def fragments(query: str) -> tuple[str, ...]:
+    """The query's words matched inside values: each word of at least ``FRAGMENT_MIN_LENGTH``, once (AVR-15).
+
+    A word is a run of word characters, as the ``.text`` sub-field reads one, so ``te*`` is the too-short ``te``.
+    """
+    found = (word.lower() for word in WORD.findall(query))
+    return tuple(dict.fromkeys(word for word in found if len(word) >= FRAGMENT_MIN_LENGTH))
 
 
 def parse(body: object, fields: Mapping[str, EngineField]) -> DoorRequest:
@@ -426,6 +457,9 @@ class ViewSearchEngine:
             size=request.limit,
             start=request.offset,
             search_fields=query_fields(self._registry),
+            fragments=() if request.mode == "semantic" else fragments(request.query),
+            fragment_fields=fragment_paths(self._registry),
+            fragment_boost=FRAGMENT_BOOST,
             vector=None
             if vector is None or request.mode == "keyword"
             else VectorQuery(tuple(vector), request.offset + request.limit, weight),

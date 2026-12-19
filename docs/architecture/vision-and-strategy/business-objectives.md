@@ -15,8 +15,8 @@ measured.
 
 ??? QUESTION "Who measures these?"
 
-    The pipeline, mostly: every measurement in the right-hand column is an automated artifact — a
-    parity scenario, a trace check, an e2e run, a signed build — produced on the change that
-    claims it, not a survey answered after the fact. The reviewer reads the evidence
-    ([ADR 014](../adr/014-the-gate-is-defined-once-and-runs-everywhere.md)); the organisation
+    The pipeline, mostly: every measurement in the right-hand column is an automated artifact. It
+    is a parity scenario, a trace check, an e2e run, or a signed build. Each is produced on the
+    change that claims it, not in a survey answered after the fact. The reviewer reads the evidence
+    ([ADR 014](../adr/014-the-gate-is-defined-once-and-runs-everywhere.md)). The organisation
     audits the reports, not the promises.

@@ -18,7 +18,7 @@ def tenant_of(claims: Mapping[str, Any]) -> str | None:
     """The one organization the claims name, or None for none or several (VET-01)."""
     match claims.get(ORGANIZATION_CLAIM):
         case list() as aliases:
-            named = [alias for alias in aliases if isinstance(alias, str)]
+            named = list(dict.fromkeys(alias for alias in aliases if isinstance(alias, str)))
         case dict() as entries:
             named = [str(alias) for alias in entries]
         case _:

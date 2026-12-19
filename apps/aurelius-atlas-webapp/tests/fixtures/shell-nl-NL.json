@@ -18,10 +18,11 @@
             "tenant": "Tenant",
             "switchTenant": "Andere tenant kiezen",
             "dashboards": "Dashboards",
-            "classifications": "Classificaties"
+            "classifications": "Classificaties",
+            "admin": "Beheer"
         },
         "pipeline": {
-            "error": "Er is iets misgegaan tijden",
+            "error": "Er is iets misgegaan tijdens",
             "oops": "Oeps!",
             "report": "Meld deze fout",
             "thanks": "Bedankt!"

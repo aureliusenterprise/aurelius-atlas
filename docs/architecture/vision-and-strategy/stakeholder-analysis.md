@@ -20,4 +20,4 @@ Whom Aurelius Atlas serves, and what each of them needs the system to be.
     real consumer of its documentation: colocated `AGENTS.md` files give them nearest-first
     instructions, and the specs give them the source of behaviour to code against
     ([ADR 022](../adr/022-the-codebase-explains-itself-to-its-agents.md)). Serving them well is a
-    documentation requirement like serving a new hire well — the same material answers for both.
+    documentation requirement like serving a new hire well. The same material answers for both.

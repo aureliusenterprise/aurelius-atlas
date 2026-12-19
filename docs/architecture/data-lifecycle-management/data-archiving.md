@@ -38,7 +38,7 @@ component in its chart.
   not with time.
 - **Audits are kept 90 days, creations with their entity.** These are Atlas's aging defaults
   (`atlas.audit.default.ageout.ttl.in.days`, and creation events left out). Atlas ships aging
-  off; the chart turns it on and sweeps daily, so no event outlives 91 days. The dev stack keeps
+  off. The chart turns it on and sweeps daily, so no event outlives 91 days. The dev stack keeps
   Atlas's default, aging off, because its data is disposable.
 - **Admin audits are unbounded.** They record purges, imports and exports, which are rare and
   small, and they are the trail for the deletions every other lifetime makes. Atlas gives them
@@ -72,7 +72,7 @@ A change to a period is a change to one of these files, reviewed like any other 
 
 ## Deleting and purging
 
-An entity delete marks the entity deleted; a purge (`PUT admin/purge`) or a hard delete removes
+An entity delete marks the entity deleted. A purge (`PUT admin/purge`) or a hard delete removes
 it, with its relationships and classifications, in one write. The rules are those of increment
 2.5, the delete semantics.
 

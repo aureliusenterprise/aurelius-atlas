@@ -42,7 +42,7 @@ pass, [014](./014-the-gate-is-defined-once-and-runs-everywhere.md)), and the
 release — reach everything without per-project wiring.
 
 **The pressure point is the moment a new kind of thing arrives.** Without a
-recipe that moment produces bespoke wiring: a task definition copied from a
+recipe that moment produces custom wiring: a task definition copied from a
 neighbour and adapted, a pipeline step added by hand, a compose file with no
 owner, a discovery list someone must remember. Each choice is small and
 defensible; together they are how a workspace silently becomes N ways of doing
@@ -51,13 +51,13 @@ everything that was wired for it, so nobody dares take it out.
 
 !!! WARNING "The decay mode: unremovable by accretion"
 
-    Bespoke wiring accumulates invisibly: each copy-adapt-add is defensible, and
+    Custom wiring accumulates invisibly: each copy-adapt-add is defensible, and
     the whole is a technology nobody can leave. The recipe's removal notes are the
     counterweight — a technology is admitted with its exit path written, so "take
     it out" stays a job a person can do.
 
 With a recipe the same moment is routine, and the knowledge is captured where
-the second project of that kind doesn't rediscover it. This matters more here
+the second project of that kind does not rediscover it. This matters more here
 than in a typical organisation: the people doing the adding are not always
 people — automated agents make changes in this repository, and a written
 recipe is something an agent can actually follow. The marker-keyed recognition
@@ -103,9 +103,9 @@ Any acceptable arrangement must deliver:
   and procedures all age — and **a stale recipe is worse than none, because
   it is followed faithfully.**
 - Recipes have a granularity problem in both directions (too coarse to fit, too
-  fine and they're copies) that needs judgement to keep right.
+  fine and they are copies) that needs judgement to keep right.
 - A recipe can lag the platform it targets; an admission by an outdated recipe
-  produces exactly the bespoke drift this record exists to prevent.
+  produces exactly the custom drift this record exists to prevent.
 
 ### Watch
 
@@ -119,7 +119,7 @@ Any acceptable arrangement must deliver:
 
 ??? question "Why write removal wiring at admission?"
 
-    Because removal knowledge decays fastest: it's exercised once, at the worst
+    Because removal knowledge decays fastest: it is exercised once, at the worst
     possible moment, by whoever least knows the slice. Capturing the checklist
     while the wiring is fresh costs minutes; reconstructing it during a
     removal — from commits made by people who've moved on — is the cost this

@@ -181,10 +181,12 @@ def test__a_catalogue_4xx_is_a_fact_and_a_5xx_an_outage(
 
 
 @pytest.mark.covers("aurelius_atlas_validate_entity.providers.upstreams.is_upstream_fact", rules=["VEV-06"])
-def test__a_transport_failure_is_an_outage() -> None:
-    """A request error carries no status: an outage, counting toward the open circuit (VEV-06)."""
-    error = httpx.ConnectError("refused")
-
+@pytest.mark.parametrize(
+    "error",
+    [httpx.ConnectError("refused"), type("Err", (RuntimeError,), {"status_code": None})()],
+)
+def test__a_transport_failure_is_an_outage(error: BaseException) -> None:
+    """A request error or a missing status is an outage, counting toward the open circuit (VEV-06)."""
     assert is_upstream_fact(error) is False
 
 

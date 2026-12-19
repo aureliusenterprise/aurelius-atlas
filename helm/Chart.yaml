@@ -44,6 +44,10 @@ dependencies:
       version: "=0.1.0-rc.14"
       repository: "file://../apps/aurelius-atlas-mcp/helm"
       condition: atlas-mcp.enabled
+    - name: atlas-embedder
+      version: "=0.1.0-rc.14"
+      repository: "file://../apps/aurelius-atlas-embedder/helm"
+      condition: atlas-embedder.enabled
     - name: atlas-elasticsearch
       version: "=0.1.0-rc.14"
       repository: "file://../infra/elasticsearch/helm"

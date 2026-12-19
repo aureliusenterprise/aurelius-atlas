@@ -11,7 +11,7 @@
 import { TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
 import { AdminService, AtlasSession } from "aurelius-atlas-data-access";
-import { of, throwError } from "rxjs";
+import { of, Subject, throwError } from "rxjs";
 
 import { signal } from "@angular/core";
 import { VersionService } from "../shell/version.service";
@@ -342,5 +342,32 @@ describe("SettingsPanel (SPL-03, SPL-06..SPL-14)", () => {
         const compiled = fixture.nativeElement as HTMLElement;
         const select = compiled.querySelectorAll<HTMLSelectElement>(".select select")[1];
         expect([...select.options].map((o) => o.textContent?.trim())).toEqual(["Browser default"]);
+    });
+
+    it("a session answer that lands after the panel is destroyed writes nothing (SPL-07, SPL-14)", async () => {
+        TestBed.resetTestingModule();
+        localStorage.clear();
+        const session$ = new Subject<AtlasSession>();
+        TestBed.configureTestingModule({
+            imports: [SettingsPanel],
+            providers: [
+                ...provideScreenTest(),
+                { provide: AdminService, useValue: { getSession: () => session$ } },
+                versionStub,
+            ],
+        });
+
+        const fixture = TestBed.createComponent(SettingsPanel);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const panel = fixture.componentInstance as unknown as { timezones: () => readonly string[] };
+
+        // The panel is destroyed with the route (SPL-14), and its read ends
+        // with it: the late answer has nowhere to land.
+        fixture.destroy();
+        expect(session$.observed).toBe(false);
+
+        session$.next(session);
+        expect(panel.timezones()).toEqual([]);
     });
 });

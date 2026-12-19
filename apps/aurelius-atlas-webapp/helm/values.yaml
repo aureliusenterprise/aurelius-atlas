@@ -140,6 +140,12 @@ config:
     # release stamped (DD-288) — so a released chart points at its own
     # versioned docs. A pre-release deployment sets its branch name here.
     docsRef: ""
+    # The search mode a browser starts with until its person picks one in the
+    # settings (10.23, CHT-179, DD-1035): words, semantic (Meaning) or hybrid
+    # (Both). "" leaves the key out and the search starts by Words. Set hybrid
+    # only where the server embeds (atlas-embedder.enabled): without an
+    # embedder a meaning search warns and falls back to Words (SBW-06).
+    defaultSearchMode: ""
     keycloak:
         clientId: aurelius
         url: ""

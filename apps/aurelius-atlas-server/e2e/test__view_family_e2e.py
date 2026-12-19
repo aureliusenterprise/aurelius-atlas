@@ -54,12 +54,12 @@ async def test__a_results_request_answers_cards_facets_and_a_total(
     """The dev store's door: words of a run's name, typed out, faceted and sorted; a reader reads; an anonymous 401."""
     run = uuid.uuid4().hex
     domain = await make(api, "m4i_data_domain", run, name=f"view door {run}", description="orders of the door")
-    table = await make(api, "Asset", run, name=f"view asset {run}")
+    table = await make(api, "m4i_data_entity", run, name=f"view entity {run}")
 
     answer = await api.view.search(
         ViewSearchRequest(
             query=run,
-            filters={"typeName": ["m4i_data_domain", "Asset"]},
+            filters={"typeName": ["m4i_data_domain", "m4i_data_entity"]},
             facets=["typeName"],
             sort={"createTime": "desc"},
         )
@@ -72,7 +72,7 @@ async def test__a_results_request_answers_cards_facets_and_a_total(
     assert answer.cards[0].create_time >= answer.cards[1].create_time
     assert {entry["value"]: entry["count"] for entry in answer.facets["typeName"]} == {
         "m4i_data_domain": 1,
-        "Asset": 1,
+        "m4i_data_entity": 1,
     }
 
     typed = await api.view.search(ViewSearchRequest(filters={"typeName": "m4i_data_domain"}, query=run))
@@ -124,3 +124,17 @@ async def test__the_details_read_of_a_card_agrees_with_the_search_door(
     assert missing.value.status_code == 404
     assert missing.value.info is not None
     assert missing.value.info.error_code == "ATLAS-404-00-005"
+
+
+# impact=major, likelihood=low (the search bar's partial words; the fake stands in for Elasticsearch's wildcard)
+@pytest.mark.high
+@pytest.mark.covers("aurelius_atlas_server.routes.view_search.search", rules=["AVR-15"])
+async def test__a_part_of_a_word_finds_the_entity_in_any_case(api: AtlasClient) -> None:
+    """A piece from inside a name finds it, upper-cased too: Elasticsearch's own wildcard, not the fake's (AVR-15)."""
+    run = uuid.uuid4().hex
+    guid = await make(api, "m4i_data_entity", run, name=f"probe{run}tail")
+
+    inside = run[4:20]  # neither the name's start nor a whole word of it
+    for query in (inside, inside.upper()):
+        answer = await api.view.search(ViewSearchRequest(query=query))
+        assert [card.guid for card in answer.cards] == [guid], query

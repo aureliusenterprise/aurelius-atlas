@@ -17,6 +17,9 @@ import { TENANCY } from "../tenancy";
 export class DashboardsService {
     private readonly _url = signal<string | undefined>(undefined);
 
+    /** The read generation: a clear drops the answer of a read started before it (CCH-04). */
+    private generation = 0;
+
     /** The catalogue dashboard's address, `undefined` while unknown or when the user may not see it (TDL-08). */
     readonly url = this._url.asReadonly();
 
@@ -24,19 +27,32 @@ export class DashboardsService {
         if (!inject(TENANCY).enabled) {
             return;
         }
+        const generation = this.generation;
         inject(TenancyService)
             .readDashboards()
             .subscribe({
-                next: (answer) => this._url.set(typeof answer?.url === "string" ? answer.url : undefined),
-                error: () => this._url.set(undefined),
+                next: (answer) => {
+                    if (this.generation !== generation) {
+                        return; // cleared while the read was in flight (CCH-04)
+                    }
+                    this._url.set(typeof answer?.url === "string" ? answer.url : undefined);
+                },
+                error: () => {
+                    if (this.generation !== generation) {
+                        return;
+                    }
+                    this._url.set(undefined);
+                },
             });
     }
 
     /**
      * Forget the link, so the next signed-in person gets their own (CCH-03,
      * CCH-04, DD-920). The sign-out path calls it before the browser leaves.
+     * A read still in flight belongs to the person who left and paints nothing.
      */
     clear(): void {
+        this.generation++;
         this._url.set(undefined);
     }
 }

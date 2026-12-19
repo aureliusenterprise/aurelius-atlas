@@ -35,7 +35,7 @@ declared path for a deployment that keeps real data:
 
 A rollback is the same move with the previous version: `helm rollback atlas`, or `helm upgrade` to it. The
 previous server reads the store as the new one left it. When the new version changed the store's layout ([ADR
-023](../../adr/023-storage-schema-changes-by-recorded-migration.md)), the previous one may not read it, and
-the rollback is a restore of the snapshot taken in step 1 ([Backup &
-Restore](../resilience/backup-and-restore.md#restoring)). That restore loses the writes made since the
-snapshot, which is why the snapshot is taken right before the upgrade.
+023](../../adr/023-storage-schema-changes-by-recorded-migration.md)), the previous one cannot read it.
+The rollback is a restore of the snapshot taken in step 1 ([Backup &
+Restore](../resilience/backup-and-restore.md#restoring)). That restore loses the writes made since
+the snapshot. This is why the snapshot is taken right before the upgrade.

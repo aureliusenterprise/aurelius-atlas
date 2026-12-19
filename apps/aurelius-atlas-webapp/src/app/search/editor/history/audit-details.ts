@@ -158,23 +158,10 @@ export function parseAuditState(event: EntityAuditEventV2): AuditStateParse {
         return { status: "none" };
     }
 
-    const body = event.details?.slice(event.details.indexOf("{"));
-    if (!body?.startsWith("{")) {
+    const fields = parseStoredBody(event.details);
+    if (fields === undefined) {
         return { status: "none" };
     }
-
-    let entity: unknown;
-    try {
-        entity = JSON.parse(body);
-    } catch {
-        return { status: "none" };
-    }
-
-    if (entity === null || typeof entity !== "object") {
-        return { status: "none" };
-    }
-
-    const fields = entity as Record<string, unknown>;
     // The writer drops nulls (AUD-03's `codec.dumps`), so the two fields the
     // size cap clears (AUD-04) are simply absent from a cut-down body. A full
     // body always carries `attributes`; `relationshipAttributes` can be absent
@@ -191,6 +178,34 @@ export function parseAuditState(event: EntityAuditEventV2): AuditStateParse {
             relationships: asRelationships(fields["relationshipAttributes"]),
         },
     };
+}
+
+/**
+ * The entity JSON a details string carries (AUD-03): the listener writes the
+ * action's prefix and then the entity's JSON, so the body is the first `{`
+ * whose slice to the end parses as an object. A prefix that itself holds a
+ * `{` (a name, a note) is skipped rather than mistaken for the body.
+ * @param details the event's details string
+ */
+function parseStoredBody(details: string | null | undefined): Record<string, unknown> | undefined {
+    if (details === null || details === undefined) {
+        return undefined;
+    }
+
+    let start = details.indexOf("{");
+    while (start !== -1) {
+        try {
+            const parsed: unknown = JSON.parse(details.slice(start));
+            if (parsed !== null && typeof parsed === "object") {
+                return parsed as Record<string, unknown>;
+            }
+        } catch {
+            // Not the body's start: try the next `{`.
+        }
+        start = details.indexOf("{", start + 1);
+    }
+
+    return undefined;
 }
 
 /**

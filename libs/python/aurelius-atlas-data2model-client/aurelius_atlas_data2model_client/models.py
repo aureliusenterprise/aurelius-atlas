@@ -124,6 +124,11 @@ class RelationRule(_Rule):
 
     id_prefix: LegacyStr = Field(default="", description="The prefix of each edge id.")
 
+    relationship_name_prefix: LegacyStr = Field(
+        default="",
+        description="The prefix of the edge name.",
+    )
+
     relationship_name_key: LegacyStr = Field(
         default="",
         description="The column holding the edge name; empty means the name is ``''``.",

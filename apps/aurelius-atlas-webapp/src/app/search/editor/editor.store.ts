@@ -25,6 +25,7 @@ import { TYPE_ICONS } from "../meta/type-icons";
 import { type AlertNotice } from "../shared/alert-on-failure";
 import { EntityWritten } from "../shared/entity-written";
 import { entityFromView } from "../shared/entity-from-view";
+import { ReadIntoSignals } from "../shared/read-into-signals";
 import type { AuditRestore } from "./history/audit-details";
 import { tagsAfterConflict } from "./view-as-entity";
 
@@ -68,6 +69,10 @@ export class EditorStore {
 
     /** The saved-tick bus (DD-327): the details screen underneath re-reads. */
     private readonly entityWritten = inject(EntityWritten);
+
+    /** The read seam (22.2): owns loading, the supersede guard, the teardown.
+     * Declared before {@link loading}, which reads it. */
+    private readonly read = new ReadIntoSignals<EntityView>();
 
     /** The create-mode draft (VDE-05, DD-592): the type and the client's qualified name. */
     private readonly draft = signal<AtlasEntity | null>(null);
@@ -120,8 +125,10 @@ export class EditorStore {
     /** The conflict the component must re-seed from, or null (VDE-07, DD-610). */
     readonly conflict = signal<ConflictEvent | null>(null);
 
-    /** Whether the entity read is in flight (EDT-02's loading line). */
-    readonly loading = signal(false);
+    /** Whether the entity read is in flight (EDT-02's loading line). Owned by
+     * the seam (FCH-03): it clears only for the current ask, so an answer for
+     * a superseded guid no longer flickers it off while the newest read runs. */
+    readonly loading = this.read.loading;
 
     /** Whether a save is in flight (the Save button's busy state). */
     readonly saving = signal(false);
@@ -148,6 +155,13 @@ export class EditorStore {
      * then lost its entity re-read still has to leave the tab current. Null
      * when nothing waits. */
     readonly restored = signal<AuditRestore | null>(null);
+
+    /** Whether any write is in flight (finding 2): a save, a delete, or a
+     * restore. The three write paths are mutually exclusive — a save or delete
+     * pressed while a restore runs would race the restore's re-read and its
+     * `restoring` flag — so every guard and both foot buttons read this one
+     * computed. Declared after the three signals it reads (ORD-04). */
+    readonly writing = computed(() => this.saving() || this.deleting() || this.restoring() !== null);
 
     /** The entity type the form renders (edit: the entity's, create: the pick). */
     readonly typeName = computed(() =>
@@ -290,21 +304,28 @@ export class EditorStore {
      * `classificationNames` (VDE-03 — propagated ones never enter, so
      * DD-326's filter retires), and the pickers seed from its `sections`
      * (VDE-04). The GUID cache (DD-605) serves a drawer opened from the
-     * details screen with no request at all (VDR-07). A failed read (a 404
-     * among them) alerts and leaves the form empty; the drawer stays open
+     * details screen with no request at all (VDR-07). The read seam holds the
+     * lifecycle (22.2, DD-907): the editor is reused across `edit/:guid`
+     * navigations, so a newer guid supersedes the read in flight and the older
+     * answer paints nothing (FCH-01), and the provider's destroy ends the read
+     * (FCH-04). A failed read (a 404 among them) clears the form the way
+     * `DetailsStore` clears its entity and alerts; the drawer stays open
      * (EDT-02's shape).
      * @param guid the route's entity address
      */
     loadEntity(guid: string): void {
-        this.loading.set(true);
-        this.views.view(guid).subscribe({
+        this.read.ask(this.views.view(guid), {
             next: (view) => {
-                this.loading.set(false);
                 this.view.set(view);
                 this.chosen.set(view.classificationNames ?? []);
             },
             error: () => {
-                this.loading.set(false);
+                // A failed read leaves no entity: the previous guid's form
+                // must not stay on screen (finding 4). The seam keeps the raw
+                // error and alerts nothing (FCH-05); this handler owns the
+                // posture.
+                this.view.set(null);
+                this.chosen.set([]);
                 this.pushFailure({
                     severity: "error",
                     message: $localize`:@@search.services.entityDetails.retrieve:Retrieving the entity details`,
@@ -327,7 +348,7 @@ export class EditorStore {
      * @param body the entity's desired state as a door body (`bodyFromEdits`)
      */
     save(body: ViewSaveRequest): void {
-        if (this.saving()) {
+        if (this.writing()) {
             return;
         }
         this.saving.set(true);
@@ -392,20 +413,27 @@ export class EditorStore {
      * Delete the entity (EDT-19, DD-347, VDE-11): one `DELETE .../guid/{guid}` —
      * the hold-to-confirm lives at the button, so the store trusts its
      * caller. No `deleteType` rides: the server's own strategy answers
-     * (EDL-04, the reference's shape). Success closes the drawer and lands
-     * on the browse landing — the deleted entity's details are not a
-     * destination; a refusal adds one alert and keeps the drawer (EDT-08's
-     * shape).
+     * (EDL-04, the reference's shape). Success evicts the deleted guid from
+     * the read cache before firing the tick, so a later read asks the door
+     * instead of resurrecting the deleted view from memory (finding 3), then
+     * closes the drawer and lands on the browse landing — the deleted
+     * entity's details are not a destination; a refusal adds one alert and
+     * keeps the drawer (EDT-08's shape).
      * @param guid the entity's guid (edit mode only — the button's gate)
      */
     delete(guid: string): void {
-        if (this.deleting() || this.saving()) {
+        if (this.writing()) {
             return;
         }
         this.deleting.set(true);
         this.entities.deleteEntityByGuid(guid).subscribe({
             next: () => {
                 this.deleting.set(false);
+                // The deleted entity is gone: drop its remembered view first,
+                // the way the save and restore paths do (VDR-07), so a later
+                // read of this guid asks the door instead of answering the
+                // deleted entity from memory (finding 3).
+                this.views.evict(guid);
                 // The outcome rides the same tick the save fires (WFE-01,
                 // WFE-02, DD-803): the code that performed the delete says
                 // so, and the drawer reads its outcome line off the tick —
@@ -442,7 +470,7 @@ export class EditorStore {
      * @param value its stored old value (HST-11 offers only what EWR-15 takes)
      */
     restore(guid: string, name: string, value: string | number | boolean): void {
-        if (this.restoring() !== null || this.saving() || this.deleting()) {
+        if (this.writing()) {
             return;
         }
         this.restoring.set(name);

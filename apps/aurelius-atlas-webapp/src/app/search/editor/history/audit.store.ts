@@ -1,8 +1,8 @@
-import { DestroyRef, Injectable, computed, inject, signal } from "@angular/core";
-import { type Subscription } from "rxjs";
+import { Injectable, computed, inject, signal } from "@angular/core";
 import { type EntityAuditEventV2, AtlasEntitiesService } from "aurelius-atlas-data-access";
 
 import { type AlertNotice } from "../../shared/alert-on-failure";
+import { ReadIntoSignals } from "../../shared/read-into-signals";
 import { type AuditChanges, auditRowKey, auditTrailChanges, isStateAction } from "./audit-details";
 
 /** The audit page size (HST-08, DD-820): what the endpoint itself reads an
@@ -27,6 +27,11 @@ export const AUDIT_RETRIEVE_LINE = $localize`:@@search.services.entityAudit.retr
  * untouched (AUD-08); the open rows (HST-10) and the derived change lists
  * (DD-821) live here because they are state, not markup.
  *
+ * The trail belongs to one entity (finding 5): {@link open} tracks the guid it
+ * was opened for, so a different guid supersedes the read in flight and clears
+ * the state that belonged to the entity left — the open rows and the held
+ * failures — rather than leaving the previous entity's trail on screen.
+ *
  * A failed read holds its failure for the shell's relay (DD-871's seam,
  * HST-06's alert) — never a second one while one already waits, so a
  * failed-next-page followed by a failed retry groups as the drawer always
@@ -36,10 +41,9 @@ export const AUDIT_RETRIEVE_LINE = $localize`:@@search.services.entityAudit.retr
 export class AuditStore {
     private readonly entities = inject(AtlasEntitiesService);
 
-    /** The in-flight audit read (HST-03): a switch while one runs does not
-     * repeat it, and the drawer's teardown drops the answer it no longer
-     * needs — the constructor's onDestroy unsubscribes. */
-    private auditsPending: Subscription | null = null;
+    /** The read seam (22.2): owns loading, the supersede guard, the teardown.
+     * Declared before {@link auditsLoading}, which reads it. */
+    private readonly read = new ReadIntoSignals<EntityAuditEventV2[]>();
 
     /** Whether a {@link refresh} ask waits behind the read in flight (HST-19):
      * coalesced, so several asks during one page run the newest-page read
@@ -47,15 +51,18 @@ export class AuditStore {
     private refreshQueued = false;
 
     /** The entity the trail was opened for — what {@link loadMore} pages
-     * with. Opened afresh on every History visit (HST-03). */
+     * with, and what tells a guid switch from a re-open of the same entity
+     * (HST-03, finding 5). Opened afresh on every History visit. */
     private guid = "";
 
     /** The trail's events (HST-03), newest first as the server answered them
      * (AUD-08) — the client never re-sorts. */
     readonly audits = signal<readonly EntityAuditEventV2[]>([]);
 
-    /** Whether the audit read is in flight (HST-05's loading line). */
-    readonly auditsLoading = signal(false);
+    /** Whether the audit read is in flight (HST-05's loading line). Owned by
+     * the seam (FCH-03): it clears only for the current ask, so an answer for
+     * a superseded guid no longer flickers it off while the newest read runs. */
+    readonly auditsLoading = this.read.loading;
 
     /** Whether the trail is ended: the last page came back short, so the
      * container hides its sentinel and no older read fires (HST-08). */
@@ -75,11 +82,6 @@ export class AuditStore {
      * stored bodies of the rows on screen are the only input (AUD-06). */
     readonly auditChanges = computed<ReadonlyMap<string, AuditChanges>>(() => auditTrailChanges(this.audits()));
 
-    constructor() {
-        // The audit read does not outlive the drawer (HST-03).
-        inject(DestroyRef).onDestroy(() => this.auditsPending?.unsubscribe());
-    }
-
     /** Mark the held failures shown ({@link alertOnFailure}, DD-871). */
     handled(): void {
         this.failures.set([]);
@@ -88,21 +90,42 @@ export class AuditStore {
     /**
      * Open the trail of one entity (HST-03 as amended by 7.36, DD-817,
      * DD-820): every History visit re-reads the newest page — no caching rule
-     * applies — and an in-flight read is never repeated. The read is one
-     * `GET /v2/entity/{guid}/audit` asked with `count=100` and never an
-     * `offset` or `sortBy`, which would move the server onto its sorted,
-     * oldest-first path (AUD-07). A failed read holds its failure once and
-     * leaves the list empty (HST-06).
+     * applies — and an in-flight read of the same entity is never repeated.
+     * The read is one `GET /v2/entity/{guid}/audit` asked with `count=100` and
+     * never an `offset` or `sortBy`, which would move the server onto its
+     * sorted, oldest-first path (AUD-07). A failed read holds its failure once
+     * and leaves the list empty (HST-06).
+     *
+     * A different guid is a different trail (finding 5): the read in flight
+     * belongs to the entity left, so the seam supersedes it — its answer
+     * paints nothing (FCH-01) — and the state that belonged to the old trail
+     * goes with it: the open rows (HST-10) and the failures held for the relay
+     * (DD-871) are cleared, so the pane never shows the previous entity's
+     * events, open rows, or alerts.
      * @param guid the entity whose trail the pane lists
      */
     open(guid: string): void {
-        if (!guid || this.auditsPending !== null) {
+        if (!guid) {
+            return;
+        }
+        if (guid === this.guid) {
+            // The same entity: a read in flight is never repeated (HST-03,
+            // HST-09), and a settled one re-reads the newest page.
+            if (this.read.loading()) {
+                return;
+            }
+            this.audits.set([]);
+            this.auditsAllLoaded.set(false);
+            this.readPage(undefined);
             return;
         }
         this.guid = guid;
+        this.refreshQueued = false;
         this.audits.set([]);
         this.auditsAllLoaded.set(false);
-        this.read(undefined);
+        this.auditsOpen.set(new Set());
+        this.failures.set([]);
+        this.readPage(undefined);
     }
 
     /**
@@ -116,7 +139,7 @@ export class AuditStore {
      * scroll asks for one page.
      */
     loadMore(): void {
-        if (!this.guid || this.auditsAllLoaded() || this.auditsPending !== null) {
+        if (!this.guid || this.auditsAllLoaded() || this.read.loading()) {
             return;
         }
         // The cursor is the oldest listed eventKey (AUD-08). With nothing
@@ -130,7 +153,7 @@ export class AuditStore {
             this.auditsAllLoaded.set(true);
             return;
         }
-        this.read(oldestKey);
+        this.readPage(oldestKey);
     }
 
     /**
@@ -150,11 +173,11 @@ export class AuditStore {
         if (!this.guid) {
             return;
         }
-        if (this.auditsPending !== null) {
+        if (this.read.loading()) {
             this.refreshQueued = true;
             return;
         }
-        this.read(undefined, true);
+        this.readPage(undefined, true);
     }
 
     /** What an open row says (HST-10): the trail's answer for it, or the
@@ -207,15 +230,18 @@ export class AuditStore {
      * refresh read (`refresh`) lists the events newer than the ones on screen,
      * so they join the front of the list in the server's newest-first order
      * and the trail's end is left alone (HST-19, DD-958).
+     *
+     * The read rides the seam (22.2): the newest ask is the current ask, so a
+     * superseded answer paints nothing (FCH-01), and the loading flag is the
+     * seam's own (FCH-03). The seam subscribes before it keeps the
+     * subscription, so a read that answers synchronously leaves no closed
+     * handle behind to block the next ask (finding 5).
      * @param startKey the inclusive cursor, or nothing for the newest page
      * @param refresh whether this read answers a {@link refresh} ask */
-    private read(startKey: string | undefined, refresh = false): void {
+    private readPage(startKey: string | undefined, refresh = false): void {
         const query = startKey === undefined ? { count: AUDIT_PAGE } : { count: AUDIT_PAGE, startKey };
-        this.auditsLoading.set(true);
-        this.auditsPending = this.entities.getAuditEvents(this.guid, query).subscribe({
+        this.read.ask(this.entities.getAuditEvents(this.guid, query), {
             next: (events) => {
-                this.auditsPending = null;
-                this.auditsLoading.set(false);
                 const listed = new Set(this.audits().map((event) => event.eventKey));
                 const fresh = events.filter((event) => !listed.has(event.eventKey));
                 this.audits.update((current) => (refresh ? [...fresh, ...current] : [...current, ...fresh]));
@@ -231,8 +257,6 @@ export class AuditStore {
                 this.drainRefresh();
             },
             error: () => {
-                this.auditsPending = null;
-                this.auditsLoading.set(false);
                 this.failures.update((held) => [...held, { severity: "error", message: AUDIT_RETRIEVE_LINE }]);
                 this.drainRefresh();
             },
@@ -247,6 +271,6 @@ export class AuditStore {
             return;
         }
         this.refreshQueued = false;
-        this.read(undefined, true);
+        this.readPage(undefined, true);
     }
 }

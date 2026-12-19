@@ -45,6 +45,21 @@ let pending: Promise<void> | null = null;
  * @param options where to return after the sign-in
  * @returns the in-flight sign-in, or the one already started
  */
+/**
+ * Drop the in-flight lock so the next caller starts a fresh sign-in.
+ *
+ * The lock is module state for the page load (DD-1028), and the unit-test
+ * runner shares one module registry across every spec file on a worker. A
+ * spec that leaves a sign-in in flight — the real adapter's promise never
+ * settles — would otherwise strand a later spec's caller on a lock it never
+ * took. Each spec that drives a sign-in clears the lock before its tests so
+ * they start from an unlocked page. Production never calls this; the lock is
+ * released by the settle or the navigation window.
+ */
+export function resetSignInLockForTests(): void {
+    pending = null;
+}
+
 export function signInOnce(keycloak: Keycloak, options: KeycloakLoginOptions): Promise<void> {
     if (pending !== null) {
         return pending;

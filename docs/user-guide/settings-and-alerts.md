@@ -1,8 +1,8 @@
 # Settings and Alerts
 
-The header's right hand side holds two icons: a gear for Settings and a bell for Alerts. This page
-covers both, and the account menu beside them. Every choice on this page is yours alone, and it does
-not change anyone else's catalogue.
+The right side of the header holds two icons: a gear for Settings and a bell for Alerts. This page covers
+both icons and the account menu beside them. Every choice on this page is yours alone. It does not change
+anyone else's catalogue.
 
 ## Open the drawers
 
@@ -10,9 +10,9 @@ The gear opens the **Settings** drawer and the bell opens the **Alerts** drawer.
 with no text label, and the icon you opened lights up while its drawer is open. Only one drawer sits
 over the screen at a time, so opening the bell replaces Settings.
 
-Close a drawer with its X, by clicking beside it, or by pressing Escape. The bell carries a dot when
-something is unread, coloured by the most serious unread item, and it rings once when a new group of
-alerts arrives.
+Close a drawer with its X, by clicking beside it, or by pressing Escape. The bell carries a dot when something
+is unread. The dot is colored by the most serious unread item. The bell rings once when a new group of alerts
+arrives.
 
 ## The settings
 
@@ -35,8 +35,8 @@ language." **Search by** is covered in [Find data](find-data.md#words-meaning-an
 !!! WARNING "Default table page size does nothing yet"
 
     This setting stores your choice, and no screen reads it. Search results always page in tens, and
-    the other tables use their own fixed sizes. The gap is known. Do not expect the number to change
-    anything you can see.
+    the other tables use their own fixed sizes. The setting does not change the visible page size. Do not expect
+    the number to change anything you can see.
 
 The panel below holds those choices in that order.
 
@@ -48,7 +48,7 @@ Telemetry is on by default. It sends three things to your own deployment's colle
 each API call, uncaught browser errors with their stack trace, and page-performance timings. It also
 adds a trace header to API calls so an operator can follow one click across services. Each browser
 tab carries a random session id, so an operator can count journeys without naming you. Your sign-in
-token rides the telemetry push, which is how the collector accepts it.
+token is sent with the telemetry push, which is how the collector accepts it.
 
 Turning telemetry off stops the exports at once. Turning it on needs a reload, because the webapp
 builds its telemetry only when it starts. The panel states this too: "Turning it on takes effect
@@ -62,13 +62,13 @@ courtesy, so the sign-in page greets you in the language you last used.
 
 Alerts are grouped by severity, and the drawer's chips read **Info**, **Warnings**, and **Errors**. A
 chip shows how many groups it holds and dots when it holds something unread. Click a chip to hide or
-show that severity. A severity with nothing holds its chip greyed out.
+show that severity. A severity with no alerts shows a grayed-out chip.
 
 Each alert row shows its message, a timestamp in your chosen time zone, and a `×3` chip when the same
 message arrived several times inside a minute. **Clear all** empties the drawer and cannot be
 undone, and a row's delete button dismisses that row.
 
-An empty drawer reads **No alerts**. The feed lives in memory only, so a reload empties it. That is
+An empty drawer reads **No alerts**. The feed lives in memory only, so a reload empties it. The feed is cleared
 by design.
 
 Alerts appear when the webapp hits a failure it cannot show in place: a failed API call, a failed

@@ -1124,7 +1124,7 @@
       </trans-unit>
       <trans-unit id="search.browse.governanceContext.infoModal.dataStewardDescription" datatype="html">
         <source>Responsible for the implementation of data management controls and related initiatives.</source>
-        <target>Verantwoordelijk voor de uitvoering van beheersmaatregelen voor datamanagementn en bijbehorende initiatieven.</target>
+        <target>Verantwoordelijk voor de uitvoering van beheersmaatregelen voor datamanagement en bijbehorende initiatieven.</target>
         <note priority="1" from="description">Aurelius dictionary key: search.browse.governanceContext.infoModal.dataStewardDescription</note>
       </trans-unit>
       <trans-unit id="search.browse.governanceContext.infoModal.dataStewardTypeName" datatype="html">
@@ -1214,7 +1214,7 @@
       </trans-unit>
       <trans-unit id="search.browse.technicalContext.exploringDescription" datatype="html">
         <source>Search for keywords related to the system, collection or dataset that you are looking for.</source>
-        <target>Klik op de knop voor een overzicht van alle systemen.</target>
+        <target>Zoek op trefwoorden die betrekking hebben op het systeem, de collectie of de dataset die u zoekt.</target>
         <note priority="1" from="description">Aurelius dictionary key: search.browse.technicalContext.exploringDescription</note>
       </trans-unit>
       <trans-unit id="search.browse.technicalContext.exploringTitle" datatype="html">
@@ -2864,7 +2864,7 @@ The technical data governance model consists of the following types of entities:
       </trans-unit>
       <trans-unit id="search.components.editor.history.restoreFailed" datatype="html">
         <source>Restoring the attribute</source>
-        <target>Het kenmerk herstellen</target>
+        <target>Het herstellen van het kenmerk is mislukt. Probeer het opnieuw.</target>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.history.restoreFailed</note>
       </trans-unit>
       <trans-unit id="search.components.editor.history.restoredValue" datatype="html">
@@ -4112,6 +4112,11 @@ The technical data governance model consists of the following types of entities:
         <target>Copyright</target>
         <note priority="1" from="description">Aurelius dictionary key: shell.footer.copyright</note>
       </trans-unit>
+      <trans-unit id="shell.header.admin" datatype="html">
+        <source>Admin</source>
+        <target>Beheer</target>
+        <note priority="1" from="description">Aurelius dictionary key: shell.header.admin</note>
+      </trans-unit>
       <trans-unit id="shell.header.alerts" datatype="html">
         <source>Alerts</source>
         <target>Meldingen</target>
@@ -4194,7 +4199,7 @@ The technical data governance model consists of the following types of entities:
       </trans-unit>
       <trans-unit id="shell.pipeline.error" datatype="html">
         <source>Something went wrong while</source>
-        <target>Er is iets misgegaan tijden</target>
+        <target>Er is iets misgegaan tijdens</target>
         <note priority="1" from="description">Aurelius dictionary key: shell.pipeline.error</note>
       </trans-unit>
       <trans-unit id="shell.pipeline.oops" datatype="html">

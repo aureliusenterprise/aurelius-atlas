@@ -77,7 +77,7 @@ be removable ([ADR 002](./002-modules-are-removable-slices.md)) applies to whole
   The webapp and lineage code stop carrying verbatim legacy names.
 - **Negative:** a customer who restores a domain model through the models directory also opts back into the
   legacy replication audit keying that DV-179 drops for the shipped set (they key on GUID either way; the
-  Hive grouping simply does not come back). Parity work on a domain model would need its models restored and
+  Hive grouping does not come back). Parity work on a domain model would need its models restored and
   its own increment.
 - **Neutral / follow-ups:** ADR 058's sentence that the connector types "stay with the products that describe
   those systems" is superseded by this record once a person accepts it. If a future connector needs the

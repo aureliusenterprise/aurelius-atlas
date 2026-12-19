@@ -1,7 +1,7 @@
 # Platform
 
 How the Aurelius Atlas system is connected, delivered, observed, kept alive, and secured. Content
-arrives with the increments listed per page; see the tree convention on the [Architecture](../index.md)
+arrives with the increments listed per page. See the tree convention on the [Architecture](../index.md)
 page.
 
 | Page                                                    | Scope                                                                                          | Written by         |

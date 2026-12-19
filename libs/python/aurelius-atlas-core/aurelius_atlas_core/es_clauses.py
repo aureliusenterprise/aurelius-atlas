@@ -5,6 +5,7 @@ are built here, so one predicate or clause kind is written once. A clause is a p
 fake read the same JSON, so the shape these builders return is the wire contract (DD-767).
 """
 
+import re
 from typing import Any
 
 from aurelius_atlas_model.discovery import Condition
@@ -216,6 +217,17 @@ def engine_text(query: str, fields: list[str]) -> dict[str, Any]:
             "lenient": True,
         }
     }
+
+
+def contains(path: str, fragment: str, boost: float) -> dict[str, Any]:
+    """A keyword field's values holding ``fragment`` anywhere, in any case, at a fixed ``boost`` (AVR-15, DD-1032).
+
+    A ``wildcard`` of ``*fragment*`` over the whole stored value, so ``est`` finds ``test`` where the analysed
+    ``.text`` sub-field only knows whole words. The fragment's own ``*``, ``?`` and backslash are escaped: they match
+    themselves, never widen the pattern.
+    """
+    escaped = re.sub(r"([*?\\])", r"\\\1", fragment)
+    return {"wildcard": {path: {"value": f"*{escaped}*", "case_insensitive": True, "boost": boost}}}
 
 
 def knn(vector: VectorQuery, filter: dict[str, Any]) -> dict[str, Any]:  # noqa: A002 - Elasticsearch's clause name

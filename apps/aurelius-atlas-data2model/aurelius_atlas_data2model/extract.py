@@ -62,6 +62,7 @@ class _Edge:
     attributes: dict[str, str]
     source: str
     target: str
+    name: str = ""
 
 
 def _is_null(value: object) -> bool:
@@ -160,6 +161,8 @@ def _relation_rows(
     referenced element rules' ``id_key``/``id_prefix``; the reference resolution
     happened at parse time (DTM-11), the endpoint keys here.
     """
+    if rule.id_key not in _columns(rows):
+        return []
     source_key = elements[rule.source].id_key
     target_key = elements[rule.target].id_key
     seen: set[str] = set()
@@ -181,12 +184,16 @@ def _edge(row: dict[str, Any], rule: RelationRule, elements: dict[str, ElementRu
     tag, attributes = RELATIONSHIP_SHORTHANDS[rule.relationship_type]
     source_rule = elements[rule.source]
     target_rule = elements[rule.target]
+    name = ""
+    if rule.relationship_name_key and rule.relationship_name_key in row:
+        name = rule.relationship_name_prefix + _legacy_str(row[rule.relationship_name_key])
     return _Edge(
         id=rule.id_prefix + _legacy_str(row.get(rule.id_key)),
         type=tag,
         attributes=dict(attributes),
         source=source_rule.id_prefix + _legacy_str(row.get(source_rule.id_key)),
         target=target_rule.id_prefix + _legacy_str(row.get(target_rule.id_key)),
+        name=name,
     )
 
 
@@ -199,11 +206,11 @@ def _view_node_ids(rows: list[dict[str, Any]], rule: ViewRule, elements: dict[st
     is native (DV-68).
     """
     ids: list[str] = []
+    seen: set[str] = set()
     for node_rule in rule.view_nodes:
         element = elements[node_rule.rule]
         if element.id_key not in _columns(rows):
             continue
-        seen: set[str] = set()
         for row in rows:
             value = row.get(element.id_key)
             if _is_null(value):
@@ -373,7 +380,8 @@ def extract(request: ExtractionRequest) -> ExtractionResponse:
 
     # Nodes and their metadata, per rule (DTM-02, DTM-03), model-deduplicated by id (DTM-05).
     node_rows = [(rule, row) for rule in request.rules.elements for row in _parse_element_rows(rows, rule)]
-    nodes = _dedupe_last([(_node(row, rule).id, _node(row, rule)) for rule, row in node_rows])
+    parsed_nodes = [_node(row, rule) for rule, row in node_rows]
+    nodes = _dedupe_last([(node.id, node) for node in parsed_nodes])
     node_ids = {node.id for node in nodes}
     metadata: list[dict[str, Any]] = [_metadata(row, rule, row.get(rule.id_key)) for rule, row in node_rows]
 
@@ -429,7 +437,7 @@ def _view_groups(
     them from every group, so their own group held no rows and was skipped.
     """
     if rule.id_type == "static":
-        return [(rule.id_value, rows, rows[0] if rows else None)]
+        return [(rule.id_value, rows, rows[0])] if rows else []
     groups: list[tuple[str, list[dict[str, Any]], dict[str, Any] | None]] = []
     seen: set[str] = set()
     for row in rows:
@@ -493,7 +501,7 @@ def _ar3_relationship(edge: _Edge) -> dict[str, Any]:
         "@target": edge.target,
         "@source": edge.source,
         XSI_TYPE_KEY: edge.type,
-        "ar3_name": [{XML_LANG_KEY: "en", "value": ""}],
+        "ar3_name": [{XML_LANG_KEY: "en", "value": edge.name}],
     }
     result |= {f"@{key}": value for key, value in edge.attributes.items()}
     return result

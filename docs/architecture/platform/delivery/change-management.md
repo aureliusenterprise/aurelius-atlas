@@ -1,23 +1,22 @@
 # Change Management
 
-Every change reaches production the same way: it merges into `main` only after
-the pipeline proves it, ships inside a signed release, and is then promoted by
-the deployment that receives it. This page describes the released version and
-what a deployment receives first, then the development flow that produces
-them — the order a reader of the running system needs.
+Every change reaches production the same way. It merges into `main` only after the pipeline proves
+it. It ships inside a signed release and is then promoted by the deployment that receives it. This
+page describes the released version and what a deployment receives first. It then describes the
+development flow that produces them, in the order a reader of the running system needs.
 
 The environments the system itself operates are two: **development**, which is
 each person's own machine, and **test**, which is the pipeline. Acceptance and
-production are not operated by the system; they exist per engagement, and the
-release hands over an artifact complete enough for a deployment to promote
-from. The reasoning behind that split is recorded in
+production are not operated by the system. They exist per engagement, and the
+release hands over an artifact complete enough for a deployment to promote from. The reasoning
+behind that split is recorded in
 [ADR 024](../../adr/024-a-validated-release-is-promoted-by-a-declared-path.md).
 
 ??? QUESTION "Where are acceptance and production, then?"
 
     Outside this system's boundary, by design. The system's obligation to them ends at the
-    hand-over — a signed, self-contained artifact — and each engagement runs its own promotion
-    path from there ([The hand-over obligation](#the-hand-over-obligation)).
+    hand-over of a signed, self-contained artifact. Each engagement runs its own promotion path
+    from there ([The hand-over obligation](#the-hand-over-obligation)).
 
 ## Release
 
@@ -30,17 +29,16 @@ qualifies a change to be part of a release.
 
 What happens to a released version beyond the pipeline is decided per project
 or customer: acceptance and production are where an engagement's own
-requirements live — who signs off, on what environment, under what schedule.
+requirements live. They name who signs off, on what environment, and under what schedule.
 
 ### The hand-over obligation
 
 The system's obligation to those environments is the hand-over. A release
 hands over an artifact that is:
 
-- signed and versioned, so the deployment can prove what it received;
-- configured only through the settings the environment supplies;
-- promotable and rollable back without knowledge that lives only with the
-  people who built it.
+- Signed and versioned, so the deployment can prove what it received.
+- Configured only through the settings the environment supplies.
+- Promotable and rollable back without knowledge that lives only with the people who built it.
 
 A project that wants promotion to acceptance and production to be a declared,
 repeatable path writes that path against the released artifacts, as part of
@@ -55,11 +53,11 @@ person's own machine, and the pipeline that gates the merge.
 
 ??? INFO "The dev container"
 
-    Each developer works in their own dev container — an isolated environment with the tools,
+    Each developer works in their own dev container. It is an isolated environment with the tools,
     dependencies, and the whole system (application and its infrastructure) running on the
-    developer's machine, keeping experiments away from everyone else's work. The container is
-    itself a versioned artifact ([ADR 011](../../adr/011-the-development-environment-is-a-versioned-artifact.md));
-    setup is in the [Development Environment guide](../../../contributor-guide/development-environment.md).
+    developer's machine. It keeps experiments away from everyone else's work. The container is
+    itself a versioned artifact ([ADR 011](../../adr/011-the-development-environment-is-a-versioned-artifact.md)).
+    Setup is in the [Development Environment guide](../../../contributor-guide/development-environment.md).
 
 Developers commit to a feature branch in the version-control repository, created from
 `main`. The branch isolates the changes until they are ready for review and
@@ -69,15 +67,14 @@ testing.
 
 The test environment is the pipeline: every change is validated there before it merges into
 `main`. The pipeline runs the same checks as the
-local hooks, and then the full suite — the layers are listed in
-[Testing](testing.md):
+local hooks, and then the full suite. The layers are listed in [Testing](testing.md):
 
-- **Code quality** — formatting, linting, typing, secret scanning.
-- **Unit tests** — each module in isolation.
-- **Parity scenarios** — REST behaviour checked against Apache Atlas 2.4.0,
-  with every expectation cited from the Atlas source ([ADR 052](../../adr/052-behaviour-is-specified-by-scenarios-read-from-the-reference-source.md)).
-- **End-to-end tests** — the built image against real services, not
-  substitutes ([ADR 012](../../adr/012-validation-runs-against-real-services.md)).
+- **Code quality**: formatting, linting, typing, and secret scanning.
+- **Unit tests**: each module in isolation.
+- **Parity scenarios**: REST behaviour checked against Apache Atlas 2.4.0, with every expectation
+  cited from the Atlas source ([ADR 052](../../adr/052-behaviour-is-specified-by-scenarios-read-from-the-reference-source.md)).
+- **End-to-end tests**: the built image against real services, not substitutes
+  ([ADR 012](../../adr/012-validation-runs-against-real-services.md)).
 
 When the automated tests pass, the feature branch is ready for review: one
 reviewer confirms independent understanding, and the change merges with two
@@ -85,8 +82,8 @@ human signatures ([ADR 044](../../adr/044-every-change-carries-two-human-signatu
 
 !!! IMPORTANT "A green pipeline is necessary, not sufficient"
 
-    The pipeline proves the change works; two humans sign that it is right — the task owner, who
-    can explain the change, and one reviewer, who confirms independent understanding. A merge with green
+    The pipeline proves the change works. Two humans sign that it is right: the task owner, who can
+    explain the change, and one reviewer, who confirms independent understanding. A merge with green
     checks and one signature is a process violation, not a shortcut
     ([ADR 043](../../adr/043-ai-assisted-review-informs-the-signatures-it-does-not-replace-them.md)
     keeps AI review advisory for the same reason).

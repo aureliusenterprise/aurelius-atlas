@@ -126,7 +126,7 @@ Any acceptable arrangement must deliver:
 - The root file stays small by design: growth there signals a rule that belongs
   one level down — a review judgement, not an automation.
 
-??? question "Why not one file at the root — isn't that simpler?"
+??? question "Why not one file at the root — is not that simpler?"
 
     It fails at scale in both directions. It grows past the context window it
     exists to fit (R2), and conventions written far from their code are the

@@ -1,17 +1,17 @@
 # TLS Certificates
 
-How local TLS material is declared, issued, and cleaned up in this repository. The architecture
-rule it serves — every path TLS with verification, plaintext exceptions named — is
-[Data Encryption](../architecture/platform/security/data-encryption.md); the security record is
-[ADR 039](../architecture/adr/039-data-is-protected-where-it-travels-and-where-it-rests.md).
-This page is the practitioner's walkthrough.
+This page explains how local TLS material is declared, issued, and cleaned up in this repository. The
+architecture rule is that every path uses TLS with verification, and plaintext exceptions are named. See
+[Data Encryption](../architecture/platform/security/data-encryption.md) and the security record
+[ADR 039](../architecture/adr/039-data-is-protected-where-it-travels-and-where-it-rests.md). This page gives
+the practical steps.
 
 ## Declare: `tls.json`
 
-Each project that serves or consumes TLS owns a `tls.json` listing the certificates it needs:
-the service names, keystore formats, and truststores that project's `serve` and `e2e` targets
-consume. The server, the identity provider slice, and the observability slice each declare their
-own; there is no central certificate manifest.
+Each project that serves or consumes TLS owns a `tls.json`. It lists the certificates the project needs:
+service names, keystore formats, and truststores that the project's `serve` and `e2e` targets consume. The
+server, the identity provider slice, and the observability slice each declare their own. There is no central
+certificate manifest.
 
 ## Issue: `nx certgen`
 
@@ -27,10 +27,10 @@ npx nx certgen <project>    # issue this project's material into its certs/ dire
 
 ??? INFO "Why the CA lives outside the repository"
 
-    Trust is installed, not cloned: the root CA sits in mkcert's per-machine store, where the
-    operating system's trust machinery finds it. Committing a CA would ship a trust decision;
-    `certgen` reissues material per machine instead, so a fresh clone becomes trusted by running
-    `nx certgen`, not by receiving a key.
+    Trust is installed, not cloned. The root CA sits in mkcert's per-machine store, where the
+    operating system's trust machinery finds it. Committing a CA ships a trust decision. Instead,
+    `certgen` reissues material per machine. A fresh clone becomes trusted by running `nx certgen`,
+    not by receiving a key.
 
 - Generation is on demand: `serve` and `e2e` targets declare a `certgen` dependency, which itself
   depends on `decrypt`, because truststore passwords live encrypted in each project's `.env.enc`

@@ -67,8 +67,17 @@ if [[ -f $CHART/Chart.yaml ]]; then
 fi
 MCP_HOST_ENABLED=${MCP_HOST_ENABLED:-false}
 TENANCY_ENABLED=${TENANCY_ENABLED:-false}
+EMBEDDER_ENABLED=${EMBEDDER_ENABLED:-false}
+# The search mode a browser starts with: words, semantic or hybrid. Unset, it
+# follows the embedder: Both (hybrid) when it runs, Words when it does not.
+if [[ $EMBEDDER_ENABLED == true ]]; then
+    DEFAULT_SEARCH_MODE=${DEFAULT_SEARCH_MODE:-hybrid}
+else
+    DEFAULT_SEARCH_MODE=${DEFAULT_SEARCH_MODE:-words}
+fi
 SERVER_IMAGE_TAG=${SERVER_IMAGE_TAG:-}
 WEBAPP_IMAGE_TAG=${WEBAPP_IMAGE_TAG:-}
+EMBEDDER_IMAGE_TAG=${EMBEDDER_IMAGE_TAG:-}
 
 EG_NS=envoy-gateway-system
 GATEWAY_CLASS=envoy-gateway
@@ -141,6 +150,20 @@ check_preflight() {
         REASON="missing tools: ${missing[*]}"
         return 1
     fi
+    # The release step compares with a server dry run (`--dry-run=server`), which
+    # Helm reads only from 3.13: an older one fails that dry run, so every check
+    # reports the release as changed and every apply upgrades it again.
+    local helm_version major minor
+    helm_version=$("$HELM" version --template '{{.Version}}' 2> /dev/null)
+    IFS=. read -r major minor _ <<< "${helm_version#v}"
+    if [[ ! $major =~ ^[0-9]+$ || ! $minor =~ ^[0-9]+$ ]]; then
+        REASON="cannot read the version of $HELM (${helm_version:-no answer}): Helm 3.13 or newer is needed"
+        return 1
+    fi
+    if ((major < 3 || (major == 3 && minor < 13))); then
+        REASON="Helm $helm_version is too old: install Helm 3.13 or newer (--dry-run=server)"
+        return 1
+    fi
     python3 -c 'import yaml' 2> /dev/null || {
         REASON="python3 has no PyYAML"
         return 1
@@ -201,6 +224,8 @@ global:
 atlas-webapp:
     image:
         tag: "$WEBAPP_IMAGE_TAG"
+    config:
+        defaultSearchMode: $DEFAULT_SEARCH_MODE
     nginx:
         trustedProxyCIDRs: ["$POD_CIDR"]
 atlas-server:
@@ -210,6 +235,12 @@ atlas-server:
     tenancy:
         enabled: $TENANCY_ENABLED
         tenants:${tenants:+$'\n'}${tenants:- []}
+    embedding:
+        enabled: $EMBEDDER_ENABLED
+atlas-embedder:
+    enabled: $EMBEDDER_ENABLED
+    image:
+        tag: "$EMBEDDER_IMAGE_TAG"
 atlas-keycloak:
     networkPolicy:
         egress:

@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
     EntityCard as ViewCard,
     FacetEntry,
+    ViewSearchAnswer,
     ViewSearchFilters,
     ViewSearchMode,
     ViewSearchRequest,
@@ -11,10 +12,11 @@ import {
 } from "aurelius-atlas-data-access";
 import { FacetItem } from "aurelius-atlas-ui";
 
-import { SearchMode, SearchModeService } from "../settings/search-mode.service";
+import { SearchModeService } from "../settings/search-mode.service";
 import { nameDisplay } from "./meta/type-display";
 import { TYPE_ICONS } from "./meta/type-icons";
 import { type AlertNotice } from "./shared/alert-on-failure";
+import { ReadIntoSignals } from "./shared/read-into-signals";
 
 /** The door's type-facet key (VSR-06) — the one facet the screen filters on (DD-426). */
 const TYPE_FACET = "typeName";
@@ -116,6 +118,10 @@ export class SearchStore {
 
     private readonly searchMode = inject(SearchModeService);
 
+    /** The read seam (22.2): owns loading, the supersede guard, the teardown.
+     * Declared before {@link loading}, which reads it. */
+    private readonly read = new ReadIntoSignals<ViewSearchAnswer>();
+
     /** The last page came back full: by meaning, the sign there is more (SBW-04, DD-479). */
     private readonly lastPageFull = signal(true);
 
@@ -177,8 +183,10 @@ export class SearchStore {
     /** The header's count (SBW-04, DD-479, VSR-05): the entities shown by meaning, the door's count by words. */
     readonly shownCount = computed(() => (this.byMeaning() ? this.entries().length : this.total()));
 
-    /** A page is in flight — the container's spinner (SRH-04). */
-    readonly loading = signal(false);
+    /** A page is in flight — the container's spinner (SRH-04). Owned by the
+     * seam (FCH-03): it clears only for the current ask, so an answer for a
+     * superseded search no longer flickers it off while the newest read runs. */
+    readonly loading = this.read.loading;
 
     /**
      * The session type selection (SDX-04/06, DD-425): the explore buttons'
@@ -205,7 +213,9 @@ export class SearchStore {
         const rows = this.typeRows();
         const aliases = this.aliasRows();
         const typeAsked = this.facetKeys().includes(TYPE_FACET);
-        if (rows.length > 0 || typeAsked) {
+        // The alias rows ride the type menu (SDX-12), so an answer carrying an alias facet
+        // without a type facet still shows them (SDX-11's title rule does not hide them).
+        if (rows.length > 0 || typeAsked || aliases.length > 0) {
             const selected = this.typeSelection();
             const ticked = new Set(this.aliasSelection().map((pair) => pairKey(pair.alias, pair.typeName)));
             views.push({
@@ -275,7 +285,7 @@ export class SearchStore {
     constructor() {
         // A mode chosen in the settings panel searches the shown query again
         // (SBX-02); the store ends with the search subtree, and so does this.
-        this.searchMode.changed.pipe(takeUntilDestroyed()).subscribe((mode) => this.modeChanged(mode));
+        this.searchMode.changed.pipe(takeUntilDestroyed()).subscribe(() => this.modeChanged());
     }
 
     /** Mark the held failures shown ({@link alertOnFailure}, DD-871). */
@@ -350,7 +360,8 @@ export class SearchStore {
     toggleType(value: string, checked: boolean, aliasOfType?: string): void {
         if (aliasOfType === undefined) {
             const selected = this.typeSelection();
-            this.typeSelection.set(checked ? [...selected, value] : selected.filter((name) => name !== value));
+            const left = selected.filter((name) => name !== value);
+            this.typeSelection.set(checked ? [...left, value] : left);
         } else {
             const pairs = this.aliasSelection();
             const wanted = { alias: value, typeName: aliasOfType };
@@ -374,11 +385,12 @@ export class SearchStore {
     /**
      * A new mode from the settings (SBX-02, SBW-05): a search that has a
      * query restarts at its first page, the type selection kept; without a
-     * query there is nothing to search differently.
-     * @param mode the stored mode
+     * query there is nothing to search differently. The mode is already
+     * stored when `changed` emits (`SearchModeService.set` writes the
+     * preference first), so the query is the whole condition.
      */
-    private modeChanged(mode: SearchMode): void {
-        if (mode === this.mode() && this.queryText().trim() !== "") {
+    private modeChanged(): void {
+        if (this.queryText().trim() !== "") {
             this.restart(true);
         }
     }
@@ -456,26 +468,23 @@ export class SearchStore {
 
     /**
      * Run the current search's next page (SDX-01, VSR-03): one door, whatever
-     * the mode — the body's `mode` key names it (ASV-01, DD-602).
+     * the mode — the body's `mode` key names it (ASV-01, DD-602). The read
+     * seam holds the lifecycle (22.2, DD-907): a newer ask supersedes the one
+     * in flight, so a restart's fresh ask drops the old query's late answer
+     * (FCH-01), and the provider's destroy ends the read (FCH-04).
      */
     private load(): void {
-        if (this.loading()) {
-            return;
-        }
         this.searched = true;
         const byMeaning = this.byMeaning();
-        this.loading.set(true);
-        this.door.search(this.request()).subscribe({
+        this.read.ask(this.door.search(this.request()), {
             next: (answer) => {
                 this.total.set(answer.total);
                 this.entries.update((entries) => [...entries, ...answer.cards]);
                 this.lastPageFull.set(answer.cards.length >= SearchStore.PAGE_SIZE);
                 this.offset += SearchStore.PAGE_SIZE;
                 this.applyFacets(answer.facets);
-                this.loading.set(false);
             },
             error: (error: unknown) => {
-                this.loading.set(false);
                 if (byMeaning && isEmbeddingOff(error)) {
                     this.meaningUnavailable();
                     return;

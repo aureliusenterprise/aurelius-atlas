@@ -457,6 +457,22 @@ async def test__a_tenants_caller_reads_its_rules_with_its_own_token(
     assert search.headers["authorization"] == f"Bearer {caller}"
 
 
+@pytest.mark.covers("aurelius_atlas_validate_entity.verdicts.VerdictEngine.rules", rules=["VET-02"])
+@pytest.mark.parametrize("scheme", ["bearer", "BEARER"])
+async def test__a_case_insensitive_bearer_scheme_forwards_the_token(
+    client: httpx.AsyncClient, token: Callable[..., str], catalogue: FakeCatalogue, scheme: str
+) -> None:
+    """The gate accepts any bearer scheme case, and the upstream receives only the token (VET-02)."""
+    _answers_one_page(catalogue, NAME_RULE)
+    caller = token(organization=["demo"])
+
+    response = await client.post("/", json=DRAFT, headers={"authorization": f"{scheme} {caller}"})
+
+    assert response.status_code == 200
+    (search,) = catalogue.searches()
+    assert search.headers["authorization"] == f"Bearer {caller}"
+
+
 @pytest.mark.covers("aurelius_atlas_validate_entity.verdicts.VerdictEngine.rules", rules=["VET-03", "VET-04"])
 async def test__each_tenant_has_its_own_cached_rules(
     client: httpx.AsyncClient, token: Callable[..., str], catalogue: FakeCatalogue

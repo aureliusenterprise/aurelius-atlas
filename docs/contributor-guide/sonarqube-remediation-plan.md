@@ -40,7 +40,7 @@ repeated edit shape, so a single contributor can clear a bucket in one sitting.
 ### `python:S5778` (134 issues)
 
 The rule fires when the body of a `with pytest.raises(...)` block holds more than one call that can throw.
-Any of those calls could satisfy the `raises` check, so the test can pass without exercising the call it
+Any of those calls can satisfy the `raises` check, so the test can pass without exercising the call it
 means to test. The message reads "Refactor this exception test to have only one invocation possibly throwing
 an exception."
 
@@ -124,7 +124,7 @@ that step resolves dependencies from the wheel's `Requires-Dist` metadata. The f
 
 ### WP-2: the BLOCKER issues (5)
 
-Four are quick; one needs a decision.
+Four are quick. One needs a decision.
 
 | Rule               | Count | Fix                                          |
 | ------------------ | ----- | -------------------------------------------- |

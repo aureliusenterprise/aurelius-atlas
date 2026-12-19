@@ -1,1 +1,8 @@
 {{- include "atlas-webapp.requireValues" (dict "values" .Values) }}
+{{- /* CHT-179 (DD-1035): the starting search mode names one of the SPA's
+modes, or is empty; anything else would fail the SPA's bootstrap (SHL-02). */ -}}
+{{- with .Values.config.defaultSearchMode }}
+{{- if not (has . (list "words" "semantic" "hybrid")) }}
+{{- fail (printf "config.defaultSearchMode must be words, semantic or hybrid, not %q" .) }}
+{{- end }}
+{{- end }}

@@ -33,8 +33,8 @@ Today nobody is told anything. The collection point holds the signals and a
 person reads them when they already suspect something — so the system's
 failures are discovered by whoever notices a symptom, usually a person outside
 the system, after the fact. The collection point's own storage can fill, a part
-can stop emitting and the picture simply goes quiet, **and neither event
-announces itself.**
+can stop emitting and the picture goes quiet, **and neither event announces
+itself.**
 
 The tension is between noticing and noise: **a trigger for everything trains
 people to ignore triggers, and an ignored trigger is worse than none because it
@@ -112,7 +112,7 @@ Any acceptable arrangement must deliver:
   uninstrumented part cannot raise its hand, and this record inherits that blind
   spot until each part is instrumented or excused in writing.
 
-??? question "Why is silence a trigger — isn't quiet normal?"
+??? question "Why is silence a trigger when quiet is normal?"
 
     Quiet is normal; *unexplained* quiet is the failure. A part that stops
     emitting and a collection point that stops receiving make the picture look

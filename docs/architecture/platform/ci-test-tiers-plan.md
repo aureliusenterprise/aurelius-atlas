@@ -110,7 +110,7 @@ comment:
 Classify by the scenario the test proves, not the folder it sits in: a
 parity scenario is severe-impact, a resilience probe is minor. The sweep
 records the pair beside the marker (`impact=severe, likelihood=high`) so the
-next reviewer can audit the score, not just the level.
+next reviewer can audit the score and the level.
 
 Every e2e test carries exactly one of the four markers. A guard test fails the
 build when one carries none (step 1 of the mechanism), and

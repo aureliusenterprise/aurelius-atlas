@@ -1,8 +1,8 @@
 # Understand data
 
-One record's page answers three things: what the record is, what relates to it, and who answers for
-it. Every record type uses the same shape, so a page you learn once works everywhere. The examples
-run on the imported sample catalogue, signed in as `demo_scientist`.
+One record's page answers three things: what the record is, what relates to it, and who answers for it. Every
+record type uses the same shape, so a page that you learn once works everywhere. The examples use the imported
+sample catalogue and the `demo_scientist` account.
 
 ## What the page is made of
 
@@ -17,8 +17,8 @@ From the top:
 | Card sections    | One box per related group, each a grid of cards                        |
 | Properties table | Two columns, Key and Value, of everything else the record stores       |
 
-The pencil at the top right opens the editor. It appears only for a person who can write, and
-[Change data](change-data.md) covers what it lets you do.
+The pencil at the top right opens the editor. It appears only for a person who can write. See
+[Change data](change-data.md) for what it lets you do.
 
 The dataset page below shows each part: the header, the Description box, and the stats bar with the
 record's counts.
@@ -42,8 +42,8 @@ record share one row. A propagated chip carries a marker. Open it and the marker
 records under "originates from the following sources:", each a link. Click one to open the record
 the chip came from.
 
-The breadcrumb shows the record's place in the hierarchy. It appears only for a record with a stored
-parent. A parentless record, which most datasets are, draws no trail at all, and that is normal.
+The breadcrumb shows the record's place in the hierarchy. It appears only for a record with a stored parent. A
+parentless record, which most datasets are, draws no trail. This is normal.
 
 ## The sections
 
@@ -59,8 +59,8 @@ Quality Rules**, and **Properties**. **Uses** lists the data entities this one u
 lists the data entities that use it. Each box is searchable and filterable in the same way the
 results screen is, and each counts up in the stats bar above it.
 
-Follow any card to leave this page for the record it names. That is the normal way to walk a
-catalogue: dataset to field, field to rule, record to person.
+Follow any card to open the record that it names. You can walk the catalogue from dataset to field, from field
+to rule, and from record to person.
 
 ## The people
 
@@ -69,11 +69,10 @@ A record names the people who answer for it. Only three types carry the People b
 **Data Steward(s)**, and each name links to that person's own page. A dataset page holds no People
 box, which is why `NL1-HR-001` shows none.
 
-Open a person's page and the picture inverts. A person shows one box, **Governance Responsibilities**,
-which merges everything they lead or own across five kinds of responsibility: as a domain lead, as
-the owner of an entity, as the owner of an attribute, as the steward of an entity, and as the
-steward of an attribute. Its stats bar groups the same material under **Domain Lead**, **Data
-Owner**, **Data Steward**, and **Other**.
+A person's page has a different layout. It shows one box, **Governance Responsibilities**, which merges
+everything that the person leads or owns across five kinds of responsibility: as a domain lead, as the owner of
+an entity, as the owner of an attribute, as the steward of an entity, and as the steward of an attribute. Its
+stats bar groups the same material under **Domain Lead**, **Data Owner**, **Data Steward**, and **Other**.
 
 To find who owns a subject, search for the domain, open it, and read the **Domain Lead(s)** row. Then
 open that person to see everything else they answer for.
@@ -104,6 +103,5 @@ the browser's Back button walks your jumps.
    **Domain Lead(s)** row names a person.
 4. Open that person. The **Governance Responsibilities** box lists everything they lead or own.
 
-Next, decide whether you can trust what you just read, in [Check data quality](check-data-quality.md),
-or see what a change
-affects, in [Follow lineage](follow-lineage.md).
+To judge whether you can trust what you read, see [Check data quality](check-data-quality.md). To see what a
+change affects, see [Follow lineage](follow-lineage.md).

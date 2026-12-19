@@ -7,6 +7,7 @@ import { TestBed } from "@angular/core/testing";
 import Keycloak from "keycloak-js";
 
 import { AlertsStore } from "../alerts/alerts.store";
+import { resetSignInLockForTests } from "../keycloak-login";
 import { NO_TENANCY, type Tenancy, TENANCY } from "../tenancy";
 import { SessionExpiry } from "./session-expiry";
 
@@ -28,6 +29,16 @@ function setup(tenancy: Tenancy = NO_TENANCY, login = vi.fn().mockResolvedValue(
 }
 
 describe("SessionExpiry (ALR-13)", () => {
+    // `signInOnce` holds a module-level lock for the page load (DD-1028), and
+    // the door reaches it through `SessionExpiry`. The suite runs non-isolated,
+    // so that lock is shared across every spec file on the worker: a file that
+    // leaves a sign-in in flight (the `keycloak-login` spec's never-settling
+    // navigation) would strand this door on a lock it never took. Each test
+    // starts from an unlocked page, so the door always calls `login`.
+    beforeEach(() => {
+        resetSignInLockForTests();
+    });
+
     it("warns and signs in to the page shown", () => {
         const { expiry, alerts, login } = setup();
 

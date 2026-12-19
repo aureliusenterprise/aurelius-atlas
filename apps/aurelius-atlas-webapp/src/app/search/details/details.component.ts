@@ -3,7 +3,7 @@ import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, effect
 import { toSignal } from "@angular/core/rxjs-interop";
 import { Title } from "@angular/platform-browser";
 import { ActivatedRoute, Router } from "@angular/router";
-import type { EntityView } from "aurelius-atlas-data-access";
+import type { EntityView, RuleScore } from "aurelius-atlas-data-access";
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import { faPenToSquare } from "@fortawesome/free-solid-svg-icons";
 import { map } from "rxjs";
@@ -45,7 +45,7 @@ import { LayoutStore } from "./sections/layout.store";
 import { loadingLabel, RelatedSectionsStore, type SectionView } from "./sections/related-sections.store";
 import { DATA_QUALITY_NOT_AVAILABLE, hasGovQualityBox, hasLineageBox } from "./sections/layouts";
 import { hasScoreSource, qualityRows, scorePercent } from "../shared/quality-mapping";
-import type { StatDef } from "./sections/section.model";
+import type { StatDef, TypeLayout } from "./sections/section.model";
 import { peopleRowsOfSections } from "../shared/people";
 import { trailOf } from "../shared/trail";
 import { cardTypeAlias } from "../shared/type-alias";
@@ -449,12 +449,17 @@ export class Details {
         // The document title names the entity once it answers (TITLE-001,
         // WCAG 2.4.2): the title strategy set the route's fallback on
         // arrival, and the data moment replaces it — the strategy owns
-        // navigation, this owns the entity (title-strategy.ts).
+        // navigation, this owns the entity (title-strategy.ts). With no
+        // entity (a 404, a failed read, or a new guid still loading) the
+        // tab returns to the fallback rather than keeping the previous
+        // entity's name.
         const titleService = inject(Title);
         const appName = inject(APP_CONFIG).appName;
         effect(() => {
             if (this.entity()) {
                 titleService.setTitle(`${this.title()} - ${appName}`);
+            } else {
+                titleService.setTitle(`${this.titleFallback} - ${appName}`);
             }
         });
 
@@ -498,21 +503,60 @@ export class Details {
         effect(() => {
             this.layoutState.resolve(this.entity()?.typeName ?? null);
         });
+        // The verdict read follows the rule (DET-51): the layout carrying a
+        // Compliance Chart is the rule page and only the rule page, so its
+        // arrival asks the door once per entity, and every other entity
+        // asks nothing. The save re-read re-asks — the sections store's rule.
+        // Declared ahead of the seed effect below so a re-read blanks its rows
+        // before the seed reads them (finding 8).
+        effect(() => {
+            const view = this.entity();
+            this.ruleVerdicts.load(this.layout()?.complianceChart === undefined ? null : view);
+        });
         // The rule page's verdict boxes seed from the verdict rows (DD-848):
-        // the read effect below hands the screen its rows, and every arrival
+        // the read effect above hands the screen its rows, and every arrival
         // re-seeds — the sections store's rule for a new view. The two
         // computeds keep the effect awake across the read (DET-51). The field
         // page's rules box gets the view's own rule score rows the same way
         // (DET-65, DET-66, DD-865): no request, the view already carries them.
+        //
+        // Finding 8: the verdict read replaces its record twice per arrival
+        // (the ask, then the answer), and each replacement handed this effect
+        // two fresh GUID arrays. Re-seeding on the array identity re-POSTed
+        // every chunk of both boxes for a set that had not moved, so the seed
+        // rides the contents: the view and the layout by identity (DET-17's
+        // rule — the save re-read must re-seed), the two verdict sets by their
+        // GUIDs.
+        let seeded: SeedKey | null = null;
         effect(() => {
+            const view = this.entity();
+            const layout = this.layoutState.layout();
+            const nonCompliant = this.ruleVerdicts.nonCompliantGuids();
+            const compliant = this.ruleVerdicts.compliantGuids();
+            const ruleScores = view?.ruleScores ?? NO_RULE_SCORES;
+            const key: SeedKey = {
+                view,
+                layout,
+                nonCompliant: nonCompliant.join("\u0000"),
+                compliant: compliant.join("\u0000"),
+                ruleScores,
+            };
+            if (sameSeedKey(seeded, key)) {
+                return; // nothing the boxes seed from actually moved (finding 8)
+            }
+            if (seeded !== null && isVerdictReadTransient(seeded, key, this.ruleVerdicts.loading())) {
+                // The verdict read blanks its rows before its answer lands. For
+                // a re-read of the shown rule that is a flicker, not a change:
+                // the boxes keep their cards, and the answer's own pass seeds
+                // them — or leaves them alone when the GUIDs match (finding 8).
+                return;
+            }
+            seeded = key;
             this.sections.seed(
-                this.entity(),
-                this.layoutState.layout(),
-                {
-                    "related-non-compliants": this.ruleVerdicts.nonCompliantGuids(),
-                    "related-compliants": this.ruleVerdicts.compliantGuids(),
-                },
-                this.entity()?.ruleScores ?? [],
+                view,
+                layout,
+                { "related-non-compliants": nonCompliant, "related-compliants": compliant },
+                ruleScores,
             );
         });
         // The rule box follows the entity (DET-42): every arrival re-reads,
@@ -520,14 +564,6 @@ export class Details {
         // m4i layout except the rule page carries the box (DET-48).
         effect(() => {
             this.govQuality.load(hasGovQualityBox(this.layout()) ? this.entity() : null);
-        });
-        // The verdict read follows the rule (DET-51): the layout carrying a
-        // Compliance Chart is the rule page and only the rule page, so its
-        // arrival asks the door once per entity, and every other entity
-        // asks nothing. The save re-read re-asks — the sections store's rule.
-        effect(() => {
-            const view = this.entity();
-            this.ruleVerdicts.load(this.layout()?.complianceChart === undefined ? null : view);
         });
 
         // A deep link's anchor lands when its box arrives (DET-25, DD-381).
@@ -788,6 +824,72 @@ export class Details {
  * no keyword, sort, facet, page, or count line (DET-57).
  */
 type DetailsSectionView = SectionView | GovSectionView | ScoreSectionView;
+
+/** The empty rule-score rows, so a view that carries none keeps one identity
+ * across effect passes (finding 8): a fresh `[]` would read as a change. */
+const NO_RULE_SCORES: readonly RuleScore[] = [];
+
+/**
+ * What the card sections seed from (finding 8): the seed's inputs, compared
+ * before {@link RelatedSectionsStore.seed} runs. The view and the layout ride
+ * identity — DET-17's rule is that a new view re-seeds, the save re-read
+ * among them — and the two verdict GUID sets ride their contents, because the
+ * verdict read hands the screen a fresh array on every pass (DD-848).
+ */
+interface SeedKey {
+    view: EntityView | null;
+    layout: TypeLayout | undefined;
+    nonCompliant: string;
+    compliant: string;
+    ruleScores: readonly RuleScore[];
+}
+
+/**
+ * Whether two seeds ask for the same boxes (finding 8).
+ * @param previous the last seed the screen ran, or null before the first
+ * @param next what the current effect pass would seed from
+ * @returns true when nothing the boxes draw from moved
+ */
+function sameSeedKey(previous: SeedKey | null, next: SeedKey): boolean {
+    return (
+        previous !== null &&
+        previous.view === next.view &&
+        previous.layout === next.layout &&
+        previous.nonCompliant === next.nonCompliant &&
+        previous.compliant === next.compliant &&
+        previous.ruleScores === next.ruleScores
+    );
+}
+
+/**
+ * Whether the verdict rows are blanked only for the duration of a re-read of
+ * the rule already on screen (finding 8). {@link RuleVerdictsStore.load} clears
+ * its rows before it asks, so every re-read — the editor's save re-read among
+ * them — passes through "no GUIDs" on its way back to the same ones. Seeding
+ * through that window would empty both boxes and re-POST every chunk of each
+ * for a set that is about to come back identical, which is the storm this
+ * closes. The answer's own pass seeds whatever it holds, so a read that really
+ * does return nothing still empties the boxes (DET-55).
+ *
+ * The skip is for the same rule only: a different guid is a different page,
+ * and its boxes clear at once rather than showing the previous rule's cards
+ * until the answer lands.
+ * @param previous the last seed the screen ran
+ * @param next what the current effect pass would seed from
+ * @param loading whether the verdict read is in flight
+ * @returns true when the pass is the read's blanking and should be skipped
+ */
+function isVerdictReadTransient(previous: SeedKey, next: SeedKey, loading: boolean): boolean {
+    return (
+        loading &&
+        next.layout?.complianceChart !== undefined &&
+        previous.view?.guid === next.view?.guid &&
+        next.ruleScores === previous.ruleScores &&
+        next.nonCompliant === "" &&
+        next.compliant === "" &&
+        (previous.nonCompliant !== "" || previous.compliant !== "")
+    );
+}
 
 /**
  * The Data Quality score box as the template draws it (DET-56, DD-852):

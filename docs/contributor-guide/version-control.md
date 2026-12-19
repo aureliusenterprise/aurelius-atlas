@@ -1,21 +1,19 @@
 # Version Control
 
-Every change arrives on a branch, is titled by the conventional-commit format,
-and merges only after the gate is green and two humans have signed
+Every change arrives on a branch and uses the conventional-commit format for its title. The change merges only
+after the gate is green and two humans sign
 ([ADR 044](../architecture/adr/044-every-change-carries-two-human-signatures.md)).
-This page is the mechanics; the rules behind them are the records.
+This page describes the mechanics. The records contain the rules behind them.
 
 ## Branching
 
-Always create a new branch for your changes. Working on `main` directly makes
-parallel contributions collide, and the two-signature gate has nothing to
-guard — a pull request exists only once the work leaves `main`.
+Always create a new branch for your changes. Working on `main` directly makes parallel contributions collide.
+The two-signature gate has nothing to guard. A pull request exists only once the work leaves `main`.
 
-??? QUESTION "Why should I create a new branch?"
+??? QUESTION "Why do I create a new branch?"
 
-    Creating a new branch allows you to work on your changes without affecting
-    the `main` branch. This makes it easier to collaborate with others and
-    keep the codebase clean.
+    A new branch lets you work on your changes without affecting the `main` branch. It also helps you
+    collaborate with others and keep the codebase clean.
 
 First, pull the latest changes from the `main` branch:
 
@@ -23,7 +21,7 @@ First, pull the latest changes from the `main` branch:
 git pull main
 ```
 
-Next, create a new branch with the following command:
+Create a new branch with this command:
 
 ```bash
 git checkout -b "<YOUR_BRANCH_NAME>"
@@ -65,21 +63,19 @@ Replace `<FILES>` with the files to stage (`.` stages all), and
     and commit your changes. For example, VS Code has a built-in Git interface
     that you can use.
 
-??? QUESTION "How often should I commit my changes?"
+??? QUESTION "How often do I commit my changes?"
 
-    It's a good practice to commit your changes often. This allows you to
-    track your progress and revert changes if needed.
+    Commit your changes often. This helps you track your progress and revert changes if needed.
 
 ### Automated Checks
 
-The project includes pre-commit hooks to ensure your code meets the quality
-standards. These hooks run automatically before each commit. They are the
-local half of the gate — the same rule set the pipeline runs
-([ADR 014](../architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere.md))
-— and they perform the following checks:
+The project includes pre-commit hooks that make sure that your code meets the quality standards. These hooks
+run automatically before each commit. They are the local half of the gate, the same rule set the pipeline runs
+([ADR 014](../architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere.md)). They perform the
+following checks:
 
 - Check JSON, TOML, and YAML files for syntax errors
-- Ensure files end with a newline
+- Make sure that files end with a newline
 - Trim trailing whitespace
 - Lint and format Python code with [Ruff](https://docs.astral.sh/ruff/)
 - Check for Python type issues with [Pyright](https://github.com/microsoft/pyright)
@@ -111,16 +107,14 @@ Once you have completed your changes, create a pull request: push your branch
 and [open it on GitHub](https://github.com/aureliusenterprise/aurelius-atlas/compare)
 with your branch as the source and `main` as the base.
 
-Give the pull request a title that summarizes the change and follows the
-conventional commit format — the title becomes the changelog entry. In the
-description, provide a brief overview of the changes and any relevant
-information for reviewers, including the conversion increment the change
-belongs to and the records it touches
+Give the pull request a title that summarizes the change and follows the conventional commit format. The title
+becomes the changelog entry. In the description, provide a brief overview of the changes and any relevant
+information for reviewers, including the conversion increment the change belongs to and the records it touches
 ([ADR 051](../architecture/adr/051-the-conversion-proceeds-in-specified-increments.md)).
 
 ??? EXAMPLE "Pull Request Description"
 
-    Here's an example of a good pull request description:
+    Here is an example of a good pull request description:
 
     ```plaintext
     # feat: serve admin status endpoint
@@ -160,14 +154,14 @@ before the change can merge.
 Every pull request carries two human signatures before it merges
 ([ADR 044](../architecture/adr/044-every-change-carries-two-human-signatures.md)):
 
-1. **The task owner** — the person who asked for the change, who can explain
+1. **The task owner** is the person who asked for the change, who can explain
    it, and who states in the description how far they verified it locally.
-2. **One reviewer** — a second person who confirms independent understanding.
-   Choose the reviewer partly for who should learn the area, so review
+2. **One reviewer** is a second person who confirms independent understanding.
+   Choose the reviewer partly for who must learn the area, so review
    doubles as knowledge spread.
 
-A merge button that refuses the merge without the second approval enforces
-the rule; approving quickly to clear a queue is how a fast queue erodes it.
+A merge button that refuses the merge without the second approval enforces the rule. Approving quickly to
+clear a queue erodes it.
 
 ??? QUESTION "How do I request a review?"
 
@@ -175,18 +169,17 @@ the rule; approving quickly to clear a queue is how a fast queue erodes it.
     [assigning them as a reviewer](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/requesting-a-pull-request-review)
     to your pull request.
 
-An assistant may produce, test, and review a change — and signs nothing
+An assistant can produce, test, and review a change. It signs nothing
 ([ADR 043](../architecture/adr/043-ai-assisted-review-informs-the-signatures-it-does-not-replace-them.md)).
 
 #### Giving Feedback
 
-When providing feedback on a pull request, be constructive and specific.
-Point out areas for improvement and suggest possible solutions. If you have
-any questions or concerns, don't hesitate to ask the author for clarification.
+When providing feedback on a pull request, be constructive and specific. Point out areas for improvement and
+suggest possible solutions. If you have any questions or concerns, ask the author for clarification.
 
-A code review should focus on the following aspects:
+A code review must focus on the following aspects:
 
-- Correctness and functionality
+- Correctness and function
 - Code quality and readability
 - Adherence to the project guidelines
 
@@ -201,10 +194,9 @@ A code review should focus on the following aspects:
     - The tests cover most of the rules, but rule ENT-04 has no test naming it. Could you add one?
     ```
 
-Always be respectful and considerate when giving feedback. Remember that the
-goal is to improve the code and help the author grow as a developer.
+Always be respectful and considerate when giving feedback. Remember that the goal is to improve the code and
+help the author grow as a developer.
 
 !!! SUCCESS "Be Positive"
 
-    Don't forget to acknowledge the positive aspects of the contribution as
-    well!
+    Acknowledge the positive aspects of the contribution as well!

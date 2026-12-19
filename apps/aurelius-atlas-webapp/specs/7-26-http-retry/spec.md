@@ -32,10 +32,10 @@ the half that also covers proxy restarts and every other dead wire.
 
 ## Semantics
 
-| Id     | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| APC-12 | An `HttpClient` call whose method is idempotent (GET, HEAD, OPTIONS, PUT, DELETE) and whose failure is a dead connection (status 0, or a 502/503/504) is resent once, after a 150 ms wait. A POST is never resent: a POST whose response died can already be applied, and a second POST writes twice. A 4xx or a 500 is an answer the server chose and passes through untouched. After the one resend, the second failure reaches the caller unchanged. |
-| APC-13 | The retry interceptor is innermost in the chain. The alerts reporter (ALR-05) and the OTel interceptor (SHL-14) observe only the outcome after the retry: a call the resend saves produces no alert and no failed span, and a call that fails twice still produces its one alert.                                                                                                                                                                       |
+| Id     | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| APC-12 | An `HttpClient` read (GET, HEAD, OPTIONS) whose failure is a dead connection (status 0, or a 502/503/504) is resent once, after a 150 ms wait. No write is resent, including the methods HTTP calls idempotent: a PUT or DELETE whose first attempt was applied answers 409 or 404 on the resend, so a saved write would surface as a failure. A POST is never resent either: a POST whose response died can already be applied, and a second POST writes twice. A 4xx or a 500 is an answer the server chose and passes through untouched. After the one resend, the second failure reaches the caller unchanged. |
+| APC-13 | The retry interceptor is innermost in the chain. The alerts reporter (ALR-05) and the OTel interceptor (SHL-14) observe only the outcome after the retry: a call the resend saves produces no alert and no failed span, and a call that fails twice still produces its one alert.                                                                                                                                                                                                                                                                                                                                  |
 
 ## Java origin
 
@@ -46,14 +46,15 @@ a ported behaviour.
 
 ## Deviations
 
-DV-145: the browser resends an idempotent failed call once. Atlas 2.4.0's
-client never resends.
+DV-145: the browser resends a failed read once. Atlas 2.4.0's client never
+resends.
 
 ## Acceptance
 
 - `apps/aurelius-atlas-webapp/src/app/http/retry-http.interceptor.spec.ts` —
   the APC-12 matrix: the saved GET, the saved 502, the give-up after one
-  resend, the untouched POST, the untouched 404/500, the resent DELETE.
+  resend, the untouched POST, the untouched 404/500, the untouched PUT and
+  DELETE.
 - `apps/aurelius-atlas-webapp/src/app/app.config.spec.ts` — the APC-13 pins
   through the real chain: a status-0 failure the retry saves reaches the
   caller with no alert, and a twice-failed call still alerts once.

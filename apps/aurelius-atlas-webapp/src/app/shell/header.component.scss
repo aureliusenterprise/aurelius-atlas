@@ -19,3 +19,23 @@
     text-align: inherit;
     width: 100%;
 }
+
+/*
+ * The Admin menu (ADN-01, ADN-04, DD-1030): a Bulma dropdown in the utility
+ * group. The wrapper stretches to the bar's height so its button lines up
+ * with the gear and the bell, and the button sheds the UA's button chrome so
+ * the shared `navbar-item` rules carry its ink, plate and hover like its
+ * anchor neighbours. The panel's entry wears the menu's ink, not a link blue.
+ */
+.aurelius-admin-menu {
+    align-items: stretch;
+    display: flex;
+}
+
+.aurelius-admin-trigger {
+    background: none;
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+    gap: 0.25rem;
+}

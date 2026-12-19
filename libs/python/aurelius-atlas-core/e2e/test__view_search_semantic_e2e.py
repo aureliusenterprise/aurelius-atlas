@@ -27,9 +27,9 @@ NEAR = [1.0, 0.0]
 async def embedded_door(dev_store: ElasticsearchStore, prefix: str) -> ViewSearchEngine:
     """The door over the sample entities in indices of ``prefix``, each with its two-dimension embedding."""
     documents = ElasticsearchEntityDocuments(dev_store.client, prefix, embedding_dimensions=2)
-    store = EntityStore(sample_registry(), documents)
+    store = EntityStore(sample_registry(catalogue=True), documents)  # the door holds m4i_ types (AVR-14)
     await store.prepare()
-    await store.write([EntityChange(entity) for entity in sample_entities(store.registry)])
+    await store.write([EntityChange(entity) for entity in sample_entities(store.registry, catalogue=True)])
     registry = store.registry
     for guid, vector in VECTORS.items():
         found = (await documents.get([guid]))[guid]
@@ -55,13 +55,16 @@ async def test__the_nearest_come_first_filtered_paged_and_faceted(
         {"query": "anything", "mode": "semantic", "limit": 3, "facets": ["typeName"]}, vector=NEAR
     )
     columns = await door.search(
-        {"query": "anything", "mode": "semantic", "filters": {"typeName": "s_column"}, "limit": 3}, vector=NEAR
+        {"query": "anything", "mode": "semantic", "filters": {"typeName": "m4i_s_column"}, "limit": 3}, vector=NEAR
     )
     paged = await door.search({"query": "anything", "mode": "semantic", "offset": 1, "limit": 2}, vector=NEAR)
 
     assert cards(first) == ["t", "c1", "c3"]
     assert first["total"] == 3  # the answer's hits, not the population of five (ASV-04)
-    assert first["facets"]["typeName"] == [{"value": "s_column", "count": 2}, {"value": "s_table", "count": 1}]
+    assert first["facets"]["typeName"] == [
+        {"value": "m4i_s_column", "count": 2},
+        {"value": "m4i_s_table", "count": 1},
+    ]
     assert cards(columns) == ["c1", "c3", "c2"]  # the filter applies before the nearest are picked (ASV-03)
     assert cards(paged) == ["c1", "c3"]
 

@@ -189,6 +189,36 @@ describe("ClassificationDialog rename (CLD-09)", () => {
 
         expect(field("classification-name-en-US")?.value).toBe("Beta");
     });
+
+    it("CLD-09: an input change while the dialog is open leaves the person's edits alone", () => {
+        const { fixture, element, type, field, save, drafts } = render({
+            entityTypes: ["m4i_data_entity", "m4i_dataset"],
+        });
+
+        type("classification-name-en-US", "High risk");
+        type("classification-internal-name", "risk_high");
+        const types = element.querySelector<HTMLInputElement>("#editor-classification-input");
+        if (types === null) {
+            throw new Error("no entity types field");
+        }
+        types.value = "m4i_data_entity";
+        types.dispatchEvent(new Event("input"));
+        types.dispatchEvent(new KeyboardEvent("keyup", { key: "Enter" }));
+        fixture.detectChanges();
+
+        // The page re-reads while the dialog is open: the inputs change under it.
+        fixture.componentRef.setInput("initialNames", { "en-US": "Beta", "nl-NL": "Bèta" });
+        fixture.componentRef.setInput("initialEntityTypes", ["m4i_dataset"]);
+        fixture.componentRef.setInput("entityTypes", ["m4i_data_entity", "m4i_dataset", "m4i_person"]);
+        fixture.detectChanges();
+
+        expect(field("classification-name-en-US")?.value).toBe("High risk");
+        expect(field("classification-internal-name")?.value).toBe("risk_high");
+        save()?.click();
+        expect(drafts).toEqual([
+            { name: "risk_high", names: { "en-US": "High risk" }, entityTypes: ["m4i_data_entity"] },
+        ]);
+    });
 });
 
 describe("ClassificationDialog shape (CLD-21)", () => {

@@ -34,7 +34,7 @@ organization runs the platform.**
   and support. That access is granted in the store, outside the catalogue's API.
 - **Trust.** A tenant trusts the operator organization unless it is deployed without that trust, or
   withdraws it later. While a tenant trusts them, the operators are members of its organization with read
-  access only, so they read it by signing in to it, as its own users do. A tenant that doesn't trust the
+  access only, so they read it by signing in to it, as its own users do. A tenant that does not trust the
   operators is closed to them through the API.
 - **Read-only, whatever is configured.** Through the API, an operator never holds more than read access in
   another tenant, even if the identity provider grants more.
@@ -50,7 +50,7 @@ Sharp edges:
 - **Direct store access bypasses trust.** The operators' store access reaches every tenant's indices,
   trusted or not. It is for running the platform, and the deployment must grant it only to the people who
   do.
-- **Types don't flow between tenants.** A type one tenant defines is invisible to the others, and an
+- **Types do not flow between tenants.** A type one tenant defines is invisible to the others, and an
   upgrade of the built-in models reaches each tenant through its own load.
 - **Each tenant multiplies the indices and background work.** The deployment's cost rises with the
   number of tenants, not only with their data.
@@ -70,7 +70,7 @@ A new tenant either starts empty, ready for its own sources, or starts with samp
 train on. Either way, it needs the base types before it can hold anything.
 
 Apache Atlas has no notion of a tenant. Its authorization grants privileges to users and groups across the
-whole catalogue. Customers can't buy isolation by configuration. Isolation by convention, such as naming
+whole catalogue. Customers cannot buy isolation by configuration. Isolation by convention, such as naming
 prefixes or classifications that mark ownership, fails open: one missed filter shows a customer's data to
 another.
 
@@ -79,7 +79,7 @@ person belong to several, and lets the person choose which one to act for at sig
 
 ## Requirements
 
-- **R1.** A tenant's users can't read or change another tenant's data, types included, through any
+- **R1.** A tenant's users cannot read or change another tenant's data, types included, through any
   endpoint.
 - **R2.** A person can belong to several tenants, with different rights in each.
 - **R3.** The tenant a request acts in is decided by the identity provider, not by anything the caller
@@ -93,7 +93,7 @@ person belong to several, and lets the person choose which one to act for at sig
 - **R8.** A tenant decides whether operators may read it through the API. By default they may.
 - **R9.** A new tenant starts with the base types, and with the sample data if its deployer chooses.
 - **R10.** Each tenant has administrators of its own, who manage its members and their roles, and who
-  can't manage any other tenant or the platform.
+  cannot manage any other tenant or the platform.
 - **R11.** Every part of the identity solution can be run as a hosted service for customers without a
   further licence, and is maintained with the identity provider itself.
 
@@ -143,7 +143,7 @@ person belong to several, and lets the person choose which one to act for at sig
       must be added to every trusting tenant, and one who leaves removed.
     - Operators' direct store access sits outside the catalogue's authorization and audit.
     - A tenant administrator controls the whole organization: its settings, groups and sign-in
-      providers. The provider can't yet grant one of these without the others.
+      providers. The provider cannot yet grant one of these without the others.
     - The provider lets a tenant administrator assign the tenant's roles to its members, but adding,
       listing or removing members also needs rights over every user of the realm. Until the provider
       scopes those rights to an organization, members join by invitation or through a platform
@@ -160,5 +160,5 @@ person belong to several, and lets the person choose which one to act for at sig
       which the platform's Keycloak trusts as that organization's identity provider. The organization's
       administrators then add and remove its people there. The platform's realm still holds the
       organization, its role groups and the operators' trust, so the catalogue decides rights as before.
-      Keycloak's own organization-scoped administration can't do this yet without exposing every user of
+      Keycloak's own organization-scoped administration cannot do this yet without exposing every user of
       the realm.

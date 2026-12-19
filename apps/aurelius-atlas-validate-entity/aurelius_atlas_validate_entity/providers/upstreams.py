@@ -59,8 +59,8 @@ def is_upstream_fact(error: BaseException) -> bool:
     search answers the caller and resets the failure counter, never opening the
     circuit.
     """
-    status: int = getattr(error, "status_code", SERVER_ERROR)
-    return BAD_REQUEST <= status < SERVER_ERROR
+    status = getattr(error, "status_code", SERVER_ERROR)
+    return isinstance(status, int) and BAD_REQUEST <= status < SERVER_ERROR
 
 
 def _tokens(source: ClientCredentialsTokenSource) -> Callable[[], str]:

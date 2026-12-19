@@ -1,15 +1,15 @@
 # Spec Map
 
-Where each increment's specification lives: `<home>/specs/<N-M-slug>/spec.md`, with its
-`DD-NNN` records in `design.md` beside it. The home is the project that owns the increment's
-rule namespace; when an increment's rules are split across two projects, both parts are named
-and they share the one rule table (the trace tool reads them as a single source, so a shared
-row repeated at different tree depths is the same rule). The columns after the home list the
-rule namespaces.
+This page gives the location of each increment's specification: `<home>/specs/<N-M-slug>/spec.md`,
+with its `DD-NNN` records in `design.md` beside it. The home is the project that owns the increment's
+rule namespace. When an increment's rules are split across two projects, both parts are named and
+they share one rule table. The trace tool reads them as a single source, so a shared row repeated at
+different tree depths is the same rule. The columns after the home list the rule namespaces.
 
 This table is the reference for a move: it fixes the home before files are touched. A move PR changes the
-Status column and nothing else here. Homes follow [ADR 002](../adr/002-modules-are-removable-slices.md) : a
-rule belongs to the project whose code it constrains.
+Status column and nothing else here. Homes follow
+[ADR 002](../adr/002-modules-are-removable-slices.md). A rule belongs to the project whose code it
+constrains.
 
 ## Moved (0.x to 10.x)
 

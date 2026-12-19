@@ -178,7 +178,7 @@
                 "infoModal": {
                     "dataOwnerDescription": "Verantwoordelijk voor het definiëren van data entiteiten binnen het data domein en voor de effectiviteit van bijbehorende beheersmaatregelen.",
                     "dataOwnerTypeName": "Data eigenaar",
-                    "dataStewardDescription": "Verantwoordelijk voor de uitvoering van beheersmaatregelen voor datamanagementn en bijbehorende initiatieven.",
+                    "dataStewardDescription": "Verantwoordelijk voor de uitvoering van beheersmaatregelen voor datamanagement en bijbehorende initiatieven.",
                     "dataStewardTypeName": "Data steward",
                     "description": "Het data‑governancemodel onderscheidt verschillende typen organisatorische rollen met betrekking tot data governance:",
                     "descriptionDescription": "De definitie van de rol",
@@ -199,7 +199,7 @@
             "technicalContext": {
                 "description": "Ik zoek naar data die is opgeslagen binnen een specifieke technische omgeving",
                 "exploreButton": "Systemen bekijken",
-                "exploringDescription": "Klik op de knop voor een overzicht van alle systemen.",
+                "exploringDescription": "Zoek op trefwoorden die betrekking hebben op het systeem, de collectie of de dataset die u zoekt.",
                 "exploringTitle": "Ik verken de technische omgevingen waarin data is opgeslagen",
                 "infoModal": {
                     "collectionDescription": "Vertegenwoordigt een verzameling datasets, bijvoorbeeld een database die doorgaans meerdere tabellen bevat.",
@@ -566,7 +566,7 @@
                     "removed": "Verwijderd",
                     "restore": "Herstel \"{{value}}\"",
                     "restoreAria": "Herstel {{name}} naar \"{{value}}\"",
-                    "restoreFailed": "Het kenmerk herstellen",
+                    "restoreFailed": "Het herstellen van het kenmerk is mislukt. Probeer het opnieuw.",
                     "restoredValue": "{{name}} teruggezet naar \"{{value}}\"",
                     "wordsLeftOut": "{{count}} woorden weggelaten"
                 },

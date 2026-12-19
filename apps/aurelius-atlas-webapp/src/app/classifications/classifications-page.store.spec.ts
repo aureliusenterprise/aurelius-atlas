@@ -1,6 +1,8 @@
 import { HttpErrorResponse, provideHttpClient } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
+import { AdminService, TypeDefsService } from "aurelius-atlas-data-access";
+import { EMPTY, of } from "rxjs";
 
 import { ClassificationNamesStore } from "../search/meta/classification-names.store";
 import {
@@ -186,6 +188,33 @@ describe("ClassificationsPageStore writes (CLD-08..CLD-10)", () => {
         expect(await removed).toBe(true);
         answerLoad(httpMock, DEFINITIONS.slice(0, 1));
         expect(store.rows().map((row) => row.name)).toEqual(["c_beta"]);
+    });
+
+    it("CLD-10: a door that completes without emitting is a failure, not a success", async () => {
+        TestBed.resetTestingModule();
+        const getTypedefs = vi.fn(() => of({ classificationDefs: [] }));
+        TestBed.configureTestingModule({
+            providers: [
+                provideFakeAppConfig(),
+                ClassificationsPageStore,
+                {
+                    provide: TypeDefsService,
+                    useValue: {
+                        deleteTypedefByName: () => EMPTY,
+                        getTypedefs,
+                        getTypedefHeaders: () => of([]),
+                    },
+                },
+                { provide: AdminService, useValue: { metrics: () => of({ data: {} }) } },
+            ],
+        });
+        const store = TestBed.inject(ClassificationsPageStore);
+
+        expect(await store.remove("c_beta")).toBe(false);
+        expect(store.error()).toContain("could not be saved");
+        expect(store.busy()).toBe(false);
+        // A failed write reads nothing again.
+        expect(getTypedefs).not.toHaveBeenCalled();
     });
 });
 

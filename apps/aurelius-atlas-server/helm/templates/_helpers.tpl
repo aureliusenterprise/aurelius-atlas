@@ -179,10 +179,28 @@ release without it sets nothing and the server answers as before (WPT-11).
 
 
 {{/*
+The embedding settings (10.23, CHT-178, VEC-08): rendered only with
+embedding.enabled, so a release without it sets nothing and embedding stays
+off (VEC-08's no-URL rule). The URL joins the co-deployed embedder's Service
+(the siblingService name rule); its CA is the server's own mounted ca.crt.
+*/}}
+{{- define "atlas-server.embeddingEnv" -}}
+{{- if .Values.embedding.enabled }}
+{{- $embedder := include "atlas-server.siblingService" (dict "name" "atlas-embedder" "release" .Release.Name "override" .Values.embedding.service) }}
+- name: AURELIUS_ATLAS_SERVER_EMBEDDING_URL
+  value: {{ printf "https://%s:%d" $embedder (int .Values.embedding.port) | quote }}
+- name: AURELIUS_ATLAS_SERVER_EMBEDDING_CA_FILE
+  value: "/etc/aurelius-atlas/tls/ca.crt"
+{{- end }}
+{{- end -}}
+
+
+{{/*
 The provisioning command's settings (WPT-08): the store join and password,
 the issuer and the server client, the provisioning client's secret (TRM-11),
 the server's config, its secret references and extra env, and the tenancy
-settings, so the command opens a tenant as the server opens one. Every
+and embedding settings, so the command opens a tenant as the server opens one
+(a tenant's entity index maps the vector field when embedding is on, VEC-03). Every
 setting the server can't start without is here, or the command fails.
 */}}
 {{- define "atlas-server.provisioningEnv" -}}
@@ -225,4 +243,5 @@ setting the server can't start without is here, or the command fails.
 {{ toYaml . }}
 {{- end }}
 {{- include "atlas-server.tenancyEnv" $root }}
+{{- include "atlas-server.embeddingEnv" $root }}
 {{- end -}}

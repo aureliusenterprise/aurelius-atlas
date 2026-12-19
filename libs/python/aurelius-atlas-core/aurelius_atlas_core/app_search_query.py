@@ -68,6 +68,13 @@ class Search:
     vector: VectorQuery | None = None
     """The entities nearest to a vector, among those the engine holds and the filters allow (ASV-03, DD-596):
     a ``knn`` search with the same filters inside it, its score added to the query's matches (DD-441, DD-442)."""
+    fragments: tuple[str, ...] = ()
+    """Query words also matched inside stored values, in ``fragment_fields``: the view door's partial words
+    (AVR-15, DD-1032). Empty for the App Search engine, which matches whole words as Atlas does."""
+    fragment_fields: tuple[str, ...] = ()
+    """The keyword index paths ``fragments`` are matched in (AVR-15)."""
+    fragment_boost: float = 1.0
+    """The fixed score one fragment match adds, beside the whole-word match's (DD-1032)."""
 
 
 def parse(body: object, engine: Engine = ATLAS_DEV) -> Search:
@@ -266,11 +273,26 @@ def _matched_fields(search: Search) -> list[str]:
     return fields
 
 
+def _text(search: Search) -> dict[str, Any]:
+    """The query's match: its whole words, or -- with fragments -- either those or a fragment inside a value.
+
+    A whole word scores as before and a fragment adds a fixed boost, so an entity holding the typed word whole
+    ranks above one that only holds it inside a longer word (AVR-15, DD-1032).
+    """
+    words = es_clauses.engine_text(search.query, _matched_fields(search))
+    fragments = [
+        es_clauses.contains(path, fragment, search.fragment_boost)
+        for fragment in search.fragments
+        for path in search.fragment_fields
+    ]
+    return es_clauses.bool_(should=[words, *fragments], minimum_should_match=1) if fragments else words
+
+
 def query_body(search: Search) -> dict[str, Any]:
     """The search of the entity index: the engine's documents, the query, filters, facets, sort, page."""
     must: list[dict[str, Any]] = []
     if search.query.strip():
-        must.append(es_clauses.engine_text(search.query, _matched_fields(search)))
+        must.append(_text(search))
     start = search.start if search.start is not None else (search.current - 1) * search.size
     fields = search.engine.fields
     aggs = {

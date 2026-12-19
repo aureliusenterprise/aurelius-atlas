@@ -6,6 +6,8 @@ defaults, sets, appending on partial update, a dynamic attribute, a legacy relat
 type with attributes and tag propagation.
 """
 
+import json
+import re
 from typing import Any
 
 from aurelius_atlas_model.instance import AtlasEntity
@@ -296,21 +298,23 @@ def write_types() -> AtlasTypesDef:
 
 
 def sample_registry(
-    *, writes: bool = False, relationships: bool = False, classifications: bool = False
+    *, writes: bool = False, relationships: bool = False, classifications: bool = False, catalogue: bool = False
 ) -> TypeRegistry:
     """A registry of the sample types; the write types, ``RELATIONSHIP_TYPES`` or ``CLASSIFICATION_TYPES`` as asked.
 
-    Relationships and classifications bring the write types too.
+    Relationships and classifications bring the write types too. With ``catalogue`` every sample entity type is
+    registered under its catalogue name (``catalogue_typed``), for a test that searches the sample entities.
     """
+    names = catalogue_typed if catalogue else dict
     registry = TypeRegistry()
     with registry.update() as transient:
-        transient.add_types(sample_types())
+        transient.add_types(AtlasTypesDef.model_validate(names(SAMPLE_TYPES)))
         if writes or relationships or classifications:
-            transient.add_types(write_types())
+            transient.add_types(AtlasTypesDef.model_validate(names(WRITE_TYPES)))
         if relationships:
-            transient.add_types(AtlasTypesDef.model_validate(RELATIONSHIP_TYPES))
+            transient.add_types(AtlasTypesDef.model_validate(names(RELATIONSHIP_TYPES)))
         if classifications:
-            transient.add_types(AtlasTypesDef.model_validate(CLASSIFICATION_TYPES))
+            transient.add_types(AtlasTypesDef.model_validate(names(CLASSIFICATION_TYPES)))
     return registry
 
 
@@ -331,20 +335,27 @@ def sample_entity(
     return stored.model_copy(update=system)
 
 
-def sample_entities(registry: TypeRegistry) -> list[StoredEntity]:
+def sample_entities(registry: TypeRegistry, *, catalogue: bool = False) -> list[StoredEntity]:
     """Database ``d``, columns ``c1`` to ``c3`` and table ``t``, whose attributes reach them in every way they can.
 
     ``t`` owns ``c1`` and ``c2``, refers to ``d``, holds ``c3`` in a struct and as soft references, and refers to
-    an entity that does not exist (``gone``, ``nowhere``).
+    an entity that does not exist (``gone``, ``nowhere``). With ``catalogue`` they take the catalogue names of
+    their types, for a registry of ``sample_registry(catalogue=True)``.
     """
+    column = catalogue_name("s_column") if catalogue else "s_column"
     return [
-        sample_entity(registry, "s_database", "d", {"qualifiedName": "db@cl", "title": "DB"}),
-        sample_entity(registry, "s_column", "c1", {"qualifiedName": "c1@cl", "position": 1}),
-        sample_entity(registry, "s_column", "c2", {"qualifiedName": "c2@cl", "comment": "x"}),
-        sample_entity(registry, "s_column", "c3", {"qualifiedName": "c3@cl"}),
         sample_entity(
             registry,
-            "s_table",
+            catalogue_name("s_database") if catalogue else "s_database",
+            "d",
+            {"qualifiedName": "db@cl", "title": "DB"},
+        ),
+        sample_entity(registry, column, "c1", {"qualifiedName": "c1@cl", "position": 1}),
+        sample_entity(registry, column, "c2", {"qualifiedName": "c2@cl", "comment": "x"}),
+        sample_entity(registry, column, "c3", {"qualifiedName": "c3@cl"}),
+        sample_entity(
+            registry,
+            catalogue_name("s_table") if catalogue else "s_table",
             "t",
             {
                 "qualifiedName": "t@cl",
@@ -358,10 +369,38 @@ def sample_entities(registry: TypeRegistry) -> list[StoredEntity]:
                 "db": "d",
                 "columns": ["c1", None, "gone"],
                 "byName": {"second": "c2"},
-                "primary": "s_column:c3",
-                "spare": ["s_column:c3", "s_column:nowhere", "bad"],
+                "primary": f"{column}:c3",
+                "spare": [f"{column}:c3", f"{column}:nowhere", "bad"],
             },
             labels=["gold"],
             home_id="home",
         ),
     ]
+
+
+CATALOGUE_PREFIX = "m4i_"
+"""The prefix of the catalogue's types: the only ones the view family's search door holds (AVR-14, DD-1031)."""
+
+
+def _sample_entity_names() -> frozenset[str]:
+    return frozenset(
+        entity_def["name"]
+        for types in (SAMPLE_TYPES, WRITE_TYPES, RELATIONSHIP_TYPES, CLASSIFICATION_TYPES)
+        for entity_def in types.get("entityDefs", [])
+    )
+
+
+def catalogue_name(name: str) -> str:
+    """A sample entity type's name as a catalogue type (``s_table`` -> ``m4i_s_table``); other names unchanged."""
+    return f"{CATALOGUE_PREFIX}{name}" if name in _sample_entity_names() else name
+
+
+def catalogue_typed(types: dict[str, Any]) -> dict[str, Any]:
+    """A copy of sample typedefs with every sample entity type renamed as a catalogue type, wherever named.
+
+    The search door holds only the catalogue's ``m4i_`` types (AVR-14), so a test that searches the sample
+    entities registers them under these names: entity, super and end types, attribute types (``array<...>``
+    included) and a classification's entity types all follow.
+    """
+    pattern = re.compile(r"(?<=[\"<,])(" + "|".join(map(re.escape, sorted(_sample_entity_names()))) + r")(?=[\">,])")
+    return json.loads(pattern.sub(lambda found: catalogue_name(found.group(1)), json.dumps(types)))
