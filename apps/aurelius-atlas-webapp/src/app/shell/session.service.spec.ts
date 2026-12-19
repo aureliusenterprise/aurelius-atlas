@@ -35,6 +35,26 @@ describe("Session", () => {
 
         expect(TestBed.inject(Session).identity()).toBe("");
     });
+
+    it("stays as constructed across a tokenParsed change (WR-20)", () => {
+        // The identity is fixed for the page load: no refresh path exists to
+        // hook (APC-07), and logout is a full redirect, so the next session
+        // constructs a fresh service. A token refresh that changes the claims
+        // does not move the signals.
+        const keycloak = {
+            tokenParsed: { preferred_username: "aurelius-writer", email: "writer@aurelius.example" } as Record<
+                string,
+                unknown
+            >,
+        };
+        TestBed.configureTestingModule({ providers: [{ provide: Keycloak, useValue: keycloak }] });
+
+        const session = TestBed.inject(Session);
+        keycloak.tokenParsed = { preferred_username: "aurelius-reader", email: "reader@aurelius.example" };
+
+        expect(session.identity()).toBe("aurelius-writer");
+        expect(session.email()).toBe("writer@aurelius.example");
+    });
 });
 
 describe("Session's language (SHC-10, DD-665)", () => {

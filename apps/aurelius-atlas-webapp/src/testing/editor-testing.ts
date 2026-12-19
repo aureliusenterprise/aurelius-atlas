@@ -27,7 +27,7 @@ import {
     type EntityView,
     type ViewForTypeAnswer,
 } from "aurelius-atlas-data-access";
-import { EntityEditor } from "./entity-editor.component";
+import { EntityEditor } from "../app/search/editor/entity-editor.component";
 import {
     CHAIN_URL,
     CLASSIFICATION_SLICE_URL,
@@ -36,9 +36,9 @@ import {
     RELATIONSHIP_SLICE_URL,
     VALIDATE_URL,
     VIEW_URL,
-} from "../../../testing/api";
-import { preloadClassificationNames } from "../../../testing/classification-names";
-import { provideScreenTest } from "../../../testing/providers";
+} from "./api";
+import { preloadClassificationNames } from "./classification-names";
+import { provideScreenTest } from "./providers";
 
 /** The test host for the routed-editor specs that need a real router: the
  * `editor` aux outlet, the way `app.component.html` carries it (DD-355,

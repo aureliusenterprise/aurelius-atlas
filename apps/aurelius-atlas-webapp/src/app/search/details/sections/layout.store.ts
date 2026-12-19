@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from "@angular/common/http";
-import { inject, Injectable, signal } from "@angular/core";
+import { DestroyRef, inject, Injectable, signal } from "@angular/core";
 import { TypeDefsService, isAtlasErrorBody, type AtlasEntityDef, type AtlasTypeDef } from "aurelius-atlas-data-access";
 
 import { layoutForTypeName } from "./layouts";
@@ -71,8 +71,20 @@ export class LayoutStore {
     /** The entity type the layout answers for — the re-resolve guard. */
     private resolvedFor: string | null = null;
 
+    /** Whether this store's owner is gone (finding 7): a walk that settles
+     * after the destroy writes nothing. */
+    private destroyed = false;
+
     /** The layout of the resolved entity type, or undefined (the default). */
     readonly layout = signal<TypeLayout | undefined>(undefined);
+
+    constructor() {
+        // Finding 7: the store is page-scoped, so a walk still in flight when
+        // the page goes must not write its signals afterwards.
+        inject(DestroyRef).onDestroy(() => {
+            this.destroyed = true;
+        });
+    }
 
     /**
      * Resolve the layout for one entity type (DET-15): the direct hit
@@ -106,7 +118,9 @@ export class LayoutStore {
         // — dispatch never flashes the previous entity's half-layout).
         this.layout.set(undefined);
         void this.layoutOf(typeName).then((outcome) => {
-            if (this.resolvedFor !== typeName) {
+            // Finding 7: a destroyed store writes nothing, and a stale walk
+            // (another type resolved since) writes nothing either.
+            if (this.destroyed || this.resolvedFor !== typeName) {
                 return;
             }
             this.layout.set(outcome.layout);
@@ -124,15 +138,25 @@ export class LayoutStore {
      * The layout of one type name: a direct hit, else the first layout
      * among its super types' answers (the legacy dispatch's `getSuperTypes`
      * rule), breadth-deep in declaration order.
+     *
+     * Finding 7: the walk carries the names it has already entered, so a
+     * cyclic supertype graph (A to B to A) stops at the repeat instead of
+     * recursing without end. A repeat names no layout, so the branch ends at
+     * the default the way a built-in's does.
      * @param typeName the type name
+     * @param visited the names this walk has already entered
      * @returns the layout, or undefined for the default, and whether a
      * dropped read cut the search short (TYP-04)
      */
-    private async layoutOf(typeName: string): Promise<WalkOutcome> {
+    private async layoutOf(typeName: string, visited: Set<string> = new Set()): Promise<WalkOutcome> {
         const direct = layoutForTypeName(typeName);
         if (direct !== undefined) {
             return { layout: direct, truncated: false };
         }
+        if (visited.has(typeName)) {
+            return { layout: undefined, truncated: false };
+        }
+        visited.add(typeName);
 
         const read = await this.typedefOf(typeName);
         const superTypes =
@@ -142,7 +166,7 @@ export class LayoutStore {
 
         let truncated = read.dropped;
         for (const superType of superTypes) {
-            const found = await this.layoutOf(superType);
+            const found = await this.layoutOf(superType, visited);
             if (found.layout !== undefined) {
                 return found;
             }

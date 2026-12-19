@@ -10,7 +10,7 @@ import {
     govVerdict,
     raChain,
     setup,
-} from "./editor-testing";
+} from "../../../testing/editor-testing";
 import { VIEW_URL, VALIDATE_URL } from "../../../testing/api";
 import { normalize } from "../../../testing/dom";
 

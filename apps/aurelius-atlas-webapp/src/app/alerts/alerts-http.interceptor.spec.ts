@@ -57,7 +57,18 @@ describe("alertsHttpInterceptor (ALR-05)", () => {
         expect(alerts.alerts()[0].message).toBe("Request failed: GET /api/atlas/admin/status no response");
     });
 
-    it("names the server's message when it sends one (ALR-05)", () => {
+    it("names the server's errorMessage when it sends an Atlas body (ALR-05)", () => {
+        const { http, controller, alerts } = setup();
+
+        http.post("/api/atlas/v2/entity", {}).subscribe({ error: () => undefined });
+        controller
+            .match("/api/atlas/v2/entity")[0]
+            .flush({ errorCode: "ATLAS-500", errorMessage: "no such type" }, { status: 500, statusText: "" });
+
+        expect(alerts.alerts()[0].message).toBe("Request failed: POST /api/atlas/v2/entity 500: no such type");
+    });
+
+    it("falls back to a non-Atlas body's error field (ALR-05)", () => {
         const { http, controller, alerts } = setup();
 
         http.post("/api/atlas/v2/entity", {}).subscribe({ error: () => undefined });
@@ -116,7 +127,7 @@ describe("alertsHttpInterceptor (ALR-05)", () => {
     it("signs in again for a 401 on the validate-entity aux API (ALR-13)", () => {
         const { http, controller, login } = setup();
 
-        // The third bearer URL, which REPORTED_URL left out of the 5xx set.
+        // The third bearer URL.
         http.post("/validate-entity/", {}).subscribe({ error: () => undefined });
         controller.match("/validate-entity/")[0].flush({}, { status: 401, statusText: "Unauthorized" });
 
@@ -165,6 +176,24 @@ describe("alertsHttpInterceptor (ALR-05)", () => {
 
         expect(alerts.alerts()).toHaveLength(1);
         expect(alerts.alerts()[0].message).toBe("Request failed: GET /lineage-model/ 502");
+    });
+
+    it("keeps the validate-entity aux API out of the 5xx set (ALR-05, EDT-23, DET-42)", () => {
+        const { http, controller, alerts } = setup();
+
+        // The governance banner and the quality leg both swallow a failed
+        // validate call on purpose, so it stays out of REPORTED_URL even
+        // though it is a bearer URL: an aux API outage must not interrupt the
+        // edit. The e2e aborted-validation test pins the same silence.
+        http.post("/validate-entity/", {}).subscribe({ error: () => undefined });
+        controller
+            .match("/validate-entity/")[0]
+            .flush(
+                { errorCode: "ATLAS-502", errorMessage: "upstream unavailable" },
+                { status: 502, statusText: "Bad Gateway" },
+            );
+
+        expect(alerts.alerts()).toHaveLength(0);
     });
 
     it("keeps a 4xx other than 401 on the aux API silent too (ALR-05, DD-392)", () => {

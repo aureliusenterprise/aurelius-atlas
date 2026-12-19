@@ -158,6 +158,10 @@ export class EntityEditor {
      * undebounced, the legacy's entityDetails-vs-valueChanges split. */
     private validatedOpen = false;
 
+    /** The rendered type the last open round validated (EDT-23): a type
+     * switch is a new open, so the next round validates immediately. */
+    private validatedType: string | null = null;
+
     private readonly route = inject(ActivatedRoute);
 
     /** The route's `:guid` (edit mode) — the editor reads its own entity. */
@@ -710,6 +714,10 @@ export class EntityEditor {
                     relationshipFields,
                     relationshipValues,
                 );
+            if (renderedType !== this.validatedType) {
+                this.validatedType = renderedType;
+                this.validatedOpen = false;
+            }
             if (!this.validatedOpen) {
                 this.validatedOpen = true;
                 this.validateDraft(draft);

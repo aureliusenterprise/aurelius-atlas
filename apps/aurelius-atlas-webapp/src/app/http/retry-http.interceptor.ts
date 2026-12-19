@@ -2,12 +2,17 @@ import { HttpErrorResponse, HttpInterceptorFn } from "@angular/common/http";
 import { retry, throwError, timer } from "rxjs";
 
 /**
- * The methods one resubscribe cannot duplicate (APC-12): the reads, and the
- * writes HTTP defines as idempotent, where a repeat lands on the same state.
- * POST stays out. A POST whose response died can already be applied, and a
- * blind second POST writes twice.
+ * The methods one resubscribe cannot duplicate (APC-12): the reads only.
+ * Every write stays out, including the ones HTTP calls idempotent. "Idempotent"
+ * means the *server* lands on the same state after two requests; it says
+ * nothing about what the *second* request reports once the first was already
+ * applied — a repeated DELETE finds the entity gone and answers 404, a
+ * repeated PUT finds the version it refuses to re-apply and answers 409. A
+ * retry whose first attempt died after the write turned a saved call into a
+ * visible failure. POST stays out for the same reason: a POST whose response
+ * died can already be applied, and a blind second POST writes twice.
  */
-const RETRYABLE_METHODS = new Set(["GET", "HEAD", "OPTIONS", "PUT", "DELETE"]);
+const RETRYABLE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /** The gateway statuses: a proxy that could not reach its upstream (APC-12). */
 const GATEWAY_STATUSES = new Set([502, 503, 504]);
@@ -29,9 +34,9 @@ function isDeadConnection(error: unknown): error is HttpErrorResponse {
 }
 
 /**
- * The one-retry interceptor (APC-12, DD-449): an idempotent call that fails
- * on a dead connection is resent once, quietly, 150 ms later. It sits
- * innermost in the chain (APC-13), so the alerts reporter (ALR-05, DD-173)
+ * The one-retry interceptor (APC-12, DD-449): a read that fails on a dead
+ * connection is resent once, quietly, 150 ms later. No write is ever resent.
+ * It sits innermost in the chain (APC-13), so the alerts reporter (ALR-05, DD-173)
  * and the OTel interceptor (SHL-14) see only the outcome after the retry. A
  * call the second attempt saves never reaches the drawer.
  *

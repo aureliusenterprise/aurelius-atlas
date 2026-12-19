@@ -1,6 +1,7 @@
-import { computed, inject, Injectable, signal } from "@angular/core";
+import { computed, DestroyRef, inject, Injectable, signal } from "@angular/core";
 import { type EntityCard, type EntityView, type RuleScore, ViewSearchService } from "aurelius-atlas-data-access";
 import type { CardFacetGroup, CardSortOption, FacetItem } from "aurelius-atlas-ui";
+import type { Subscription } from "rxjs";
 
 import { nameDisplay } from "../../meta/type-display";
 import { type AlertNotice } from "../../shared/alert-on-failure";
@@ -226,6 +227,11 @@ export class RelatedSectionsStore {
     /** The resolve generation: a re-seed drops every in-flight answer. */
     private generation = 0;
 
+    /** The resolve chunk reads still in flight (finding 8, DD-907's rule for a
+     * hand-rolled read): a re-seed and the destroy each end them, so their
+     * closures cannot outlive the seed or the screen that asked for them. */
+    private readonly chunkReads = new Set<Subscription>();
+
     /** The view the last seed read ({@link endCount}'s source, DET-40). */
     private lastSeed: { view: EntityView | null } = { view: null };
 
@@ -234,6 +240,16 @@ export class RelatedSectionsStore {
 
     /** The sections as the renderer draws them, in layout order (one entry per seeded section). */
     readonly views = computed<readonly SectionView[]>(() => this.records().map((record) => this.viewOf(record)));
+
+    constructor() {
+        // Finding 8: the screen is gone, so the chunk reads still in flight
+        // have nothing left to paint. The generation guard already kept a
+        // superseded answer from drawing; this ends the subscriptions and
+        // their closures with the store instead of at completion.
+        inject(DestroyRef).onDestroy(() => {
+            this.dropPending();
+        });
+    }
 
     /** Mark the held failures shown ({@link alertOnFailure}, DD-871). */
     handled(): void {
@@ -267,6 +283,10 @@ export class RelatedSectionsStore {
         ruleScores: readonly RuleScore[] = [],
     ): void {
         this.generation++;
+        // Finding 8: the seed the in-flight chunks belong to is gone, so their
+        // subscriptions go with it — the guard alone left the closures alive
+        // until each answer landed.
+        this.dropPending();
         this.lastSeed = { view };
         if (view === null || layout === undefined) {
             this.records.set([]);
@@ -459,7 +479,7 @@ export class RelatedSectionsStore {
 
         for (let start = 0; start < guids.length; start += CHUNK_SIZE) {
             const chunk = guids.slice(start, start + CHUNK_SIZE);
-            this.search.search({ filters: { guid: chunk }, limit: chunk.length }).subscribe({
+            const subscription = this.search.search({ filters: { guid: chunk }, limit: chunk.length }).subscribe({
                 next: (answer) => {
                     if (this.generation !== generation) {
                         return; // a re-seed superseded this answer
@@ -509,7 +529,21 @@ export class RelatedSectionsStore {
                     ]);
                 },
             });
+            this.chunkReads.add(subscription);
+            // A settled read holds nothing: drop the handle so the set carries
+            // only the reads still owed an answer.
+            subscription.add(() => this.chunkReads.delete(subscription));
         }
+    }
+
+    /** End every chunk read still in flight (finding 8): the answers of a seed
+     * the store left, or of a screen that is gone, have nothing to paint. */
+    private dropPending(): void {
+        // A copy: unsubscribing removes each handle from the set as it goes.
+        for (const subscription of [...this.chunkReads]) {
+            subscription.unsubscribe();
+        }
+        this.chunkReads.clear();
     }
 
     /** Count resolve chunks in for a section before their answers arrive. */

@@ -114,8 +114,11 @@ for pair in "${layer_checks[@]}"; do
     src="${pair%%|*}"
     dst="${pair##*|}"
     # Any relative import that climbs to `search/` and back down into the
-    # sibling feature: ../<dst>/, ../../<dst>/, and so on.
-    if matches=$(grep -rn --include='*.ts' -E "from \"(\.\./)+${dst}/" "$search/$src" 2>/dev/null); then
+    # sibling feature: ../<dst>/, ../../<dst>/, and so on. The directory name
+    # may end the specifier (a barrel import, `from "../details"`) or be
+    # followed by a quote or a path separator, and a dynamic `import("../details")`
+    # counts the same as a static one (finding 22).
+    if matches=$(grep -rn --include='*.ts' -E "(from|import\\() ?\"(\.\./)+${dst}(/|\"|\$)" "$search/$src" 2>/dev/null); then
         echo "FAIL: layer boundary — search/$src imports search/$dst (a shared layer never imports a feature; a feature never imports a sibling: DD-869, DD-870)"
         echo "$matches"
         status=1
@@ -135,6 +138,22 @@ done
 lineage_re='from "(\.\./)+lineage/'
 if matches=$(grep -rn --include='*.ts' -E "$lineage_re" "$search" 2>/dev/null); then
     echo "FAIL: lineage boundary — search/ imports a file inside the lineage feature instead of its barrel (../lineage): DD-884"
+    echo "$matches"
+    status=1
+fi
+
+# --- src/app never imports the test harness (finding 11) --------------------
+#
+# `src/testing/` is the unit-test harness: it pulls in `@angular/core/testing`
+# and `@angular/common/http/testing`, which must never reach the app
+# compilation or the bundle. `tsconfig.app.json` excludes `src/testing/**`, so
+# an import from `src/app` would fail the build rather than ship — but the rule
+# is a convention the gate states, and a spec file is the only place the
+# harness belongs. Spec files are excluded: they are not app code.
+app="apps/aurelius-atlas-webapp/src/app"
+testing_re='(from|import\() ?"(\.\./)+testing(/|"|$)'
+if matches=$(grep -rn --include='*.ts' --exclude='*.spec.ts' -E "$testing_re" "$app" 2>/dev/null); then
+    echo "FAIL: test harness boundary — src/app imports src/testing (the harness belongs to specs only: finding 11)"
     echo "$matches"
     status=1
 fi

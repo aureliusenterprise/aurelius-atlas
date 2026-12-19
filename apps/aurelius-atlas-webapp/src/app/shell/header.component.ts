@@ -17,6 +17,7 @@ import Keycloak from "keycloak-js";
 import { AlertsStore } from "../alerts/alerts.store";
 import { canManageClassifications } from "../atlas-roles";
 import { type AppConfig } from "../config";
+import { signInOnce } from "../keycloak-login";
 import { realmUrl } from "../settings/account-language.service";
 import { SIGN_IN_SCOPE, TENANCY } from "../tenancy";
 import { APP_CONFIG } from "../tokens";
@@ -218,7 +219,9 @@ export class ShellHeader {
 
     protected switchTenant(): void {
         // The navigation starts at once; the promise resolves on Keycloak's page.
-        void this.keycloak.login({ redirectUri: globalThis.location.href, scope: SIGN_IN_SCOPE });
+        // Shared with the root guard and the expired-session door so the three
+        // cannot abort each other (DD-1028).
+        void signInOnce(this.keycloak, { redirectUri: globalThis.location.href, scope: SIGN_IN_SCOPE });
     }
 
     /** End the Keycloak session (SHC-05), returning to the sign-in page. */

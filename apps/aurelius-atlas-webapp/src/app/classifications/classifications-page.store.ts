@@ -207,7 +207,10 @@ export class ClassificationsPageStore {
         this.saving.set(true);
         this.failure.set(undefined);
         try {
-            await firstValueFrom(call(), { defaultValue: undefined });
+            // The doors are HTTP calls, which always emit — a 204 delete emits
+            // `null` — so an empty completion is not a success: `firstValueFrom`
+            // rejects with `EmptyError` and the write reports its failure.
+            await firstValueFrom(call());
             this.load();
 
             return true;

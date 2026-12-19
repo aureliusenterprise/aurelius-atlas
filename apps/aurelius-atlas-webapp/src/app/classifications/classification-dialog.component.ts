@@ -139,12 +139,17 @@ export class ClassificationDialog {
     constructor() {
         // Each opening starts from the caller's names (CLD-09) and forgets an
         // edited internal name, so a cancelled draft never leaks into the next.
+        // Only the transition into open resets: an input change while the
+        // dialog is open leaves the person's edits alone.
+        let previousActive = false;
         effect(() => {
-            if (this.active()) {
+            const active = this.active();
+            if (active && !previousActive) {
                 this.names.set({ ...this.initialNames() });
                 this.chosenTypes.set([...this.initialEntityTypes()]);
                 this.typedInternal.set(undefined);
             }
+            previousActive = active;
         });
     }
 

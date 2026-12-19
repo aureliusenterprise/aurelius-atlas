@@ -6,7 +6,7 @@
  * HST-16), and the single-attribute restore (HST-11, DD-822). The pane moved
  * out of the drawer at 7.46 (DD-872): it renders the `AuditStore` the
  * drawer provides, and the drawer keeps the restore's write (WFE-02) and the
- * crumb's navigation. The shared fixtures ride `../editor-testing`; the read
+ * crumb's navigation. The shared fixtures ride `../../../../testing/editor-testing`; the read
  * itself (AUD-08) is specced at the data-access layer.
  */
 import { HttpRequest } from "@angular/common/http";
@@ -35,7 +35,7 @@ import {
     savedView,
     setup,
     stateAuditEvent,
-} from "../editor-testing";
+} from "../../../../testing/editor-testing";
 
 describe("EntityEditor history tab (HST-01..HST-09)", () => {
     it("the edit drawer carries the Entity/History tab pair, create does not (HST-01)", () => {

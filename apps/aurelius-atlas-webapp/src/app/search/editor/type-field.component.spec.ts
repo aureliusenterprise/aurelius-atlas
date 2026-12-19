@@ -4,7 +4,7 @@
  * DD-721). The field moved out of the drawer at 7.47 (DD-873); these specs still
  * drive the whole {@link EntityEditor} — the editor is what owns the route and the
  * pick, so a field-only render would prove less. The fixtures ride
- * `../editor-testing`; the test names are unchanged from the drawer spec, so the
+ * `src/testing/editor-testing`; the test names are unchanged from the drawer spec, so the
  * trace stays put. The pick's navigation and the create seed it drives are the
  * editor's, and stay specced there.
  */
@@ -12,7 +12,7 @@ import { TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
 
 import { normalize } from "../../../testing/dom";
-import { ANSWER, arrive, arriveTypeDefs, setup } from "./editor-testing";
+import { ANSWER, arrive, arriveTypeDefs, setup } from "../../../testing/editor-testing";
 
 describe("EntityEditor type field (EDT-04, DD-330)", () => {
     it("edit mode renders the entity's type as a static badge, not a picker (EDT-04, DD-330)", () => {

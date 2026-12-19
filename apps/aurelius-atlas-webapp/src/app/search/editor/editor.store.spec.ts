@@ -101,6 +101,61 @@ describe("EditorStore on the view doors (VDE-01, VDE-05..VDE-11)", () => {
         expect(state.failures()).toEqual([{ severity: "error", message: "Retrieving the entity details" }]);
     });
 
+    it("a newer guid supersedes the read in flight and the old answer paints nothing (FCH-01)", () => {
+        const { state, httpMock } = setup();
+
+        // The editor is reused across edit/:guid navigations (routes.ts:166):
+        // the first guid's read is left pending while the second is asked.
+        state.loadEntity("7a1b");
+        const stale = httpMock.expectOne(`${VIEW_URL}7a1b`);
+        state.loadEntity("9c2d");
+        const fresh = httpMock.expectOne(`${VIEW_URL}9c2d`);
+        expect(state.loading()).toBe(true);
+
+        // The older guid's answer lands late: it paints nothing — no view, no
+        // tags — and the loading flag stays for the current ask (FCH-01, FCH-03).
+        stale.flush(view({ classificationNames: ["PII"] }));
+        expect(state.view()).toBeNull();
+        expect(state.chosen()).toEqual([]);
+        expect(state.loading()).toBe(true);
+
+        // The second guid's answer is the one the store holds.
+        fresh.flush(
+            view({
+                guid: "9c2d",
+                displayText: "other_entity",
+                classificationNames: ["FINANCE"],
+                attributes: { name: "other_entity", qualifiedName: "other_entity@cluster" },
+            }),
+        );
+        expect(state.loading()).toBe(false);
+        expect(state.view()?.guid).toBe("9c2d");
+        expect(state.chosen()).toEqual(["FINANCE"]);
+        expect(state.entity()?.attributes?.["name"]).toBe("other_entity");
+        httpMock.verify();
+    });
+
+    it("a failed read clears the previous entity's form (finding 4)", () => {
+        const { state, httpMock } = setup();
+
+        // One entity is on screen first.
+        state.loadEntity("7a1b");
+        httpMock.expectOne(`${VIEW_URL}7a1b`).flush(view());
+        expect(state.view()?.guid).toBe("7a1b");
+        expect(state.chosen()).toEqual(["PII"]);
+
+        // The next guid's read fails: the previous entity's form must not stay.
+        state.loadEntity("missing");
+        httpMock.expectOne(`${VIEW_URL}missing`).flush({}, { status: 404, statusText: "Not Found" });
+
+        expect(state.loading()).toBe(false);
+        expect(state.view()).toBeNull();
+        expect(state.chosen()).toEqual([]);
+        expect(state.entity()).toBeNull();
+        expect(state.failures()).toEqual([{ severity: "error", message: "Retrieving the entity details" }]);
+        httpMock.verify();
+    });
+
     it("an update save is one door POST carrying the base's version (VDE-05, AVW-04)", () => {
         const { state, httpMock } = setup();
         state.view.set(view());
@@ -254,6 +309,27 @@ describe("EditorStore on the view doors (VDE-01, VDE-05..VDE-11)", () => {
         ]);
     });
 
+    it("a delete evicts the guid from the view cache, so a later read asks the door (finding 3)", () => {
+        const { state, httpMock } = setup();
+        vi.spyOn(TestBed.inject(Router), "navigate");
+
+        // Cache the guid: the read door answers it from memory (VDR-07).
+        state.loadEntity("7a1b");
+        httpMock.expectOne(`${VIEW_URL}7a1b`).flush(view());
+
+        state.delete("7a1b");
+        httpMock.expectOne(ATLAS_DELETE_URL).flush({ guidAssignments: {} });
+
+        // The deleted entity is gone from the cache: the next read asks the
+        // door instead of resurrecting the deleted view from memory (finding 3).
+        state.loadEntity("7a1b");
+        const reread = httpMock.expectOne(`${VIEW_URL}7a1b`);
+        expect(reread.request.method).toBe("GET");
+        reread.flush({}, { status: 404, statusText: "Not Found" });
+        expect(state.view()).toBeNull();
+        httpMock.verify();
+    });
+
     it("a restore writes one attribute and re-reads the stored view (HST-11, HST-17, EWR-15, DD-822)", () => {
         const { state, httpMock } = setup();
         state.loadEntity("7a1b");
@@ -356,6 +432,36 @@ describe("EditorStore on the view doors (VDE-01, VDE-05..VDE-11)", () => {
         httpMock.expectNone((request) => request.url === ATLAS_DELETE_URL && request.method === "PUT");
         write.flush({});
         httpMock.expectOne(`${VIEW_URL}7a1b`).flush(view());
+    });
+
+    it("one write at a time: a save and a delete are refused while a restore is in flight (finding 2)", () => {
+        const { state, httpMock } = setup();
+        state.view.set(view());
+        const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
+
+        state.restore("7a1b", "description", "the old text");
+        expect(state.restoring()).toBe("description");
+        expect(state.writing()).toBe(true);
+
+        // A Save pressed while the restore travels asks nothing: it would race
+        // the restore's re-read and its `restoring` flag (finding 2).
+        state.save(body());
+        httpMock.expectNone(VIEW_POST_URL);
+        expect(state.saving()).toBe(false);
+
+        // A Delete pressed while the restore travels asks nothing either.
+        state.delete("7a1b");
+        httpMock.expectNone(ATLAS_DELETE_URL);
+        expect(state.deleting()).toBe(false);
+
+        // The restore settles: the write lands and the re-read answers.
+        httpMock.expectOne((request) => request.url === ATLAS_DELETE_URL && request.method === "PUT").flush({});
+        httpMock.expectOne(`${VIEW_URL}7a1b`).flush(view());
+
+        expect(state.restoring()).toBeNull();
+        expect(state.writing()).toBe(false);
+        expect(navigate).not.toHaveBeenCalled();
+        httpMock.verify();
     });
 
     it("a create seeds no temporary guid and clears the tag box (VDE-05, DD-592)", () => {
