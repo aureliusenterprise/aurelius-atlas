@@ -29,7 +29,7 @@ Each step reads the cluster first and changes it only when something is missing 
 >
 > **Before you start**
 >
-> The cluster needs cert-manager and a Let's Encrypt ClusterIssuer that uses the ACME HTTP-01 challenge. Your machine needs `kubectl`, Helm 3.12 or newer, `az` (logged in), `dig`, `curl` and `python3` with PyYAML.
+> The cluster needs cert-manager and a Let's Encrypt ClusterIssuer that uses the ACME HTTP-01 challenge. Your machine needs `kubectl`, Helm 3.13 or newer, `az` (logged in), `dig`, `curl` and `python3` with PyYAML.
 
 ## Fill in the settings
 
