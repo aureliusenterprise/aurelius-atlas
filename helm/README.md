@@ -30,6 +30,7 @@ tenant with its people on any cluster with tenancy on; see
 | `atlas-data2model`      | `apps/aurelius-atlas-data2model/helm`      | Natural-language → model API                          |
 | `atlas-lineage-model`   | `apps/aurelius-atlas-lineage-model/helm`   | Lineage graph API                                     |
 | `atlas-validate-entity` | `apps/aurelius-atlas-validate-entity/helm` | Entity validation API                                 |
+| `atlas-embedder`        | `apps/aurelius-atlas-embedder/helm`        | The embedder for search by meaning (off by default)   |
 | `atlas-elasticsearch`   | `infra/elasticsearch/helm`                 | Elasticsearch 9 (the system's one store)              |
 | `atlas-keycloak`        | `infra/keycloak/helm`                      | Keycloak (the one issuer) + bundled Postgres          |
 | `atlas-observability`   | `infra/observability/helm`                 | OTel collector, Prometheus, Loki, Tempo, Grafana      |
