@@ -1,8 +1,8 @@
 # Follow lineage
 
-Lineage shows where a dataset's data comes from and where it goes. The webapp draws it on the record
-page of a dataset or a process, so you read it beside the record rather than on a separate screen.
-The examples run on the imported sample catalogue, signed in as `demo_scientist`.
+Lineage shows where a dataset's data comes from and where it goes. The webapp draws it on the record page of
+a dataset or a process. You read it beside the record instead of on a separate screen. The examples use the
+imported sample catalogue and the `demo_scientist` account.
 
 ## Open the diagram
 
@@ -20,8 +20,8 @@ The box holds one of three states:
 | No lineage model available   | The record has no lineage, or the lineage service failed. |
 
 The empty message covers a failure on purpose. A record with no lineage and a broken service look
-the same here, so check the Alerts drawer to tell them apart: a failure files an error there, and a
-record with no lineage files nothing.
+the same here. Make sure that you open the Alerts drawer to tell them apart. A failure files an error there,
+and a record with no lineage files nothing.
 
 ## Read the diagram
 
@@ -58,11 +58,11 @@ The toolbar icons on the box carry a tooltip and do one thing each:
 | Reset zoom and pan | Returns the drawing to its start position and size. |
 | Save view as image | Downloads the drawing as a PNG file.                |
 
-The keyboard works too. Tab to the drawing, then the arrow keys pan it and `+` and `-` zoom it. Tab
-on to a node and the arrows jump to the neighbour in that direction, and Enter selects it.
+The keyboard works too. Tab to the drawing, then the arrow keys pan it and `+` and `-` zoom it. Tab to a node
+and the arrows jump to the neighbor in that direction. Enter selects it.
 
 Saving downloads `<view name>.png`, usually `Lineage.png`, at the zoom you are looking at. The file
-carries the view name, the signed-in user's e-mail, and the version as metadata.
+carries the view name, the signed-in user's email, and the version as metadata.
 
 ## Open one node
 

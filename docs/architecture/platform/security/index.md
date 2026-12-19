@@ -1,7 +1,7 @@
 # Security
 
 How Aurelius Atlas protects identity, access, secrets, and data. The system's security decisions are
-in [ADRs 007–008, 013, 028, 039](../../adr/index.md); the practitioner's guide is in the
+in [ADRs 007–008, 013, 028, 039](../../adr/index.md). The practitioner's guide is in the
 [Contributor Guide](../../../contributor-guide/secrets-management.md).
 
 | Page                                          | Scope                                                                                                                                                             | Written by             |

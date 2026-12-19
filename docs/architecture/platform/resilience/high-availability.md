@@ -32,7 +32,7 @@ server verifies tokens against Keycloak's keys, which it caches for an hour, so 
 on until the token or the cache expires. The parts that export signals mint their tokens at Keycloak too, so
 their signals stop with it, and "Part silent" fires.
 
-**The observability stack fails alone.** The catalogue keeps working without it; only its signals and alerts
+**The observability stack fails alone.** The catalogue keeps working without it. Only its signals and alerts
 are lost while it is down ([Incident Management](incident-management.md#aurelius-atlas-collector-down)).
 
 ## More than one server
@@ -47,7 +47,7 @@ remain:
   the webapp's and the auxiliary APIs', are not affected.
 - **Each server runs the schedules.** The hourly metrics save, the audit aging and the snapshot watcher run in
   every process. The second server to save an hour's metrics finds the first one's and logs that the save
-  failed; the aging deletes what another already deleted. Both are harmless, but the log shows them.
+  failed. The aging deletes what another already deleted. Both are harmless, but the log shows them.
 
 ## Not offered
 

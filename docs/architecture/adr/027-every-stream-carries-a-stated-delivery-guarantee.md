@@ -23,11 +23,10 @@ Proposed because the guarantees, and the enforcement, have not been decided.
 
 Business facts move between parts as events: something happened here, and
 everything downstream must learn about it. Once a fact travels over a network
-to code the same team will write later, in another language, the possibilities
-are not just "delivered" and "not delivered" — an event can arrive twice,
-arrive out of order relative to its siblings, or arrive never. The business
-does not get to skip this question; it can only answer it by default or by
-decision.
+to code the same team will write later, in another language. An event can be
+"delivered" or "not delivered", but it can also arrive twice, arrive out of
+order relative to its siblings, or arrive never. The business does not get to
+skip this question; it can only answer it by default or by decision.
 
 The system carries events today with the default answer, which is roughly
 "probably once, in no particular order, and good luck." That is harmless in a

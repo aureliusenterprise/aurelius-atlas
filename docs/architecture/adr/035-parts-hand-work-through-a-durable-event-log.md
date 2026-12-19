@@ -76,7 +76,7 @@ Any acceptable arrangement must deliver:
   of what happened, so a late or recovered part cannot replay what it missed;
   and it ties every reader to one shape at once.
 - **Ad hoc integration per pair.** Each connection is built when a need
-  appears. It fails R4 and R6 — the wiring is bespoke and the record is
+  appears. It fails R4 and R6 — the wiring is custom and the record is
   whatever the pair privately agreed, so removing a part can strand it.
 - **Do nothing (each part chooses).** It costs nothing today and lets the
   cheapest local answer win; it fails R1 and R4 by default, because the default

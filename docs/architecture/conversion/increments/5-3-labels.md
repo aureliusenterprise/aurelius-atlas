@@ -2,12 +2,12 @@
 
 - **Status:** done
 - **Pull request:** to follow
-- **Records:** DV-116; relies on DD-021, DD-052, DD-084, DD-300, DD-301
+- **Records:** DV-116. Relies on DD-021, DD-052, DD-084, DD-300, and DD-301
 
 An entity's labels are free words a steward attaches to it. They are stored with the entity since 2.4 (EWR-09),
-can be searched (`__labels`), and are returned on every read. This first part of 5.3 serves the endpoints that
-set, add and remove labels, records what each change did in the entity's audit, and checks the label
-privileges that 6.2b left for this increment. Business metadata follows in 5.3b, and its CSV import in 5.3c.
+can be searched (`__labels`), and are returned on every read. This first part of 5.3 provides the endpoints that
+set, add, and remove labels. It records each change in the entity's audit and checks the label privileges left
+by 6.2b. Business metadata follows in 5.3b, and its CSV import in 5.3c.
 
 ## Scope
 
@@ -49,15 +49,15 @@ Apache Atlas `release-2.4.0`:
   the set's hash order. Aurelius keeps them in the order first given (DD-021): a set's labels after those the
   entity had, an add's new labels after the entity's own.
 
-Atlas writes each audit event under a key of the entity, the millisecond and the event's place in its batch;
-two events of one label change in the same millisecond share a key, and HBase keeps the second. Aurelius
+Atlas writes each audit event under a key of the entity, the millisecond, and the event's place in its batch.
+Two events of one label change in the same millisecond share a key, and HBase keeps the second. Aurelius
 keeps both. Their order between themselves is then not defined, so the scenario reads them by action.
 
 ## Acceptance
 
-- `libs/python/aurelius-atlas-core/tests/test__entity_labels.py` — LBL-02 to LBL-05 and AUZ-16 on the in-memory
+- `libs/python/aurelius-atlas-core/tests/test__entity_labels.py`: LBL-02 to LBL-05 and AUZ-16 on the in-memory
   documents, with the audit events in order.
-- `apps/aurelius-atlas-server/tests/test__aurelius_atlas_server_labels.py` — LBL-01 to LBL-05 and AUZ-16 through
+- `apps/aurelius-atlas-server/tests/test__aurelius_atlas_server_labels.py`: LBL-01 to LBL-05 and AUZ-16 through
   the routes.
-- `apps/aurelius-atlas-server/scenarios/entity/entity-labels.scenario.yaml` — the parity scenario.
+- `apps/aurelius-atlas-server/scenarios/entity/entity-labels.scenario.yaml`: the parity scenario.
 - `uv run aurelius-atlas-trace check`.

@@ -1,9 +1,9 @@
 # Releasing
 
-How to cut, publish, and document a release. The architecture rules — one versioned whole,
-promoted by a declared path — are
+This page explains how to cut, publish, and document a release. The architecture rules are one versioned
+whole, promoted by a declared path. See
 [Release Management](../architecture/platform/delivery/release-management.md) and
-[ADRs 019/024/029](../architecture/adr/index.md); this page is the mechanics.
+[ADRs 019/024/029](../architecture/adr/index.md). The mechanics are below.
 
 ## The release flow
 
@@ -12,27 +12,27 @@ npm run prerelease    # version + changelog + local rc tag; publishes nothing
 npm run release       # publish: version, changelog, tag, signed artifacts
 ```
 
-The version step is `nx release`: it reads conventional commits and bumps the workspace as one —
-the root `pyproject.toml` version, project versions, and the changelog. A non-conventional commit
-title poisons the changelog: entries are only as good as the titles, and `feat:`/`fix:` drive the
-version bump.
+The version step is `nx release`. It reads conventional commits and bumps the workspace as one. This includes
+the root `pyproject.toml` version, project versions, and the changelog. A non-conventional commit title
+poisons the changelog. Entries are only as good as the titles, and `feat:`/`fix:` drive the version
+bump.
 
 !!! WARNING "A non-conventional commit title poisons the changelog"
 
     A commit titled "fixes" contributes "fixes". Because the system releases as one versioned
     whole ([ADR 019](../architecture/adr/019-the-system-releases-as-one-versioned-whole.md)),
-    a miscategorised title releases a minor where a patch was meant — and the one-version rule
-    makes that number every part's number.
+    a miscategorised title releases a minor where a patch was meant. The one-version rule makes that number
+    every part's number.
 
 `npm run prerelease` runs `nx release --preid=rc --skip-publish`: it versions, writes the
 changelog, and cuts an `rc` tag locally, publishing nothing. The tag is for pulling a release
-candidate and testing it as an artifact; `npm run release` is the step that publishes and signs
+candidate and testing it as an artifact. `npm run release` is the step that publishes and signs
 ([ADR 029](../architecture/adr/029-shipped-artifacts-are-signed-and-their-origin-is-provable.md)).
 
 !!! NOTE "The first release names its version"
 
     Before the first `v*` tag exists, Nx cannot read the current version or the previous release ref
-    from git. The version falls back to the disk (`fallbackCurrentVersionResolver: "disk"`); the
+    from git. The version falls back to the disk (`fallbackCurrentVersionResolver: "disk"`). The
     changelog needs `--first-release`, which starts it at the first commit. The conventional-commits
     bump also moves past `0.1.0`. To make `v0.1.0` the first tag, name the version once:
     `npx nx release 0.1.0 --first-release --skip-publish`. An exact version ignores `--preid`, so to
@@ -41,12 +41,12 @@ candidate and testing it as an artifact; `npm run release` is the step that publ
 
 ## What publishing runs
 
-Per project, `docker-build` produces the wheel (workspace libraries bundled) and the image; the
+Per project, `docker-build` produces the wheel (workspace libraries bundled) and the image. The
 publish pipeline attaches a CycloneDX SBOM ([ADR 033](../architecture/adr/033-shipped-artifacts-carry-a-contents-inventory.md))
 and the signed artifacts are published so a deployment can promote the validated release along its
 declared path ([ADR 024](../architecture/adr/024-a-validated-release-is-promoted-by-a-declared-path.md)).
 
 ## Publishing the documentation
 
-The site publishes per tag via mike; `main` is aliased `latest` — details in
-[Documentation](documentation.md#publishing-the-documentation).
+The site publishes per tag via mike. `main` is aliased `latest`. See
+[Documentation](documentation.md#publishing-the-documentation) for details.

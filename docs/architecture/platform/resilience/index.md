@@ -1,7 +1,7 @@
 # Resilience
 
 How Aurelius Atlas fails, recovers, and is kept recoverable. The system promises nothing about
-staying up (ADR 037) but promises a rehearsed path back (ADRs 026, 041).
+staying up (ADR 037). It promises a rehearsed path back (ADRs 026, 041).
 
 | Page                                          | Scope                                                                          | Written by     |
 | --------------------------------------------- | ------------------------------------------------------------------------------ | -------------- |

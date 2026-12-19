@@ -2,12 +2,13 @@
 
 - **Status:** done
 - **Pull request:** to follow
-- **Records:** DD-302, DV-117, DV-118; relies on DD-052, DD-084, DD-300, DD-301
+- **Records:** DD-302, DV-117, DV-118. Relies on DD-052, DD-084, DD-300, and DD-301
 
 Business metadata types (1.x) declare attributes that apply to chosen entity types. This part stores their values
-on entities. An entity can be given them when it is created and reads them back. They are added, updated,
-overwritten and removed by their own endpoints, validated against their definitions, audited, and checked
-with the privilege 6.2b left for 5.3. Their CSV import follows in 5.3c. Searching on them is not part of 5.3.
+on entities. An entity can receive them when it is created and read them back. Their own endpoints add, update,
+overwrite, and remove them. The endpoints validate them against their definitions and audit the changes. The
+privilege check left by 6.2b is included in 5.3. Their CSV import follows in 5.3c. Searching on them is not part
+of 5.3.
 
 ## Scope
 
@@ -55,13 +56,13 @@ Apache Atlas `release-2.4.0`:
 - **DV-117:** business metadata and their attributes come in the entity type's order, where Atlas's maps give
   hash order.
 - **DV-118:** a business metadata given as `null` to add or update, or a `businessmetadata/{bmName}` post
-  without a body, is taken as one given no values; Atlas fails on the null.
+  without a body, is taken as one given no values. Atlas fails on the null.
 
 ## Acceptance
 
-- `libs/python/aurelius-atlas-core/tests/test__entity_business_metadata.py` — BMD-02 to BMD-06 and AUZ-17 on the
+- `libs/python/aurelius-atlas-core/tests/test__entity_business_metadata.py`: BMD-02 to BMD-06 and AUZ-17 on the
   in-memory documents, with the audit events in order.
-- `apps/aurelius-atlas-server/tests/test__aurelius_atlas_server_business_metadata.py` — BMD-01 to BMD-06 and
+- `apps/aurelius-atlas-server/tests/test__aurelius_atlas_server_business_metadata.py`: BMD-01 to BMD-06 and
   AUZ-17 through the routes.
-- `apps/aurelius-atlas-server/scenarios/entity/entity-business-metadata.scenario.yaml` — the parity scenario.
+- `apps/aurelius-atlas-server/scenarios/entity/entity-business-metadata.scenario.yaml`: the parity scenario.
 - `uv run aurelius-atlas-trace check`.

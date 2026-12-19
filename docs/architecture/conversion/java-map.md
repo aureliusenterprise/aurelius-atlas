@@ -1,8 +1,8 @@
 # Java to Python Map
 
-Where each part of Apache Atlas 2.4.0 goes. Updated by every increment; the status column is the
-truth about what has been ported. Status values: _not started_, _in progress_, _ported_, _replaced_
-(same purpose, different mechanism), _dropped_ (not carried over; reason in
+This map shows where each part of Apache Atlas 2.4.0 goes. Every increment updates it. The status
+column states the porting state. Status values: _not started_, _in progress_, _ported_, _replaced_
+(same purpose, different mechanism), _dropped_ (not carried over, with the reason in
 [Deviations](./deviations.md) or the design log).
 
 ## Modules

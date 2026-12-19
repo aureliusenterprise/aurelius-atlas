@@ -4,7 +4,7 @@ This page adds a tenant, a customer or department with its own catalogue and its
 Atlas on a Kubernetes cluster. One script does it: `helm/bin/tenant.sh` makes the tenant, its people and, if
 you name one, its sample catalogue. It is the cluster's counterpart of the standalone server's
 `docker/bin/tenant.sh`, with the same commands, and it keeps every password out of the cluster's logs. The
-example tenant is `globex`; replace it with yours throughout.
+example tenant is `globex`. Replace it with yours throughout.
 
 !!! NOTE "Before you start"
 
@@ -12,7 +12,7 @@ example tenant is `globex`; replace it with yours throughout.
       [Turn on tenancy](./deployment.md#turn-on-tenancy-optional)).
     - Your machine has `kubectl`, bound to the cluster, and `openssl`. The script needs nothing else.
     - Commands run from the repository root. `-n` names the release's namespace, `-r` the release (default
-      `atlas`) and `--context` the kubectl context; the examples use `-n atlas`.
+      `atlas`) and `--context` the kubectl context. The examples use `-n atlas`.
 
 ## How the script works
 
@@ -29,8 +29,8 @@ graph LR
 ```
 
 The Job inherits the server's image, its settings and the provisioning client's secret from the CronJob, so
-the script states none of the chart's wiring. Without tenancy the CronJob doesn't exist, and the script says
-so and makes nothing.
+the script states none of the chart's wiring. Without tenancy, the CronJob does not exist. The script says so
+and makes nothing.
 
 ## Choose the alias
 
@@ -76,14 +76,13 @@ helm/bin/tenant.sh -n atlas add globex --users all --sample small  # three users
 The samples are in the server's image: `sample_data`, `small` and `only_gov_quality`. Importing one takes a
 few minutes, during which the script waits.
 
-Running `add` again is safe. A tenant that exists is left as it is and gets no sample; the command makes only
-the users it is missing, and a user that exists keeps their password, so none is printed for them.
+Running `add` again is safe. A tenant that exists is left as it is and gets no sample. The command makes only
+the missing users. A user that exists keeps their password, so none is printed for them.
 
 !!! WARNING "A tenant listed in `tenancy.tenants` gets no sample"
 
     The chart provisions each tenant of `tenancy.tenants`, empty, after every install and upgrade, and the
-    command imports a sample only into a new tenant. Add a tenant that should start with a sample with the
-    script alone.
+    command imports a sample only into a new tenant. Use the script alone to add a tenant with a sample.
 
 ## Add more people
 
@@ -117,16 +116,16 @@ helm/bin/tenant.sh -n atlas remove globex   # its indices, organization and reco
 ```
 
 Sign in to `https://<domain>/` as `globex_atlas` with the printed password: Keycloak asks for a new one, then
-the webapp opens globex's catalogue. `remove` leaves the tenant's people in Keycloak, members of no tenant;
-delete them in Keycloak's admin console if they should go too.
+the webapp opens globex's catalogue. `remove` leaves the tenant's people in Keycloak as members of no tenant.
+Delete them in Keycloak's admin console if you also want to delete the people.
 
 ## Where the passwords go
 
-For `add` and `user add`, the script generates a password for each user the command may make, on your
-machine. They reach the Job in a Secret, mounted read-only, and the command sets them as temporary. The
-command prints no password, so none enters the Job's log, the cluster's logs or Loki. After the Job, the
-script prints the passwords of the users the summary says it made, on your terminal alone. A password for a
-user the command found rather than made is discarded unprinted.
+For `add` and `user add`, the script generates a password for each user that the command makes, on your
+machine. The passwords reach the Job in a Secret that is mounted read-only. The command sets them as temporary.
+The command prints no password, so none enters the Job's log, the cluster's logs, or Loki. After the Job, the
+script prints the passwords of the users that the summary says it made, on your terminal alone. A password for
+a user that the command found rather than made is discarded without being printed.
 
 The script deletes the Job and the Secret when it ends: on success, on failure, and when you press Ctrl-C.
 

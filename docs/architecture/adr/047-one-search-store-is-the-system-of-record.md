@@ -77,7 +77,7 @@ Any acceptable arrangement must deliver:
   [the conversion ledger](../conversion/design-log.md).
 - Current implementation: Elasticsearch 9.
 
-??? question "Isn't a catalogue 'obviously' relational data?"
+??? question "Is not a catalogue 'obviously' relational data?"
 
     For the workload that dominates — search, facets, retrieval of individual
     records — the relational answer is the weakest one: it buys R1 and R3 by

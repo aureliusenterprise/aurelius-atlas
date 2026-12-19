@@ -1,30 +1,31 @@
 # Architecture
 
-Aurelius Atlas helps an organisation discover, understand, and trust its data — and stays easy to
-run, because a catalogue that is expensive to operate governs nothing. The engine behind that is a
-Python re-implementation of Apache Atlas 2.4.0 with Elasticsearch 9 as its only store.
-The two **working records** of the system are the [conversion roadmap](conversion/index.md) — the
-increments, their status and their semantics specs — and the [architecture decisions](adr/index.md),
-the ADRs that constrain every change. Both are kept current by every pull request.
+Aurelius Atlas helps an organisation discover, understand, and trust its data. It stays easy to run.
+A catalogue that is expensive to operate governs nothing. The system is a Python re-implementation of
+Apache Atlas 2.4.0 with Elasticsearch 9 as its only store.
+
+The system has two working records: the [conversion roadmap](conversion/index.md), which lists the
+increments, their status, and their semantics specs, and the [architecture decisions](adr/index.md),
+which are the ADRs that constrain every change. Both are kept current by every pull request.
 
 ??? QUESTION "What is a 'working record'?"
 
-    A page that states the system's current truth and is updated by the pull requests that change
-    it — unlike a reference page, which describes a planned state and is written once, by the
-    increment that builds it. If a working record and the code disagree, the record is wrong.
+    A page that states the system's current truth and is updated by the pull requests that change it.
+    A reference page describes a planned state and is written once, by the increment that builds it.
+    If a working record and the code disagree, the record is wrong.
 
-The remaining trees are the **reference architecture**: they describe the system as it will stand when
-the plan is done. They are written increment by increment — each page names the increment that writes
+The remaining trees are the reference architecture. They describe the system as it will stand when
+the plan is done. They are written increment by increment. Each page names the increment that writes
 it, so a page is written in the pull request of that increment, while its facts are fresh (ADR 051).
-Pages not yet written carry a `Planned` marker naming their increment; the convention is in
+Pages not yet written carry a `Planned` marker naming their increment. The convention is in
 [Documentation](../contributor-guide/documentation.md#architecture-pages).
 
 ??? INFO "Why two kinds of pages"
 
-    A mid-conversion system has no single accurate description: the code is the plan partly built.
-    Splitting the records (what is true now, maintained by every PR) from the reference (what will
-    be true, written as each increment lands) keeps both statements honest — each page names the
-    increment, spec, or code that owns its facts.
+    A mid-conversion system has no single accurate description. The code is the plan partly built.
+    Splitting the records (what is true now, maintained by every PR) from the reference (what will be
+    true, written as each increment lands) keeps both statements honest. Each page names the increment,
+    spec, or code that owns its facts.
 
 ## The trees
 

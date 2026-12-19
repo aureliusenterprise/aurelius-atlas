@@ -1,9 +1,9 @@
 # User Documentation Plan
 
 The User Guide documents installation and nothing else. A person who signs in to the catalogue
-finds no page that explains what to do. This plan gives the guide its task pages for catalogue
-users, on the Aurelius webapp, and drops the current posture that sends readers to the Apache
-Atlas 2.4.0 documentation. It plans the work only. It writes no guide prose.
+finds no page that explains what to do. This plan gives the guide task pages for catalogue users on the
+Aurelius webapp. It also removes the current posture that sends readers to the Apache Atlas 2.4.0
+documentation. It plans the work only. It writes no guide prose.
 
 The audience is the catalogue user: the data steward, the data scientist, the analyst. The
 installer and the operator keep the three pages they have. The integrator keeps the
@@ -33,13 +33,13 @@ The change removes the deferral paragraph from `docs/README.md` and from
 | [standalone-tenants.md](../user-guide/standalone-tenants.md) | Add a tenant with `docker/bin/tenant.sh`        | None                              |
 | [deployment.md](../user-guide/deployment.md)                 | Install on Kubernetes                           | None                              |
 
-The guide is therefore an install guide with the title "User Guide". Its index borrows the five
-capability statements from the product page, which is the right lead and the wrong body.
+The guide is therefore an install guide with the title "User Guide". Its index borrows the five capability
+statements from the product page. That is the right lead and the wrong body.
 
-There is no map of intended pages, so nobody can tell a missing page from a forgotten one. The
-architecture trees solve this with a [filling map](../architecture/index.md) and a `Planned`
-marker ([Documentation](documentation.md#architecture-pages)). The guide needs the same mechanism,
-because the webapp is mid-conversion and many of its screens are still in flight.
+There is no map of intended pages. Nobody can tell a missing page from a forgotten one. The architecture
+trees solve this with a [filling map](../architecture/index.md) and a `Planned` marker
+([Documentation](documentation.md#architecture-pages)). The guide needs the same mechanism because the webapp
+is mid-conversion and many of its screens are still in flight.
 
 ## What the legacy documentation teaches
 
@@ -92,8 +92,8 @@ it at work. Nested groups already work in this site (`navigation.indexes`, `navi
 
 The page inventory names the job of each page and the increment that makes its screen true. That
 column is the guide's filling map. On the day the page is written, confirm a screen against the
-running stack or the merged commits, and never copy a status from this table or from the
-[conversion roadmap](../architecture/conversion/index.md#roadmap): the roadmap's status column
+running stack or the merged commits. Never copy a status from this table or from the
+[conversion roadmap](../architecture/conversion/index.md#roadmap). The roadmap's status column
 still reads _in review_ for increments that merged weeks ago (see the gap note below).
 
 | Page                     | Job                                                                       | Screen owner          | Write today?  |

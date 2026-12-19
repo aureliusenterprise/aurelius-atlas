@@ -11,7 +11,7 @@ for each alert, the record an incident leaves, and the rehearsals. The rules are
 
 Every alert rule ([Alerting](../observability/alerting.md)) links its section below as its runbook URL.
 Grafana shows the link on the rule and sends it with each notification. A section says what the alert means,
-what to check first, what may be done to mitigate without asking, and when to escalate.
+what to check first, what can be done to mitigate without asking, and when to escalate.
 
 The commands are for a cluster release named `atlas` in the namespace `atlas`. In dev the same parts run as
 compose services: `docker compose -f infra/<name>/docker-compose.yaml ps` and `logs` stand in for `kubectl`.
@@ -34,7 +34,7 @@ minutes, the rule waits for five minutes without metrics, then one more (INC-04)
    names the failed token mint or export. Check "Collector down" and Keycloak.
 
 **Mitigate.** Restart the server: `kubectl -n atlas rollout restart deploy/atlas-server`. A server that fails
-at start against an unhealthy store waits for the store; see "Store red or silent".
+at start against an unhealthy store waits for the store. See "Store red or silent".
 
 **Escalate.** When the server stays down for 15 minutes, or its start fails on the store's data.
 
@@ -61,7 +61,7 @@ the store: most 5xx answers are a store that is red, full or unreachable.
 **Mitigate.** A store problem is mitigated at the store. A fault in one route is not: roll back to the
 previous release ([Deployment](../delivery/deployment.md)).
 
-**Escalate.** At once when a write route fails: writes may be lost. Pull in the dataset's owner
+**Escalate.** At once when a write route fails. Writes can be lost. Pull in the dataset's owner
 ([Operations Ownership](../../../contributor-guide/operations-ownership.md#dataset-ownership)).
 
 ### Server slow { #aurelius-atlas-server-latency }
@@ -85,7 +85,7 @@ read or write an index on a red shard fail with a server error, and the server's
 **Check first.**
 
 1. `kubectl -n atlas logs statefulset/atlas-elasticsearch --tail=200`, and the pod's events.
-2. A full data volume shows as watermark errors in the log; a pod that does not start, as its events.
+2. A full data volume shows as watermark errors in the log. A pod that does not start shows its events.
 3. Silent but healthy: the store's puller, `deploy/atlas-elasticsearch-metrics-puller`.
 
 **Mitigate.** Restart the store's pod only when it is stuck at start. A full volume needs a larger claim. A
@@ -112,7 +112,7 @@ Keycloak's keys it cannot fetch.
 **Means.** The collector failed to deliver spans, metric points or log records in the last ten minutes. A
 backend, Tempo, Prometheus or Loki, is down or full.
 
-**Check first.** The "Observability Stack" dashboard's exporter panels name the backend; its pod and log say
+**Check first.** The "Observability Stack" dashboard's exporter panels name the backend. Its pod and log say
 why.
 
 **Mitigate.** Restart the backend. A full volume needs a larger claim or a shorter lifetime
@@ -138,7 +138,7 @@ python -m aurelius_atlas_server.snapshots take`. A deleted policy comes back wit
 
 **Means.** The last successful dump of the Keycloak database is more than two days old: two daily runs failed
 or did not run, and people (accounts, passwords, two-factor seeds) are no longer protected (FND-002). The gauge
-rides the Keycloak metrics puller, so a silent puller hides this alert; "Part silent" covers that case.
+rides the Keycloak metrics puller, so a silent puller hides this alert. "Part silent" covers that case.
 
 **Check first.**
 
@@ -164,8 +164,8 @@ writes it at the all-clear, as one page named `<date>-<slug>.md`, with these sec
 - **Timeline**: in UTC, from the first signal to the all-clear.
 - **Actions**: what was tried, in order, and by whom.
 - **Cause**: what broke, and why.
-- **Follow-ups**: each a change, an alert rule or a record, with its pull request or issue. A lesson that should
-  become a rule becomes one (ADR 041 R6).
+- **Follow-ups**: each a change, an alert rule, or a record, with its pull request or issue. A lesson that
+  becomes a rule becomes one (ADR 041 R6).
 
 ## Rehearsals
 

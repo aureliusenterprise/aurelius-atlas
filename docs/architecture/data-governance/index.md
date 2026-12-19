@@ -1,11 +1,10 @@
 # Data Governance
 
-Governance in the terms the business uses: people discover and understand data, know who is
-accountable for it, see how it flows and how sensitive it is, and can prove all of it. Concretely,
-that is how Aurelius Atlas describes, classifies, connects, and accounts for data — the catalogue's
-own subject: the type system, lineage, glossary, classifications, and audit trail. The rules live in
-the increment [semantics specs](../conversion/increments/index.md); these pages assemble them into the
-governance view.
+This page describes governance in the terms the business uses. People discover and understand data.
+They know who is accountable for it and see how it flows and how sensitive it is. They can prove each
+of these facts. Aurelius Atlas uses the type system, lineage, glossary, classifications, and audit trail
+to describe, classify, connect, and account for data. The rules live in the increment
+[semantics specs](../conversion/increments/index.md). These pages assemble the rules into the governance view.
 
 | Page                                                        | Scope                                                                                 | Written by                         |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------- |
