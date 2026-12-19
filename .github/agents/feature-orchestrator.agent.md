@@ -4,13 +4,10 @@ description: >-
     Delivers a feature from a spec and design by coordinating the Planner, Coder,
     Spec Reviewer, Code Reviewer and Docs Writer sub-agents. Start here.
 argument-hint: Path to the increment spec, e.g. apps/aurelius-atlas-server/specs/2-6-slug/spec.md
-model: ["Qwen3.8-Flash-Next NVIDIA-NVFP4 (customendpoint)", "Claude Opus 5.5 (copilot)", "GPT-6.1 Sol (copilot)"]
-reasoning-effort: high
+# No model or reasoning-effort here: the model router picks them.
 # Harness notes: the agents field and argument-hint apply in the Local
 # harness only. The Copilot harness ignores them, and its native task tool
-# handles delegation. model arrays and reasoning-effort apply in the Copilot
-# harness. The agent alias gives the subagent tool. The read alias covers
-# readFile and read/problems.
+# handles delegation. The agent alias gives the subagent tool.
 tools: [vscode/askQuestions, read, agent, search, todo]
 agents: ["Planner", "Coder", "Spec Reviewer", "Code Reviewer", "Docs Writer"]
 ---
@@ -73,8 +70,9 @@ and docs. Tell each sub-agent where those settings are.
    paths.
     - `DONE`: mark the task done and continue.
     - `STUCK`: do **not** guess a fix and do **not** send the Coder back with
-      your own idea. Show the user the blocker, what was tried, and the
-      options, then ask how to proceed. Pass the answer to a new Coder call.
+      your own idea. Show the user the blocker, what was tried, and what the
+      Coder needs, then ask how to proceed. Pass the answer to a new Coder
+      call.
 5. **Review.** When all tasks are done, call **Spec Reviewer** and **Code
    Reviewer**, in parallel where possible. Give each only: the spec, design
    and plan paths, and the list of changed files. Tell them to read the
