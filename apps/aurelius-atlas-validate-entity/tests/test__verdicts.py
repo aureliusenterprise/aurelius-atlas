@@ -259,6 +259,31 @@ async def test__another_types_rule_answers_nothing_at_all(
 
 @pytest.mark.covers(
     "aurelius_atlas_validate_entity.verdicts.VerdictEngine.evaluate_draft",
+    "aurelius_atlas_validate_entity.verdicts._entry_from_header",
+    rules=["VEV-07"],
+)
+async def test__a_wrapped_qualified_name_scopes_the_rule_to_its_type(
+    engine_settings: ValidateEntitySettings,
+) -> None:
+    """A webapp-wrapped qualified name still names the rule's type (VEV-07)."""
+    wrapped = rule_entity(
+        "rule-wrapped",
+        "Wrapped name",
+        {**NAME_RULE["attributes"], "qualifiedName": {"raw": "m4i_dataset--name"}},
+    )
+    catalogue = FakeCatalogue()
+    _one_page(catalogue, wrapped)
+    engine, http = _engine(catalogue, engine_settings)
+
+    answer = await engine.evaluate_draft(_draft({"name": "Sales Orders"}))
+    await http.aclose()
+
+    assert [verdict.rule_guid for verdict in answer.verdicts] == ["rule-wrapped"]
+    assert answer.unread_rules == []
+
+
+@pytest.mark.covers(
+    "aurelius_atlas_validate_entity.verdicts.VerdictEngine.evaluate_draft",
     "aurelius_atlas_validate_entity.verdicts._rule_type",
     rules=["VEV-07"],
 )
@@ -330,6 +355,51 @@ async def test__the_search_walk_pages_to_the_end_marker(engine_settings: Validat
     assert sum(1 for entry in entries if entry.check is None) == 1
     markers = [json.loads(request.content)["marker"] for request in catalogue.searches()]
     assert markers == ["*", "second"]
+
+
+@pytest.mark.covers("aurelius_atlas_validate_entity.verdicts.VerdictEngine.rules", rules=["VEV-03", "VEV-05"])
+async def test__a_repeated_marker_fails_the_read_without_caching_it(
+    engine_settings: ValidateEntitySettings,
+) -> None:
+    """A repeated marker is a 502, never a partial rule set or an infinite walk (VEV-03/05)."""
+    catalogue = FakeCatalogue()
+    catalogue.handler = lambda _request: FakeCatalogue.json(200, search_result([NAME_RULE], "same"))
+    engine, http = _engine(catalogue, engine_settings)
+
+    with pytest.raises(UpstreamError) as raised:
+        await engine.rules()
+
+    assert raised.value.status_code == 502
+    assert len(catalogue.searches()) == 2
+
+    _one_page(catalogue, NAME_RULE)
+    rules = await engine.rules()
+    await http.aclose()
+
+    assert len(rules) == 1
+    assert len(catalogue.searches()) == 3
+
+
+@pytest.mark.covers("aurelius_atlas_validate_entity.verdicts.VerdictEngine.rules", rules=["VET-02", "VET-04"])
+async def test__a_tenant_without_a_bearer_is_refused_without_poisoning_the_cache(
+    engine_settings: ValidateEntitySettings,
+) -> None:
+    """A tenant read needs its caller's token; it never falls back to the app identity (VET-02/04)."""
+    catalogue = FakeCatalogue()
+    _one_page(catalogue, NAME_RULE)
+    engine, http = _engine(catalogue, engine_settings)
+
+    with pytest.raises(UpstreamError) as raised:
+        await engine.rules(tenant="demo")
+
+    assert raised.value.status_code == 502
+    assert catalogue.searches() == []
+
+    await engine.rules(tenant="demo", bearer="caller-token")
+    await http.aclose()
+
+    (search,) = catalogue.searches()
+    assert search.headers["authorization"] == "Bearer caller-token"
 
 
 @pytest.mark.covers("aurelius_atlas_validate_entity.verdicts.VerdictEngine.rules", rules=["VEV-03"])

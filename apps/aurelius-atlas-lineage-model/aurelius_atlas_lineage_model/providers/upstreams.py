@@ -41,8 +41,8 @@ def is_upstream_fact(error: BaseException) -> bool:
     for the issuer (AUX-02): the 404 of LM-05 (answered 204) and the 400 of LM-07
     answer the caller and reset the failure counter, never opening the circuit.
     """
-    status: int = getattr(error, "status_code", SERVER_ERROR)
-    return BAD_REQUEST <= status < SERVER_ERROR
+    status = getattr(error, "status_code", SERVER_ERROR)
+    return isinstance(status, int) and BAD_REQUEST <= status < SERVER_ERROR
 
 
 def upstream_http(settings: LineageModelSettings, base_url: HttpUrl) -> httpx.AsyncClient:

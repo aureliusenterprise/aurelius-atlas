@@ -87,6 +87,13 @@ endpoint — the shape is Aurelius's own now, and the webapp twin changes in loc
 cut). DV-146 stands extended: an expression rule reaches this endpoint as an unread rule. The
 caller's `401`/`400`/`502` bodies keep the Atlas error shape (AUX-05).
 
+DV-216: the legacy governance corpus stores the non-compliant message as `noncompliantMessage`
+(lowercase `c`), while the `m4i_gov_data_quality` type declares `nonCompliantMessage` only. The
+rule search asks for `nonCompliantMessage`; a rule stored with the lowercase spelling answers no
+message. The type system compares attribute names case-insensitively and `add_attribute` replaces
+a same-named attribute, so both spellings cannot be declared together — searching the lowercase
+name raises `UNKNOWN_ATTRIBUTE` and writing it drops the value. Accepted as a breaking change.
+
 ## Acceptance
 
 Unit (`uv run pytest apps/aurelius-atlas-validate-entity/tests`), on the fake issuer and a fake

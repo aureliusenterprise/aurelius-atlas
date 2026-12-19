@@ -185,6 +185,53 @@ def test__a_relation_row_with_a_null_endpoint_is_dropped() -> None:
 
 
 @pytest.mark.covers("aurelius_atlas_data2model.extract.extract", rules=["DTM-04"])
+def test__a_relation_rule_for_an_absent_id_column_yields_nothing() -> None:
+    """A relation rule whose id column is absent yields no edge or relation metadata."""
+    answer = _request([{"eid": "a", "eid2": "b"}], _EDGE_RULES)
+
+    assert _model(answer)["ar3_model"]["ar3_relationships"] == {"ar3_relationship": []}
+    assert [entry.id for entry in answer.metadata] == ["a", "b"]
+
+
+@pytest.mark.covers("aurelius_atlas_data2model.extract.extract", rules=["DTM-04", "DTM-09"])
+def test__a_relation_name_comes_from_its_rule_column() -> None:
+    """The ar3 relationship name reads the rule's name column and prefix."""
+    rules = {
+        **_EDGE_RULES,
+        "relations": [
+            {
+                **_EDGE_RULES["relations"][0],
+                "relationship_name_key": "rname",
+                "relationship_name_prefix": "N: ",
+            }
+        ],
+    }
+    ar3 = _model(_request([{"eid": "a", "eid2": "b", "rid": "e1", "rname": "flows"}], rules))
+
+    relationship = ar3["ar3_model"]["ar3_relationships"]["ar3_relationship"][0]
+    assert relationship["ar3_name"] == [{"@xml_lang": "en", "value": "N: flows"}]
+
+
+@pytest.mark.covers("aurelius_atlas_data2model.extract.extract", rules=["DTM-04", "DTM-09"])
+def test__a_null_relation_name_keeps_the_legacy_nan_string() -> None:
+    """A null relationship name renders as the legacy's ``nan`` string (DTM-04)."""
+    rules = {
+        **_EDGE_RULES,
+        "relations": [
+            {
+                **_EDGE_RULES["relations"][0],
+                "relationship_name_key": "rname",
+                "relationship_name_prefix": "N: ",
+            }
+        ],
+    }
+    ar3 = _model(_request([{"eid": "a", "eid2": "b", "rid": "e1", "rname": None}], rules))
+
+    relationship = ar3["ar3_model"]["ar3_relationships"]["ar3_relationship"][0]
+    assert relationship["ar3_name"] == [{"@xml_lang": "en", "value": "N: nan"}]
+
+
+@pytest.mark.covers("aurelius_atlas_data2model.extract.extract", rules=["DTM-04"])
 def test__every_edge_endpoint_is_a_model_node() -> None:
     """Every model edge's endpoints are model nodes (the legacy's membership filter).
 
@@ -271,6 +318,15 @@ def test__a_static_view_takes_its_id_and_name_from_the_rule() -> None:
     assert views[0]["ar3_name"][0]["value"] == "V"
 
 
+@pytest.mark.covers("aurelius_atlas_data2model.extract.extract", rules=["DTM-06", "DTM-11"])
+def test__a_static_view_over_empty_data_is_ignored() -> None:
+    """An empty data set produces no static view and no view metadata."""
+    answer = _request([], _KNOWN_VIEW)
+
+    assert _model(answer)["ar3_model"]["ar3_views"]["ar3_diagrams"]["ar3_view"] == []
+    assert answer.metadata == []
+
+
 # ---------------------------------------------------------------------------
 # DTM-07 — view node/edge collection
 # ---------------------------------------------------------------------------
@@ -303,6 +359,33 @@ def test__view_nodes_are_collected_by_rule_and_intersected_with_the_model() -> N
     refs = [node["@elementRef"] for node in view["ar3_node"]]
     assert refs == ["a", "b"]
     assert [c["@relationshipRef"] for c in view["ar3_connection"]] == ["e1"]
+
+
+@pytest.mark.covers("aurelius_atlas_data2model.extract.extract", rules=["DTM-07"])
+def test__view_nodes_are_deduplicated_across_rules() -> None:
+    """Two view_nodes rules naming the same node yield it once (DTM-07)."""
+    rules: dict[str, Any] = {
+        "elements": [
+            {"id": "src", "concept_type": "lineage_dataset", "id_key": "eid"},
+            {"id": "dst", "concept_type": "lineage_dataset", "id_key": "eid"},
+        ],
+        "relations": [],
+        "views": [
+            {
+                "id": "v1",
+                "view_layout": "archimate_process",
+                "id_type": "static",
+                "id_value": "view",
+                "view_name_type": "static",
+                "view_name_value": "V",
+                "view_nodes": [{"rule": "src"}, {"rule": "dst"}],
+                "view_edges": [],
+            }
+        ],
+    }
+    ar3 = _model(_request([{"eid": "a"}], rules))
+    view = ar3["ar3_model"]["ar3_views"]["ar3_diagrams"]["ar3_view"][0]
+    assert [node["@elementRef"] for node in view["ar3_node"]] == ["a"]
 
 
 # ---------------------------------------------------------------------------
@@ -623,10 +706,8 @@ def test__view_edge_selection_skips_a_null_value() -> None:
 
 @pytest.mark.covers("aurelius_atlas_data2model.extract.extract", rules=["DTM-07"])
 def test__a_view_edge_rule_for_an_absent_column_is_skipped() -> None:
-    """An edge rule whose relation column is not a data column is skipped: the selection stays None — all (DTM-07)."""
-    # The rows carry rid2 (r2's column) only; the view selects on r1 (rid1) — its column is absent.
-    # The r1 rule over a column-less row is still a model edge ided 'nan' (the legacy's null).
+    """An absent relation id column contributes no edge; the other rule's edge remains (DTM-04, DTM-07)."""
     rows = [{"eid": "a", "eid2": "b", "rid2": "e2"}]
     ar3 = _model(_request(rows, _view_with_edges([{"rule": "r1"}])))
     view = ar3["ar3_model"]["ar3_views"]["ar3_diagrams"]["ar3_view"][0]
-    assert [c["@relationshipRef"] for c in view["ar3_connection"]] == ["nan", "e2"]  # the skipped rule leaves "all"
+    assert [c["@relationshipRef"] for c in view["ar3_connection"]] == ["e2"]

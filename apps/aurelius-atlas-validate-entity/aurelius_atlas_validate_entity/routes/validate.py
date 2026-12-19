@@ -60,12 +60,14 @@ def build_router(auth: KeycloakAuth) -> APIRouter:
         request: Request,
         body: DraftEntity,
         claims: Annotated[dict[str, Any], auth.require_auth],
+        token: Annotated[str, auth.require_bearer],
     ) -> ValidationResponse:
         """`POST /`: the draft entity in, the governance verdicts out (VEV-01/02).
 
-        The token is verified for this app's audience (VE-03, DV-75); the rules
-        read runs as the app's own identity, never the caller's (VEV-04). The
-        model of the body requires an entity object whose ``attributes`` is a JSON
+        The token is verified for this app's audience (VE-03, DV-75). A caller
+        acting in a tenant forwards it to the rules read (VET-02); every other
+        caller's token stays at the gate and the app uses its own identity
+        (VEV-04, VET-03). The model of the body requires an entity object whose ``attributes`` is a JSON
         object — anything else is the 400 of VEV-01, in the Atlas error body. The
         draft's ``typeName`` names the rules that judge it (VEV-07) and its
         ``relationshipAttributes`` ride the record the checks read (VEV-08);
@@ -73,7 +75,6 @@ def build_router(auth: KeycloakAuth) -> APIRouter:
         """
         engine = request.app.state.engine
         tenant = tenant_of(claims)
-        bearer = request.headers.get("authorization", "").removeprefix("Bearer ").strip() or None
-        return await engine.evaluate_draft(body, tenant=tenant, bearer=bearer if tenant is not None else None)
+        return await engine.evaluate_draft(body, tenant=tenant, bearer=token if tenant is not None else None)
 
     return router
