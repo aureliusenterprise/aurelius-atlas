@@ -6,7 +6,6 @@ it, and ``n`` across. The route's own embeddings are the server's tests (DD-598)
 through the engine's argument.
 """
 
-import asyncio
 from typing import Any, cast
 
 import pytest
@@ -18,14 +17,13 @@ from aurelius_atlas_model.errors import AtlasError, AtlasErrorCode
 from aurelius_atlas_store_es.testing.fake import FakeClient
 from aurelius_atlas_typesystem.registry import TypeRegistry
 from elasticsearch import AsyncElasticsearch
-from test__app_search_quality import m4i_types
-from test__view_search import hold
+from test__view_search import TEST_ASSET, hold, view_search_types
 
 
 @pytest.fixture
 def m4i() -> TypeRegistry:
-    """Atlas's and the data dictionary's types (ADR 058), the door's registry."""
-    return asyncio.run(m4i_types()).registry
+    """The door's registry: Atlas's and the data dictionary's types and the test types (AVR-14, DD-1031)."""
+    return view_search_types()
 
 
 V = "aurelius_atlas_core.view_search"
@@ -61,8 +59,8 @@ async def refused(door: ViewSearchEngine, body: object) -> list[str]:
 async def five(m4i: TypeRegistry) -> ViewSearchEngine:
     """The door over five embedded entities: ``t`` nearest, ``c`` near, ``m`` between, ``n`` and ``f`` across."""
     vectors: dict[str, tuple[str, list[float]]] = {
-        "t": ("Asset", [1.0, 0.0]),
-        "c": ("Asset", [0.9, 0.1]),
+        "t": (TEST_ASSET, [1.0, 0.0]),
+        "c": (TEST_ASSET, [0.9, 0.1]),
         "m": ("m4i_data_entity", [0.5, 0.5]),
         "n": ("m4i_data_entity", [0.0, 1.0]),
         "f": ("m4i_data_entity", [-1.0, 0.0]),
@@ -81,7 +79,7 @@ async def test__the_nearest_entities_come_first_among_those_the_filters_allow(m4
     assert [card["guid"] for card in answer["cards"]] == ["t", "c", "m", "n", "f"]
 
     filtered = await door.search(
-        {"query": "anything", "mode": "semantic", "filters": {"typeName": "Asset"}, "limit": 5},
+        {"query": "anything", "mode": "semantic", "filters": {"typeName": TEST_ASSET}, "limit": 5},
         vector=QUERY_VECTOR,
     )
     assert [card["guid"] for card in filtered["cards"]] == ["t", "c"]
@@ -105,7 +103,7 @@ async def test__total_and_facets_count_the_nearest_hits_only(m4i: TypeRegistry) 
         {"query": "anything", "mode": "semantic", "limit": 2, "facets": ["typeName"]}, vector=QUERY_VECTOR
     )
     assert answer["total"] == 2
-    assert answer["facets"]["typeName"] == [{"value": "Asset", "count": 2}]
+    assert answer["facets"]["typeName"] == [{"value": TEST_ASSET, "count": 2}]
 
 
 @pytest.mark.covers(X, rules=["ASV-05"])
@@ -113,8 +111,8 @@ async def test__hybrid_scores_text_and_weighted_similarity_together(m4i: TypeReg
     """The hybrid score is the text score plus the weight times the similarity; the weight turns the order (ASV-05)."""
     door = await opened(
         m4i,
-        embedded(hold(m4i, "near", "Asset", name="Billing ledger"), [1.0, 0.0]),
-        embedded(hold(m4i, "said", "Asset", name="Orders ledger"), [0.0, 1.0]),
+        embedded(hold(m4i, "near", TEST_ASSET, name="Billing ledger"), [1.0, 0.0]),
+        embedded(hold(m4i, "said", TEST_ASSET, name="Orders ledger"), [0.0, 1.0]),
     )
 
     asked = {"query": "orders", "mode": "hybrid", "limit": 5}

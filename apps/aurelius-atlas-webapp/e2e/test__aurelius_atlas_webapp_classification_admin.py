@@ -1,9 +1,9 @@
 """E2E: an admin creates, renames, and deletes a classification (7.66, CLD-03..CLD-10).
 
-The writer (who holds ``atlas-types``) reaches the Classifications page from the account menu, creates a
+The writer (who holds ``atlas-types``) reaches the Classifications page from the Admin menu (7.70), creates a
 classification with an English and a Dutch name, sees each on a tagged entity's chip in its own build, renames
 it and sees the new name, cannot delete it while the entity carries it, and deletes it once the tag is gone. The
-reader (``atlas-read`` only) gets no menu entry and is sent away from the page. The scenario rides the served
+reader (``atlas-read`` only) gets no Admin button and is sent away from the page. The scenario rides the served
 stack (browser -> nginx -> server), names everything with a run word, and cleans up after itself (DD-223).
 """
 
@@ -24,14 +24,13 @@ from test__aurelius_atlas_webapp import (
 
 
 def _open_menu_entry(page: Page) -> None:
-    """Open the account menu and follow its Classifications entry (CLD-04)."""
-    page.locator(".navbar-item.has-dropdown > .navbar-link").hover()
-    entry = page.locator(".navbar-dropdown a.navbar-item", has_text="Classifications")
-    expect(entry).to_be_visible()
-    entry.click()
-    # The menu opens on hover and stays open while the pointer rests on it,
-    # over the page's own top-right button: move the pointer away.
-    page.mouse.move(10, 600)
+    """Open the Admin menu left of the settings gear and follow its Classifications entry (ADN-01, ADN-03)."""
+    admin = page.locator(".aurelius-navbar-utility .aurelius-admin-trigger")
+    admin.click()
+    expect(admin).to_have_attribute("aria-expanded", "true")
+    page.locator("#aurelius-admin-panel a.dropdown-item", has_text="Classifications").click()
+    # ADN-04: following the entry closes the panel over the page it opens.
+    expect(admin).to_have_attribute("aria-expanded", "false")
 
 
 def _tag_in_editor(page: Page, root_url: str, guid: str, typed: str, shown: str) -> None:
@@ -133,6 +132,9 @@ def _wait_count(page: Page, root_url: str, internal: str, count: str, *, timeout
         "CLD-20",
         "CLD-21",
         "CLD-22",
+        "ADN-01",
+        "ADN-03",
+        "ADN-04",
     ]
 )
 def test__an_admin_creates_renames_and_deletes_a_classification(
@@ -216,11 +218,15 @@ def test__an_admin_creates_renames_and_deletes_a_classification(
 
 # impact=major, likelihood=low (the gate shares the write gate's reading)
 @pytest.mark.high
-@pytest.mark.covers(rules=["CLD-03", "CLD-04"])
+@pytest.mark.covers(rules=["CLD-03", "ADN-02", "ADN-03"])
 def test__a_reader_gets_no_classifications_page(reader_authenticated: Page, root_url: str) -> None:
-    """Without ``atlas-types`` the menu has no entry, and a deep link lands on the search page."""
+    """Without ``atlas-types`` there is no Admin button, and a deep link lands on the search page."""
     page = reader_authenticated
     _goto_app(page, urljoin(root_url, "/en-US/search/browse"))
+    # ADN-02: no Admin button at all, while the gear beside it shows.
+    expect(page.locator('.aurelius-navbar-utility a[aria-label="Settings"]')).to_be_visible()
+    expect(page.locator(".aurelius-admin-menu")).to_have_count(0)
+    # ADN-03: nor an entry left behind in the account menu.
     page.locator(".navbar-item.has-dropdown > .navbar-link").hover()
     expect(page.locator(".navbar-dropdown button.navbar-item", has_text="Logout")).to_be_visible()
     expect(page.locator(".navbar-dropdown a.navbar-item", has_text="Classifications")).to_have_count(0)

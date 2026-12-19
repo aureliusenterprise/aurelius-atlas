@@ -783,7 +783,7 @@ def test__hero_search_shows_seeded_results_in_both_locales(authenticated: Page, 
     run = secrets.token_hex(4)
     names = [f"zz{run}alpha", f"zz{run}beta", f"zz{run}gamma"]
     query = " ".join(names)
-    guids = _seed_entities(authenticated, root_url, user_token, "DataSet", names)
+    guids = _seed_entities(authenticated, root_url, user_token, "m4i_dataset", names)
 
     authenticated.goto(urljoin(root_url, "/en-US/search"))
     field = authenticated.locator(".hero aurelius-atlas-ui-search-field input")
@@ -869,11 +869,12 @@ def test__facet_sidebar_filters_by_type(authenticated: Page, root_url: str, user
 
     7.60's two changes are what this pins (SDX-10/SDX-11): the type facet lists
     only the icon-map metamodel types, so the two seeds' ``m4i_dataset`` and
-    ``m4i_data_domain`` ride as rows while a base-model ``DataSet`` the query
-    also matches is dropped from the facet (yet still counts in the read-only
-    service-type roll-up); and a facet the answer names but leaves empty keeps
-    its title over an empty body, so the ``owner`` column stands titled with no
-    rows rather than vanishing. 7.63 adds the alias rows (SDX-12..14, VSR-11):
+    ``m4i_data_domain`` ride as rows (a base-model ``DataSet`` no longer reaches
+    the answer at all: the door holds the catalogue's ``m4i_`` types only,
+    AVR-14, so SDX-10's drop is pinned by the unit tests); and a facet the
+    answer names but leaves empty keeps its title over an empty body, so the
+    ``owner`` and service-type columns (the m4i types name no service type)
+    stand titled with no rows rather than vanishing. 7.63 adds the alias rows (SDX-12..14, VSR-11):
     two datasets and one data domain carry an alias and one dataset carries
     none, so the type menu lists its type rows, then one qualified row per pair
     — an alias is author text and the type's display name translates (SDX-13) —
@@ -887,8 +888,7 @@ def test__facet_sidebar_filters_by_type(authenticated: Page, root_url: str, user
     prefix = f"zz{run}"
     datasets = [f"{prefix}alpha", f"{prefix}beta", f"{prefix}epsilon"]
     domains = [f"{prefix}gamma"]
-    hidden = [f"{prefix}delta"]
-    query = " ".join([*datasets, *domains, *hidden])
+    query = " ".join([*datasets, *domains])
     ds_guids = _seed_entities(
         authenticated,
         root_url,
@@ -900,16 +900,15 @@ def test__facet_sidebar_filters_by_type(authenticated: Page, root_url: str, user
     dom_guids = _seed_entities(
         authenticated, root_url, user_token, "m4i_data_domain", domains, {domains[0]: f"SubjectArea{run}"}
     )
-    hidden_guids = _seed_entities(authenticated, root_url, user_token, "DataSet", hidden)
 
     try:
         authenticated.goto(urljoin(root_url, f"/en-US/search/results?query={quote(query)}"))
 
-        # One answer feeds the list and the sidebar: five rows, and a menu per
+        # One answer feeds the list and the sidebar: four rows, and a menu per
         # facet the answer names — type, state, owner, service type. The owner
-        # facet is empty yet keeps its title (SDX-11), so the column stands at
-        # four menus (SDX-02/03 as narrowed by SDX-11).
-        expect(authenticated.locator(".result-row")).to_have_count(5)
+        # and service-type facets are empty yet keep their titles (SDX-11), so
+        # the column stands at four menus (SDX-02/03 as narrowed by SDX-11).
+        expect(authenticated.locator(".result-row")).to_have_count(4)
         facets = authenticated.locator(".column.is-one-third aurelius-atlas-ui-facet-list")
         expect(facets).to_have_count(4)
         expect(facets.locator(".menu-label")).to_have_text(["Type", "State", "Owner", "Service Type"])
@@ -919,10 +918,9 @@ def test__facet_sidebar_filters_by_type(authenticated: Page, root_url: str, user
         # and alias pair (SDX-12): the alias as stored, qualified by the type's
         # display name (SDX-13). The dataset with no alias counts in no alias
         # row, yet rides its type row's count — which includes the aliased
-        # entities, folder-over-subfolder (SDX-12). The base-model DataSet this
-        # run seeded is hidden from the facet (SDX-10) though it still rides
-        # the state (ACTIVE 5) and service-type (atlas_core 1) rolls (SDX-05,
-        # read-only). The display names ride the dictionary (SDX-08).
+        # entities, folder-over-subfolder (SDX-12). All four ride the state
+        # roll (ACTIVE 4, SDX-05, read-only). The display names ride the
+        # dictionary (SDX-08).
         expect(facets.nth(0).locator(".menu-list li .label-text")).to_have_text(
             [
                 "Dataset (3)",
@@ -937,12 +935,11 @@ def test__facet_sidebar_filters_by_type(authenticated: Page, root_url: str, user
         expect(facets.nth(0).locator("input[type=checkbox]")).to_have_count(5)
         for menu in (facets.nth(1), facets.nth(2), facets.nth(3)):
             expect(menu.locator("input[type=checkbox]")).to_have_count(0)
-        expect(facets.nth(1).locator(".menu-list li").first).to_have_text("ACTIVE (5)")
-        # The owner facet the answer named empty keeps its title over an empty
-        # body (SDX-11): a titled menu with no rows.
+        expect(facets.nth(1).locator(".menu-list li").first).to_have_text("ACTIVE (4)")
+        # The owner and service-type facets the answer named empty keep their
+        # titles over an empty body (SDX-11): titled menus with no rows.
         expect(facets.nth(2).locator(".menu-list li")).to_have_count(0)
-        # The single base-model DataSet feeds the read-only service-type roll-up.
-        expect(facets.nth(3).locator(".menu-list li").first).to_have_text("atlas_core (1)")
+        expect(facets.nth(3).locator(".menu-list li")).to_have_count(0)
 
         # Ticking the dataset type re-POSTs narrowed to it: the list drops to
         # its three, and the seen-set keeps Data Domain visible with its last
@@ -954,9 +951,9 @@ def test__facet_sidebar_filters_by_type(authenticated: Page, root_url: str, user
         expect(dataset_box).to_be_checked()
         expect(facets.nth(0).locator("input[type=checkbox]")).to_have_count(5)
 
-        # Unticking broadens the list back to all five (SDX-04).
+        # Unticking broadens the list back to all four (SDX-04).
         dataset_box.uncheck()
-        expect(authenticated.locator(".result-row")).to_have_count(5)
+        expect(authenticated.locator(".result-row")).to_have_count(4)
 
         # Ticking an alias row answers exactly the entities of that type
         # carrying that alias — the one seeded dataset, not the unaliased one
@@ -967,19 +964,19 @@ def test__facet_sidebar_filters_by_type(authenticated: Page, root_url: str, user
         expect(authenticated.locator(".result-row").first).to_contain_text(datasets[0])
         expect(alias_box).to_be_checked()
 
-        # Unticking it broadens again to the full five (SDX-04).
+        # Unticking it broadens again to the full four (SDX-04).
         alias_box.uncheck()
-        expect(authenticated.locator(".result-row")).to_have_count(5)
+        expect(authenticated.locator(".result-row")).to_have_count(4)
 
         # A hero submit clears the ticks with the selection (SDX-06, DD-425) —
-        # the list goes back to the broad five.
+        # the list goes back to the broad four.
         dataset_box.check()
         expect(authenticated.locator(".result-row")).to_have_count(3)
         field = authenticated.locator(".hero aurelius-atlas-ui-search-field input")
         field.fill(query)
         authenticated.locator(".hero aurelius-atlas-ui-search-field button.button.is-success").click()
         expect(dataset_box).not_to_be_checked()
-        expect(authenticated.locator(".result-row")).to_have_count(5)
+        expect(authenticated.locator(".result-row")).to_have_count(4)
 
         # SDX-08 and SDX-13: the same sidebar in Dutch. The four titles ride
         # the bridge (nl-NL: Type, Status, Eigenaar, Servicetype) and so does
@@ -999,7 +996,7 @@ def test__facet_sidebar_filters_by_type(authenticated: Page, root_url: str, user
             ]
         )
     finally:
-        for guid in [*ds_guids.values(), *dom_guids.values(), *hidden_guids.values()]:
+        for guid in [*ds_guids.values(), *dom_guids.values()]:
             _delete_entity(authenticated, root_url, user_token, guid)
 
 
@@ -1021,7 +1018,7 @@ def test__meaning_mode_falls_back_to_words_on_a_server_without_embedding(
     """
     run = secrets.token_hex(4)
     name = f"zz{run}meaning"
-    guids = _seed_entities(authenticated, root_url, user_token, "DataSet", [name])
+    guids = _seed_entities(authenticated, root_url, user_token, "m4i_dataset", [name])
 
     try:
         authenticated.goto(urljoin(root_url, f"/en-US/search/results?query={name}"))
@@ -2481,9 +2478,11 @@ def _a_tag_propagates_down_an_edge(
 
     # One bulk call for both data sets: the scenario is already at the
     # statement budget the linter allows.
-    datasets = _seed_entities(page, root_url, token, "DataSet", [source_name, target_name])
+    # The catalogue's subtypes, which inherit the base model's edges: the
+    # results screen below searches the door, which holds m4i_ types (AVR-14).
+    datasets = _seed_entities(page, root_url, token, "m4i_dataset", [source_name, target_name])
     source_guid, target_guid = datasets["-0"], datasets["-1"]
-    process_guid = _seed_entities(page, root_url, token, "Process", [process_name])["-0"]
+    process_guid = _seed_entities(page, root_url, token, "m4i_generic_process", [process_name])["-0"]
 
     linked = page.request.post(
         urljoin(root_url, "/api/atlas/v2/entity"),
@@ -2491,11 +2490,11 @@ def _a_tag_propagates_down_an_edge(
             {
                 "entity": {
                     "guid": process_guid,
-                    "typeName": "Process",
+                    "typeName": "m4i_generic_process",
                     "attributes": {"name": process_name, "qualifiedName": process_name},
                     "relationshipAttributes": {
-                        "inputs": [{"guid": source_guid, "typeName": "DataSet"}],
-                        "outputs": [{"guid": target_guid, "typeName": "DataSet"}],
+                        "inputs": [{"guid": source_guid, "typeName": "m4i_dataset"}],
+                        "outputs": [{"guid": target_guid, "typeName": "m4i_dataset"}],
                     },
                 }
             }
@@ -2532,8 +2531,8 @@ def _the_propagated_chip_menu_names_its_source(page: Page, marker: Locator, tag:
     compaction removes the whitespace between the two elements, so the check
     reads the rendered text, which fails when the gap is missing. The row shows
     the source's name where the first cut printed its type (DD-836); its type
-    icon and path ride the type map and the stored trail, which the seeded base
-    model has neither of — the component specs pin those with a mapped, parented
+    icon and path ride the type map and the stored trail, which the parentless
+    seeds do not fill — the component specs pin those with a mapped, parented
     type. The row's name button opens the source (a crumb would name its own
     entity, DD-836), so the caller clicks what this returns.
     """
@@ -2705,7 +2704,7 @@ def test__the_editor_creates_an_entity(authenticated: Page, root_url: str, user_
 def test__the_editor_links_a_relationship(authenticated: Page, root_url: str, user_token: str) -> None:
     """A pick in the editor's picker lands a real edge, read back at both ends (EDT-14, EDT-16).
 
-    The DataSet editor's ``inputToProcesses`` picker searches processes by
+    The dataset editor's ``inputToProcesses`` picker searches processes by
     name prefix (EDT-14's contract): the seeded process is picked, Save posts
     the merged entity (EDT-16), and reopening the editor shows the chip — the
     body the save wrote, read back through EDT-15's ACTIVE-only seed. The
@@ -2716,8 +2715,10 @@ def test__the_editor_links_a_relationship(authenticated: Page, root_url: str, us
     run = secrets.token_hex(4)
     dataset_name = f"zz{run}dataset"
     process_name = f"zz{run}process"
-    ds_guid = _seed_entities(authenticated, root_url, user_token, "DataSet", [dataset_name])["-0"]
-    proc_guid = _seed_entities(authenticated, root_url, user_token, "Process", [process_name])["-0"]
+    # The catalogue's subtypes of DataSet and Process: the picker searches the
+    # door, which holds the m4i_ types only (AVR-14); the edge is inherited.
+    ds_guid = _seed_entities(authenticated, root_url, user_token, "m4i_dataset", [dataset_name])["-0"]
+    proc_guid = _seed_entities(authenticated, root_url, user_token, "m4i_generic_process", [process_name])["-0"]
 
     try:
         _open_editor_from_details(authenticated, root_url, ds_guid)
@@ -2790,8 +2791,10 @@ def test__the_editor_unlinks_a_relationship(authenticated: Page, root_url: str, 
     run = secrets.token_hex(4)
     dataset_name = f"zz{run}dataset"
     process_name = f"zz{run}process"
-    ds_guid = _seed_entities(authenticated, root_url, user_token, "DataSet", [dataset_name])["-0"]
-    proc_guid = _seed_entities(authenticated, root_url, user_token, "Process", [process_name])["-0"]
+    # The catalogue's subtypes of DataSet and Process: the picker searches the
+    # door, which holds the m4i_ types only (AVR-14); the edge is inherited.
+    ds_guid = _seed_entities(authenticated, root_url, user_token, "m4i_dataset", [dataset_name])["-0"]
+    proc_guid = _seed_entities(authenticated, root_url, user_token, "m4i_generic_process", [process_name])["-0"]
 
     # The update body repeats the mandatory plain attributes: the server
     # validates the whole entity on an update, not only what changed (probed —
@@ -2802,9 +2805,11 @@ def test__the_editor_unlinks_a_relationship(authenticated: Page, root_url: str, 
             {
                 "entity": {
                     "guid": ds_guid,
-                    "typeName": "DataSet",
+                    "typeName": "m4i_dataset",
                     "attributes": {"name": dataset_name, "qualifiedName": dataset_name},
-                    "relationshipAttributes": {"inputToProcesses": [{"guid": proc_guid, "typeName": "Process"}]},
+                    "relationshipAttributes": {
+                        "inputToProcesses": [{"guid": proc_guid, "typeName": "m4i_generic_process"}]
+                    },
                 }
             }
         ),
@@ -2879,7 +2884,8 @@ def test__the_editor_requires_a_mandatory_relationship(authenticated: Page, root
     runtime type arrives no person could pick from that list either.
     """
     run = secrets.token_hex(4)
-    leaf_type, holder_type, link = f"zz{run}_leaf", f"zz{run}_holder", f"zz{run}_holds"
+    # m4i_ names: the picker searches the door, which holds the catalogue's types only (AVR-14).
+    leaf_type, holder_type, link = f"m4i_zz{run}_leaf", f"m4i_zz{run}_holder", f"zz{run}_holds"
     volume_name = f"zz{run}volume"
     bucket_name = f"zz{run}bucket"
 
