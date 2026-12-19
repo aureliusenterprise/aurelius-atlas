@@ -93,7 +93,7 @@ describe("SettingsService facade (SPL-10)", () => {
         settings.setTimezone("Asia/Tokyo");
         settings.setPageSize(50);
         settings.setTelemetry(false);
-        settings.setSearchMode("hybrid");
+        settings.setSearchMode("semantic");
 
         // Every write landed in an owner's key — the facade adds none.
         expect(Object.keys(localStorage).sort()).toEqual([

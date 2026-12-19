@@ -973,20 +973,19 @@ def test__facet_sidebar_filters_by_type(authenticated: Page, root_url: str, user
 
 
 @pytest.mark.critical
-def test__meaning_mode_falls_back_to_words_on_a_server_without_embedding(
+def test__the_default_both_falls_back_to_words_on_a_server_without_embedding(
     authenticated: Page, root_url: str, user_token: str
 ) -> None:
-    """Choosing Meaning on a server with no embedder warns and lands on the words answer (VSR-08, SBW-06).
+    """A first search by Both, the default, on a server with no embedder warns and lands on words (SBX-01, SBW-06).
 
-    16.5a's door scenario: the results screen asks
-    ``POST /api/aurelius/v1/search`` (VSR-03), and this stack runs no embedder,
-    so the door refuses a meaning mode with 404 ``AURELIUS-404-00-001``
-    (ASV-09). Picking Meaning in the settings panel (SBX-01) restarts the
-    shown query (SBX-02, VSR-09), that request fails, and the known fallback
-    runs (SBW-06): a warning lands in the alerts feed and the mode stores back
-    to Words, whose change searches again — so the words answer renders the
-    seeded row and the panel reads Words again. The door's keyword answer is
-    what the rows come back on (VSR-03).
+    16.5a's door scenario as 10.23 left it: a browser that stored no mode
+    searches by Both (SBX-01 as amended, DD-1035), so the results screen asks
+    ``POST /api/aurelius/v1/search`` (VSR-03) in the hybrid mode. This stack
+    runs no embedder, so the door refuses it with 404 ``AURELIUS-404-00-001``
+    (ASV-09) and the known fallback runs (SBW-06): a warning lands in the
+    alerts feed and the mode stores Words, whose change searches again — so
+    the words answer renders the seeded row and the settings panel reads Words
+    as pressed, the stored mode the fallback wrote (SBX-02).
     """
     run = secrets.token_hex(4)
     name = f"zz{run}meaning"
@@ -994,30 +993,24 @@ def test__meaning_mode_falls_back_to_words_on_a_server_without_embedding(
 
     try:
         authenticated.goto(urljoin(root_url, f"/en-US/search/results?query={name}"))
+
+        # The words answer the store fell back to is what renders (VSR-03).
         expect(authenticated.locator(".result-row")).to_have_count(1)
 
-        gear = authenticated.locator('a.navbar-item[aria-label="Settings"]')
-        gear.click()
-        panel = authenticated.locator(".aurelius-drawer-panel")
-        expect(panel).to_be_visible()
-        panel.locator(".settings-search-mode button", has_text="Meaning").click()
-        # The panel stays open over the scrim, which covers the navbar: Escape
-        # dismisses it (the drawer's keyboard path) before the bell is clicked.
-        authenticated.keyboard.press("Escape")
-
-        # The failed meaning search warns (SBW-06): the alert feed carries the
+        # The refused search warns once (SBW-06): the alert feed carries the
         # line, through the bell's drawer.
         authenticated.locator('a.navbar-item[aria-label="Alerts"]').click()
         expect(authenticated.locator(".aurelius-alert-message")).to_have_text(
             "Search by meaning is not available on this server"
         )
-
-        # The words answer the store fell back to is what renders: the seeded
-        # row (VSR-03), and the panel — reopened — reads Words as pressed
-        # again, the stored mode the fallback wrote (SBW-06, SBX-02).
-        expect(authenticated.locator(".result-row")).to_have_count(1)
+        # The alerts drawer covers the navbar: Escape dismisses it before the
+        # gear is clicked (the drawer's keyboard path).
         authenticated.keyboard.press("Escape")
-        gear.click()
+
+        # The panel reads Words as pressed: the fallback stored it (SBW-06, SBX-02).
+        authenticated.locator('a.navbar-item[aria-label="Settings"]').click()
+        panel = authenticated.locator(".aurelius-drawer-panel")
+        expect(panel).to_be_visible()
         words = panel.locator(".settings-search-mode button", has_text="Words")
         expect(words).to_have_attribute("aria-pressed", "true")
     finally:

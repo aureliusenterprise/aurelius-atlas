@@ -5,6 +5,7 @@ import { EntityCard, FacetEntry, ViewSearchAnswer } from "aurelius-atlas-data-ac
 
 import { SearchMode, SearchModeService } from "../settings/search-mode.service";
 import { SearchStore } from "./search.store";
+import { SEARCH_MODE_KEY, writePreference } from "../settings/user-preference";
 
 /** The search door's endpoint (VSR-03, AVR-01, APC-11). */
 const DOOR = "/api/aurelius/v1/search";
@@ -64,6 +65,10 @@ function setup() {
 }
 
 describe("SearchStore (SRH-02..06, SDX-01..07, VSR-03..09)", () => {
+    // The Words search, chosen: Both is the default (SBX-01, DD-1035).
+    beforeEach(() => writePreference(SEARCH_MODE_KEY, "words"));
+    afterEach(() => localStorage.clear());
+
     it("run posts the door body with the mode, the facets and the page of ten (VSR-03, SRH-04)", () => {
         const { store, httpMock } = setup();
 
@@ -734,7 +739,8 @@ function chooseMode(mode: SearchMode): void {
 }
 
 describe("SearchStore by meaning (SBW-03..SBW-06, SBX-02, VSR-03/05/08/09)", () => {
-    // The mode is a stored setting: every test starts, and leaves, with Words.
+    // The mode is a stored setting: every test starts with none stored, which
+    // is Both (SBX-01, DD-1035), and leaves none behind.
     beforeEach(() => localStorage.clear());
     afterEach(() => localStorage.clear());
 
@@ -831,16 +837,16 @@ describe("SearchStore by meaning (SBW-03..SBW-06, SBX-02, VSR-03/05/08/09)", () 
         store.toggleType("DataSet", true);
         httpMock.expectOne(DOOR).flush(page(0, 10, 30));
 
-        chooseMode("hybrid");
+        chooseMode("semantic");
 
         const request = httpMock.expectOne(DOOR);
         expect(request.request.body).toMatchObject({
             offset: 0,
-            mode: "hybrid",
+            mode: "semantic",
             filters: { any: [{ typeName: ["DataSet"] }, { superTypeNames: ["DataSet"] }] },
         });
         expect(store.entries()).toEqual([]);
-        chooseMode("hybrid");
+        chooseMode("semantic");
         httpMock.verify();
     });
 

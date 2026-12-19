@@ -9,20 +9,21 @@ import { persisted, Persisted, SEARCH_MODE_KEY } from "./user-preference";
  */
 export type SearchMode = "words" | "semantic" | "hybrid";
 
-/** The modes the settings panel offers, in its order: Words, the default, Meaning, Both. */
+/** The modes the settings panel offers, in its order: Words, Meaning and Both, the default (SBX-01, DD-1035). */
 export const SEARCH_MODES: readonly SearchMode[] = ["words", "semantic", "hybrid"];
 
 /**
  * The search mode's owner (SBX-01, DD-473): a stored setting, as the page
  * size is, that the settings panel writes and the search results read. A
- * corrupt store falls back to Words. `changed` tells a results screen that
- * is open to search again (SBX-02).
+ * browser that stored none, or a corrupt store, searches by Both (SBX-01,
+ * DD-1035); a server without search by meaning stores Words (SBW-06).
+ * `changed` tells a results screen that is open to search again (SBX-02).
  */
 @Injectable({ providedIn: "root" })
 export class SearchModeService {
     private readonly pref: Persisted<SearchMode> = persisted<SearchMode>(
         SEARCH_MODE_KEY,
-        "words",
+        "hybrid",
         (value): value is SearchMode => SEARCH_MODES.includes(value as SearchMode),
     );
 
