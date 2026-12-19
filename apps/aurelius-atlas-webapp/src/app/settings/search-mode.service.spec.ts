@@ -6,6 +6,8 @@
  */
 import { TestBed } from "@angular/core/testing";
 
+import { AppConfig } from "../config";
+import { APP_CONFIG } from "../tokens";
 import { SEARCH_MODES, SearchMode, SearchModeService } from "./search-mode.service";
 import { SEARCH_MODE_KEY } from "./user-preference";
 
@@ -51,5 +53,22 @@ describe("SearchModeService (SBX-01, SBX-02)", () => {
         svc.set("words");
 
         expect(seen).toEqual(["hybrid", "words"]);
+    });
+
+    it("starts from the deployment's defaultSearchMode, and falls back to it for a corrupt store (SBX-01, DD-1035)", () => {
+        const configured = (mode: SearchMode) => {
+            TestBed.resetTestingModule();
+            TestBed.configureTestingModule({
+                providers: [{ provide: APP_CONFIG, useValue: { defaultSearchMode: mode } as Partial<AppConfig> }],
+            });
+            return service();
+        };
+
+        expect(configured("hybrid").mode()).toBe("hybrid");
+        localStorage.setItem(SEARCH_MODE_KEY, JSON.stringify("meaning"));
+        expect(configured("semantic").mode()).toBe("semantic");
+        // A stored choice wins over the deployment's default (SBX-01).
+        localStorage.setItem(SEARCH_MODE_KEY, JSON.stringify("words"));
+        expect(configured("hybrid").mode()).toBe("words");
     });
 });

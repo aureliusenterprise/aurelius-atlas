@@ -367,6 +367,9 @@ atlas-server:
     # 10.3a, switched on here).
     telemetry:
         enabled: true
+    # Search by meaning (10.23, CHT-178): on together with atlas-embedder below.
+    embedding:
+        enabled: false
 atlas-webapp:
     enabled: true
 atlas-data2model:
@@ -388,6 +391,12 @@ atlas-mcp:
     # no OTel client — so this block carries no telemetry or secret join,
     # the only aux entry that does not (DV-208).
     enabled: true
+atlas-embedder:
+    # Search by meaning (10.23, CHT-175, DD-1034): the model server the Atlas
+    # server embeds with. Off by default — it takes 2 to 4 GiB of memory —
+    # and turned on together with atlas-server.embedding.enabled; the umbrella
+    # refuses the server's leg without an embedder.
+    enabled: false
 atlas-observability:
     # ADR 016: the system observes itself. Off only for deployments that
     # point telemetry at their own collector (values, not a fork).

@@ -17,6 +17,9 @@ dependencies:
 - name: atlas-mcp
   repository: file://../apps/aurelius-atlas-mcp/helm
   version: 0.1.0-rc.14
+- name: atlas-embedder
+  repository: file://../apps/aurelius-atlas-embedder/helm
+  version: 0.1.0-rc.14
 - name: atlas-elasticsearch
   repository: file://../infra/elasticsearch/helm
   version: 0.1.0-rc.14
@@ -26,5 +29,5 @@ dependencies:
 - name: atlas-observability
   repository: file://../infra/observability/helm
   version: 0.1.0-rc.14
-digest: sha256:8f4a1aa1af845982d2cc0beccadf10cf4f07476e3f6504dffdd7a152256de641
-generated: "2026-12-04T05:40:33.822092251Z"
+digest: sha256:0ccbbbeda8eb3ee99010b366dfcb8413672ffcc31252e9059dfa38699be945a5
+generated: "2026-12-19T01:46:26.752034621+01:00"
