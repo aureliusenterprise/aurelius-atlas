@@ -39,10 +39,23 @@ _FIELDS = ("state", "labels", "quality_totals", "governed", "createTime", "updat
 """The values ``hold`` gives to the entity itself rather than to its attributes."""
 
 
+TEST_ASSET, TEST_DATASET = "m4i_test_asset", "m4i_test_dataset"
+"""Catalogue types the tests register over Atlas's ``Asset`` and ``DataSet``, so an entity of a plain shape is
+still in the door, which holds the ``m4i_`` types only (AVR-14, DD-1031)."""
+
+
+def view_search_types() -> TypeRegistry:
+    """Atlas's and the data dictionary's types (ADR 058) and the two test types, the door's registry."""
+    registry = TransientTypeRegistry.copy_of(asyncio.run(m4i_types()).registry)
+    registry.add_type(AtlasEntityDef(name=TEST_ASSET, super_types=["Asset"], service_type="atlas_core"))
+    registry.add_type(AtlasEntityDef(name=TEST_DATASET, super_types=["DataSet"], service_type="atlas_core"))
+    return registry
+
+
 @pytest.fixture
 def m4i() -> TypeRegistry:
-    """Atlas's and the data dictionary's types (ADR 058), the door's registry."""
-    return asyncio.run(m4i_types()).registry
+    """The door's registry (``view_search_types``)."""
+    return view_search_types()
 
 
 def hold(m4i: TypeRegistry, guid: str, type_name: str = "m4i_data_entity", **values: Any) -> StoredEntity:  # noqa: ANN401
@@ -99,7 +112,7 @@ async def test__query_words_match_the_analysed_names_and_the_other_fields_whole(
     matches a whole stored value; an empty query matches every document (AVR-04, DD-525, SPA-05).
     """
     door = await opened(
-        hold(m4i, "a-1", "Asset", name="Legacy Orders"),
+        hold(m4i, "a-1", TEST_ASSET, name="Legacy Orders"),
         hold(m4i, "d-1", description="Finance orders of records"),
         m4i=m4i,
     )
@@ -120,14 +133,14 @@ async def test__filters_take_values_lists_ranges_and_nested_objects(m4i: TypeReg
     ``all``, ``any`` and ``none`` nested (AVR-03).
     """
     door = await opened(
-        hold(m4i, "a-1", "Asset", name="Legacy Orders"),
+        hold(m4i, "a-1", TEST_ASSET, name="Legacy Orders"),
         hold(m4i, "d-1"),
         hold(m4i, "q-1", quality_totals=SCORED),
         m4i=m4i,
     )
 
     assert await held(door, {"filters": {"typeName": "m4i_data_entity"}}) == ["d-1", "q-1"]
-    assert sorted(await held(door, {"filters": {"typeName": ["Asset", "m4i_data_entity"]}})) == ["a-1", "d-1", "q-1"]
+    assert sorted(await held(door, {"filters": {"typeName": [TEST_ASSET, "m4i_data_entity"]}})) == ["a-1", "d-1", "q-1"]
     assert await held(door, {"filters": {"quality.overall.score": {"from": 0.5}}}) == ["q-1"]
     assert await held(door, {"filters": {"quality.overall.score": {"from": 0.0, "to": 0.5}}}) == ["a-1", "d-1"]
     nested = {"filters": {"all": [{"typeName": "m4i_data_entity"}, {"any": [{"name": "D-1"}, {"name": "NOPE"}]}]}}
@@ -143,7 +156,7 @@ async def test__facets_count_the_matching_values_most_first_empty_left_out(m4i: 
     a quality score sub-field is one such name (AVR-05, DD-587).
     """
     door = await opened(
-        hold(m4i, "a-1", "Asset", name="Legacy Orders"),
+        hold(m4i, "a-1", TEST_ASSET, name="Legacy Orders"),
         hold(m4i, "d-1", labels=["important"]),
         hold(m4i, "q-1", quality_totals=SCORED, labels=["important"]),
         m4i=m4i,
@@ -154,7 +167,7 @@ async def test__facets_count_the_matching_values_most_first_empty_left_out(m4i: 
     assert answer["facets"]["labels"] == [{"value": "important", "count": 2}]
     assert answer["facets"]["typeName"] == [
         {"value": "m4i_data_entity", "count": 2},
-        {"value": "Asset", "count": 1},
+        {"value": TEST_ASSET, "count": 1},
     ]
     assert answer["facets"]["governed"] == [{"value": False, "count": 3}]
     scored = await door.search({"facets": {"quality.overall.score": {"size": 5}}, "limit": 1})
@@ -331,16 +344,21 @@ async def test__only_active_entities_are_in_the_door_marking_stale_documents(m4i
     assert await held(door, {"filters": {"stale": False}}) == ["d-1"]
 
 
-@pytest.mark.covers(X, f"{V}.door_fields", rules=["AVR-11"])
-async def test__an_entity_of_any_type_without_a_document_is_in_the_door(m4i: TypeRegistry) -> None:
-    """An entity of any type, document or none, is in the door.
+@pytest.mark.covers(X, f"{V}.door_fields", rules=["AVR-11", "AVR-14"])
+async def test__an_m4i_entity_without_a_document_is_in_the_door_and_no_other_type_is(m4i: TypeRegistry) -> None:
+    """Only the catalogue's ``m4i_`` types are in the door; one without a document still is.
 
-    A plain ``Asset`` with no document matches an empty query and its own name, and answers empty derived
-    fields with no mark; ``filters.typeName`` types it out (AVR-11, AVS-02, DD-586).
+    An ``m4i_`` entity with no document matches an empty query and its own name, and answers empty derived
+    fields, marked stale as one awaiting its document (AVR-11, AVS-02, ASD-04). An entity of a type outside
+    the catalogue (Atlas's ``Asset``, the server's own ``__AtlasMetricsStat`` and ``__AtlasAuditEntry``) is
+    in no answer, no facet and no total, even when ``filters.typeName`` names its type (AVR-14, DD-1031).
     """
     door = await opened(
-        hold(m4i, "a-1", "Asset", name="Legacy Orders"),
+        hold(m4i, "a-1", TEST_ASSET, name="Legacy Orders"),
         hold(m4i, "d-1"),
+        hold(m4i, "x-1", "Asset", name="Other Orders"),
+        hold(m4i, "x-2", "__AtlasMetricsStat"),
+        hold(m4i, "x-3", "__AtlasAuditEntry"),
         m4i=m4i,
     )
 
@@ -350,9 +368,13 @@ async def test__an_entity_of_any_type_without_a_document_is_in_the_door(m4i: Typ
     assert card["breadcrumb"] == []
     assert card["relations"] == []
     assert card["quality"] == []
-    assert card["stale"] is False
-    assert "governed" not in card
-    assert await held(door, {"filters": {"typeName": "Asset"}}) == ["a-1"]
+    assert card["stale"] is True
+    everything = await door.search({"facets": ["typeName"]})
+    assert sorted(card["guid"] for card in everything["cards"]) == ["a-1", "d-1"]
+    assert everything["total"] == 2
+    assert {entry["value"] for entry in everything["facets"]["typeName"]} == {TEST_ASSET, "m4i_data_entity"}
+    assert await held(door, {"filters": {"typeName": TEST_ASSET}}) == ["a-1"]
+    assert await held(door, {"filters": {"typeName": ["Asset", "__AtlasMetricsStat", "__AtlasAuditEntry"]}}) == []
 
 
 @pytest.mark.covers(f"{V}.parse", f"{V}._refuse", rules=["AVR-02", "AVR-05", "AVR-07", "AVR-13"])
@@ -455,11 +477,11 @@ async def test__owner_counts_the_owners_and_service_type_sums_the_types_by_servi
     # The shipped metamodel is one service, so the roll-up's second service rides a
     # type the test registers on its own copy of the registry.
     two_services = TransientTypeRegistry.copy_of(m4i)
-    two_services.add_type(AtlasEntityDef(name="aws_bucket", super_types=["DataSet"], service_type="aws"))
+    two_services.add_type(AtlasEntityDef(name="m4i_test_bucket", super_types=["DataSet"], service_type="aws"))
     door = await opened(
-        hold(two_services, "a-1", "Asset", owner="alice"),
-        hold(two_services, "g-1", "DataSet", owner="bob"),
-        hold(two_services, "w-1", "aws_bucket"),
+        hold(two_services, "a-1", TEST_ASSET, owner="alice"),
+        hold(two_services, "g-1", TEST_DATASET, owner="bob"),
+        hold(two_services, "w-1", "m4i_test_bucket"),
         m4i=two_services,
     )
 
@@ -509,7 +531,7 @@ async def test__the_new_facet_names_leave_every_other_answer_as_it_was(m4i: Type
     The same query asked with or without them answers the same cards; a name near them is still no field
     of the door (VSR-02).
     """
-    door = await opened(hold(m4i, "a-1", "Asset", owner="alice"), hold(m4i, "d-1"), m4i=m4i)
+    door = await opened(hold(m4i, "a-1", TEST_ASSET, owner="alice"), hold(m4i, "d-1"), m4i=m4i)
 
     plain = await door.search({})
     asked = await door.search({"facets": ["owner", "serviceType"]})

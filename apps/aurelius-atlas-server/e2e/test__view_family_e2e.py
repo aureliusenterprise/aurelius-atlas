@@ -54,12 +54,12 @@ async def test__a_results_request_answers_cards_facets_and_a_total(
     """The dev store's door: words of a run's name, typed out, faceted and sorted; a reader reads; an anonymous 401."""
     run = uuid.uuid4().hex
     domain = await make(api, "m4i_data_domain", run, name=f"view door {run}", description="orders of the door")
-    table = await make(api, "Asset", run, name=f"view asset {run}")
+    table = await make(api, "m4i_data_entity", run, name=f"view entity {run}")
 
     answer = await api.view.search(
         ViewSearchRequest(
             query=run,
-            filters={"typeName": ["m4i_data_domain", "Asset"]},
+            filters={"typeName": ["m4i_data_domain", "m4i_data_entity"]},
             facets=["typeName"],
             sort={"createTime": "desc"},
         )
@@ -72,7 +72,7 @@ async def test__a_results_request_answers_cards_facets_and_a_total(
     assert answer.cards[0].create_time >= answer.cards[1].create_time
     assert {entry["value"]: entry["count"] for entry in answer.facets["typeName"]} == {
         "m4i_data_domain": 1,
-        "Asset": 1,
+        "m4i_data_entity": 1,
     }
 
     typed = await api.view.search(ViewSearchRequest(filters={"typeName": "m4i_data_domain"}, query=run))

@@ -62,7 +62,7 @@ The write door's fresh answer (16.3) is what hides the window for the person who
 
 ### DD-586. One door types over everything, documents or not
 
-- **Status:** Proposed
+- **Status:** Proposed; its every-type clause superseded by DD-1031 (16.7)
 - **Increment:** 16.2
 - **Date:** 2026-11-14
 - **Supersedes:** none

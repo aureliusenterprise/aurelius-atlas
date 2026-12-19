@@ -17,6 +17,47 @@
          narrow screen, left of Documentation on a wide one), so the two drawer
          controls never collapse into the burger menu. -->
     <div class="aurelius-navbar-utility" navbar-utility>
+        <!-- The Admin menu (ADN-01..ADN-05, DD-1030): left of the gear, and only
+             for a person who may use one of its entries, so the button never
+             opens onto nothing (ADN-02). A Bulma dropdown opened by click, not
+             the navbar's hover dropdown: the utility group sits in the brand
+             bar, where Bulma's touch layout would print a navbar dropdown
+             inline. A disclosure (aria-expanded on the button, links in the
+             panel), not an ARIA menu, whose arrow-key contract the panel
+             does not keep. -->
+        @if (canManageClassifications()) {
+            <div class="dropdown is-right aurelius-admin-menu" [class.is-active]="adminOpen()">
+                <button
+                    #adminTrigger
+                    type="button"
+                    class="navbar-item aurelius-admin-trigger"
+                    aria-controls="aurelius-admin-panel"
+                    [attr.aria-expanded]="adminOpen()"
+                    [class.is-active]="adminOpen()"
+                    (click)="toggleAdmin()"
+                >
+                    <span class="icon">
+                        <fa-icon aria-hidden="true" [icon]="faScrewdriverWrench"></fa-icon>
+                    </span>
+                    <span i18n="@@shell.header.admin">Admin</span>
+                </button>
+                <div class="dropdown-menu" id="aurelius-admin-panel">
+                    <div class="dropdown-content">
+                        <!-- The tenant's classifications, for the holders of
+                             atlas-classifications or atlas-types (CLD-03, CLD-04 as
+                             amended by ADN-03, DD-1030). -->
+                        <a
+                            class="dropdown-item"
+                            [routerLink]="[{ outlets: { admin: ['classifications'] } }]"
+                            (click)="closeAdmin()"
+                            i18n="@@shell.header.classifications"
+                            >Classifications</a
+                        >
+                    </div>
+                </div>
+            </div>
+        }
+
         <!-- Settings gear (SPL-01, SPL-14, DD-166, DD-167): opens the panel
              by navigating the `drawer` aux outlet — the open state rides the
              URL, so the locale switch's reload keeps it. RouterLinkActive
@@ -119,16 +160,6 @@
                     >
                         Switch tenant
                     </button>
-                    <!-- The tenant's classifications, for the holders of atlas-types (CLD-04, DD-1007). -->
-                    @if (canManageClassifications()) {
-                        <a
-                            class="navbar-item"
-                            [routerLink]="[{ outlets: { admin: ['classifications'] } }]"
-                            (click)="leaveMenu($event)"
-                            i18n="@@shell.header.classifications"
-                            >Classifications</a
-                        >
-                    }
                     <!-- The tenant's dashboards in Grafana, for those the server says may see them (TDL-08, DD-769). -->
                     @if (dashboards.url(); as url) {
                         <a
@@ -140,16 +171,6 @@
                             >Dashboards</a
                         >
                     }
-                    <hr class="navbar-divider" />
-                } @else if (canManageClassifications()) {
-                    <!-- Without tenancy there is no tenant block: the entry leads the menu (CLD-04, DD-1007). -->
-                    <a
-                        class="navbar-item"
-                        [routerLink]="[{ outlets: { admin: ['classifications'] } }]"
-                        (click)="leaveMenu($event)"
-                        i18n="@@shell.header.classifications"
-                        >Classifications</a
-                    >
                     <hr class="navbar-divider" />
                 }
                 <!-- Account-security: the Keycloak account console. -->
