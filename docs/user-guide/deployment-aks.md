@@ -45,19 +45,19 @@ All settings live in one file. Copy the example, then fill it in:
 cp helm/environments/aks.env.example helm/environments/aks.env
 ```
 
-| Setting                                | What to put there                                                                                                                                               |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `KUBE_CONTEXT`                         | Your kubectl context; the script never switches your current one                                                                                                |
-| `AKS_RESOURCE_GROUP`, `AKS_CLUSTER`    | Where the cluster lives in Azure                                                                                                                                |
-| `DOMAIN`                               | The final domain; `auth.` and `observability.` are added to it                                                                                                  |
-| `CHART_VERSION`                        | The published chart version to install; ignored when `CHART=helm`                                                                                               |
-| `CLUSTER_ISSUER`                       | The name of your Let's Encrypt ClusterIssuer                                                                                                                    |
-| `DHI_USER`, `DHI_TOKEN`                | A Docker Hub username and access token, for the hardened base images                                                                                            |
-| `GHCR_USER`, `GHCR_TOKEN`              | A GitHub username and classic token with `read:packages`                                                                                                        |
-| `SERVER_IMAGE_TAG`, `WEBAPP_IMAGE_TAG` | Optional image tags for the server and the webapp; empty takes the chart's version                                                                              |
-| `EMBEDDER_ENABLED`                     | `true` runs the embedder, so the search can search by meaning (the Meaning and Both modes); it takes about 1 GiB of memory. Off, those modes fall back to Words |
-| `EMBEDDER_IMAGE_TAG`                   | Optional image tag for the embedder; empty takes the chart's version                                                                                            |
-| `DEFAULT_SEARCH_MODE`                  | The search mode a browser starts with: `words`, `semantic` (Meaning) or `hybrid` (Both). Empty follows the embedder: `hybrid` when it runs, `words` otherwise   |
+| Setting                                | What to put there                                                                                                                                              |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `KUBE_CONTEXT`                         | Your kubectl context; the script never switches your current one                                                                                               |
+| `AKS_RESOURCE_GROUP`, `AKS_CLUSTER`    | Where the cluster lives in Azure                                                                                                                               |
+| `DOMAIN`                               | The final domain; `auth.` and `observability.` are added to it                                                                                                 |
+| `CHART_VERSION`                        | The published chart version to install; ignored when `CHART=helm`                                                                                              |
+| `CLUSTER_ISSUER`                       | The name of your Let's Encrypt ClusterIssuer                                                                                                                   |
+| `DHI_USER`, `DHI_TOKEN`                | A Docker Hub username and access token, for the hardened base images                                                                                           |
+| `GHCR_USER`, `GHCR_TOKEN`              | A GitHub username and classic token with `read:packages`                                                                                                       |
+| `SERVER_IMAGE_TAG`, `WEBAPP_IMAGE_TAG` | Optional image tags for the server and the webapp; empty takes the chart's version                                                                             |
+| `EMBEDDER_ENABLED`                     | `true` runs the embedder, so the search can search by meaning (the Meaning and Both modes); it takes 2 to 4 GiB of memory. Off, those modes fall back to Words |
+| `EMBEDDER_IMAGE_TAG`                   | Optional image tag for the embedder; empty takes the chart's version                                                                                           |
+| `DEFAULT_SEARCH_MODE`                  | The search mode a browser starts with: `words`, `semantic` (Meaning) or `hybrid` (Both). Empty follows the embedder: `hybrid` when it runs, `words` otherwise  |
 
 `aks.env` is gitignored because it holds the registry tokens. The script uses
 the tokens only to create a pull Secret that is missing.

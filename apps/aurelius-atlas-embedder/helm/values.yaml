@@ -43,16 +43,18 @@ image:
     # the release's own bytes are attested by the chart signature (CHT-94).
     digest: ""
 
-# The model runs on the CPU (ADR 059): about 500 MiB resident once loaded, and
-# a batch of 32 texts (the server's default batch) peaks near a gigabyte. No CPU
-# limit: a throttled embedder only slows the indexer and the meaning searches,
-# and config.THREADS caps what one inference takes (CHT-176).
+# The model runs on the CPU (ADR 059). ONNX Runtime keeps the memory a batch
+# grew into: on azure (2026-12-19) the first backfill, four tenants' workers
+# sending batches of 32 at once, was OOM-killed at a 2 GiB limit, and the
+# embedder idled at 1.7 GiB after it. No CPU limit: a throttled embedder only
+# slows the indexer and the meaning searches, and config.THREADS caps what one
+# inference takes (CHT-176).
 resources:
     requests:
         cpu: 500m
-        memory: 1Gi
-    limits:
         memory: 2Gi
+    limits:
+        memory: 4Gi
 
 # Readiness is the model loaded (EMB-07), liveness the process running: the
 # load takes seconds, so readiness starts early and liveness waits it out.

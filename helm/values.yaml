@@ -393,7 +393,7 @@ atlas-mcp:
     enabled: true
 atlas-embedder:
     # Search by meaning (10.23, CHT-175, DD-1034): the model server the Atlas
-    # server embeds with. Off by default — it takes about a gigabyte of memory —
+    # server embeds with. Off by default — it takes 2 to 4 GiB of memory —
     # and turned on together with atlas-server.embedding.enabled; the umbrella
     # refuses the server's leg without an embedder.
     enabled: false

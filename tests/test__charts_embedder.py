@@ -118,7 +118,7 @@ def test__the_embedder_pod_is_nonroot_read_only_and_sized_for_the_model(embedder
     assert app["securityContext"]["allowPrivilegeEscalation"] is False
     assert {m["name"]: m["mountPath"] for m in app["volumeMounts"]}["tmp"] == "/tmp"  # noqa: S108 - the pod's own emptyDir
     assert {v["name"]: v for v in pod["volumes"]}["tmp"] == {"name": "tmp", "emptyDir": {"sizeLimit": "64Mi"}}
-    assert app["resources"] == {"requests": {"cpu": "500m", "memory": "1Gi"}, "limits": {"memory": "2Gi"}}
+    assert app["resources"] == {"requests": {"cpu": "500m", "memory": "2Gi"}, "limits": {"memory": "4Gi"}}
     assert env_value(env_map(app), "AURELIUS_ATLAS_EMBEDDER_THREADS") == "2"
     # Nothing in the pod talks to the API server (DD-432's internal service).
     assert find(embedder_docs, "ServiceAccount", "atlas-embedder")["automountServiceAccountToken"] is False

@@ -58,8 +58,8 @@ global contract whole (CHT-03), so it would touch every chart for one join.
 server chart, and an external embedder would have no way in.
 
 **Consequences.** Turning on only the embedder runs it unused; the reverse is
-refused at render. Off by default because the embedder takes about a gigabyte
-of memory.
+refused at render. Off by default because the embedder takes 2 to 4 GiB of
+memory.
 
 ### DD-1035. The starting search mode is the deployment's choice
 
