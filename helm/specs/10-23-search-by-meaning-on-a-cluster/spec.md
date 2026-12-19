@@ -1,7 +1,7 @@
 # 10.23 Search by meaning on a cluster
 
 - **Status:** in review
-- **Pull request:** (this PR)
+- **Pull request:** [#564](https://github.com/aureliusenterprise/aurelius-atlas/pull/564)
 - **Records:** CHT-175..CHT-178 (adds), DD-1033, DD-1034, DD-1035 (adds).
   Amends SBX-01 (11.5b) in place. Supersedes DD-432's clause that token
   authentication, OTLP export and network policy come together with the chart.
