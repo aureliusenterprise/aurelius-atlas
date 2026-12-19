@@ -115,6 +115,15 @@ describe("parseAppConfig", () => {
     it("throws when docsRef is present but empty (SHC-03, DD-886)", () => {
         expect(() => parseAppConfig({ ...valid, docsRef: "" })).toThrow(/"docsRef"/);
     });
+
+    it("keeps defaultSearchMode absent when the config omits it, and a valid one as given (SBX-01, DD-1035)", () => {
+        expect("defaultSearchMode" in parseAppConfig(valid)).toBe(false);
+        expect(parseAppConfig({ ...valid, defaultSearchMode: "hybrid" }).defaultSearchMode).toBe("hybrid");
+    });
+
+    it("throws when defaultSearchMode names no mode (SBX-01, DD-1035)", () => {
+        expect(() => parseAppConfig({ ...valid, defaultSearchMode: "both" })).toThrow(/"defaultSearchMode"/);
+    });
 });
 
 describe("metricsUrl", () => {

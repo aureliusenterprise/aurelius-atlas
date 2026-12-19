@@ -44,11 +44,15 @@ The EMB rules live in `apps/aurelius-atlas-embedder/specs/11-2-embedder/spec.md`
 - `tls.json` — the certificate (`nx certgen`); its SANs cover the standalone stack's service name `embedder`.
 - The standalone stack (`docker/docker-compose.yaml`) runs it as `embedder`,
   with no published port (DD-432, EMB-11; `tests/test__standalone_embedder.py`).
-- No Helm chart, no OTLP export and no token check yet: they come together, with the chart (DD-432).
+- `helm/` — the `atlas-embedder` chart (10.23, CHT-175..177): an umbrella dependency, off by default, turned on
+  with `atlas-server.embedding.enabled` (DD-1034). Its network policy admits the server's pods alone; there is
+  still no OTLP export and no token check (DD-1033).
 - No `sonar-project.properties` yet: a Sonar key and token for the project come first.
 
 ## Removal
 
-Remove `apps/aurelius-atlas-embedder`; its root `pyproject.toml` entries (member, dev group, uv source, the
-pyright execution environment); the `embedder` service in the standalone compose file and its README
-paragraph; `tests/test__standalone_embedder.py`; and the 11.2 roadmap row.
+Remove `apps/aurelius-atlas-embedder`; the `atlas-embedder` dependency and value block of `helm/`, with the
+server chart's `embedding` leg, the umbrella's `validate-embedding.yaml` and `tests/test__charts_embedder.py`;
+its root `pyproject.toml` entries (member, dev group, uv source, the pyright execution environment); the
+`embedder` service in the standalone compose file and its README paragraph; `tests/test__standalone_embedder.py`;
+and the 11.2 and 10.23 roadmap rows.

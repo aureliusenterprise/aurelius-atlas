@@ -45,6 +45,12 @@ overrides it with the branch name or clears the key for the trunk. */ -}}
 {{- with $docsRef -}}
 {{- $configJson = set $configJson "docsRef" . -}}
 {{- end -}}
+{{- /* The starting search mode (10.23, CHT-179, DD-1035): only when set,
+so the SPA's own default (Words) holds otherwise; validate.yaml refuses a
+value that names no mode. */ -}}
+{{- with $cfg.defaultSearchMode -}}
+{{- $configJson = set $configJson "defaultSearchMode" . -}}
+{{- end -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:

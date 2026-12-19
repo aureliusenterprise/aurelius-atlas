@@ -85,7 +85,7 @@ builds.
 
 ### DD-432. In the standalone stack the embedder is an internal service, without token authentication
 
-- **Status:** Proposed
+- **Status:** Proposed. Its chart clause is superseded by DD-1033 (10.23)
 - **Increment:** 11.2
 - **Date:** 2026-11-09
 - **Supersedes:** none

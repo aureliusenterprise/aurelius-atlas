@@ -95,7 +95,18 @@ export interface AppConfig {
      * (DD-886).
      */
     readonly docsRef?: string;
+
+    /**
+     * The search mode a browser starts with before its person chooses one in
+     * the settings (SBX-01, 10.23, DD-1035): `words`, `semantic` (Meaning) or
+     * `hybrid` (Both). A deployment that runs the embedder sets `hybrid`; one
+     * without it leaves the key out, and the search starts by Words.
+     */
+    readonly defaultSearchMode?: "words" | "semantic" | "hybrid";
 }
+
+/** The values {@link AppConfig.defaultSearchMode} takes. */
+const SEARCH_MODE_VALUES: readonly string[] = ["words", "semantic", "hybrid"];
 
 /**
  * Keycloak client settings within {@link AppConfig}.
@@ -142,6 +153,7 @@ export function parseAppConfig(value: unknown): AppConfig {
         lineageModelBaseUrl,
         validateEntityBaseUrl,
         docsRef,
+        defaultSearchMode,
     } = value as Partial<AppConfig>;
 
     if (typeof keycloak !== "object" || keycloak === null) {
@@ -177,6 +189,10 @@ export function parseAppConfig(value: unknown): AppConfig {
         requireString("docsRef", docsRef);
     }
 
+    if (defaultSearchMode !== undefined && !SEARCH_MODE_VALUES.includes(defaultSearchMode)) {
+        throw new Error('Invalid app config: "defaultSearchMode" must be one of words, semantic, hybrid.');
+    }
+
     return {
         keycloak: {
             clientId: requireString("keycloak.clientId", clientId),
@@ -190,6 +206,7 @@ export function parseAppConfig(value: unknown): AppConfig {
         ...(lineageModelBaseUrl ? { lineageModelBaseUrl } : {}),
         ...(validateEntityBaseUrl ? { validateEntityBaseUrl } : {}),
         ...(docsRef ? { docsRef } : {}),
+        ...(defaultSearchMode ? { defaultSearchMode } : {}),
         atlasClientId: atlasClientId ?? DEFAULT_ATLAS_CLIENT_ID,
     };
 }

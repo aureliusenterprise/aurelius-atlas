@@ -1,0 +1,4 @@
+# Test values for helm lint/template (CHT-06). The embedder verifies no
+# tokens (DD-432), so it needs no issuer: the defaults render as they are.
+global:
+    domain: atlas.test
