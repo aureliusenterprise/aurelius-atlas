@@ -7685,11 +7685,9 @@
 
 
 <h1 id="deploy-to-aks">Deploy to AKS<a class="headerlink" href="#deploy-to-aks" title="Permanent link">&para;</a></h1>
-<p>This guide installs Aurelius Atlas on Azure Kubernetes Service with one script,
-<code>helm/bin/deploy-aks.sh</code>. The script prepares the cluster, installs the chart
-and waits until the edge answers with a Let's Encrypt certificate. Read
-<a href="../deployment/">Deploy to Kubernetes</a> first: this page covers only what is
-specific to AKS.</p>
+<p>Use <code>helm/bin/deploy-aks.sh</code> to install Aurelius Atlas on Azure Kubernetes Service. The script prepares the
+cluster, installs the chart, and waits until the edge answers with a Let's Encrypt certificate. Read
+<a href="../deployment/">Deploy to Kubernetes</a> first. This page covers only what is specific to AKS.</p>
 <h2 id="what-the-script-does">What the script does<a class="headerlink" href="#what-the-script-does" title="Permanent link">&para;</a></h2>
 <p>Each step reads the cluster first and changes it only when something is missing
 or different. You can therefore run the script again at any time, and steps
@@ -7862,9 +7860,9 @@ points at the public IP, so Let's Encrypt never sees a failed challenge.</p>
 <div class="admonition note">
 <p class="admonition-title">A chart from this checkout is upgraded when its templates change</p>
 <p>With <code>CHART=helm</code> the version number stays the same while the templates
-change, so the <code>release</code> step also compares what an upgrade would deploy (a
-server-side dry run) with the installed release. Run <code>helm dep update helm</code>
-first, or the comparison uses the old copies of the component charts.</p>
+change, so the <code>release</code> step also compares what an upgrade deploys (a server-side dry run) with the installed
+release. Run <code>helm dep update helm</code> first. Otherwise, the comparison uses the old copies of the component
+charts.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">The <code>realm-theme</code> step needs a chart with the theme</p>
@@ -7892,7 +7890,7 @@ its certificate.</p>
 <summary>Why does cert-manager get host aliases?</summary>
 <p>Before it asks Let's Encrypt to validate, cert-manager fetches the challenge
 itself from inside the cluster. Inside the cluster, <code>auth.&lt;domain&gt;</code> resolves
-to the Keycloak Service, which has no port 80, so that self-check would fail.
+to the Keycloak Service, which has no port 80. The self-check fails because the service has no port 80.
 The host aliases send cert-manager alone to the public IP for the browser
 host names. Every other pod keeps the in-cluster answer.</p>
 </details>
@@ -7931,7 +7929,7 @@ host names. Every other pod keeps the in-cluster answer.</p>
 </tr>
 </tbody>
 </table>
-<p>To replace a pull Secret, apply a new one over it; the pods pick it up on their
+<p>To replace a pull Secret, apply a new one over it. The pods pick it up on their
 next pull:</p>
 <div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>-n<span class="w"> </span>atlas<span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>docker-registry<span class="w"> </span>dhi-pull<span class="w"> </span>--docker-server<span class="o">=</span>dhi.io<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>--docker-username<span class="o">=</span>&lt;user&gt;<span class="w"> </span>--docker-password<span class="o">=</span>&lt;token&gt;<span class="w"> </span><span class="se">\</span>

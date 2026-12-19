@@ -26,7 +26,7 @@ A row reads like `81.4% Accuracy (1)`: the score, the dimension, and how many ru
 >
 > **No score is not a bad score**
 >
-> A record the governance worker never scored shows no rows, and its stats bar reads **Unavailable** instead of `0%`. That is the honest answer. A zero would claim a measurement that never happened.
+> A record that the governance worker never scored shows no rows. Its stats bar reads **Unavailable** instead of `0%` because no measurement exists. A zero claims a measurement that never happened.
 
 ## Why one record sits lower than another
 

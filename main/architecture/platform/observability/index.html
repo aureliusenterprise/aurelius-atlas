@@ -7591,8 +7591,8 @@
 <h1 id="observability">Observability<a class="headerlink" href="#observability" title="Permanent link">&para;</a></h1>
 <p>How Aurelius Atlas raises its hand when it is broken (ADR 040): metrics, logs, traces, and alerts.
 Every part sends its signals to one collection point, the OpenTelemetry collector, which passes
-them to Prometheus, Loki and Tempo; Grafana shows them and evaluates the alert rules. The
-development arrangement runs that stack in <code>infra/observability</code>; which products, and their ports,
+them to Prometheus, Loki, and Tempo. Grafana shows them and evaluates the alert rules. The
+development arrangement runs that stack in <code>infra/observability</code>. Which products, and their ports,
 are in <a href="../../../contributor-guide/development-environment/#dev-topology">Dev Topology</a>. The
 observability chart runs the same stack on a cluster.</p>
 <table>
@@ -7621,7 +7621,7 @@ observability chart runs the same stack on a cluster.</p>
 </tr>
 </tbody>
 </table>
-<p>Metrics are kept 15 days, logs 30 days, traces 7 days and the alerts' history 30 days; the
+<p>Metrics are kept 15 days, logs 30 days, traces 7 days, and the alerts' history 30 days. The
 <a href="../../data-lifecycle-management/data-archiving/">lifetimes</a> page says why and where each is set (ADR 025).</p>
 
 

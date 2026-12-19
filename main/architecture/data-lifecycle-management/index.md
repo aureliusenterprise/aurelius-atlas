@@ -1,6 +1,6 @@
 # Data Lifecycle Management
 
-A data asset's journey in the catalogue: getting discovered and registered, staying current, being shared with the right people, and being retired safely. In system terms, how catalogue data enters Aurelius Atlas, where it lives, how it is processed, shared, and retired. The rules themselves live in the increment [semantics specs](<https://aureliusenterprise.github.io/main/architecture/conversion/increments/index.md>); these pages assemble them into the lifecycle view.
+This page describes the lifecycle of a data asset in the catalogue: discovery and registration, staying current, sharing with the right people, and safe retirement. In system terms, it describes how catalogue data enters Aurelius Atlas, where it lives, how it is processed and shared, and how it is retired. The rules themselves live in the increment [semantics specs](<https://aureliusenterprise.github.io/main/architecture/conversion/increments/index.md>). These pages assemble the rules into the lifecycle view.
 
 | Page | Scope | Written by |
 | --- | --- | --- |

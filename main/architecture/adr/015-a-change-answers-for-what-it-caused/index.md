@@ -76,4 +76,4 @@ Any acceptable arrangement must deliver:
 >
 > **Why not block on high-severity vulnerabilities?**
 >
-> Because severity doesn't fix them. The author can't patch a transitive dependency inside the change under review, so the block stalls the merge without closing the finding — and teaches everyone that the gate is an obstacle to route around. The finding belongs to the cadence review, which can schedule the fix.
+> Because severity does not fix them. The author cannot patch a transitive dependency inside the change under review, so the block stalls the merge without closing the finding — and teaches everyone that the gate is an obstacle to route around. The finding belongs to the cadence review, which can schedule the fix.

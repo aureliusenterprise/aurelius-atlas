@@ -61,7 +61,7 @@ Any acceptable arrangement must deliver:
 
 > [!WARNING]
 >
-> **Production rides the same mechanism — don't fight it**
+> **Production rides the same mechanism — do not fight it**
 >
 > Production secrets are encrypted to a named set of people. Rotating a production credential quickly, or granting a break-glass reader, means touching that list; treating it as friction is how the mechanism gets bypassed. Operational secret handling beyond the list is the question [028](<https://aureliusenterprise.github.io/main/architecture/adr/028-operational-secret-handling-has-a-named-owner/index.md>) takes up.
 

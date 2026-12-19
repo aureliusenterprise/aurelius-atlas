@@ -1,6 +1,6 @@
 # Write quality rules
 
-A quality rule is data you author, not a setting. You write one here and read its result on the quality screens. This page holds the shape of a rule and the fixed list of checks behind it. For what a score means once the rule runs, see [Check data quality](<https://aureliusenterprise.github.io/main/user-guide/check-data-quality/index.md>). The examples run on the imported sample catalogue, signed in as `demo_steward`, who can write.
+A quality rule is data that you author, not a setting. You write one here and read its result on the quality screens. This page holds the shape of a rule and the fixed list of checks behind it. For what a score means once the rule runs, see [Check data quality](<https://aureliusenterprise.github.io/main/user-guide/check-data-quality/index.md>). The examples use the imported sample catalogue and the `demo_steward` account, who can write.
 
 ## A rule is data
 
@@ -63,25 +63,25 @@ A threshold and a verdict are not the same thing. The threshold is the bar this 
 
 A rule never saves unchecked. On **Save**, the webapp sends the rule to the server's own checker first. Only a rule the server can read proceeds. If the shape is wrong, the checker answers with a reason, the drawer stays open, and your edits are kept. The reason names what is wrong, for example a missing parameter or a threshold outside the range.
 
-The webapp catches the obvious cases before it even asks the server. With no name, the field shows **Name is required.** With a missing parameter, a notice reads **This entity can't be saved because one or more required fields are missing.**
+The webapp catches common cases before it asks the server. With no name, the field shows **Name is required.** With a missing parameter, a notice reads **This entity can't be saved because one or more required fields are missing.**
 
 ## Two governance kinds you can read but not edit
 
-The catalogue also holds two governance kinds, **Attribute present** and **Attribute not empty**, which judge one record and answer yes or no. Each accepts an extra **Any Of** value, which lets a second attribute satisfy the check. That pair stands in for an OR: the rule passes if either attribute is there.
+The catalogue also holds two governance kinds, **Attribute present** and **Attribute not empty**, which judge one record and answer yes or no. Each accepts an extra **Any Of** value, which lets a second attribute satisfy the check. The pair provides an OR check: the rule passes if either attribute is present.
 
 The rule form above does not edit these two kinds today. You can read a governance rule on its page, in [Check data quality](<https://aureliusenterprise.github.io/main/user-guide/check-data-quality/index.md>), but you cannot author one in the webapp yet. An operator can import them.
 
 ## Retire a rule by switching it off
 
-To stand a rule down, clear its **Active** switch. The rule stops being scored, disappears from verdicts and rule lists, and keeps its score history and its link to the fields. Switch it back on to bring it back.
+To retire a rule, clear its **Active** switch. The rule stops being scored and disappears from verdicts and rule lists. It keeps its score history and its link to the fields. Switch it back on to restore it.
 
-The drawer also carries a **Delete** for every record, including a rule: a danger button you hold for three seconds. Reach for **Active** off first, because it keeps the history and is easy to undo. Use **Delete** only when the rule should not exist at all.
+The drawer also has a **Delete** button for every record, including a rule. Hold it for three seconds. Clear **Active** first because it keeps the history and can be undone. Use **Delete** only when the rule must not exist.
 
 > [!WARNING]
 >
 > **The sample rules cannot demo this form**
 >
-> The sample catalogue's 50 quality rules come from an older system and store their check as a free-text expression, not as one of the ten kinds. None of them opens in the rule form; they open in the plain attribute form instead. So there is no sample rule to inspect here. Author a fresh rule as `demo_steward` to see the form, then clear its **Active** switch or **Delete** it.
+> The sample catalogue's 50 quality rules come from an older system and store their check as a free-text expression, not as one of the ten kinds. None of them opens in the rule form. They open in the plain attribute form instead. There is no sample rule to inspect here. Author a fresh rule as `demo_steward` to see the form. Then clear its **Active** switch or **Delete** it.
 
 ## Try it on the sample
 
@@ -89,6 +89,6 @@ The drawer also carries a **Delete** for every record, including a rule: a dange
 2. Choose the type **Data Quality**.
 3. Name the rule, pick the kind **Not empty**, and set a threshold.
 4. Save. The rule page opens at its new address. Its scores come when the governance worker runs.
-5. To tidy up, open the rule, clear **Active**, and save.
+5. To clean up, open the rule, clear **Active**, and save.
 
-To read what that rule will report once it runs, go to [Check data quality](<https://aureliusenterprise.github.io/main/user-guide/check-data-quality/index.md>).
+To read what that rule reports once it runs, go to [Check data quality](<https://aureliusenterprise.github.io/main/user-guide/check-data-quality/index.md>).

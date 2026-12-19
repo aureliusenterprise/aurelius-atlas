@@ -4,19 +4,19 @@
 >
 > **How this repository adopted the template**
 >
-> Aurelius Atlas was created from the template on 2026-10-09 by increment 0.1 of the conversion (see [Conversion](<https://aureliusenterprise.github.io/main/architecture/conversion/index.md>)). It stays inside the Aurelius Enterprise organisation, so the `aurelius` identity and the secrets trust root (Case A below) were kept. The Kafka streaming and AWS Lambda slices, the Java libraries and the Gradle build were removed ([ADR 050](<https://aureliusenterprise.github.io/main/architecture/adr/050-the-system-carries-only-what-the-catalogue-needs/index.md>)); the repository and docs site were renamed to `aurelius-atlas`. Sections below that name removed projects describe the template, not this repository.
+> Aurelius Atlas was created from the template on 2026-10-09 by increment 0.1 of the conversion (see [Conversion](<https://aureliusenterprise.github.io/main/architecture/conversion/index.md>)). It stays inside the Aurelius Enterprise organisation. The `aurelius` identity and the secrets trust root (Case A below) were kept. The Kafka streaming and AWS Lambda slices, the Java libraries, and the Gradle build were removed ([ADR 050](<https://aureliusenterprise.github.io/main/architecture/adr/050-the-system-carries-only-what-the-catalogue-needs/index.md>)). The repository and docs site were renamed to `aurelius-atlas`. Sections below that name removed projects describe the template, not this repository.
 
-This repository is a template: a working reference architecture meant to be forked and renamed for your own project. This guide is the checklist for that transition — what to rename, how to re-found the secrets trust, and what to expect on the first run.
+This repository is a template. It is a working reference architecture that you can fork and rename for your own project. This guide is the checklist for that transition. It covers what to rename, how to re-found the secrets trust, and what to expect on the first run.
 
 > [!NOTE]
 >
 > **Removing example slices instead of renaming**
 >
-> The example applications are designed to be removed as whole slices (for example, the Kafka streaming or AWS Lambda slices). Each project directory documents its own removal steps; see the module map in the repository root for which projects may leave together.
+> The example applications are designed to be removed as whole slices, such as the Kafka streaming or AWS Lambda slices. Each project directory documents its own removal steps. See the module map in the repository root for which projects can leave together.
 
 ## Rename Checklist
 
-The template carries the `aurelius` / `aureliusenterprise` identity in places that are **not** generated — they must be edited by hand. Work through this list top to bottom; each item names concrete files.
+The template carries the `aurelius` / `aureliusenterprise` identity in places that are **not** generated. Edit these places by hand. Work through this list from top to bottom. Each item names concrete files.
 
 ### 1\. Repository identity
 
@@ -33,7 +33,7 @@ The template carries the `aurelius` / `aureliusenterprise` identity in places th
 Every project under `apps/`, `libs/`, `connectors/`, `infra/`, `docker/`, and `reports/` carries the `aurelius-` prefix in its directory name, its `project.json` `name`, and its package manifest (`package.json` / `pyproject.toml` / Gradle project). Renaming a project means updating **all** of:
 
 - The directory itself and every path reference to it.
-- `project.json` (`name`, `implicitDependencies`, `dependsOn`) — and every *other* project that references it.
+- `project.json` (`name`, `implicitDependencies`, `dependsOn`) and every *other* project that references it.
 - Root wiring: `pyproject.toml` (uv members, dev groups, `[tool.uv.sources]`), `settings.gradle.kts` (Java modules), `package.json` (`file:` dependencies), `tsconfig.base.json` (`paths`).
 - `mkdocs.yaml` nav entries and `docs/api-reference/` page paths.
 - ESLint config `prefix` values in per-project `eslint.config.mjs` files.
@@ -43,7 +43,7 @@ Every project under `apps/`, `libs/`, `connectors/`, `infra/`, `docker/`, and `r
 >
 > **Check your work with Nx**
 >
-> After renaming, `npx nx reset` followed by `npx nx show projects` should list every project without graph errors. A stale reference anywhere breaks the graph immediately.
+> After renaming, `npx nx reset` followed by `npx nx show projects` must list every project without graph errors. A stale reference anywhere breaks the graph immediately.
 
 ### 3\. Python package names
 
@@ -52,24 +52,24 @@ Python packages use underscored names derived from the project (`aurelius_atlas_
 ### 4\. Java packages and the Avro namespace
 
 - Java sources live under `com.aureliusenterprise.*` (`apps/aurelius-java-producer-example/src/...`, `libs/java/aurelius-java-example/src/...`). Rename the package directories, every `package` statement, the `mainClass` in `build.gradle.kts`, and the `CMD` in `apps/aurelius-java-producer-example/Dockerfile`.
-- The shared schema lives at `schemas/avro/com/aureliusenterprise/example/Entity.avsc`; its `namespace` is the Avro **subject** (`com.aureliusenterprise.example.Entity`) seen by every producer and consumer. Changing it is a breaking change for any stream you keep.
+- The shared schema lives at `schemas/avro/com/aureliusenterprise/example/Entity.avsc`. Its `namespace` is the Avro **subject** (`com.aureliusenterprise.example.Entity`) seen by every producer and consumer. Changing it is a breaking change for any stream you keep.
 - The subject string is repeated in: `apps/aurelius-node-red-example/.env` and `flows.json`, the Lambda handler (`apps/aurelius-aws-lambda-example/aurelius_aws_lambda_example/handler.py`), the Java producer config (`SERIALIZABLE_PACKAGES`), the connector config, and every `e2e/conftest.py`.
 
 > [!WARNING]
 >
 > **flows.json embeds the whole schema**
 >
-> `apps/aurelius-node-red-example/flows.json` contains the full Avro schema inline (the Kafka node's `autoSchema` field). Do not hand-edit it; open the flow in the Node-RED editor and re-export after changing the schema or subject.
+> `apps/aurelius-node-red-example/flows.json` contains the full Avro schema inline (the Kafka node's `autoSchema` field). Do not hand-edit it. Open the flow in the Node-RED editor and re-export after changing the schema or subject.
 
 ### 5\. Angular library aliases
 
-The Angular libraries are imported by **bare names** declared in `tsconfig.base.json` (`aurelius-atlas-ui`, `aurelius-atlas-data-access`, `aurelius-atlas-observability`) — not under an `@scope/`. Only `@aurelius/atlas-brand` (`libs/styles/aurelius-atlas-brand`, a `file:` npm dependency used in SCSS as `@use "@aurelius/atlas-brand/src/main"`) is scoped. Rename the aliases, the import statements, the package `name` fields, and the brand package together.
+The Angular libraries are imported by **bare names** declared in `tsconfig.base.json` (`aurelius-atlas-ui`, `aurelius-atlas-data-access`, `aurelius-atlas-observability`). They are not under an `@scope/`. Only `@aurelius/atlas-brand` (`libs/styles/aurelius-atlas-brand`, a `file:` npm dependency used in SCSS as `@use "@aurelius/atlas-brand/src/main"`) is scoped. Rename the aliases, the import statements, the package `name` fields, and the brand package together.
 
 ### 6\. Container registry namespace
 
 The image namespace `ghcr.io/aureliusenterprise` is **hardcoded in plugin code**: `tools/plugins/docker.ts` (six target definitions). Edit it there, then update the `:local` image references in the `e2e/docker-compose.yaml` files and the connector's `docker-compose.yaml`, plus the `org.opencontainers.image.source` labels in the Dockerfiles.
 
-All base and infrastructure images are [Docker Hardened Images](<https://dhi.io>) pulled from `dhi.io`, which requires Docker Hub authentication. In your fork, set the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets (the CI workflows pass them to the setup-toolchain action, which logs in to both `docker.io` and `dhi.io`); without them every CI job fails at the first image pull. Developers need a `docker login` on their host too — see [Development Environment](<https://aureliusenterprise.github.io/main/contributor-guide/development-environment/index.md>).
+All base and infrastructure images are [Docker Hardened Images](<https://dhi.io>) pulled from `dhi.io`, which requires Docker Hub authentication. In your fork, set the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets (the CI workflows pass them to the setup-toolchain action, which logs in to both `docker.io` and `dhi.io`). Without them every CI job fails at the first image pull. Developers need a `docker login` on their host too. See [Development Environment](<https://aureliusenterprise.github.io/main/contributor-guide/development-environment/index.md>).
 
 ### 7\. SonarQube organization
 
@@ -85,13 +85,13 @@ After the code renames, sweep the prose: project READMEs, `docs/api-reference/`,
 
 ## Re-founding the Secrets Trust
 
-Secrets are committed as SOPS-encrypted `.env.enc` files. They are encrypted for a specific list of age public keys in `.sops.yaml` — the **trust root**. A fork inherits the template authors' keys, not yours, so nothing decrypts until you re-found it.
+Secrets are committed as SOPS-encrypted `.env.enc` files. They are encrypted for a specific list of age public keys in `.sops.yaml`. This list is the **trust root**. A fork inherits the template authors' keys, not yours, so nothing decrypts until you re-found it.
 
 > [!WARNING]
 >
 > **Symptom of an un-founded fork**
 >
-> On a fresh clone, `nx test`, `nx serve`, and `nx e2e` fail with a SOPS/age decryption error. Almost every run target first runs `decrypt`, which needs a private key matching a public key in `.sops.yaml`. This is expected on a fork — not a broken setup.
+> On a fresh clone, `nx test`, `nx serve`, and `nx e2e` fail with a SOPS/age decryption error. Almost every run target first runs `decrypt`, which needs a private key matching a public key in `.sops.yaml`. This is This is expected on a fork. It is not a broken setup.
 
 ### Case A: Joining the existing organization
 
@@ -99,7 +99,7 @@ If you are joining the team that owns the repository, follow [Registering a new 
 
 ### Case B: Forking to a new team (no old key available)
 
-When the old team's private keys are not (or should no longer be) in play, re-found the trust root by hand:
+When the old team's private keys are not in play, or must no longer be in play, re-found the trust root by hand:
 
 1. Generate a key pair for each developer (automatic on first devcontainer start, or via `nx keygen`).
 2. Replace the entire `age:` list in `.sops.yaml` with the new team's public keys.
@@ -109,7 +109,7 @@ When the old team's private keys are not (or should no longer be) in play, re-fo
    nx encrypt <project-name>
    ```
 4. Commit the new `.sops.yaml` and the re-encrypted `.env.enc` files together, and confirm a teammate can run `nx decrypt <project-name>` before merging.
-5. Delete the stale plaintext `.env` files afterwards — they are gitignored, but leaving them around hides decrypt failures.
+5. Delete the stale plaintext `.env` files afterwards. They are gitignored, but leaving them around hides decrypt failures.
 
 > [!CAUTION]
 >
@@ -119,7 +119,7 @@ When the old team's private keys are not (or should no longer be) in play, re-fo
 
 ## First-Run Expectations
 
-- The first devcontainer build installs the full pinned toolchain and can take a while; subsequent starts are cached.
-- `npm install` and `uv sync` run automatically during container creation; so does age key generation into `secrets/keys.txt`.
+- The first devcontainer build installs the full pinned toolchain and can take a while. Subsequent starts are cached.
+- `npm install` and `uv sync` run automatically during container creation. Age key generation into `secrets/keys.txt` also runs automatically.
 - Until your key is registered (Case A) or the trust is re-founded (Case B), test and serve targets fail at the `decrypt` step.
-- Unit tests need only decryption; `e2e` targets additionally build Docker images and start real services, so they need the container runtime available.
+- Unit tests need only decryption. `e2e` targets additionally build Docker images and start real services, so they need the container runtime available.

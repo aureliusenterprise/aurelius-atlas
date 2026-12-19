@@ -7557,9 +7557,9 @@
 
 
 <h1 id="deviations-from-apache-atlas">Deviations from Apache Atlas<a class="headerlink" href="#deviations-from-apache-atlas" title="Permanent link">&para;</a></h1>
-<p>Every behaviour of Aurelius Atlas that a client could observe and that differs from Apache Atlas
-2.4.0 (<a href="../../adr/046-the-catalogue-keeps-its-public-contract/">ADR 046</a>). The parity report links
-each tolerated difference to its entry here; a difference without an entry is a defect.</p>
+<p>This page lists every behaviour of Aurelius Atlas that a client can observe and that differs from
+Apache Atlas 2.4.0 (<a href="../../adr/046-the-catalogue-keeps-its-public-contract/">ADR 046</a>). The parity
+report links each tolerated difference to its entry here. A difference without an entry is a defect.</p>
 <table>
 <thead>
 <tr>
@@ -9083,6 +9083,30 @@ each tolerated difference to its entry here; a difference without an entry is a 
 <td>Through the REST update a listed type may be dropped; any update, a first list included, that leaves out the type of an entity the classification is attached to, in any state, is refused with 409 <code>AURELIUS-409-00-002</code> and the count (CLD-20, DD-1010). The model loader and the patches keep Atlas's rule.</td>
 <td>The team chose to refuse while in use, as for delete, and to let an admin drop a type no tag needs.</td>
 <td>7.66</td>
+</tr>
+<tr>
+<td>DV-215</td>
+<td>Auxiliary API</td>
+<td><code>data2model</code> indexes a relation rule's <code>id_key</code> column directly, so a rule naming a column the data does not carry fails the whole extraction (pandas <code>KeyError</code> → Flask 500)</td>
+<td>A relation rule whose <code>id_key</code> is absent from the data yields no rows, no edges and no metadata; the rest of the extraction answers normally (DTM-04)</td>
+<td>The port treats an absent column as an empty rule, as element rules already do (DTM-02), instead of failing the request</td>
+<td>8.1</td>
+</tr>
+<tr>
+<td>DV-216</td>
+<td>Auxiliary API</td>
+<td>The legacy governance corpus stores the non-compliant message as <code>noncompliantMessage</code> (lowercase <code>c</code>), while the <code>m4i_gov_data_quality</code> type declares <code>nonCompliantMessage</code> only</td>
+<td><code>aurelius-atlas-validate-entity</code> searches and reads <code>nonCompliantMessage</code> only; a rule stored with the lowercase spelling answers no message (VEV-02/03)</td>
+<td>The type system compares attribute names case-insensitively and <code>add_attribute</code> replaces a same-named attribute, so both spellings cannot be declared together; searching the lowercase name raises <code>UNKNOWN_ATTRIBUTE</code> and writing it drops the value. Accepted as a breaking change</td>
+<td>12.7</td>
+</tr>
+<tr>
+<td>DV-217</td>
+<td>Auxiliary API</td>
+<td>The legacy <code>generate_view</code> emits <code>view_labels</code> as <code>ar3_Label</code> entries in <code>ar3_node</code>.</td>
+<td>The port ignores <code>view_labels</code> and the element and relation label keys. The webapp parser reads <code>ar3_node</code> entries as element placements, so a label entry would parse as a node with no <code>@elementRef</code> (DTM-09).</td>
+<td>The lineage chain does not use view labels, and the parser has no label placement contract.</td>
+<td>8.1</td>
 </tr>
 </tbody>
 </table>

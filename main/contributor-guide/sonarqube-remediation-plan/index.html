@@ -7958,7 +7958,7 @@ repeated edit shape, so a single contributor can clear a bucket in one sitting.<
 </table>
 <h3 id="pythons5778-134-issues"><code>python:S5778</code> (134 issues)<a class="headerlink" href="#pythons5778-134-issues" title="Permanent link">&para;</a></h3>
 <p>The rule fires when the body of a <code>with pytest.raises(...)</code> block holds more than one call that can throw.
-Any of those calls could satisfy the <code>raises</code> check, so the test can pass without exercising the call it
+Any of those calls can satisfy the <code>raises</code> check, so the test can pass without exercising the call it
 means to test. The message reads "Refactor this exception test to have only one invocation possibly throwing
 an exception."</p>
 <p>Before, in <code>apps/aurelius-atlas-server/tests/test__aurelius_atlas_server_tenant_people.py:424</code>:</p>
@@ -8066,7 +8066,7 @@ that step resolves dependencies from the wheel's <code>Requires-Dist</code> meta
 <code>certifi&gt;=2026.10.19</code> in each app's <code>dependencies</code>, so the built wheel carries the patched pin and the
 <code>--target</code> install becomes deterministic.</p>
 <h3 id="wp-2-the-blocker-issues-5">WP-2: the BLOCKER issues (5)<a class="headerlink" href="#wp-2-the-blocker-issues-5" title="Permanent link">&para;</a></h3>
-<p>Four are quick; one needs a decision.</p>
+<p>Four are quick. One needs a decision.</p>
 <table>
 <thead>
 <tr>

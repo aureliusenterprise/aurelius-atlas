@@ -1,6 +1,6 @@
 # Components &amp; Interfaces
 
-The parts of the running system (increments 0.2–0.6 today) and the interfaces between them. The production shape is this same set — one service, one store, one identity provider, one signal path — with the deployment supplying certificates and endpoints. The development arrangement mirrors it; where a row describes development, that is labelled.
+The parts of the running system (increments 0.2–0.6 today) and the interfaces between them. The production shape is this same set: one service, one store, one identity provider, and one signal path. The deployment supplies certificates and endpoints. The development arrangement mirrors it. Where a row describes development, that is labelled.
 
 ```
 graph LR
@@ -12,15 +12,15 @@ graph LR
     O --> G[Signal backends]
 ```
 
-The catalogue serves browsers and the store serves the catalogue; identity and observation sit beside the path, not on it.
+The catalogue serves browsers and the store serves the catalogue. Identity and observation sit beside the path, not on it.
 
-**Current implementations.** The catalogue service is a FastAPI app (`aurelius-atlas-server`), serving on Atlas's own port; the dashboards are the vendored Atlas `dashboardv2`/`dashboardv3`, built from 2.4.0 source; the search store is Elasticsearch 9, reached through `aurelius-atlas-store-es`; the identity provider is Keycloak, on its own Postgres; the collector and the signal backends are an OpenTelemetry Collector with Prometheus, Tempo, Loki, and Grafana (`infra/observability`).
+**Current implementations.** The catalogue service is a FastAPI app (`aurelius-atlas-server`), serving on Atlas's own port. The dashboards are the vendored Atlas `dashboardv2`/`dashboardv3`, built from 2.4.0 source. The search store is Elasticsearch 9, reached through `aurelius-atlas-store-es`. The identity provider is Keycloak, on its own Postgres. The collector and the signal backends are an OpenTelemetry Collector with Prometheus, Tempo, Loki, and Grafana (`infra/observability`).
 
 > [!NOTE]
 >
 > **Where is the event plane?**
 >
-> Atlas integrations hook a Kafka stream: hook messages in, change notifications out. The catalogue carries no streaming plane — the template's event slice was removed ([ADR 050](<https://aureliusenterprise.github.io/main/architecture/adr/050-the-system-carries-only-what-the-catalogue-needs/index.md>), [DV-01](<https://aureliusenterprise.github.io/main/architecture/conversion/deviations/index.md>)) — so every integration is a REST call, and the catalogue's change events are its own store records (audit events arrive with increment 3.5).
+> Atlas integrations hook a Kafka stream. Hook messages go in, and change notifications go out. The catalogue carries no streaming plane. The template's event slice was removed ([ADR 050](<https://aureliusenterprise.github.io/main/architecture/adr/050-the-system-carries-only-what-the-catalogue-needs/index.md>), [DV-01](<https://aureliusenterprise.github.io/main/architecture/conversion/deviations/index.md>)). Every integration is a REST call. The catalogue's change events are its own store records (audit events arrive with increment 3.5).
 
 | Part | Role | Contract it offers |
 | --- | --- | --- |
@@ -35,10 +35,10 @@ The catalogue serves browsers and the store serves the catalogue; identity and o
 >
 > **No endpoint needs a login yet**
 >
-> The identity provider signs people in today for the template examples, but the API accepts anonymous calls and the session reports no user, groups, or permissions. Authentication arrives with increment 6.1; the difference is recorded as [DV-04](<https://aureliusenterprise.github.io/main/architecture/conversion/deviations/index.md>) until then.
+> The identity provider signs people in today for the template examples, but the API accepts anonymous calls and the session reports no user, groups, or permissions. Authentication arrives with increment 6.1. The difference is recorded as [DV-04](<https://aureliusenterprise.github.io/main/architecture/conversion/deviations/index.md>) until then.
 
 ## Interfaces
 
-The REST contract is Atlas 2.4.0's, proven by parity scenarios ([ADR 046](<https://aureliusenterprise.github.io/main/architecture/adr/046-the-catalogue-keeps-its-public-contract/index.md>), [ADR 052](<https://aureliusenterprise.github.io/main/architecture/adr/052-behaviour-is-specified-by-scenarios-read-from-the-reference-source/index.md>)). The service–store interface is the store library, https-only. Signals leave only through the collector ([ADR 034](<https://aureliusenterprise.github.io/main/architecture/adr/034-signals-meet-at-one-replaceable-collection-point/index.md>)). Every service-to-service path is TLS with CA verification ([data encryption](<https://aureliusenterprise.github.io/main/architecture/platform/security/data-encryption/index.md>)). The endpoint names, ports, and settings of each path belong to the parts themselves: the server's knobs are in [its design documentation](<https://aureliusenterprise.github.io/main/api-reference/apps/aurelius-atlas-server/index.md>), the store's in [its library's](<https://aureliusenterprise.github.io/main/api-reference/libs/python/aurelius-atlas-store-es/index.md>).
+The REST contract is Atlas 2.4.0's, proven by parity scenarios ([ADR 046](<https://aureliusenterprise.github.io/main/architecture/adr/046-the-catalogue-keeps-its-public-contract/index.md>), [ADR 052](<https://aureliusenterprise.github.io/main/architecture/adr/052-behaviour-is-specified-by-scenarios-read-from-the-reference-source/index.md>)). The service-to-store interface is the store library, HTTPS only. Signals leave only through the collector ([ADR 034](<https://aureliusenterprise.github.io/main/architecture/adr/034-signals-meet-at-one-replaceable-collection-point/index.md>)). Every service-to-service path is TLS with CA verification ([data encryption](<https://aureliusenterprise.github.io/main/architecture/platform/security/data-encryption/index.md>)). The endpoint names, ports, and settings for each path are documented by the part that owns it. The server's knobs are in [its design documentation](<https://aureliusenterprise.github.io/main/api-reference/apps/aurelius-atlas-server/index.md>). The store's are in [its library's](<https://aureliusenterprise.github.io/main/api-reference/libs/python/aurelius-atlas-store-es/index.md>).
 
-TLS material is per project — declared, issued, and cleaned per project, development material only ([TLS Certificates](<https://aureliusenterprise.github.io/main/contributor-guide/tls-certificates/index.md>)). A deployment serves with its own certificates.
+TLS material is declared, issued, and cleaned per project. Repository material is development-only ([TLS Certificates](<https://aureliusenterprise.github.io/main/contributor-guide/tls-certificates/index.md>)). A deployment serves with its own certificates.

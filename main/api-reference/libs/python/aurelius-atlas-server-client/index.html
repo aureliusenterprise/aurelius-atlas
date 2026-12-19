@@ -13078,11 +13078,10 @@
 
 <h1 id="aurelius-atlas-server-client">aurelius-atlas-server-client<a class="headerlink" href="#aurelius-atlas-server-client" title="Permanent link">&para;</a></h1>
 <p><a href="https://sonarcloud.io/summary/new_code?id=aureliusenterprise_aurelius-atlas-server-client"><img alt="SonarQube Cloud" src="https://sonarcloud.io/images/project_badges/sonarcloud-light.svg" /></a></p>
-<p>The contract and the async client of the Atlas REST API (8.4, DD-203, DD-204):
-the admin, types and lineage models every consumer of <code>aurelius-atlas-server</code>
-speaks, and the <code>httpx2</code>-based <code>AtlasClient</code> that calls it. The lineage-model app
-imports the lineage wire models from here — one source of truth for both sides
-of the wire.</p>
+<p>The contract and async client of the Atlas REST API (8.4, DD-203, DD-204): the admin, types, and
+lineage models every consumer of <code>aurelius-atlas-server</code> speaks, and the <code>httpx2</code>-based <code>AtlasClient</code>
+that calls it. The lineage-model app imports the lineage wire models from here. This is one source of
+truth for both sides of the wire.</p>
 <h2 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">[project.dependencies]</span>
 <span class="n">aurelius-atlas-server-client</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"*"</span>

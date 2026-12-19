@@ -7743,24 +7743,22 @@
 
 
 <h1 id="version-control">Version Control<a class="headerlink" href="#version-control" title="Permanent link">&para;</a></h1>
-<p>Every change arrives on a branch, is titled by the conventional-commit format,
-and merges only after the gate is green and two humans have signed
+<p>Every change arrives on a branch and uses the conventional-commit format for its title. The change merges only
+after the gate is green and two humans sign
 (<a href="../../architecture/adr/044-every-change-carries-two-human-signatures/">ADR 044</a>).
-This page is the mechanics; the rules behind them are the records.</p>
+This page describes the mechanics. The records contain the rules behind them.</p>
 <h2 id="branching">Branching<a class="headerlink" href="#branching" title="Permanent link">&para;</a></h2>
-<p>Always create a new branch for your changes. Working on <code>main</code> directly makes
-parallel contributions collide, and the two-signature gate has nothing to
-guard — a pull request exists only once the work leaves <code>main</code>.</p>
+<p>Always create a new branch for your changes. Working on <code>main</code> directly makes parallel contributions collide.
+The two-signature gate has nothing to guard. A pull request exists only once the work leaves <code>main</code>.</p>
 <details class="question">
-<summary>Why should I create a new branch?</summary>
-<p>Creating a new branch allows you to work on your changes without affecting
-the <code>main</code> branch. This makes it easier to collaborate with others and
-keep the codebase clean.</p>
+<summary>Why do I create a new branch?</summary>
+<p>A new branch lets you work on your changes without affecting the <code>main</code> branch. It also helps you
+collaborate with others and keep the codebase clean.</p>
 </details>
 <p>First, pull the latest changes from the <code>main</code> branch:</p>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>pull<span class="w"> </span>main
 </code></pre></div>
-<p>Next, create a new branch with the following command:</p>
+<p>Create a new branch with this command:</p>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>checkout<span class="w"> </span>-b<span class="w"> </span><span class="s2">"&lt;YOUR_BRANCH_NAME&gt;"</span>
 </code></pre></div>
 <p>Replace <code>&lt;YOUR_BRANCH_NAME&gt;</code> with a short, descriptive name for your branch.
@@ -7791,19 +7789,17 @@ and commit your changes. For example, VS Code has a built-in Git interface
 that you can use.</p>
 </details>
 <details class="question">
-<summary>How often should I commit my changes?</summary>
-<p>It's a good practice to commit your changes often. This allows you to
-track your progress and revert changes if needed.</p>
+<summary>How often do I commit my changes?</summary>
+<p>Commit your changes often. This helps you track your progress and revert changes if needed.</p>
 </details>
 <h3 id="automated-checks">Automated Checks<a class="headerlink" href="#automated-checks" title="Permanent link">&para;</a></h3>
-<p>The project includes pre-commit hooks to ensure your code meets the quality
-standards. These hooks run automatically before each commit. They are the
-local half of the gate — the same rule set the pipeline runs
-(<a href="../../architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/">ADR 014</a>)
-— and they perform the following checks:</p>
+<p>The project includes pre-commit hooks that make sure that your code meets the quality standards. These hooks
+run automatically before each commit. They are the local half of the gate, the same rule set the pipeline runs
+(<a href="../../architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/">ADR 014</a>). They perform the
+following checks:</p>
 <ul>
 <li>Check JSON, TOML, and YAML files for syntax errors</li>
-<li>Ensure files end with a newline</li>
+<li>Make sure that files end with a newline</li>
 <li>Trim trailing whitespace</li>
 <li>Lint and format Python code with <a href="https://docs.astral.sh/ruff/">Ruff</a></li>
 <li>Check for Python type issues with <a href="https://github.com/microsoft/pyright">Pyright</a></li>
@@ -7830,15 +7826,13 @@ the team.</p>
 <p>Once you have completed your changes, create a pull request: push your branch
 and <a href="https://github.com/aureliusenterprise/aurelius-atlas/compare">open it on GitHub</a>
 with your branch as the source and <code>main</code> as the base.</p>
-<p>Give the pull request a title that summarizes the change and follows the
-conventional commit format — the title becomes the changelog entry. In the
-description, provide a brief overview of the changes and any relevant
-information for reviewers, including the conversion increment the change
-belongs to and the records it touches
+<p>Give the pull request a title that summarizes the change and follows the conventional commit format. The title
+becomes the changelog entry. In the description, provide a brief overview of the changes and any relevant
+information for reviewers, including the conversion increment the change belongs to and the records it touches
 (<a href="../../architecture/adr/051-the-conversion-proceeds-in-specified-increments/">ADR 051</a>).</p>
 <details class="example">
 <summary>Pull Request Description</summary>
-<p>Here's an example of a good pull request description:</p>
+<p>Here is an example of a good pull request description:</p>
 <div class="highlight"><pre><span></span><code># feat: serve admin status endpoint
 
 Ports `AdminResource.getStatus` for increment 0.5.
@@ -7872,29 +7866,28 @@ requesting a review.</p>
 <p>Every pull request carries two human signatures before it merges
 (<a href="../../architecture/adr/044-every-change-carries-two-human-signatures/">ADR 044</a>):</p>
 <ol>
-<li><strong>The task owner</strong> — the person who asked for the change, who can explain
+<li><strong>The task owner</strong> is the person who asked for the change, who can explain
    it, and who states in the description how far they verified it locally.</li>
-<li><strong>One reviewer</strong> — a second person who confirms independent understanding.
-   Choose the reviewer partly for who should learn the area, so review
+<li><strong>One reviewer</strong> is a second person who confirms independent understanding.
+   Choose the reviewer partly for who must learn the area, so review
    doubles as knowledge spread.</li>
 </ol>
-<p>A merge button that refuses the merge without the second approval enforces
-the rule; approving quickly to clear a queue is how a fast queue erodes it.</p>
+<p>A merge button that refuses the merge without the second approval enforces the rule. Approving quickly to
+clear a queue erodes it.</p>
 <details class="question">
 <summary>How do I request a review?</summary>
 <p>Request a review from a team member by
 <a href="https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/requesting-a-pull-request-review">assigning them as a reviewer</a>
 to your pull request.</p>
 </details>
-<p>An assistant may produce, test, and review a change — and signs nothing
+<p>An assistant can produce, test, and review a change. It signs nothing
 (<a href="../../architecture/adr/043-ai-assisted-review-informs-the-signatures-it-does-not-replace-them/">ADR 043</a>).</p>
 <h4 id="giving-feedback">Giving Feedback<a class="headerlink" href="#giving-feedback" title="Permanent link">&para;</a></h4>
-<p>When providing feedback on a pull request, be constructive and specific.
-Point out areas for improvement and suggest possible solutions. If you have
-any questions or concerns, don't hesitate to ask the author for clarification.</p>
-<p>A code review should focus on the following aspects:</p>
+<p>When providing feedback on a pull request, be constructive and specific. Point out areas for improvement and
+suggest possible solutions. If you have any questions or concerns, ask the author for clarification.</p>
+<p>A code review must focus on the following aspects:</p>
 <ul>
-<li>Correctness and functionality</li>
+<li>Correctness and function</li>
 <li>Code quality and readability</li>
 <li>Adherence to the project guidelines</li>
 </ul>
@@ -7907,12 +7900,11 @@ any questions or concerns, don't hesitate to ask the author for clarification.</
 - The tests cover most of the rules, but rule ENT-04 has no test naming it. Could you add one?
 </code></pre></div>
 </details>
-<p>Always be respectful and considerate when giving feedback. Remember that the
-goal is to improve the code and help the author grow as a developer.</p>
+<p>Always be respectful and considerate when giving feedback. Remember that the goal is to improve the code and
+help the author grow as a developer.</p>
 <div class="admonition success">
 <p class="admonition-title">Be Positive</p>
-<p>Don't forget to acknowledge the positive aspects of the contribution as
-well!</p>
+<p>Acknowledge the positive aspects of the contribution as well!</p>
 </div>
 
 

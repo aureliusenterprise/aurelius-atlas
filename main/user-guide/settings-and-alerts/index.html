@@ -7711,16 +7711,16 @@
 
 
 <h1 id="settings-and-alerts">Settings and Alerts<a class="headerlink" href="#settings-and-alerts" title="Permanent link">&para;</a></h1>
-<p>The header's right hand side holds two icons: a gear for Settings and a bell for Alerts. This page
-covers both, and the account menu beside them. Every choice on this page is yours alone, and it does
-not change anyone else's catalogue.</p>
+<p>The right side of the header holds two icons: a gear for Settings and a bell for Alerts. This page covers
+both icons and the account menu beside them. Every choice on this page is yours alone. It does not change
+anyone else's catalogue.</p>
 <h2 id="open-the-drawers">Open the drawers<a class="headerlink" href="#open-the-drawers" title="Permanent link">&para;</a></h2>
 <p>The gear opens the <strong>Settings</strong> drawer and the bell opens the <strong>Alerts</strong> drawer. Both are icon-only,
 with no text label, and the icon you opened lights up while its drawer is open. Only one drawer sits
 over the screen at a time, so opening the bell replaces Settings.</p>
-<p>Close a drawer with its X, by clicking beside it, or by pressing Escape. The bell carries a dot when
-something is unread, coloured by the most serious unread item, and it rings once when a new group of
-alerts arrives.</p>
+<p>Close a drawer with its X, by clicking beside it, or by pressing Escape. The bell carries a dot when something
+is unread. The dot is colored by the most serious unread item. The bell rings once when a new group of alerts
+arrives.</p>
 <h2 id="the-settings">The settings<a class="headerlink" href="#the-settings" title="Permanent link">&para;</a></h2>
 <p>The settings panel holds these choices, in this order:</p>
 <table>
@@ -7775,8 +7775,8 @@ language." <strong>Search by</strong> is covered in <a href="../find-data/#words
 <div class="admonition warning">
 <p class="admonition-title">Default table page size does nothing yet</p>
 <p>This setting stores your choice, and no screen reads it. Search results always page in tens, and
-the other tables use their own fixed sizes. The gap is known. Do not expect the number to change
-anything you can see.</p>
+the other tables use their own fixed sizes. The setting does not change the visible page size. Do not expect
+the number to change anything you can see.</p>
 </div>
 <p>The panel below holds those choices in that order.</p>
 <p><img alt="The Settings drawer." src="../../assets/user-guide/settings-panel.png" /></p>
@@ -7785,7 +7785,7 @@ anything you can see.</p>
 each API call, uncaught browser errors with their stack trace, and page-performance timings. It also
 adds a trace header to API calls so an operator can follow one click across services. Each browser
 tab carries a random session id, so an operator can count journeys without naming you. Your sign-in
-token rides the telemetry push, which is how the collector accepts it.</p>
+token is sent with the telemetry push, which is how the collector accepts it.</p>
 <p>Turning telemetry off stops the exports at once. Turning it on needs a reload, because the webapp
 builds its telemetry only when it starts. The panel states this too: "Turning it on takes effect
 after a reload."</p>
@@ -7795,11 +7795,11 @@ courtesy, so the sign-in page greets you in the language you last used.</p>
 <h2 id="the-alerts-drawer">The alerts drawer<a class="headerlink" href="#the-alerts-drawer" title="Permanent link">&para;</a></h2>
 <p>Alerts are grouped by severity, and the drawer's chips read <strong>Info</strong>, <strong>Warnings</strong>, and <strong>Errors</strong>. A
 chip shows how many groups it holds and dots when it holds something unread. Click a chip to hide or
-show that severity. A severity with nothing holds its chip greyed out.</p>
+show that severity. A severity with no alerts shows a grayed-out chip.</p>
 <p>Each alert row shows its message, a timestamp in your chosen time zone, and a <code>×3</code> chip when the same
 message arrived several times inside a minute. <strong>Clear all</strong> empties the drawer and cannot be
 undone, and a row's delete button dismisses that row.</p>
-<p>An empty drawer reads <strong>No alerts</strong>. The feed lives in memory only, so a reload empties it. That is
+<p>An empty drawer reads <strong>No alerts</strong>. The feed lives in memory only, so a reload empties it. The feed is cleared
 by design.</p>
 <p>Alerts appear when the webapp hits a failure it cannot show in place: a failed API call, a failed
 search, a broken lineage read, or an uncaught error. An expired session files a warning,

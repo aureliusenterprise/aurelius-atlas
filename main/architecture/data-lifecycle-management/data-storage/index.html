@@ -7668,54 +7668,54 @@
 
 
 <h1 id="data-storage">Data Storage<a class="headerlink" href="#data-storage" title="Permanent link">&para;</a></h1>
-<p>All catalogue data lives in one search store — the system of record and the search index at once
-(<a href="../../adr/047-one-search-store-is-the-system-of-record/">ADR 047</a>). There is no graph
+<p>All catalogue data lives in one search store. It is the system of record and the search index at
+once (<a href="../../adr/047-one-search-store-is-the-system-of-record/">ADR 047</a>). There is no graph
 database, relational store, or separate index to keep in step. The current implementation is
-Elasticsearch 9, reached through the store library; its knobs and mechanics are in the
+Elasticsearch 9, reached through the store library. Its knobs and mechanics are in the
 <a href="../../../api-reference/libs/python/aurelius-atlas-store-es/">store's design documentation</a>.</p>
 <details class="question">
 <summary>Why is one store the only store?</summary>
-<p>Catalogue data answers five verbs — write, read, search, traverse, classify — and ADR 047
-graded each candidate arrangement by them: every extra store adds a second place where the
-same facts must agree, plus its own backup, upgrade, and monitoring. One store that serves
-all five verbs turns consistency into a single-writer problem and self-hosting into running
-one service and one store.</p>
+<p>Catalogue data answers five verbs: write, read, search, traverse, and classify. ADR 047 graded
+each candidate arrangement by them. Every extra store adds a second place where the same facts
+must agree, plus its own backup, upgrade, and monitoring. One store that serves all five verbs
+turns consistency into a single-writer problem. Self-hosting becomes running one service and
+one store.</p>
 </details>
 <h2 id="the-store-today-increments-02-14">The store today (increments 0.2, 1.4)<a class="headerlink" href="#the-store-today-increments-02-14" title="Permanent link">&para;</a></h2>
-<p>The store library owns the client: the link is TLS-only with certificate verification and
-credentials — an unencrypted endpoint is rejected at settings validation, before the service
-opens. A deployment runs and monitors the cluster; the development arrangement runs one
+<p>The store library owns the client. The link is TLS-only with certificate verification and
+credentials. An unencrypted endpoint is rejected at settings validation, before the service
+opens. A deployment runs and monitors the cluster. The development arrangement runs one
 (<code>infra/elasticsearch</code>).</p>
 <p>Type definitions move as <strong>one unit of storage</strong>: the store replaces all definitions whole under a
 concurrency guard, so a change to several definitions lands atomically, with one version number
 for all types (<code>DD-028</code> (the record: <code>libs/python/aurelius-atlas-core/specs/1-4-typedef-store/design.md</code>)).
-This is a property the type system needs — Atlas changes several definitions in one transaction,
-a create stores all of a request or none — stated here, implemented there: the alias names,
-write-index mechanics, and size trade-offs are the design documentation's. The unit loads into
-the type registry when the service starts (rule TDS-12). The definitions are not searched —
-searching over catalogue entries arrives with search in increment 4.1.</p>
+This is a property the type system needs. Atlas changes several definitions in one transaction,
+and a create stores all of a request or none. The alias names, write-index mechanics, and size
+trade-offs are in the design documentation. The unit loads into the type registry when the
+service starts (rule TDS-12). The definitions are not searched. Searching over catalogue entries
+arrives with search in increment 4.1.</p>
 <h2 id="the-entity-layout-increment-22">The entity layout (increment 2.2)<a class="headerlink" href="#the-entity-layout-increment-22" title="Permanent link">&para;</a></h2>
 <p>Every catalogue entry (an entity of any type) is <strong>one record, found by its identifier</strong>: a random UUID, as
 Atlas's clients already know it (<code>DD-044</code> (the record:
 <code>libs/python/aurelius-atlas-core/specs/2-2-entity-store/design.md</code>)). A read by identifier always sees the
-last write; nothing waits for the search index to catch up (<code>DD-043</code> (the record:
+last write. Nothing waits for the search index to catch up (<code>DD-043</code> (the record:
 <code>libs/python/aurelius-atlas-core/specs/2-2-entity-store/design.md</code>)). Attribute values are kept with their
 exact digits and become searchable when search arrives (4.1). A value that is a structure is kept inside its
-entry; a link to another entry is kept as that entry's identifier, so a renamed entry is never shown under its
+entry. A link to another entry is kept as that entry's identifier, so a renamed entry is never shown under its
 old name (<code>DD-049</code> (the record: <code>apps/aurelius-atlas-server/specs/2-3-entity-read-rest/design.md</code>)). Each
 entry also lists, searchably, the identifiers of the entries it links to, so that deleting an entry finds the
 entries that link to it (<code>DD-057</code> (the record:
 <code>libs/python/aurelius-atlas-core/specs/2-5-delete-semantics/design.md</code>)). A deleted entry is kept, marked
-deleted, until it is purged; a purge or a hard delete removes it within the same all-or-nothing write as
+deleted, until it is purged. A purge or a hard delete removes it within the same all-or-nothing write as
 everything else the request changes (<code>DD-056</code> (the record:
 <code>libs/python/aurelius-atlas-core/specs/2-5-delete-semantics/design.md</code>)).</p>
 <p>The store gives the catalogue the three guarantees its graph database gave Atlas, each recorded:</p>
 <ul>
 <li><strong>A unique value is held once per type.</strong> Two entries of one type cannot share a <code>qualifiedName</code>, even when
-  two servers try at the same instant; a deleted entry gives its value up
+  two servers try at the same instant. A deleted entry gives its value up
   (<code>DD-045</code> (the record: <code>libs/python/aurelius-atlas-core/specs/2-2-entity-store/design.md</code>)).</li>
 <li><strong>A write of several entries succeeds or fails as a whole</strong>, also when a server dies part-way: a journal lets
-  the next start undo what was left half done. While a write is in flight another reader may see part of it
+  the next start undo what was left half done. While a write is in flight, another reader can see part of it
   (<code>DD-046</code> (the record: <code>libs/python/aurelius-atlas-core/specs/2-2-entity-store/design.md</code>), DV-16).</li>
 <li><strong>Concurrent changes are detected, not lost.</strong> A change is written only over the version it was read in
   (<code>DD-047</code> (the record: <code>libs/python/aurelius-atlas-core/specs/2-2-entity-store/design.md</code>)).</li>
@@ -7726,12 +7726,12 @@ everything else the request changes (<code>DD-056</code> (the record:
 <ul>
 <li>Schema changes go by recorded migration, data moved rather than replaced
   (<a href="../../adr/023-storage-schema-changes-by-recorded-migration/">ADR 023</a>).</li>
-<li>Data has a stated lifetime the system enforces; purged data is gone
+<li>Data has a stated lifetime the system enforces. Purged data is gone
   (<a href="../../adr/025-data-has-a-stated-lifetime/">ADR 025</a>, delete semantics in 2.5).</li>
 <li>Recovery is from a named snapshot (<a href="../../adr/026-the-system-can-be-brought-back-from-a-named-snapshot/">ADR 026</a>,
   snapshots in 6.4).</li>
 <li>Encryption in transit is TLS with verification
-  (<a href="../../platform/security/data-encryption/">data encryption</a>); at rest belongs to the deployment.</li>
+  (<a href="../../platform/security/data-encryption/">data encryption</a>). At rest belongs to the deployment.</li>
 </ul>
 
 

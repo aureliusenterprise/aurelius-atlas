@@ -7641,69 +7641,64 @@
 
 
 <h1 id="ai-assisted-development">AI-Assisted Development<a class="headerlink" href="#ai-assisted-development" title="Permanent link">&para;</a></h1>
-<p>Automated agents write a routine share of the changes in this repository — alongside bot-authored
-dependency updates, which have been routine for years. The rule that makes this safe is short: <strong>an
-assistant is a generator, not a signatory.</strong> It cannot approve, own, or operate what it wrote, so
-the gate (the shared set of checks defined in <a href="../../architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/">ADR 014</a>)
-and the human signatures a change needs are exactly the same as if a person had typed every
-line.</p>
-<p>This page describes how we work with assistants under that rule: what counts as done, who signs off,
-and where the guardrails live. It is written for people reading the system; the machine-facing
-instructions that agents read are a separate layer, and this page deliberately stands without them.</p>
+<p>Automated agents write a routine share of the changes in this repository. Bot-authored dependency updates
+are routine for years. <strong>An assistant is a generator, not a signatory.</strong> It cannot approve, own, or
+operate what it wrote. The gate is the shared set of checks defined in
+<a href="../../architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/">ADR 014</a>. The gate and the human
+signatures a change needs are the same as if a person had typed every line.</p>
+<p>This page describes how we work with assistants under that rule. It covers what counts as done, who signs off,
+and where the guardrails live. It is written for people reading the system. The machine-facing instructions
+that agents read are a separate layer. This page stands without them.</p>
 <h2 id="the-premise-same-discipline-faster-generator">The premise: same discipline, faster generator<a class="headerlink" href="#the-premise-same-discipline-faster-generator" title="Permanent link">&para;</a></h2>
-<p>An assistant changes the speed at which code appears, not the obligations that come with it. A
-change is judged as a change: whoever — or whatever — produced a diff, it passes the same gate, the
-same review, and the same release rules as any other.</p>
-<p>The reasoning behind that rule is recorded in <a href="../../architecture/adr/022-the-codebase-explains-itself-to-its-agents/">ADR
-022</a>; the gate itself is
-defined once and runs everywhere (<a href="../../architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/">ADR
-014</a>), and a change answers
-only for what it caused (<a href="../../architecture/adr/015-a-change-answers-for-what-it-caused/">ADR 015</a>).</p>
+<p>An assistant changes how quickly code appears, not the obligations that come with it. Every change passes the
+same gate, review, and release rules. The author can be a person or an assistant.</p>
+<p>The reasoning behind that rule is recorded in
+<a href="../../architecture/adr/022-the-codebase-explains-itself-to-its-agents/">ADR 022</a>. The gate is defined once
+and runs everywhere (<a href="../../architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/">ADR 014</a>).
+A change answers only for what it caused
+(<a href="../../architecture/adr/015-a-change-answers-for-what-it-caused/">ADR 015</a>).</p>
 <p>Because the assistant cannot sign, the responsibility for a change rests with
 the person who asked for it. What that person is agreeing to is defined next.</p>
 <h2 id="the-guarantee">The guarantee<a class="headerlink" href="#the-guarantee" title="Permanent link">&para;</a></h2>
-<p>A merged change always gives the same guarantee, whoever produced it: the
-gate runs the complete set of checks on every pull request — the commit checks
-(formatting, lint, types, secret scanning), the unit tests, and the end-to-end
-tests against real services — and all of it must pass before the change is
-accepted.</p>
+<p>A merged change gives the same guarantee, whoever produced it. The gate runs the complete set of checks on
+every pull request. These checks include commit checks (formatting, lint, types, and secret scanning), unit
+tests, and end-to-end tests against real services. All of them must pass before the change is accepted.</p>
 <p>This is the standard both signatures below are given against. It is stated
 here, before them, so that "I verified it" has a fixed meaning: it means the
 change meets this guarantee, not that its author liked the prompt.</p>
 <h2 id="two-people-sign-off">Two people sign off<a class="headerlink" href="#two-people-sign-off" title="Permanent link">&para;</a></h2>
 <p>Every change carries two human signatures before it merges:</p>
 <ol>
-<li><strong>The task owner</strong> — the person who triggered the assistant and who can
+<li><strong>The task owner</strong> is the person who triggered the assistant and who can
    explain the change line by line. Their signature means <em>I understand this
    and I verified it against the guarantee above</em>. In practice, verifying a
-   generated diff means running the gate locally and reading the diff itself —
-   the prompt is not evidence of anything.</li>
-<li><strong>A reviewer</strong> — a second pair of eyes, who confirms independent
-   understanding and, in doing so, spreads knowledge of the area beyond its
-   author.</li>
+   generated diff means running the gate locally and reading the diff itself.
+   The prompt is not evidence of anything.</li>
+<li><strong>A reviewer</strong> is a second person who confirms independent
+   understanding and spreads knowledge of the area beyond its author.</li>
 </ol>
 <p>The second signature is not new: the <a href=".././version-control/#code-review">version control
 guide</a> has always required at least one
 other team member to review every pull request. What changes when code is
 generated quickly is how load-bearing that rule becomes. A diff you wrote
-yourself carries its understanding for free; a diff you prompted into
-existence does not, and the review is where understanding is either built or
+yourself carries its understanding for free. A diff you prompted into
+existence does not. The review is where understanding is either built or
 silently skipped. The debt from skipping it has a name.</p>
 <h2 id="cognitive-debt">Cognitive debt<a class="headerlink" href="#cognitive-debt" title="Permanent link">&para;</a></h2>
 <p>Technical debt accrues in the code, and the tests feel it. <strong>Cognitive debt</strong>
 accrues in the team: code that works but that nobody but its author
-understands. It is felt later — at the next review, the next incident, the
-next handover — and the delay is what makes it debt.</p>
+understands. It is felt later, at the next review, the next incident, or the
+next handover. The delay is what makes it debt.</p>
 <p>Two habits keep it down, and both predate assistants:</p>
 <ul>
 <li><strong>The code explains itself.</strong> Every project documents itself
   (<a href="../../architecture/adr/003-every-project-documents-itself/">ADR 003</a>), and
   ownership of shared data is a stated answer, never an absence
   (<a href="../../architecture/adr/042-every-dataset-has-an-owner-who-answers-for-it/">ADR 042</a>).
-  A reviewer or a new joiner who knows the stack should be able to read this
+  A reviewer or a new joiner who knows the stack must be able to read this
   repository without a local dialect.</li>
 <li><strong>Knowledge spreads through review.</strong> The reviewer is chosen to be someone
-  who should learn the area, not merely someone who is free.</li>
+  who must learn the area, not merely someone who is free.</li>
 </ul>
 <p>Accountability is carried by the team and cannot be offloaded to a single person
 or an assistant. A team that cannot explain a change it shipped owns a change it

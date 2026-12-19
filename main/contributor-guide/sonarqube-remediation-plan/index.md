@@ -30,7 +30,7 @@ Four rules account for 261 of the 363 issues. Fix these four and the backlog dro
 
 ### `python:S5778` (134 issues)
 
-The rule fires when the body of a `with pytest.raises(...)` block holds more than one call that can throw. Any of those calls could satisfy the `raises` check, so the test can pass without exercising the call it means to test. The message reads "Refactor this exception test to have only one invocation possibly throwing an exception."
+The rule fires when the body of a `with pytest.raises(...)` block holds more than one call that can throw. Any of those calls can satisfy the `raises` check, so the test can pass without exercising the call it means to test. The message reads "Refactor this exception test to have only one invocation possibly throwing an exception."
 
 Before, in `apps/aurelius-atlas-server/tests/test__aurelius_atlas_server_tenant_people.py:424`:
 
@@ -91,7 +91,7 @@ The lockfile `uv.lock` already pins certifi 2026.10.23, yet the image never read
 
 ### WP-2: the BLOCKER issues (5)
 
-Four are quick; one needs a decision.
+Four are quick. One needs a decision.
 
 | Rule | Count | Fix |
 | --- | --- | --- |

@@ -1,12 +1,12 @@
 # Deploy to Kubernetes
 
-Aurelius Atlas runs on Kubernetes and ships as Helm charts. This page takes you from an empty cluster to a running system that people sign in to: the prerequisites, the install, how to tell that it worked, and the first administrators. It covers the two shapes the project tests, a local minikube cluster and a GKE cluster.
+Aurelius Atlas runs on Kubernetes and ships as Helm charts. This guide takes an empty cluster to a running system. It covers the prerequisites, installation, verification, and the first administrators. It covers the two shapes that the project tests: a local minikube cluster and a GKE cluster.
 
 To run the server on one machine without a cluster, see [Standalone Server](<https://aureliusenterprise.github.io/main/user-guide/standalone-server/index.md>) instead.
 
 ## What you install
 
-You install one Helm release into one namespace (default: `atlas`). The `aurelius-atlas` umbrella composes nine component charts: the Atlas API, the dashboard, four auxiliary APIs (the extractor, the lineage graph, the entity validator, and the MCP front door agents talk to), the Elasticsearch store, the Keycloak issuer, and the observability stack. The umbrella also owns the shared edge, the trust issuers, and the generated Secrets.
+You install one Helm release into one namespace (default: `atlas`). The `aurelius-atlas` umbrella composes nine component charts: the Atlas API, the dashboard, four auxiliary APIs (the extractor, the lineage graph, the entity validator, and the MCP front door that agents talk to), the Elasticsearch store, the Keycloak issuer, and the observability stack. The umbrella also owns the shared edge, the trust issuers, and the generated Secrets.
 
 ```
 flowchart LR
@@ -101,7 +101,7 @@ curl -k https://auth.<domain>/realms/aurelius-atlas    # issuer reachable
 
 ## Create the first administrators
 
-The shipped realm carries no users, so you create the first people through the Keycloak admin API. Each admin surface reads a different part of the token, so give a first account the roles for every door you want it to open.
+The shipped realm carries no users, so you create the first people through the Keycloak admin API. Each admin surface reads a different part of the token. Give a first account the roles for every admin surface that you want it to access.
 
 | Door | Opens with the role of |
 | --- | --- |
@@ -139,7 +139,7 @@ A script that calls the Atlas API uses a service client and a client-credentials
 
 ## Sign in
 
-Open the product at `https://<domain>` and sign in with the Keycloak button. Open the observability stack at `https://observability.<domain>`. Its Grafana login also runs through Keycloak, and only the `admin` or `editor` role of the `grafana` client passes the door. The generated `atlas-grafana-admin` Secret is an account-recovery credential, for use only when the realm path is broken.
+Open the product at `https://<domain>` and sign in with the Keycloak button. Open the observability stack at `https://observability.<domain>`. Its Grafana login also runs through Keycloak, and only the `admin` or `editor` role of the `grafana` client passes the role check. The generated `atlas-grafana-admin` Secret is an account-recovery credential, for use only when the realm path is broken.
 
 ## Turn on tenancy (optional)
 
@@ -170,7 +170,7 @@ To remove the system:
 helm uninstall atlas -n atlas
 ```
 
-Because the issuer is first-boot-immutable, a fresh install on the same domain re-creates the realm and the credentials from scratch, so it is not a way to recover the previous data.
+The issuer cannot be changed after its first boot. A fresh install on the same domain re-creates the realm and the credentials from scratch. It does not recover the previous data.
 
 ## Troubleshooting
 

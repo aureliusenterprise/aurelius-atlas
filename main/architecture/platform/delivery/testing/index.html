@@ -7750,8 +7750,8 @@
 <h1 id="testing-strategy">Testing Strategy<a class="headerlink" href="#testing-strategy" title="Permanent link">&para;</a></h1>
 <p>This page states how Aurelius Atlas is tested: the layers the gate stands on, and what each proves.
 The gate itself is defined once and runs everywhere
-(<a href="../../../adr/014-the-gate-is-defined-once-and-runs-everywhere/">ADR 014</a>) — the same checks
-locally and in CI. The commands, file conventions, and failure triage are the contributor guide's:
+(<a href="../../../adr/014-the-gate-is-defined-once-and-runs-everywhere/">ADR 014</a>). It runs the same checks
+locally and in CI. The commands, file conventions, and failure triage are in the contributor guide:
 <a href="../../../../contributor-guide/testing/">Testing</a>. The merge bar for conversion work is the
 Definition of Done in the <a href="../../../conversion/">conversion roadmap</a>.</p>
 <h2 id="the-layers">The layers<a class="headerlink" href="#the-layers" title="Permanent link">&para;</a></h2>
@@ -7789,12 +7789,12 @@ Definition of Done in the <a href="../../../conversion/">conversion roadmap</a>.
 </tr>
 </tbody>
 </table>
-<p>Python units are milliseconds and offline-safe; e2e is the shipped artifact against real
-services — never mocks of the things being shipped. Parity is the layer the conversion adds: a
-scenario states the request and the response Atlas gives, and a visible difference is a recorded
+<p>Python units are milliseconds and offline-safe. E2E runs the shipped artifact against real
+services, never mocks of the things being shipped. Parity is the layer the conversion adds: a
+scenario states the request and the response Atlas gives. A visible difference is a recorded
 <a href="../../../conversion/deviations/">deviation</a>, not a silent test change. Inside every layer, tests
-are written in the Arrange-Act-Assert shape — set the world up, run the thing, check the result —
-with behavior-oriented names and reusable fixtures in place of copy-pasted setup
+are written in the Arrange-Act-Assert shape. Set the world up, run the thing, and check the result.
+Tests have behavior-oriented names and reusable fixtures in place of copy-pasted setup
 (<a href="https://semaphore.io/blog/aaa-pattern-test-automation">AAA</a>).</p>
 <p>The e2e layer is tiered by criticality
 (<a href="../../../adr/062-the-pull-request-gate-proves-the-critical-and-high-scenarios/">ADR 062</a>).
@@ -7814,34 +7814,34 @@ component are in the <a href="../../ci-test-tiers-plan/">CI test tiers plan</a>.
 <a href="https://www.chromatic.com/">Chromatic</a> for the visual layer, all orchestrated by
 <a href="https://nx.dev/">Nx</a>.</p>
 <details class="question">
-<summary>A stand-in store client in units, a real store in e2e — why both?</summary>
+<summary>A stand-in store client in units, a real store in e2e. Why both?</summary>
 <p>They prove different things at different costs. The stand-in keeps unit tests millisecond-fast
-and offline so a developer runs them constantly; the store integration itself — the part most
-likely to break against a real server — is proven where the unit of validation is the unit
+and offline so a developer runs them constantly. The store integration itself, the part most
+likely to break against a real server, is proven where the unit of validation is the unit
 that ships: the built image against real services over TLS
 (<a href="../../../adr/010-the-unit-validated-is-the-unit-that-ships/">ADR 010</a>,
 <a href="../../../adr/012-validation-runs-against-real-services/">ADR 012</a>).</p>
 </details>
 <h2 id="the-ci-gate">The CI gate<a class="headerlink" href="#the-ci-gate" title="Permanent link">&para;</a></h2>
-<p>The gate is what protects production: no change reaches <code>main</code> — and nothing is released — without
+<p>The gate is what protects production. No change reaches <code>main</code>, and nothing is released, without
 it. The stages, in the order they run:</p>
 <ol>
-<li><strong>Quality</strong> — formatting, linting, markdown, secret scanning.</li>
-<li><strong>Test + E2E</strong> — the affected projects, secrets decrypted first, images built, real services
-   started. The executed results are the evidence: a change merges when its tests pass
+<li><strong>Quality</strong>: formatting, linting, markdown, and secret scanning.</li>
+<li><strong>Test + E2E</strong>: the affected projects, secrets decrypted first, images built, and real services
+   started. The executed results are the evidence. A change merges when its tests pass
    (<a href="../../../adr/056-behaviour-is-proven-by-executed-tests-not-by-a-trace-gate/">ADR 056</a>).</li>
-<li><strong>Artifact + inventory + scan</strong> — the image, its contents inventory
-   (<a href="../../../adr/033-shipped-artifacts-carry-a-contents-inventory/">ADR 033</a>), a vulnerability
+<li><strong>Artifact + inventory + scan</strong>: the image, its contents inventory
+   (<a href="../../../adr/033-shipped-artifacts-carry-a-contents-inventory/">ADR 033</a>), and a vulnerability
    scan.</li>
-<li><strong>Analysis</strong> — code quality and security of the affected projects.</li>
+<li><strong>Analysis</strong>: code quality and security of the affected projects.</li>
 </ol>
-<p>Merge requires all affected stages green; the test results and coverage are what reviewers read.
+<p>Merge requires all affected stages green. The test results and coverage are what reviewers read.
 The pipeline definition is in the repository's CI configuration.</p>
 <p>Coverage is measured in every <code>-c ci</code> test run and uploaded to the analysis stage:
 SonarQube receives each project's <code>coverage.xml</code> / <code>lcov.info</code>, and its <strong>quality gate is the
-coverage gate</strong> — there is deliberately no second coverage flag in the pipeline.
-The last full review of what the suites prove — coverage baselines and non-happy-flow
-representativeness per project — is the <a href=".././testing-review/">Test Suite Review</a>
+coverage gate</strong>. There is deliberately no second coverage flag in the pipeline.
+The last full review of what the suites prove covers coverage baselines and non-happy-flow
+representativeness per project. It is the <a href=".././testing-review/">Test Suite Review</a>
 (<a href="../../../conversion/design-log/#dd-214-the-test-suite-review-of-2026-10-24-scopes-the-hardening-increments">DD-214</a>).</p>
 <h2 id="indicators">Indicators<a class="headerlink" href="#indicators" title="Permanent link">&para;</a></h2>
 <p>The gate aims at delivery outcomes, not coverage for its own sake. The indicators follow the
@@ -7886,8 +7886,8 @@ carry test updates.</p>
 <div class="admonition important">
 <p class="admonition-title">Flaky tests are fixed, never skipped</p>
 <p>A skipped test silently deletes the evidence the gate is made of: the report reads as green
-while the behaviour it stood for goes unproven. Retrying a flaky test hides its root cause —
-timing, isolation, shared environment — which is the bug worth fixing.</p>
+while the behaviour it stood for goes unproven. Retrying a flaky test hides its root cause:
+timing, isolation, or a shared environment. That is the bug worth fixing.</p>
 </div>
 <h2 id="pointers">Pointers<a class="headerlink" href="#pointers" title="Permanent link">&para;</a></h2>
 <ul>

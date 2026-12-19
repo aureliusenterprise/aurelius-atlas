@@ -7600,8 +7600,8 @@
 <p>Aurelius Atlas re-implements Apache Atlas 2.4.0 in Python with Elasticsearch 9 as its only store,
 keeping the REST API and the dashboard (<a href="../adr/046-the-catalogue-keeps-its-public-contract/">ADR 046</a>,
 <a href="../adr/047-one-search-store-is-the-system-of-record/">ADR 047</a>). The work proceeds in increments
-(<a href="../adr/051-the-conversion-proceeds-in-specified-increments/">ADR 051</a>); this page is the roadmap and
-the status of each one.</p>
+(<a href="../adr/051-the-conversion-proceeds-in-specified-increments/">ADR 051</a>). This page is the roadmap
+and the status of each one.</p>
 <p>The ledger in this section is the central record of the conversion:</p>
 <table>
 <thead>
@@ -7649,7 +7649,7 @@ checks a PR must pass:</p>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox"/><span class="task-list-indicator"></span></label> Every rule id is named by at least one test</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox"/><span class="task-list-indicator"></span></label> Parity scenarios for the endpoints in scope pass, each citing its Atlas source (ADR 052)</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox"/><span class="task-list-indicator"></span></label> <code>nx affected -t lint typecheck test e2e -c ci</code> is green and the coverage gate holds</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox"/><span class="task-list-indicator"></span></label> Design log, Java map and deviations updated; ADR written if a business-level decision was made</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox"/><span class="task-list-indicator"></span></label> Design log, Java map, and deviations updated. An ADR is written if a business-level decision was made</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox"/><span class="task-list-indicator"></span></label> Conventional-commit title and two human approvals</li>
 </ul>
 <h2 id="roadmap">Roadmap<a class="headerlink" href="#roadmap" title="Permanent link">&para;</a></h2>
@@ -9758,9 +9758,10 @@ checks a PR must pass:</p>
 <p class="admonition-title">Two expat CVEs and a musl CVE are accepted on a temporary basis</p>
 <p>CVE-2026-77214 and CVE-2026-102633 (<code>expat</code>/<code>libexpat</code> 2.8.5-r1, from the server image's
 hardened base) are fixed upstream in 2.9.0-r0 but accepted in SonarCloud because no hardened
-base image carried the fix yet; so is CVE-2026-107891 (<code>musl</code> 1.2.6-r2, from the webapp image's
-hardened base, fixed in 1.2.6-r3). The acceptance expires with the next base-image refresh —
-the checklist below is the re-decision, and an accepted risk that nobody re-checks is drift.</p>
+base image carried the fix yet. CVE-2026-107891 (<code>musl</code> 1.2.6-r2, from the webapp image's
+hardened base, fixed in 1.2.6-r3) is also accepted. The acceptance expires with the next
+base-image refresh. The checklist below is the re-decision. An accepted risk that nobody
+re-checks is drift.</p>
 </div>
 <p>To do once the last 0.x increment is done:</p>
 <ul class="task-list">
@@ -9794,7 +9795,7 @@ the checklist below is the re-decision, and an accepted risk that nobody re-chec
   the webapp consumes them, so they are no longer example scaffolding. DD-019's wider plan to
   remove them still applies only if a future increment replaces them.</li>
 <li>The <code>otel-postgres</code> Keycloak ingest client stays by choice: increment 10.9's client set is
-  under review (#183..#186, #195), and a realm-asset edit now would collide. A later increment
+  under review (#183..#186, #195), and a realm-asset edit now can collide. A later increment
   drops it with the other unused clients.</li>
 </ul>
 </li>

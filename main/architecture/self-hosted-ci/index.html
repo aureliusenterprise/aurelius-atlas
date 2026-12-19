@@ -6732,7 +6732,7 @@
   <a href="#phases-all-shipped-2026-10-25-full-pipeline-green-2026-10-26" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Phases (all shipped 2026-10-25; full pipeline green 2026-10-26)
+        Phases (all shipped 2026-10-25, full pipeline green 2026-10-26)
       </span>
     </span>
   </a>
@@ -7553,7 +7553,7 @@
   <a href="#phases-all-shipped-2026-10-25-full-pipeline-green-2026-10-26" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Phases (all shipped 2026-10-25; full pipeline green 2026-10-26)
+        Phases (all shipped 2026-10-25, full pipeline green 2026-10-26)
       </span>
     </span>
   </a>
@@ -7773,15 +7773,14 @@
 <blockquote>
 <p><strong>Status</strong>: as-built (2026-10-26, full pipeline green 41m22s). The <code>ci</code> job
 runs on self-hosted ARC runners on GKE, <strong>directly in the dev container
-image</strong> (Shape A). This is
-the architecture record; cost/benefit and the option analysis are in
-<a href="../self-hosted-ci-decision/">self-hosted-ci-decision.md</a>, and the
-operational how-to (setup, deploy loop, the k8s contract, the PVC layout)
-is <code>infra/arc/README.md</code> — that file is the
-source of truth for the mechanics. Scope: the <code>ci</code> job of
-<code>.github/workflows/ci.yaml</code>. Every other workflow (<code>publish*</code>, <code>scan</code>,
-<code>rotate-keys</code>, docs, <code>build-devcontainer-image</code>) stays on GitHub-hosted
-runners — low-frequency, hosted cache service.</p>
+image</strong> (Shape A). This is the architecture record. Cost/benefit and the
+option analysis are in <a href="../self-hosted-ci-decision/">self-hosted-ci-decision.md</a>.
+The operational how-to (setup, deploy loop, the k8s contract, the PVC layout)
+is <code>infra/arc/README.md</code>. That file is the source of truth for the mechanics.
+Scope: the <code>ci</code> job of <code>.github/workflows/ci.yaml</code>. Every other workflow
+(<code>publish*</code>, <code>scan</code>, <code>rotate-keys</code>, docs, <code>build-devcontainer-image</code>) stays
+on GitHub-hosted runners. These are low-frequency workflows with a hosted
+cache service.</p>
 </blockquote>
 <h2 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>flowchart LR
@@ -7796,53 +7795,52 @@ runners — low-frequency, hosted cache service.</p>
     DC --&gt; GHCR[(GHCR&lt;br/&gt;atlas-ci-runner&lt;br/&gt;buildcache-* tags)]</code></pre>
 <p>ARC (<code>actions-runner-controller</code>, GitHub's official chart) turns each <code>ci</code>
 job into an ephemeral pod whose job container <strong>is</strong>
-<code>ghcr.io/aureliusenterprise/atlas-ci-runner</code> — the dev container image
+<code>ghcr.io/aureliusenterprise/atlas-ci-runner</code>, the dev container image
 developers use. The container command chains the docker-in-docker feature's
 <code>docker-init.sh</code> (starts an in-image privileged <code>dockerd</code>) to
-<code>/opt/actions-runner/run.sh</code>; the runner binaries are baked by the
-<code>.devcontainer/features/ci-runner</code> feature. No <code>devcontainers/ci</code> wrapper,
-no dind sidecar, no sibling container.</p>
+<code>/opt/actions-runner/run.sh</code>. The runner binaries are baked by the
+<code>.devcontainer/features/ci-runner</code> feature. There is no <code>devcontainers/ci</code>
+wrapper, no dind sidecar, and no sibling container.</p>
 <p>Parity with the developer container is by construction: the CI steps run in
 the exact image digest developers build, via the same <code>onCreateCommand</code>
 scripts (<code>npm.sh</code>, <code>uv.sh</code>) run verbatim as workflow steps. The pipeline is
-plain workflow steps — one named step per phase for a readable log
+plain workflow steps, with one named step per phase for a readable log
 (validate → decrypt → test → teardown → build → scan → sonar → storybook →
-chromatic); every step runs in the job container, on the same daemon, so
+chromatic). Every step runs in the job container, on the same daemon, so
 later steps read what earlier steps wrote.</p>
 <p><strong>The one privileged dependency</strong>: in-image dockerd needs a privileged pod
-(the docker-in-docker feature marks the dev container privileged — it runs
-its own daemon). Root-on-the-node by definition; contained by the shared
-<code>atlas-dev</code> cluster's isolation (jobs are our own code) and treated as
-untrusted. Same trust model every self-hosted-dind CI has; Shape A moved the
-privilege from an ARC-injected sidecar into the job container.</p>
+(the docker-in-docker feature marks the dev container privileged because it
+runs its own daemon). This gives root on the node by definition. The shared
+<code>atlas-dev</code> cluster's isolation contains it (jobs are our own code), and it
+is treated as untrusted. This is the same trust model every self-hosted-dind
+CI has. Shape A moved the privilege from an ARC-injected sidecar into the job
+container.</p>
 <p><strong>Why Shape A (runner pod = dev container) over the dind-sidecar bridge</strong>
 (the topology the hosted bridge used): the 8.3 GB image is the pod's own
 container, cached by containerd <strong>per node</strong> (paid once per node, 2m17s), not
 per job. The devcontainers/ci layer, the composite action, the <code>CI_*</code>
 flag-day variables, and the dind sidecar all fall away. Measured: the
-validate gate 9m+ → <strong>3m35s</strong> (setup tax gone); full pipeline target &lt;50 min
-on the shared pool.</p>
+validate gate went from 9m+ to <strong>3m35s</strong> (setup tax gone). The full pipeline
+target is &lt;50 min on the shared pool.</p>
 <h2 id="caching-the-point-of-moving-off-hosted">Caching (the point of moving off hosted)<a class="headerlink" href="#caching-the-point-of-moving-off-hosted" title="Permanent link">&para;</a></h2>
 <p>The tree is <strong>disposable</strong> (the GitHub-hosted model): <code>ci.yaml</code> checks
 out with actions/checkout's default clean, and caches live OUTSIDE it.
 <code>node_modules</code> comes back via <code>actions/cache</code> against
 <a href="https://gha-cache-server.falcondev.io"><code>github-actions-cache-server</code></a>
-(its own PD volume; private repos get no cache service on self-hosted
-runners without one — the forked runner build that makes the stock step
-work is documented in
-<code>infra/arc/README.md</code>). The uv download cache,
+(its own PD volume). Private repos get no cache service on self-hosted
+runners without one. The forked runner build that makes the stock step
+work is documented in <code>infra/arc/README.md</code>). The uv download cache,
 the pre-commit home, and containerd's image store live on the runner
-pod's per-pod <code>emptyDir</code> work volume (DD-232) as subPath mounts — warm
-within a pod, cold across pods; uv and pre-commit bridge across pods
+pod's per-pod <code>emptyDir</code> work volume (DD-232) as subPath mounts. They are
+warm within a pod and cold across pods. uv and pre-commit bridge across pods
 through the cache server too, keyed on <code>uv.lock</code> /
-<code>.pre-commit-config.yaml</code> (DD-233 — the fan-out pool churns pods, and a
-cold-pod pre-commit pays 66 s of hook-env reinstalls without the
-bridge). The warm work tree is
-retired: on Shape A it only survived in-pod restarts, leaked
-root-owned dirs and staged diagnostics between jobs, and saved ~70s of
-install the cache server now covers. Layout + the reasons for every
-mount are in <code>infra/arc/README.md</code>.</p>
-<h2 id="phases-all-shipped-2026-10-25-full-pipeline-green-2026-10-26">Phases (all shipped 2026-10-25; full pipeline green 2026-10-26)<a class="headerlink" href="#phases-all-shipped-2026-10-25-full-pipeline-green-2026-10-26" title="Permanent link">&para;</a></h2>
+<code>.pre-commit-config.yaml</code> (DD-233). The fan-out pool churns pods, and a
+cold-pod pre-commit pays 66 s of hook-env reinstalls without the bridge.
+The warm work tree is retired. On Shape A it only survived in-pod restarts,
+leaked root-owned dirs, and staged diagnostics between jobs. It saved ~70s
+of install, which the cache server now covers. Layout and the reasons for
+every mount are in <code>infra/arc/README.md</code>.</p>
+<h2 id="phases-all-shipped-2026-10-25-full-pipeline-green-2026-10-26">Phases (all shipped 2026-10-25, full pipeline green 2026-10-26)<a class="headerlink" href="#phases-all-shipped-2026-10-25-full-pipeline-green-2026-10-26" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -7879,43 +7877,43 @@ mount are in <code>infra/arc/README.md</code>.</p>
 the six <code>CI_*</code> variables are deleted (git history has them).</p>
 <h2 id="risks-as-built-honest-list">Risks (as-built, honest list)<a class="headerlink" href="#risks-as-built-honest-list" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Privileged job container = root on the CI node.</strong> Jobs are our own code;
-  the shared cluster + node separation bound the blast radius. The fallback
+<li><strong>Privileged job container = root on the CI node.</strong> Jobs are our own code.
+  The shared cluster and node separation bound the blast radius. The fallback
   if that ever stops being acceptable is K8s-native e2e (no privileged
-  daemon) — a bigger lift.</li>
+  daemon), which is a bigger lift.</li>
 <li><strong>Parallel pool (<code>maxRunners: 3</code>, per-pod emptyDir).</strong> The fan-out
   (DD-232) runs <code>validate</code> → {<code>e2e</code>, <code>scan-sonar</code>, <code>chromatic</code>} on up to
-  three pods; a preferred pod anti-affinity spreads them over the
-  cluster's three nodes, and packing two jobs on one node (4 CPU / 13.6 Gi
-  allocatable) degrades to CPU contention — DD-229's measured failure
+  three pods. A preferred pod anti-affinity spreads them over the
+  cluster's three nodes. Packing two jobs on one node (4 CPU / 13.6 Gi
+  allocatable) degrades to CPU contention, DD-229's measured failure
   mode. The e2e job owns the dev-stack memory alone now (~8 Gi on its
   pod), so no co-scheduled job pays it.</li>
 <li><strong>Per-pod caches (emptyDir).</strong> Caches are warm within a pod and cold
   across pods: a new pod re-pulls base layers (measured 48 s worst case,
-  0.0 s once the node's image cache has the layers) — the toolchain
+  0.0 s once the node's image cache has the layers). The toolchain
   caches (uv, pre-commit, sonar, node_modules) bridge that gap via the
-  cache server (DD-233), the containerd store does not. <code>minRunners: 2</code>
-  keeps a warm pair so fan-out jobs start in ~15 s; Filestore RWX (a
+  cache server (DD-233), but the containerd store does not. <code>minRunners: 2</code>
+  keeps a warm pair so fan-out jobs start in ~15 s. Filestore RWX (a
   shared warm volume) is blocked by the project's billing-account
-  policy; content-addressed caches make per-pod copies safe.</li>
-<li><strong>The cache server is the only cache service</strong> — stock
+  policy. Content-addressed caches make per-pod copies safe.</li>
+<li><strong>The cache server is the only cache service</strong>. Stock
   <code>actions/cache</code> is unavailable for private repos on self-hosted, so
   the forked-runner + <code>CUSTOM_ACTIONS_RESULTS_URL</code> wiring <em>is</em> the cache
   API here. If it breaks, every restore silently no-ops (the steps are
-  best-effort by design) and CI slows to cold-install everywhere;
-  healthcheck the service when install times spike.</li>
+  best-effort by design), and CI slows to cold-install everywhere.
+  Healthcheck the service when install times spike.</li>
 <li><strong>Ops ownership</strong>: ARC chart upgrades, classic-PAT rotation (90-day), GHCR
   <code>buildcache-*</code> retention. A few hours/quarter.</li>
-<li><strong>Cost</strong>: two warm pods idle between runs (<code>minRunners: 2</code>); the
-  atlas-dev cluster fee is not charged to CI. Spot preemption = job
+<li><strong>Cost</strong>: two warm pods idle between runs (<code>minRunners: 2</code>). The
+  atlas-dev cluster fee is not charged to CI. Spot preemption means job
   requeue, not corruption.</li>
 </ul>
 <h2 id="decisions">Decisions<a class="headerlink" href="#decisions" title="Permanent link">&para;</a></h2>
 <p>The ADRs/<code>DD</code> entries for the CI bridge and this move are tracked in
 <code>docs/architecture/conversion/</code> (design log) and
 <a href="../self-hosted-ci-decision/">self-hosted-ci-decision.md</a>. The operational
-contract (why each line of the pod template exists — every one is a failed
-trial) is recorded in <code>infra/arc/README.md</code>.</p>
+contract (why each line of the pod template exists, because every one is a
+failed trial) is recorded in <code>infra/arc/README.md</code>.</p>
 
 
 

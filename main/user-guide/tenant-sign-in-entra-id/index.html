@@ -7979,7 +7979,7 @@ AureliusEnterprise. The install answers at <code>azure.aurelius-atlas.com</code>
 <li>You know the email domains of the company's people, for example <code>aureliusenterprise.com</code>.</li>
 <li>You can sign in as Keycloak's administrator, the user of the Secret <code>&lt;release&gt;-keycloak-admin</code> in the
   <code>master</code> realm.</li>
-<li>Keycloak may open connections to <code>login.microsoftonline.com</code> on port 443 (see
+<li>Keycloak can open connections to <code>login.microsoftonline.com</code> on port 443 (see
   <a href="#let-keycloak-reach-entra-id">Let Keycloak reach Entra ID</a>).</li>
 </ul>
 </div>
@@ -8044,8 +8044,8 @@ puts her in the tenant's role groups that match the app roles Entra ID gives her
 </tbody>
 </table>
 <p>The identity provider is an object of the whole realm, so adding one needs the realm right
-<code>manage-identity-providers</code>. No tenant administrator holds it, since it would let them change every tenant's
-sign-in, so Keycloak's administrator adds the provider and links it too.</p>
+<code>manage-identity-providers</code>. No tenant administrator holds it because it lets them change every tenant's
+sign-in. Keycloak's administrator adds the provider and links it too.</p>
 <h2 id="register-the-application-in-entra-id">Register the application in Entra ID<a class="headerlink" href="#register-the-application-in-entra-id" title="Permanent link">&para;</a></h2>
 <p>In the <a href="https://entra.microsoft.com">Entra admin center</a>, signed in to AureliusEnterprise:</p>
 <ol>
@@ -8088,10 +8088,10 @@ az<span class="w"> </span>rest<span class="w"> </span>--method<span class="w"> <
 <span class="o">}</span><span class="w"> </span>&gt;<span class="w"> </span>acme-entra.env
 </code></pre></div>
 <p>The tag lists the application under <strong>Enterprise applications</strong>, where the portal's default filter hides an
-application without it; the portal's own registration sets it. The CLI adds no API permission, not even
-<code>User.Read</code>. A sign-in with the scopes <code>openid profile email</code> needs
-none, unless the directory forbids its people to consent to applications themselves: then an administrator
-grants consent once, under the app's <strong>API permissions</strong>.</p>
+application without it. The portal's own registration sets it. The CLI adds no API permission, not even
+<code>User.Read</code>. A sign-in with the scopes <code>openid profile email</code> needs none unless the directory forbids its people
+to consent to applications themselves. In that case, an administrator grants consent once, under the app's
+<strong>API permissions</strong>.</p>
 <div class="admonition note">
 <p class="admonition-title">The secret expires</p>
 <p>Sign-in through Entra ID stops when the secret expires. Note the date, and replace the secret in Entra ID
@@ -8102,7 +8102,7 @@ and in the provider's settings in Keycloak before it.</p>
 the <code>master</code> realm, with the realm <code>aurelius-atlas</code> chosen:</p>
 <ol>
 <li>Open <strong>Identity providers</strong> and choose <strong>OpenID Connect v1.0</strong>. The built-in <strong>Microsoft</strong> provider signs in
-   any Microsoft account, of any company; the OpenID Connect provider keeps the sign-in to AureliusEnterprise
+   any Microsoft account, of any company. The OpenID Connect provider keeps the sign-in to AureliusEnterprise
    alone.</li>
 <li>Set <strong>Alias</strong> to <code>acme-entra</code> and <strong>Display name</strong> to <code>AureliusEnterprise</code>.</li>
 <li>
@@ -8173,7 +8173,7 @@ carries the person's name and address.</p>
 <code>login.microsoftonline.com</code>. The release denies every pod's egress outside the cluster by default (increment
 10.19), so this call times out and the sign-in fails on its way back, until the cluster lets Keycloak
 through on port 443.</p>
-<p>Check it from Keycloak's pod; a connection that hangs is the deny:</p>
+<p>Check it from Keycloak's pod. A hanging connection indicates that the deny rule is active:</p>
 <div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>-n<span class="w"> </span>atlas<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>atlas-keycloak-0<span class="w"> </span>-c<span class="w"> </span>keycloak<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s1">'timeout 5 sh -c "exec 3&lt;&gt;/dev/tcp/login.microsoftonline.com/443" &amp;&amp; echo reachable'</span>
 </code></pre></div>
@@ -8222,7 +8222,7 @@ the company assigns them to its people, and Keycloak puts each person in the mat
 </tr>
 </tbody>
 </table>
-<p>The steward role of <code>tenant.sh</code> is <code>atlas-read</code> and <code>atlas-write</code>; the scientist role is <code>atlas-read</code>.</p>
+<p>The steward role of <code>tenant.sh</code> is <code>atlas-read</code> and <code>atlas-write</code>. The scientist role is <code>atlas-read</code>.</p>
 <h3 id="add-the-app-roles-to-the-application">Add the app roles to the application<a class="headerlink" href="#add-the-app-roles-to-the-application" title="Permanent link">&para;</a></h3>
 <p>In the Entra admin center, open the app registration's <strong>App roles</strong> and create one role per row above:
 <strong>Allowed member types</strong> <strong>Users/Groups</strong>, <strong>Value</strong> the role group's name, such as <code>atlas-read</code>. Or with the
@@ -8271,8 +8271,8 @@ group by its path, <code>/atlas-read</code>, and needs <code>groupType</code> se
 a realm group of that path, finds none, and logs <code>Unable to find group by path</code> at each sign-in.</p>
 <h3 id="assign-the-roles-to-people">Assign the roles to people<a class="headerlink" href="#assign-the-roles-to-people" title="Permanent link">&para;</a></h3>
 <p>An administrator of AureliusEnterprise assigns each person the app roles they need. Entra ID Free assigns app
-roles to people; assigning one to a group needs Entra ID P1 or P2, and so do Entra's own custom directory roles
-under <strong>Roles and administrators</strong>, which are a different thing.</p>
+roles to people. Assigning one to a group needs Entra ID P1 or P2. Entra's own custom directory roles under
+<strong>Roles and administrators</strong> also need P1 or P2. These roles are a different thing.</p>
 <p>In the Entra admin center, open <strong>Enterprise applications → Aurelius Atlas azure acme → Users and groups →
 Add user/group</strong>, choose a person and a role, and assign. If the portal asks for P1 or P2, assign through
 Microsoft Graph instead, which does the same:</p>
@@ -8329,9 +8329,9 @@ same claim value. Each person then has exactly one assignment. For example:</p>
 </tr>
 </tbody>
 </table>
-<p>Reader and Steward match the scientist and steward roles of <code>tenant.sh</code>. Tenant administrator here means the
-group <code>atlas-admin</code>, all rights in the tenant's catalogue; it is not the tenant administrator of Keycloak's
-console that <code>tenant.sh admin</code> names. Choose the bundles your people need: a bundle with
+<p>Reader and Steward match the scientist and steward roles of <code>tenant.sh</code>. Here, Tenant administrator means the
+<code>atlas-admin</code> group, with all rights in the tenant's catalogue. It is different from the tenant administrator
+of Keycloak's console that <code>tenant.sh admin</code> names. Choose the bundles that your people need. A bundle with
 <code>atlas-classifications</code> but not <code>atlas-types</code> is one more row, with its own mappers.</p>
 <p>The mappers for the bundles are the ones in
 <a href="#map-each-role-to-its-group-in-keycloak">Map each role to its group in Keycloak</a>, named after the bundle and
@@ -8372,11 +8372,11 @@ mapper</strong>:</p>
 </table>
 <p>Through the Admin REST API the mapper is <code>oidc-hardcoded-group-idp-mapper</code>, with <code>group</code> <code>/atlas-read</code> and
 <code>groupType</code> <code>ORGANIZATION</code>, as for the role mappers. The app roles still add the other groups. The mapper for
-the app role <code>atlas-read</code> may stay: Keycloak lets the first mapper that assigns a group in a sign-in win, so the
+the app role <code>atlas-read</code> can stay. Keycloak lets the first mapper that assigns a group in a sign-in win, so the
 person keeps <code>atlas-read</code> whichever runs first.</p>
-<p>A default role makes the question of who may sign in the one that matters. By default every person of the
-company's Entra ID tenant may sign in through the application, so with this mapper every one of them reads the
-catalogue. To admit only the people the company chooses, an administrator of AureliusEnterprise sets
+<p>The default role controls who can sign in. By default, every person of the company's Entra ID tenant can sign
+in through the application. With this mapper, every one of them reads the catalogue. To admit only the people
+that the company chooses, an administrator of AureliusEnterprise sets
 <strong>Enterprise applications → Aurelius Atlas azure acme → Properties → Assignment required?</strong> to <strong>Yes</strong>, which
 Entra ID Free allows. Entra ID then refuses the sign-in of a person with no assignment, and assigning a person
 to the application, with any role or with <strong>Default Access</strong>, gives them read access. With the Azure CLI:</p>

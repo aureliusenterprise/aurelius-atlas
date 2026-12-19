@@ -1,6 +1,6 @@
 # User Documentation Plan
 
-The User Guide documents installation and nothing else. A person who signs in to the catalogue finds no page that explains what to do. This plan gives the guide its task pages for catalogue users, on the Aurelius webapp, and drops the current posture that sends readers to the Apache Atlas 2.4.0 documentation. It plans the work only. It writes no guide prose.
+The User Guide documents installation and nothing else. A person who signs in to the catalogue finds no page that explains what to do. This plan gives the guide task pages for catalogue users on the Aurelius webapp. It also removes the current posture that sends readers to the Apache Atlas 2.4.0 documentation. It plans the work only. It writes no guide prose.
 
 The audience is the catalogue user: the data steward, the data scientist, the analyst. The installer and the operator keep the three pages they have. The integrator keeps the [API Reference](<https://aureliusenterprise.github.io/main/api-reference/index.md>).
 
@@ -22,9 +22,9 @@ The change removes the deferral paragraph from `docs/README.md` and from [user-g
 | [standalone-tenants.md](<https://aureliusenterprise.github.io/main/user-guide/standalone-tenants/index.md>) | Add a tenant with `docker/bin/tenant.sh` | None |
 | [deployment.md](<https://aureliusenterprise.github.io/main/user-guide/deployment/index.md>) | Install on Kubernetes | None |
 
-The guide is therefore an install guide with the title "User Guide". Its index borrows the five capability statements from the product page, which is the right lead and the wrong body.
+The guide is therefore an install guide with the title "User Guide". Its index borrows the five capability statements from the product page. That is the right lead and the wrong body.
 
-There is no map of intended pages, so nobody can tell a missing page from a forgotten one. The architecture trees solve this with a [filling map](<https://aureliusenterprise.github.io/main/architecture/index.md>) and a `Planned` marker ([Documentation](<https://aureliusenterprise.github.io/main/contributor-guide/documentation/#architecture-pages>)). The guide needs the same mechanism, because the webapp is mid-conversion and many of its screens are still in flight.
+There is no map of intended pages. Nobody can tell a missing page from a forgotten one. The architecture trees solve this with a [filling map](<https://aureliusenterprise.github.io/main/architecture/index.md>) and a `Planned` marker ([Documentation](<https://aureliusenterprise.github.io/main/contributor-guide/documentation/#architecture-pages>)). The guide needs the same mechanism because the webapp is mid-conversion and many of its screens are still in flight.
 
 ## What the legacy documentation teaches
 
@@ -69,7 +69,7 @@ The nav splits the guide into two groups, because the reader is either trying th
             - user-guide/settings-and-alerts.md
 ```
 
-The page inventory names the job of each page and the increment that makes its screen true. That column is the guide's filling map. On the day the page is written, confirm a screen against the running stack or the merged commits, and never copy a status from this table or from the [conversion roadmap](<https://aureliusenterprise.github.io/main/architecture/conversion/#roadmap>): the roadmap's status column still reads *in review* for increments that merged weeks ago (see the gap note below).
+The page inventory names the job of each page and the increment that makes its screen true. That column is the guide's filling map. On the day the page is written, confirm a screen against the running stack or the merged commits. Never copy a status from this table or from the [conversion roadmap](<https://aureliusenterprise.github.io/main/architecture/conversion/#roadmap>). The roadmap's status column still reads *in review* for increments that merged weeks ago (see the gap note below).
 
 | Page | Job | Screen owner | Write today? |
 | --- | --- | --- | --- |

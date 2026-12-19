@@ -7716,10 +7716,10 @@
 
 
 <h1 id="disaster-recovery">Disaster Recovery<a class="headerlink" href="#disaster-recovery" title="Permanent link">&para;</a></h1>
-<p>How the system comes back when more than one part is lost, and the bounds on what that costs
-(<a href="../../../adr/026-the-system-can-be-brought-back-from-a-named-snapshot/">ADR 026</a>). The parts come back from
-two sources: the released images and charts reproduce the machinery, and the store's snapshots reproduce the
-catalogue (<a href="../backup-and-restore/">Backup &amp; Restore</a>).</p>
+<p>This page describes how the system comes back when more than one part is lost, and the bounds on what
+that costs (<a href="../../../adr/026-the-system-can-be-brought-back-from-a-named-snapshot/">ADR 026</a>). The parts
+come back from two sources: the released images and charts reproduce the machinery, and the store's
+snapshots reproduce the catalogue (<a href="../backup-and-restore/">Backup &amp; Restore</a>).</p>
 <h2 id="the-objectives">The objectives<a class="headerlink" href="#the-objectives" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -7747,9 +7747,9 @@ catalogue (<a href="../backup-and-restore/">Backup &amp; Restore</a>).</p>
 </tr>
 </tbody>
 </table>
-<p>The values are ADR 026's to name. The maximum data loss follows from the schedule: a snapshot every hour, and
-an alert when the newest is two hours old. The recovery time is the cluster's: the time of its restore,
-measured at its size, plus the servers' start.</p>
+<p>The values are ADR 026's to name. The maximum data loss follows from the schedule: a snapshot every
+hour, and an alert when the newest is two hours old. The recovery time is the cluster's: the time of
+its restore, measured at its size, plus the servers' start.</p>
 <h2 id="what-fails-and-what-comes-back">What fails, and what comes back<a class="headerlink" href="#what-fails-and-what-comes-back" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -7797,19 +7797,19 @@ measured at its size, plus the servers' start.</p>
 </tr>
 </tbody>
 </table>
-<p>The last row is the gap: the snapshots live inside the cluster (DD-356). A deployment that must survive the loss
-of its cluster copies the snapshots claim elsewhere on its own schedule, or registers an object store repository
-of its own. Keycloak's daily dump sits on a claim in the same cluster, and the same copy rule covers it
-(<a href="../backup-and-restore/#how-keycloaks-database-is-backed-up">Backup &amp; Restore</a>).</p>
+<p>The last row is the gap: the snapshots live inside the cluster (DD-356). A deployment that must survive
+the loss of its cluster copies the snapshots claim elsewhere on its own schedule, or registers an object
+store repository of its own. Keycloak's daily dump sits on a claim in the same cluster, and the same copy
+rule covers it (<a href="../backup-and-restore/#how-keycloaks-database-is-backed-up">Backup &amp; Restore</a>).</p>
 <p>The identity provider's restore is rehearsed beside the catalogue's: the e2e test
-<code>test__identity_restore_e2e.py</code> brings the people back from a dump and signs one in, on every change to the
-server (RSR-01 to RSR-04). At its size the rebuild takes about a minute, dominated by Keycloak's boot. The
-cost at a cluster's size is that same boot plus the replay of its dump.</p>
+<code>test__identity_restore_e2e.py</code> brings the people back from a dump and signs one in, on every change to
+the server (RSR-01 to RSR-04). At its size the rebuild takes about a minute, dominated by Keycloak's
+boot. The cost at a cluster's size is that same boot plus the replay of its dump.</p>
 <h2 id="rebuilding">Rebuilding<a class="headerlink" href="#rebuilding" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Install the umbrella chart of the same release as the lost one, with its values, at
-   <code>atlas-server.replicaCount=0</code>. The store's schema comes from the snapshot, so the release must be the one that
-   wrote it or a later one (ADR 023).</li>
+   <code>atlas-server.replicaCount=0</code>. The store's schema comes from the snapshot, so the release must be
+   the one that wrote it or a later one (ADR 023).</li>
 <li>Bind the snapshots claim to the surviving volume, or put the copy of the repository on it.</li>
 <li>Restore, then start the servers: steps 2 and 3 of <a href="../backup-and-restore/#on-a-cluster">Backup &amp; Restore</a>.</li>
 <li>Check the catalogue: the newest entities, and <code>admin/metrics</code> for its counts.</li>

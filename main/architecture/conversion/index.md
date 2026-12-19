@@ -1,6 +1,6 @@
 # Conversion
 
-Aurelius Atlas re-implements Apache Atlas 2.4.0 in Python with Elasticsearch 9 as its only store, keeping the REST API and the dashboard ([ADR 046](<https://aureliusenterprise.github.io/main/architecture/adr/046-the-catalogue-keeps-its-public-contract/index.md>), [ADR 047](<https://aureliusenterprise.github.io/main/architecture/adr/047-one-search-store-is-the-system-of-record/index.md>)). The work proceeds in increments ([ADR 051](<https://aureliusenterprise.github.io/main/architecture/adr/051-the-conversion-proceeds-in-specified-increments/index.md>)); this page is the roadmap and the status of each one.
+Aurelius Atlas re-implements Apache Atlas 2.4.0 in Python with Elasticsearch 9 as its only store, keeping the REST API and the dashboard ([ADR 046](<https://aureliusenterprise.github.io/main/architecture/adr/046-the-catalogue-keeps-its-public-contract/index.md>), [ADR 047](<https://aureliusenterprise.github.io/main/architecture/adr/047-one-search-store-is-the-system-of-record/index.md>)). The work proceeds in increments ([ADR 051](<https://aureliusenterprise.github.io/main/architecture/adr/051-the-conversion-proceeds-in-specified-increments/index.md>)). This page is the roadmap and the status of each one.
 
 The ledger in this section is the central record of the conversion:
 
@@ -29,7 +29,7 @@ An increment is specified before it is built and proven before it is accepted ([
 - [ ] Every rule id is named by at least one test
 - [ ] Parity scenarios for the endpoints in scope pass, each citing its Atlas source (ADR 052)
 - [ ] `nx affected -t lint typecheck test e2e -c ci` is green and the coverage gate holds
-- [ ] Design log, Java map and deviations updated; ADR written if a business-level decision was made
+- [ ] Design log, Java map, and deviations updated. An ADR is written if a business-level decision was made
 - [ ] Conventional-commit title and two human approvals
 
 ## Roadmap
@@ -343,7 +343,7 @@ Status values: *planned*, *in progress*, *in review*, *done*.
 >
 > **Two expat CVEs and a musl CVE are accepted on a temporary basis**
 >
-> CVE-2026-77214 and CVE-2026-102633 (`expat`/`libexpat` 2.8.5-r1, from the server image's hardened base) are fixed upstream in 2.9.0-r0 but accepted in SonarCloud because no hardened base image carried the fix yet; so is CVE-2026-107891 (`musl` 1.2.6-r2, from the webapp image's hardened base, fixed in 1.2.6-r3). The acceptance expires with the next base-image refresh — the checklist below is the re-decision, and an accepted risk that nobody re-checks is drift.
+> CVE-2026-77214 and CVE-2026-102633 (`expat`/`libexpat` 2.8.5-r1, from the server image's hardened base) are fixed upstream in 2.9.0-r0 but accepted in SonarCloud because no hardened base image carried the fix yet. CVE-2026-107891 (`musl` 1.2.6-r2, from the webapp image's hardened base, fixed in 1.2.6-r3) is also accepted. The acceptance expires with the next base-image refresh. The checklist below is the re-decision. An accepted risk that nobody re-checks is drift.
 
 To do once the last 0.x increment is done:
 
@@ -366,4 +366,4 @@ To do once the last 0.x increment is done:
 
   - `dev/keycloak` owns `pg_hba.conf` now (the copy left `dev/postgres`).
   - The Angular libraries, `libs/styles`, and the Angular/Storybook/Chromatic toolchain stay: the webapp consumes them, so they are no longer example scaffolding. DD-019's wider plan to remove them still applies only if a future increment replaces them.
-  - The `otel-postgres` Keycloak ingest client stays by choice: increment 10.9's client set is under review (\#183..\#186, \#195), and a realm-asset edit now would collide. A later increment drops it with the other unused clients.
+  - The `otel-postgres` Keycloak ingest client stays by choice: increment 10.9's client set is under review (\#183..\#186, \#195), and a realm-asset edit now can collide. A later increment drops it with the other unused clients.

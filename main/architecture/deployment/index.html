@@ -7647,10 +7647,10 @@
 
 <h1 id="deployment">Deployment<a class="headerlink" href="#deployment" title="Permanent link">&para;</a></h1>
 <p>Aurelius Atlas ships as <a href="../adr/057-the-system-ships-as-helm-charts-that-a-deployment-installs/">Helm charts</a>:
-one chart per deployable component, composed by an umbrella chart that a
-deployment installs. This page is the reference for that shape — what runs,
-how it is wired, and what a deployment owns. The step-by-step install lives
-in the <a href="runbook/">runbook</a>.</p>
+one chart per deployable component. An umbrella chart composes them, and a
+deployment installs the umbrella. This page describes what runs, how the
+components are wired, and what a deployment owns. The <a href="runbook/">runbook</a>
+gives the step-by-step installation.</p>
 <h2 id="topology">Topology<a class="headerlink" href="#topology" title="Permanent link">&para;</a></h2>
 <p>Everything runs in one namespace (default: <code>atlas</code>), behind one Gateway API
 edge, on one OIDC issuer:</p>
@@ -7682,7 +7682,7 @@ edge, on one OIDC issuer:</p>
     coll --&gt; loki[(Loki)]
     coll --&gt; tempo[(Tempo)]
     prom &amp; loki &amp; tempo --&gt; grafana</code></pre>
-<p>The components and their charts:</p>
+<p>The table lists the components and their charts.</p>
 <table>
 <thead>
 <tr>
@@ -7756,13 +7756,13 @@ edge, on one OIDC issuer:</p>
 </tbody>
 </table>
 <p>Each component chart lives next to the project it deploys
-(<code>apps/&lt;app&gt;/helm/</code>, <code>infra/&lt;name&gt;/helm/</code>, DD-290, ADR-066); the umbrella <code>aurelius-atlas</code>
-is the one chart without an owning project and sits at the workspace root,
-<code>helm/</code> (DD-292). Helpers are chart-local — the naming convention is the
-dedupe, no library charts.</p>
+(<code>apps/&lt;app&gt;/helm/</code>, <code>infra/&lt;name&gt;/helm/</code>, DD-290, ADR-066). The umbrella
+<code>aurelius-atlas</code> is the only chart without an owning project. It sits at the
+workspace root in <code>helm/</code> (DD-292). Helpers are chart-local. The naming
+convention avoids duplication. There are no library charts.</p>
 <h2 id="scanner-charts-install-on-their-own">Scanner charts install on their own<a class="headerlink" href="#scanner-charts-install-on-their-own" title="Permanent link">&para;</a></h2>
-<p>The three batch scanner charts are standalone: a deployment installs each one
-as its own release, and the umbrella never carries them (DD-508).</p>
+<p>The three batch scanner charts are standalone. A deployment installs each one
+as its own release. The umbrella never carries them (DD-508).</p>
 <table>
 <thead>
 <tr>
@@ -7790,112 +7790,121 @@ as its own release, and the umbrella never carries them (DD-508).</p>
 </tbody>
 </table>
 <p>A scanner chart declares the full <code>global.*</code> contract with empty defaults, so
-it renders alone (CHT-03). It needs three facts from the deployment: the
-catalogue URL (<code>catalogue.serverUrl</code>), the issuer (from <code>global.issuer.url</code> or
-<code>global.domain</code>), and a client credential in the Secret
-<code>&lt;release&gt;-scanner-clients</code> under the scanner's client-id key (CHT-116). The
-deployment registers the scanner's client in its own issuer and places that
-Secret itself — no shipped chart registers a scanner client or generates its
-credential, because the scanners read customer systems (CHT-118/119, DD-509).
-The shape to register: one confidential client per scanner, named by the
-chart's <code>auth.clientId</code> default, with a service account holding <code>atlas-read</code>
-and <code>atlas-write</code> on the <code>aurelius-atlas-server</code> client. The server accepts a
-scanner's token out of the box: its <code>auth.audiences</code> default names the scanner
-clients (CHT-120). The deployment supplies its own schedule: <code>schedule</code> is a
-required value, so the chart never scans on a clock nobody picked (CHT-115).</p>
-<p>TLS and telemetry are both supported but optional (CHT-117, CHT-125). A
-private CA arrives through <code>trust.caSecretName</code>: a name mounts the Secret and
-the job verifies the issuer, the catalogue, the Kafka broker, and an OTLP
-collector with it; no name keeps the image's system trust. The OTLP export is
-a <code>telemetry</code> block, off by default — a batch job exports a handful of spans
-per run. When on, it names the collector (<code>telemetry.endpoint</code>) and, by
-default, mints an ingest token with the job's own client credential; set
-<code>telemetry.auth.enabled: false</code> for a collector that asks for no credential.
-Either way the chart generates nothing: every credential and CA stays the
-deployment's (DD-511).</p>
+it renders alone (CHT-03). It needs three values from the deployment:</p>
+<ul>
+<li>The catalogue URL (<code>catalogue.serverUrl</code>).</li>
+<li>The issuer, from <code>global.issuer.url</code> or <code>global.domain</code>.</li>
+<li>A client credential in the Secret <code>&lt;release&gt;-scanner-clients</code>, under the
+  scanner's client-id key (CHT-116).</li>
+</ul>
+<p>The deployment registers the scanner's client in its own issuer and places
+that Secret itself. No shipped chart registers a scanner client or generates
+its credential, because the scanners read customer systems (CHT-118/119,
+DD-509).</p>
+<p>Register one confidential client per scanner. Name it with the chart's
+<code>auth.clientId</code> default. Give its service account <code>atlas-read</code> and <code>atlas-write</code>
+on the <code>aurelius-atlas-server</code> client. The server accepts a scanner's token by
+default. Its <code>auth.audiences</code> default names the scanner clients (CHT-120).</p>
+<p>The deployment supplies its own schedule. <code>schedule</code> is required, so the chart
+never scans on a clock nobody picked (CHT-115).</p>
+<p>TLS and telemetry are supported but optional (CHT-117, CHT-125). A private CA
+arrives through <code>trust.caSecretName</code>. A name mounts the Secret. The job
+verifies the issuer, the catalogue, the Kafka broker, and an OTLP collector
+with it. No name keeps the image's system trust.</p>
+<p>The OTLP export is a <code>telemetry</code> block, off by default. A batch job exports a
+handful of spans per run. When enabled, it names the collector
+(<code>telemetry.endpoint</code>) and, by default, mints an ingest token with the job's
+own client credential. Set <code>telemetry.auth.enabled: false</code> for a collector
+that asks for no credential.</p>
+<p>In both cases, the chart generates nothing. Every credential and CA stays with
+the deployment (DD-511).</p>
 <h2 id="the-values-contract">The values contract<a class="headerlink" href="#the-values-contract" title="Permanent link">&para;</a></h2>
 <p>The umbrella owns what no component can (CHT-03): the edge, the trust
-issuers, the generated secrets, and the <code>global.*</code> block every chart reads —
-namespace, domain, image registry/namespace/tag/pull secrets, storage class,
-issuer URL, and the per-component enable toggles. A component chart declares
-the same <code>global.*</code> shape in its own <code>values.yaml</code> (with empty defaults) so
-it renders standalone; through the umbrella, Helm's <code>global</code> merge passes the
-umbrella's values down, and the umbrella is the source of truth.</p>
-<p>Chart names in a cluster are <code>&lt;release&gt;-&lt;chart&gt;</code>; the release <code>atlas</code> keeps
-them bare (<code>atlas-server</code>, <code>keycloak</code>…) so service DNS matches what the
-components' settings reference.</p>
+issuers, the generated secrets, and the <code>global.*</code> block every chart reads.
+This includes the namespace, domain, image registry, image namespace, image
+tag, pull secrets, storage class, issuer URL, and per-component enable toggles.</p>
+<p>A component chart declares the same <code>global.*</code> shape in its own <code>values.yaml</code>
+with empty defaults, so it renders standalone. Through the umbrella, Helm's
+<code>global</code> merge passes the umbrella's values down. The umbrella is the source
+of truth.</p>
+<p>Chart names in a cluster are <code>&lt;release&gt;-&lt;chart&gt;</code>. The release <code>atlas</code> keeps
+them bare (<code>atlas-server</code>, <code>keycloak</code>, and so on), so service DNS matches what
+the components' settings reference.</p>
 <h2 id="environments-are-values-not-forks">Environments are values, not forks<a class="headerlink" href="#environments-are-values-not-forks" title="Permanent link">&para;</a></h2>
 <p>CHT-04: <strong>no chart names a cloud provider.</strong> An environment is a values
-overlay, and the two shipped overlays are the tested shapes:</p>
+overlay. The two shipped overlays are the tested shapes:</p>
 <ul>
-<li><code>helm/environments/minikube.yaml</code> — devcontainer/minikube:
-  <code>envoy-gateway</code> GatewayClass, self-signed issuer, <code>*.atlas.test</code> hosts
+<li><code>helm/environments/minikube.yaml</code> for devcontainer/minikube: the
+  <code>envoy-gateway</code> GatewayClass, a self-signed issuer, and <code>*.atlas.test</code> hosts
   through <code>minikube tunnel</code>.</li>
-<li><code>helm/environments/gke.yaml</code> — GKE (the documented
-  target): the GKE Gateway class, <code>standard-rwo</code> storage, the org's ACME/CA
-  issuer.</li>
+<li><code>helm/environments/gke.yaml</code> for GKE, the documented target: the GKE Gateway
+  class, <code>standard-rwo</code> storage, and the org's ACME/CA issuer.</li>
 </ul>
-<p>CI renders every chart against both overlays on every change (CHT-06), so
-"renders on a stock cluster" is a gate, not a hope.</p>
+<p>CI renders every chart against both overlays on every change (CHT-06). This
+makes "renders on a stock cluster" a gate, not a hope.</p>
 <h2 id="tenants">Tenants<a class="headerlink" href="#tenants" title="Permanent link">&para;</a></h2>
 <p>Tenancy is off by default, and the server answers as Apache Atlas does. The
 server chart's <code>tenancy.enabled</code> turns it on (ADR 063, WPT-08). Each request
 then acts in the one Keycloak organization its token names, with that
-tenant's own indices and background work. Each tenant listed in
-<code>tenancy.tenants</code> is provisioned by a hook Job after every install and
-upgrade, and a tenant already there is left as it is (DD-579). A tenant is
-removed only by the server's command, <code>python -m
-aurelius_atlas_server.provisioning remove &lt;alias&gt;</code>, never by dropping it from
-the list. The command keeps the realm in step as the client
-<code>aurelius-atlas-provisioning</code> (DD-600): the tenant's organization and its four
-role groups, the operators as read members of each tenant that trusts them,
-and the rights of each tenant's administrators over its role groups (DD-602).
-A CronJob runs <code>operators</code> every 15 minutes, so an operator who joins or
+tenant's own indices and background work.</p>
+<p>Each tenant listed in <code>tenancy.tenants</code> is provisioned by a hook Job after
+every install and upgrade. A tenant already there is left as it is (DD-579).
+Remove a tenant only with the server's command, <code>python -m
+aurelius_atlas_server.provisioning remove &lt;alias&gt;</code>. Never remove it by
+dropping it from the list.</p>
+<p>The command keeps the realm in step as the client
+<code>aurelius-atlas-provisioning</code> (DD-600). It manages the tenant's organization,
+its four role groups, the operators as read members of each tenant that
+trusts them, and the rights of each tenant's administrators over its role
+groups (DD-602).</p>
+<p>A CronJob runs <code>operators</code> every 15 minutes, so an operator who joins or
 leaves is in step with every tenant (<code>tenancy.operatorSync.schedule</code>). A
-tenant's members join through a platform administrator or by invitation:
-Keycloak doesn't yet let a tenant administrator list them without reading
+tenant's members join through a platform administrator or by invitation.
+Keycloak does not yet let a tenant administrator list them without reading
 every user of the realm.</p>
 <h2 id="trust">Trust<a class="headerlink" href="#trust" title="Permanent link">&para;</a></h2>
 <p>cert-manager signs every certificate (DD-286, corrected by DD-259). The
-default posture is the chart-created private root: a self-signed bootstrap
-<code>Issuer</code> signs one CA <code>Certificate</code> (its Secret is
-<code>global.trust.caSecretName</code>), and a CA-type <code>Issuer</code> of that CA — namespaced,
-since a <code>ClusterIssuer</code> cannot read a CA Secret the chart writes into the app
-namespace — signs every leaf, so every certificate descends from one root and
-each component's mounted <code>ca.crt</code> verifies every peer. A production
-deployment brings its own issuer (<code>global.trust.createIssuer: false</code>,
-<code>issuerRef</code> to the org's, typically a <code>ClusterIssuer</code>) and either the CA
-secret name or a literal CA bundle.</p>
+default posture is the chart-created private root. A self-signed bootstrap
+<code>Issuer</code> signs one CA <code>Certificate</code>. Its Secret is
+<code>global.trust.caSecretName</code>.</p>
+<p>A CA-type <code>Issuer</code> of that CA signs every leaf. It is namespaced because a
+<code>ClusterIssuer</code> cannot read a CA Secret the chart writes into the app
+namespace. Every certificate descends from one root, and each component's
+mounted <code>ca.crt</code> verifies every peer.</p>
+<p>A production deployment brings its own issuer (<code>global.trust.createIssuer: false</code>,
+<code>issuerRef</code> to the org's, typically a <code>ClusterIssuer</code>) and either the CA secret
+name or a literal CA bundle.</p>
 <p><strong>The Keycloak issuer URL is immutable once entities exist.</strong> Tokens embed
-the issuer; changing <code>global.domain</code> (or <code>global.issuer.url</code>) after data is
+the issuer. Changing <code>global.domain</code> or <code>global.issuer.url</code> after data is
 written invalidates every token and every saved reference. Pick the hostname
 at first install.</p>
 <h2 id="secrets">Secrets<a class="headerlink" href="#secrets" title="Permanent link">&para;</a></h2>
-<p>Plain Kubernetes Secrets, generated at deploy time (DD-287). The umbrella
-<code>randAlphaNum</code>-generates each credential once and <em>preserves</em> it on upgrade
-via <code>lookup</code> — an upgrade never rotates a live password. Values may pin a
-secret explicitly (a deployment that manages secrets with External Secrets /
-Vault passes the names in and sets the generator off). The webapp's legacy
-dashboard token is browser-reachable by design (DD-239) — treat it as a
-public client's secret.</p>
+<p>The charts create plain Kubernetes Secrets at deploy time (DD-287). The
+umbrella <code>randAlphaNum</code>-generates each credential once and <em>preserves</em> it on
+upgrade via <code>lookup</code>. An upgrade never rotates a live password.</p>
+<p>Values may pin a secret explicitly. A deployment that manages secrets with
+External Secrets or Vault passes the names in and sets the generator off.</p>
+<p>The webapp's legacy dashboard token is browser-reachable by design (DD-239).
+Treat it as a public client's secret.</p>
 <h2 id="prerequisites-a-deployment-installs">Prerequisites a deployment installs<a class="headerlink" href="#prerequisites-a-deployment-installs" title="Permanent link">&para;</a></h2>
-<p>The charts install the system, not the cluster. Before the first install
-(runbook, step by step):</p>
+<p>The charts install the system, not the cluster. Before the first install, see
+the runbook step by step:</p>
 <ol>
-<li><strong>cert-manager</strong> (CRDs + controller) — the trust model depends on it.</li>
-<li><strong>A GatewayClass</strong> for <code>global.gateway.className</code> — Envoy Gateway on
-   minikube, GKE Gateway on GKE, any conformant implementation elsewhere.</li>
-<li><strong>Pull secrets</strong> (when the registries are private): <code>dhi.io</code> for the
-   hardened base images' registry mirrors, <code>ghcr.io</code> for the system's own
-   images/charts — passed as <code>global.image.pullSecrets</code>.</li>
+<li><strong>cert-manager</strong> (CRDs and controller). The trust model depends on it.</li>
+<li><strong>A GatewayClass</strong> for <code>global.gateway.className</code>: Envoy Gateway on
+   minikube, GKE Gateway on GKE, or any conformant implementation elsewhere.</li>
+<li><strong>Pull secrets</strong> when the registries are private: <code>dhi.io</code> for the hardened
+   base images' registry mirrors and <code>ghcr.io</code> for the system's own
+   images/charts. Pass them as <code>global.image.pullSecrets</code>.</li>
 </ol>
 <h2 id="versioning">Versioning<a class="headerlink" href="#versioning" title="Permanent link">&para;</a></h2>
-<p>Chart version == the release semver; <code>appVersion</code> == the image tag
+<p>The chart version is the release semver. <code>appVersion</code> is the image tag
 (<code>v1.2.3</code>), so a chart installed by version resolves its component's image by
-default (DD-288). The umbrella pins its component charts <code>=x.y.z</code> to its own
-version, and <code>helm package -u</code> embeds the component tarballs — the published
-umbrella <em>is</em> the tested combination. Charts publish as OCI artifacts beside
-the images: <code>oci://ghcr.io/aureliusenterprise/charts/&lt;chart&gt;</code>.</p>
+default (DD-288).</p>
+<p>The umbrella pins its component charts <code>=x.y.z</code> to its own version. <code>helm package -u</code>
+embeds the component tarballs. The published umbrella <em>is</em> the tested
+combination. Charts publish as OCI artifacts beside the images:
+<code>oci://ghcr.io/aureliusenterprise/charts/&lt;chart&gt;</code>.</p>
 
 
 

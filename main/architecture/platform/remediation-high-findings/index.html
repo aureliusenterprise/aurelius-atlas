@@ -8051,7 +8051,7 @@ line that says "no: a named gap".</p>
 question, and the last three rows are what step B had to fix.)</p>
 <h3 id="step-b-back-up-keycloaks-state">Step B: Back up Keycloak's state<a class="headerlink" href="#step-b-back-up-keycloaks-state" title="Permanent link">&para;</a></h3>
 <p><strong>Chosen: the database dump.</strong> Recorded as DD-936 in <code>infra/keycloak/specs/10-16-keycloak-database-backup/
-design.md</code>; the chart work is increment 10.16 (rules CHT-137 to CHT-143). The two shapes considered:</p>
+design.md</code>. The chart work is increment 10.16 (rules CHT-137 to CHT-143). The two shapes considered:</p>
 <table>
 <thead>
 <tr>
@@ -8080,11 +8080,11 @@ design.md</code>; the chart work is increment 10.16 (rules CHT-137 to CHT-143). 
 <li>Write its output to a claim of its own, alongside <code>atlas-elasticsearch-snapshots</code>, sized in
    <code>helm/values.yaml</code>. A backup inside the same volume as the data is not a backup.</li>
 <li>Gate it with a value that defaults on in production and off in dev, the way
-   <code>AURELIUS_ATLAS_SERVER_SNAPSHOT_ENABLED</code> already does. (<code>backup.enabled</code> is the gate; the dev stack is
+   <code>AURELIUS_ATLAS_SERVER_SNAPSHOT_ENABLED</code> already does. (<code>backup.enabled</code> is the gate. The dev stack is
    Compose and never installs the chart, so the chart default is the production posture, DD-937.)</li>
 <li>Alert when the newest dump is older than its schedule, next to the "Snapshot overdue" rule in
    <a href="../observability/alerting/">Alerting</a>. (Done: the CronJob records each run and the Keycloak metrics puller
-   ages that record into the gauge; "Keycloak backup overdue" fires at two missed daily runs, CHT-144/145,
+   ages that record into the gauge. "Keycloak backup overdue" fires at two missed daily runs, CHT-144/145,
    DD-938.)</li>
 <li>Record the rotation and retention beside the catalogue's (hourly, 7 days) in the same table.</li>
 </ol>

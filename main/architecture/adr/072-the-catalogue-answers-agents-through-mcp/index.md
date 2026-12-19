@@ -14,7 +14,7 @@ Because an agent session is a person acting through a tool, the service forwards
 
 Catalogue users increasingly work through AI assistants: they ask questions in plain language and expect the assistant to look records up, follow lineage, check governance, and occasionally file a correction. The dashboard cannot serve those assistants — it is a human interface — and neither can the raw REST API be handed out safely: it is broad, it has no notion of "the operations an assistant may attempt", and every consumer that learned it becomes hard to retire.
 
-The Model Context Protocol is the common language that emerged for connecting assistants to tools. Adopting it means any conforming client — an IDE assistant, an agent runtime, the MCP inspector — can talk to the catalogue without bespoke glue, and we describe our surface once instead of per consumer.
+The Model Context Protocol is the common language that emerged for connecting assistants to tools. Adopting it means any conforming client, such as an IDE assistant, an agent runtime, or the MCP inspector, can talk to the catalogue without custom integration code. We describe our surface once instead of per consumer.
 
 The forces in tension:
 
@@ -26,7 +26,7 @@ The forces in tension:
 
 ## Requirements
 
-- **R1** An MCP-conforming client can search, read, follow lineage, consult the glossary and type system, write, and read verdicts without any bespoke integration code.
+- **R1** An MCP-conforming client can search, read, follow lineage, consult the glossary and type system, write, and read verdicts without any custom integration code.
 - **R2** The exposed surface is a named, reviewable set of operations — not the REST API reshaped wholesale.
 - **R3** Access control is not weakened: an operation runs with the caller's authority and is refused without it. A missing or bad credential never reaches the store.
 - **R4** No catalogue logic lives in the new surface; every operation travels through the existing client libraries, so behaviour cannot drift from the server.

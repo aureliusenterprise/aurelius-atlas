@@ -84,6 +84,6 @@ Any acceptable arrangement must deliver:
 
 > [!NOTE]
 >
-> **Why not one file at the root — isn't that simpler?**
+> **Why not one file at the root — is not that simpler?**
 >
 > It fails at scale in both directions. It grows past the context window it exists to fit (R2), and conventions written far from their code are the ones that drift (R3, R5). Nearest-first keeps each rule short, local, and in the change's line of sight.

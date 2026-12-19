@@ -7675,23 +7675,22 @@
 
 
 <h1 id="testing">Testing<a class="headerlink" href="#testing" title="Permanent link">&para;</a></h1>
-<p>How to run the gate locally and how to write tests that satisfy it. The layer map and what each
-layer proves is the architecture page <a href="../../architecture/platform/delivery/testing/">Testing Strategy</a>;
-the gate's rules are <a href="../../architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/">ADR 014</a>.
-This page is the commands and conventions.</p>
+<p>This page explains how to run the gate locally and how to write tests that satisfy it.
+<a href="../../architecture/platform/delivery/testing/">Testing Strategy</a> defines the layer map and what each layer
+proves. <a href="../../architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/">ADR 014</a> defines the gate's
+rules. This page contains the commands and conventions.</p>
 <h2 id="running-the-gate-locally">Running the gate locally<a class="headerlink" href="#running-the-gate-locally" title="Permanent link">&para;</a></h2>
 <p>The same checks CI runs, available before you push:</p>
 <div class="highlight"><pre><span></span><code>npx<span class="w"> </span>nx<span class="w"> </span><span class="nb">test</span><span class="w"> </span>&lt;project&gt;<span class="w"> </span>-c<span class="w"> </span>ci
 npx<span class="w"> </span>nx<span class="w"> </span>e2e<span class="w"> </span>&lt;project&gt;<span class="w"> </span>-c<span class="w"> </span>ci
 npx<span class="w"> </span>nx<span class="w"> </span>affected<span class="w"> </span>-t<span class="w"> </span><span class="nb">test</span><span class="w"> </span>e2e<span class="w"> </span>-c<span class="w"> </span>ci
 </code></pre></div>
-<p>Always <code>-c ci</code> for test targets — the default is watch mode, which never exits.</p>
+<p>Always use <code>-c ci</code> for test targets. The default is watch mode, which never exits.</p>
 <div class="admonition warning">
 <p class="admonition-title">Without <code>-c ci</code>, tests run in watch mode and never exit</p>
-<p>A bare <code>nx test &lt;project&gt;</code> starts Vitest in watch mode, keeps the process running, and blocks
-every later step that waits for it. The symptom — a "hung" build that is really an idle
-watcher — is expected, not a broken setup: add <code>-c ci</code> and it runs to completion with
-coverage.</p>
+<p>A bare <code>nx test &lt;project&gt;</code> starts Vitest in watch mode. It keeps the process running and blocks every
+later step that waits for it. The symptom is a "hung" build that is really an idle watcher. This is
+expected, not a broken setup. Add <code>-c ci</code> and the test runs to completion with coverage.</p>
 </div>
 <p>The trace tool is a local aid, not a gate: <code>uv run aurelius-atlas-trace check</code> runs collection
 only, no tests, and prints the functions and rule ids that no test names. CI proves behaviour by

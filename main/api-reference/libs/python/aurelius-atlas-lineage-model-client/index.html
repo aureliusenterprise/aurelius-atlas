@@ -8342,10 +8342,9 @@
 
 <h1 id="aurelius-atlas-lineage-model-client">aurelius-atlas-lineage-model-client<a class="headerlink" href="#aurelius-atlas-lineage-model-client" title="Permanent link">&para;</a></h1>
 <p><a href="https://sonarcloud.io/summary/new_code?id=aureliusenterprise_aurelius-atlas-lineage-model-client"><img alt="SonarQube Cloud" src="https://sonarcloud.io/images/project_badges/sonarcloud-light.svg" /></a></p>
-<p>The contract and the async client of the lineage-model API (8.4, DD-203,
-DD-204): the query-parameter model of <code>GET /v2/lineage</code> and the model-document
-response. The <code>aurelius-atlas-lineage-model</code> app imports its own contract from
-here; a no-lineage answer (204) is <code>None</code>.</p>
+<p>The contract and async client of the lineage-model API (8.4, DD-203, DD-204): the query-parameter
+model of <code>GET /v2/lineage</code> and the model-document response. The <code>aurelius-atlas-lineage-model</code> app
+imports its own contract from here. A no-lineage answer (204) is <code>None</code>.</p>
 <h2 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">[project.dependencies]</span>
 <span class="n">aurelius-atlas-lineage-model-client</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"*"</span>

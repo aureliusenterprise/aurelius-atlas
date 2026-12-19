@@ -6,13 +6,13 @@ This library provides the Aurelius brand styles and assets for use in Aurelius p
 
 ## Installation
 
-You can include `aurelius-atlas-brand` styles in your project by adding them to your root `styles.scss` file:
+Include `aurelius-atlas-brand` styles in your project by adding them to your root `styles.scss` file:
 
 ```
 @use "@aurelius/atlas-brand/src/main";
 ```
 
-Then, you can include the `aurelius-atlas-brand` assets in your project by adding the following to your `angular.json`:
+Then, include the `aurelius-atlas-brand` assets in your project by adding the following to your `angular.json`:
 
 ```
 {
@@ -25,4 +25,4 @@ Then, you can include the `aurelius-atlas-brand` assets in your project by addin
 }
 ```
 
-Ensure the path points to the correct location of the `aurelius-atlas-brand` library.
+Make sure that the path points to the correct location of the `aurelius-atlas-brand` library.

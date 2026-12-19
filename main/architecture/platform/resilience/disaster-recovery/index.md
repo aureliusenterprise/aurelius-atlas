@@ -1,6 +1,6 @@
 # Disaster Recovery
 
-How the system comes back when more than one part is lost, and the bounds on what that costs ([ADR 026](<https://aureliusenterprise.github.io/main/architecture/adr/026-the-system-can-be-brought-back-from-a-named-snapshot/index.md>)). The parts come back from two sources: the released images and charts reproduce the machinery, and the store's snapshots reproduce the catalogue ([Backup &amp; Restore](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/backup-and-restore/index.md>)).
+This page describes how the system comes back when more than one part is lost, and the bounds on what that costs ([ADR 026](<https://aureliusenterprise.github.io/main/architecture/adr/026-the-system-can-be-brought-back-from-a-named-snapshot/index.md>)). The parts come back from two sources: the released images and charts reproduce the machinery, and the store's snapshots reproduce the catalogue ([Backup &amp; Restore](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/backup-and-restore/index.md>)).
 
 ## The objectives
 

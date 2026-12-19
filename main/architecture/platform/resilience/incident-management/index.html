@@ -7957,7 +7957,7 @@ for each alert, the record an incident leaves, and the rehearsals. The rules are
 <h2 id="from-an-alert-to-this-page">From an alert to this page<a class="headerlink" href="#from-an-alert-to-this-page" title="Permanent link">&para;</a></h2>
 <p>Every alert rule (<a href="../../observability/alerting/">Alerting</a>) links its section below as its runbook URL.
 Grafana shows the link on the rule and sends it with each notification. A section says what the alert means,
-what to check first, what may be done to mitigate without asking, and when to escalate.</p>
+what to check first, what can be done to mitigate without asking, and when to escalate.</p>
 <p>The commands are for a cluster release named <code>atlas</code> in the namespace <code>atlas</code>. In dev the same parts run as
 compose services: <code>docker compose -f infra/&lt;name&gt;/docker-compose.yaml ps</code> and <code>logs</code> stand in for <code>kubectl</code>.</p>
 <h2 id="the-alerts">The alerts<a class="headerlink" href="#the-alerts" title="Permanent link">&para;</a></h2>
@@ -7975,7 +7975,7 @@ minutes, the rule waits for five minutes without metrics, then one more (INC-04)
    names the failed token mint or export. Check "Collector down" and Keycloak.</li>
 </ol>
 <p><strong>Mitigate.</strong> Restart the server: <code>kubectl -n atlas rollout restart deploy/atlas-server</code>. A server that fails
-at start against an unhealthy store waits for the store; see "Store red or silent".</p>
+at start against an unhealthy store waits for the store. See "Store red or silent".</p>
 <p><strong>Escalate.</strong> When the server stays down for 15 minutes, or its start fails on the store's data.</p>
 <h3 id="aurelius-atlas-part-silent">Part silent<a class="headerlink" href="#aurelius-atlas-part-silent" title="Permanent link">&para;</a></h3>
 <p><strong>Means.</strong> A part (<code>exported_job</code>) sent signals in the last six hours and none in the last ten minutes: one of
@@ -7991,7 +7991,7 @@ the trace id of the failed request (SRV-07).</p>
 the store: most 5xx answers are a store that is red, full or unreachable.</p>
 <p><strong>Mitigate.</strong> A store problem is mitigated at the store. A fault in one route is not: roll back to the
 previous release (<a href="../../delivery/deployment/">Deployment</a>).</p>
-<p><strong>Escalate.</strong> At once when a write route fails: writes may be lost. Pull in the dataset's owner
+<p><strong>Escalate.</strong> At once when a write route fails. Writes can be lost. Pull in the dataset's owner
 (<a href="../../../../contributor-guide/operations-ownership/#dataset-ownership">Operations Ownership</a>).</p>
 <h3 id="aurelius-atlas-server-latency">Server slow<a class="headerlink" href="#aurelius-atlas-server-latency" title="Permanent link">&para;</a></h3>
 <p><strong>Means.</strong> The 95th percentile of the server's requests over five minutes is over two seconds, for ten
@@ -8007,7 +8007,7 @@ read or write an index on a red shard fail with a server error, and the server's
 <p><strong>Check first.</strong></p>
 <ol>
 <li><code>kubectl -n atlas logs statefulset/atlas-elasticsearch --tail=200</code>, and the pod's events.</li>
-<li>A full data volume shows as watermark errors in the log; a pod that does not start, as its events.</li>
+<li>A full data volume shows as watermark errors in the log. A pod that does not start shows its events.</li>
 <li>Silent but healthy: the store's puller, <code>deploy/atlas-elasticsearch-metrics-puller</code>.</li>
 </ol>
 <p><strong>Mitigate.</strong> Restart the store's pod only when it is stuck at start. A full volume needs a larger claim. A
@@ -8025,7 +8025,7 @@ Keycloak's keys it cannot fetch.</p>
 <h3 id="aurelius-atlas-collector-export-failures">Collector export failures<a class="headerlink" href="#aurelius-atlas-collector-export-failures" title="Permanent link">&para;</a></h3>
 <p><strong>Means.</strong> The collector failed to deliver spans, metric points or log records in the last ten minutes. A
 backend, Tempo, Prometheus or Loki, is down or full.</p>
-<p><strong>Check first.</strong> The "Observability Stack" dashboard's exporter panels name the backend; its pod and log say
+<p><strong>Check first.</strong> The "Observability Stack" dashboard's exporter panels name the backend. Its pod and log say
 why.</p>
 <p><strong>Mitigate.</strong> Restart the backend. A full volume needs a larger claim or a shorter lifetime
 (<a href="../../../data-lifecycle-management/data-archiving/">Data Archiving</a>).</p>
@@ -8042,7 +8042,7 @@ python -m aurelius_atlas_server.snapshots take</code>. A deleted policy comes ba
 <h3 id="aurelius-atlas-keycloak-backup-overdue">Keycloak backup overdue<a class="headerlink" href="#aurelius-atlas-keycloak-backup-overdue" title="Permanent link">&para;</a></h3>
 <p><strong>Means.</strong> The last successful dump of the Keycloak database is more than two days old: two daily runs failed
 or did not run, and people (accounts, passwords, two-factor seeds) are no longer protected (FND-002). The gauge
-rides the Keycloak metrics puller, so a silent puller hides this alert; "Part silent" covers that case.</p>
+rides the Keycloak metrics puller, so a silent puller hides this alert. "Part silent" covers that case.</p>
 <p><strong>Check first.</strong></p>
 <ol>
 <li>The Job's status: <code>kubectl -n atlas get jobs -l app.kubernetes.io/component=database-backup</code>, then the
@@ -8064,8 +8064,8 @@ writes it at the all-clear, as one page named <code>&lt;date&gt;-&lt;slug&gt;.md
 <li><strong>Timeline</strong>: in UTC, from the first signal to the all-clear.</li>
 <li><strong>Actions</strong>: what was tried, in order, and by whom.</li>
 <li><strong>Cause</strong>: what broke, and why.</li>
-<li><strong>Follow-ups</strong>: each a change, an alert rule or a record, with its pull request or issue. A lesson that should
-  become a rule becomes one (ADR 041 R6).</li>
+<li><strong>Follow-ups</strong>: each a change, an alert rule, or a record, with its pull request or issue. A lesson that
+  becomes a rule becomes one (ADR 041 R6).</li>
 </ul>
 <h2 id="rehearsals">Rehearsals<a class="headerlink" href="#rehearsals" title="Permanent link">&para;</a></h2>
 <p>The incident path is rehearsed on the dev stack once a year, and after a change to an alert rule or to this

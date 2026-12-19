@@ -27,7 +27,7 @@ The store column names the dev volume. On a cluster each is the persistent volum
 ## Why these periods
 
 - **The catalogue is unbounded.** It is the record the product exists to keep, and its entries are owned by the people who answer for each dataset ([ADR 042](<https://aureliusenterprise.github.io/main/architecture/adr/042-every-dataset-has-an-owner-who-answers-for-it/index.md>)). A deleted entity stays, marked deleted, until it is purged, as in Atlas. The cost grows with the catalogue, not with time.
-- **Audits are kept 90 days, creations with their entity.** These are Atlas's aging defaults (`atlas.audit.default.ageout.ttl.in.days`, and creation events left out). Atlas ships aging off; the chart turns it on and sweeps daily, so no event outlives 91 days. The dev stack keeps Atlas's default, aging off, because its data is disposable.
+- **Audits are kept 90 days, creations with their entity.** These are Atlas's aging defaults (`atlas.audit.default.ageout.ttl.in.days`, and creation events left out). Atlas ships aging off. The chart turns it on and sweeps daily, so no event outlives 91 days. The dev stack keeps Atlas's default, aging off, because its data is disposable.
 - **Admin audits are unbounded.** They record purges, imports and exports, which are rare and small, and they are the trail for the deletions every other lifetime makes. Atlas gives them no lifetime either.
 - **Signals are kept long enough to look back on an incident.** Metrics are kept 15 days for trends across two weeks. Logs are kept 30 days, which covers an incident reported late. Traces are kept 7 days: they are the largest signal and are read while an incident is fresh.
 - **Identity events are kept 30 days.** Login and admin events name people and their addresses. Thirty days answers "who signed in" for a recent incident without building a history of each person.
@@ -54,7 +54,7 @@ A change to a period is a change to one of these files, reviewed like any other 
 
 ## Deleting and purging
 
-An entity delete marks the entity deleted; a purge (`PUT admin/purge`) or a hard delete removes it, with its relationships and classifications, in one write. The rules are those of increment 2.5, the delete semantics.
+An entity delete marks the entity deleted. A purge (`PUT admin/purge`) or a hard delete removes it, with its relationships and classifications, in one write. The rules are those of increment 2.5, the delete semantics.
 
 ## Snapshots
 

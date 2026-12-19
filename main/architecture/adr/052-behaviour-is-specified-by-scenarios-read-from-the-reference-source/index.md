@@ -62,4 +62,4 @@ Any acceptable arrangement must deliver:
 >
 > **If nobody runs the old system, how do you know your reading is right?**
 >
-> You don't know it from a machine — you know it from citations a reviewer can check: every expectation names the place in Atlas's source, tests, or docs it was read from (R1), and the reference's own test fixtures are borrowed verbatim where they exist. That is a weaker oracle than a running system, accepted deliberately: the running system's cost is the legacy toolchain the conversion exists to retire (R2).
+> You do not know it from a machine. You know it from citations a reviewer can check: every expectation names the place in Atlas's source, tests, or docs it was read from (R1), and the reference's own test fixtures are borrowed verbatim where they exist. That is a weaker oracle than a running system, accepted deliberately: the running system's cost is the legacy toolchain the conversion exists to retire (R2).

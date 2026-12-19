@@ -18,4 +18,4 @@ Whom Aurelius Atlas serves, and what each of them needs the system to be.
 >
 > **Why AI coding agents are a stakeholder**
 >
-> The repository is changed routinely by automated agents as well as by people, so they are a real consumer of its documentation: colocated `AGENTS.md` files give them nearest-first instructions, and the specs give them the source of behaviour to code against ([ADR 022](<https://aureliusenterprise.github.io/main/architecture/adr/022-the-codebase-explains-itself-to-its-agents/index.md>)). Serving them well is a documentation requirement like serving a new hire well — the same material answers for both.
+> The repository is changed routinely by automated agents as well as by people, so they are a real consumer of its documentation: colocated `AGENTS.md` files give them nearest-first instructions, and the specs give them the source of behaviour to code against ([ADR 022](<https://aureliusenterprise.github.io/main/architecture/adr/022-the-codebase-explains-itself-to-its-agents/index.md>)). Serving them well is a documentation requirement like serving a new hire well. The same material answers for both.

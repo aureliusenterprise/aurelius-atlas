@@ -7889,24 +7889,24 @@
 <p class="admonition-title">How this repository adopted the template</p>
 <p>Aurelius Atlas was created from the template on 2026-10-09 by increment 0.1 of the conversion
 (see <a href="../../architecture/conversion/">Conversion</a>). It stays inside the Aurelius Enterprise
-organisation, so the <code>aurelius</code> identity and the secrets trust root (Case A below) were kept.
-The Kafka streaming and AWS Lambda slices, the Java libraries and the Gradle build were removed
-(<a href="../../architecture/adr/050-the-system-carries-only-what-the-catalogue-needs/">ADR 050</a>); the
+organisation. The <code>aurelius</code> identity and the secrets trust root (Case A below) were kept.
+The Kafka streaming and AWS Lambda slices, the Java libraries, and the Gradle build were removed
+(<a href="../../architecture/adr/050-the-system-carries-only-what-the-catalogue-needs/">ADR 050</a>). The
 repository and docs site were renamed to <code>aurelius-atlas</code>. Sections below that name removed
 projects describe the template, not this repository.</p>
 </div>
-<p>This repository is a template: a working reference architecture meant to be forked and renamed for your own
-project. This guide is the checklist for that transition — what to rename, how to re-found the secrets trust,
-and what to expect on the first run.</p>
+<p>This repository is a template. It is a working reference architecture that you can fork and rename for your
+own project. This guide is the checklist for that transition. It covers what to rename, how to re-found the
+secrets trust, and what to expect on the first run.</p>
 <details class="info">
 <summary>Removing example slices instead of renaming</summary>
-<p>The example applications are designed to be removed as whole slices (for example, the Kafka streaming or
-AWS Lambda slices). Each project directory documents its own removal steps; see the module map in the
-repository root for which projects may leave together.</p>
+<p>The example applications are designed to be removed as whole slices, such as the Kafka streaming or AWS
+Lambda slices. Each project directory documents its own removal steps. See the module map in the
+repository root for which projects can leave together.</p>
 </details>
 <h2 id="rename-checklist">Rename Checklist<a class="headerlink" href="#rename-checklist" title="Permanent link">&para;</a></h2>
-<p>The template carries the <code>aurelius</code> / <code>aureliusenterprise</code> identity in places that are <strong>not</strong> generated —
-they must be edited by hand. Work through this list top to bottom; each item names concrete files.</p>
+<p>The template carries the <code>aurelius</code> / <code>aureliusenterprise</code> identity in places that are <strong>not</strong> generated.
+Edit these places by hand. Work through this list from top to bottom. Each item names concrete files.</p>
 <h3 id="1-repository-identity">1. Repository identity<a class="headerlink" href="#1-repository-identity" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -7944,7 +7944,7 @@ they must be edited by hand. Work through this list top to bottom; each item nam
 (<code>package.json</code> / <code>pyproject.toml</code> / Gradle project). Renaming a project means updating <strong>all</strong> of:</p>
 <ul>
 <li>The directory itself and every path reference to it.</li>
-<li><code>project.json</code> (<code>name</code>, <code>implicitDependencies</code>, <code>dependsOn</code>) — and every <em>other</em> project that references it.</li>
+<li><code>project.json</code> (<code>name</code>, <code>implicitDependencies</code>, <code>dependsOn</code>) and every <em>other</em> project that references it.</li>
 <li>Root wiring: <code>pyproject.toml</code> (uv members, dev groups, <code>[tool.uv.sources]</code>), <code>settings.gradle.kts</code>
   (Java modules), <code>package.json</code> (<code>file:</code> dependencies), <code>tsconfig.base.json</code> (<code>paths</code>).</li>
 <li><code>mkdocs.yaml</code> nav entries and <code>docs/api-reference/</code> page paths.</li>
@@ -7953,7 +7953,7 @@ they must be edited by hand. Work through this list top to bottom; each item nam
 </ul>
 <details class="tip">
 <summary>Check your work with Nx</summary>
-<p>After renaming, <code>npx nx reset</code> followed by <code>npx nx show projects</code> should list every project without
+<p>After renaming, <code>npx nx reset</code> followed by <code>npx nx show projects</code> must list every project without
 graph errors. A stale reference anywhere breaks the graph immediately.</p>
 </details>
 <h3 id="3-python-package-names">3. Python package names<a class="headerlink" href="#3-python-package-names" title="Permanent link">&para;</a></h3>
@@ -7966,7 +7966,7 @@ libs, and <code>e2e/</code> test modules.</p>
 <li>Java sources live under <code>com.aureliusenterprise.*</code> (<code>apps/aurelius-java-producer-example/src/...</code>,
   <code>libs/java/aurelius-java-example/src/...</code>). Rename the package directories, every <code>package</code> statement,
   the <code>mainClass</code> in <code>build.gradle.kts</code>, and the <code>CMD</code> in <code>apps/aurelius-java-producer-example/Dockerfile</code>.</li>
-<li>The shared schema lives at <code>schemas/avro/com/aureliusenterprise/example/Entity.avsc</code>; its <code>namespace</code>
+<li>The shared schema lives at <code>schemas/avro/com/aureliusenterprise/example/Entity.avsc</code>. Its <code>namespace</code>
   is the Avro <strong>subject</strong> (<code>com.aureliusenterprise.example.Entity</code>) seen by every producer and consumer.
   Changing it is a breaking change for any stream you keep.</li>
 <li>The subject string is repeated in: <code>apps/aurelius-node-red-example/.env</code> and <code>flows.json</code>, the Lambda
@@ -7976,15 +7976,15 @@ libs, and <code>e2e/</code> test modules.</p>
 <details class="warning">
 <summary>flows.json embeds the whole schema</summary>
 <p><code>apps/aurelius-node-red-example/flows.json</code> contains the full Avro schema inline (the Kafka node's
-<code>autoSchema</code> field). Do not hand-edit it; open the flow in the Node-RED editor and re-export after
+<code>autoSchema</code> field). Do not hand-edit it. Open the flow in the Node-RED editor and re-export after
 changing the schema or subject.</p>
 </details>
 <h3 id="5-angular-library-aliases">5. Angular library aliases<a class="headerlink" href="#5-angular-library-aliases" title="Permanent link">&para;</a></h3>
 <p>The Angular libraries are imported by <strong>bare names</strong> declared in <code>tsconfig.base.json</code> (<code>aurelius-atlas-ui</code>,
-<code>aurelius-atlas-data-access</code>, <code>aurelius-atlas-observability</code>) — not under an <code>@scope/</code>. Only <code>@aurelius/atlas-brand</code>
-(<code>libs/styles/aurelius-atlas-brand</code>, a <code>file:</code> npm dependency used in SCSS as <code>@use "@aurelius/atlas-brand/src/main"</code>)
-is scoped. Rename the aliases, the import statements, the package <code>name</code> fields, and the brand package
-together.</p>
+<code>aurelius-atlas-data-access</code>, <code>aurelius-atlas-observability</code>). They are not under an <code>@scope/</code>. Only
+<code>@aurelius/atlas-brand</code> (<code>libs/styles/aurelius-atlas-brand</code>, a <code>file:</code> npm dependency used in SCSS as
+<code>@use "@aurelius/atlas-brand/src/main"</code>) is scoped. Rename the aliases, the import statements, the package
+<code>name</code> fields, and the brand package together.</p>
 <h3 id="6-container-registry-namespace">6. Container registry namespace<a class="headerlink" href="#6-container-registry-namespace" title="Permanent link">&para;</a></h3>
 <p>The image namespace <code>ghcr.io/aureliusenterprise</code> is <strong>hardcoded in plugin code</strong>:
 <code>tools/plugins/docker.ts</code> (six target definitions). Edit it there, then update the <code>:local</code> image
@@ -7993,8 +7993,8 @@ references in the <code>e2e/docker-compose.yaml</code> files and the connector's
 <p>All base and infrastructure images are <a href="https://dhi.io">Docker Hardened Images</a> pulled from <code>dhi.io</code>,
 which requires Docker Hub authentication. In your fork, set the <code>DOCKERHUB_USERNAME</code> and
 <code>DOCKERHUB_TOKEN</code> repository secrets (the CI workflows pass them to the setup-toolchain action, which
-logs in to both <code>docker.io</code> and <code>dhi.io</code>); without them every CI job fails at the first image pull.
-Developers need a <code>docker login</code> on their host too — see
+logs in to both <code>docker.io</code> and <code>dhi.io</code>). Without them every CI job fails at the first image pull.
+Developers need a <code>docker login</code> on their host too. See
 <a href=".././development-environment/">Development Environment</a>.</p>
 <h3 id="7-sonarqube-organization">7. SonarQube organization<a class="headerlink" href="#7-sonarqube-organization" title="Permanent link">&para;</a></h3>
 <p>Each analyzed app has <code>sonar.organization=aureliusenterprise</code> and <code>sonar.projectKey=aurelius-*</code> in its
@@ -8010,20 +8010,21 @@ name example projects and the Avro subject. <code>zensical build --strict</code>
 names in text.</p>
 <h2 id="re-founding-the-secrets-trust">Re-founding the Secrets Trust<a class="headerlink" href="#re-founding-the-secrets-trust" title="Permanent link">&para;</a></h2>
 <p>Secrets are committed as SOPS-encrypted <code>.env.enc</code> files. They are encrypted for a specific list of age
-public keys in <code>.sops.yaml</code> — the <strong>trust root</strong>. A fork inherits the template authors' keys, not yours, so
-nothing decrypts until you re-found it.</p>
+public keys in <code>.sops.yaml</code>. This list is the <strong>trust root</strong>. A fork inherits the template authors' keys, not
+yours, so nothing decrypts until you re-found it.</p>
 <details class="warning">
 <summary>Symptom of an un-founded fork</summary>
 <p>On a fresh clone, <code>nx test</code>, <code>nx serve</code>, and <code>nx e2e</code> fail with a SOPS/age decryption error. Almost every
 run target first runs <code>decrypt</code>, which needs a private key matching a public key in <code>.sops.yaml</code>. This is
-expected on a fork — not a broken setup.</p>
+This is expected on a fork. It is not a broken setup.</p>
 </details>
 <h3 id="case-a-joining-the-existing-organization">Case A: Joining the existing organization<a class="headerlink" href="#case-a-joining-the-existing-organization" title="Permanent link">&para;</a></h3>
 <p>If you are joining the team that owns the repository, follow
 <a href=".././secrets-management/#registering-a-new-key-pair">Registering a new key pair</a>: add your public key to
 <code>.sops.yaml</code>, open a pull request, and let the key-rotation workflow re-encrypt the files for you.</p>
 <h3 id="case-b-forking-to-a-new-team-no-old-key-available">Case B: Forking to a new team (no old key available)<a class="headerlink" href="#case-b-forking-to-a-new-team-no-old-key-available" title="Permanent link">&para;</a></h3>
-<p>When the old team's private keys are not (or should no longer be) in play, re-found the trust root by hand:</p>
+<p>When the old team's private keys are not in play, or must no longer be in play, re-found the trust root by
+hand:</p>
 <ol>
 <li>Generate a key pair for each developer (automatic on first devcontainer start, or via <code>nx keygen</code>).</li>
 <li>Replace the entire <code>age:</code> list in <code>.sops.yaml</code> with the new team's public keys.</li>
@@ -8038,7 +8039,7 @@ expected on a fork — not a broken setup.</p>
 <p>Commit the new <code>.sops.yaml</code> and the re-encrypted <code>.env.enc</code> files together, and confirm a teammate can
    run <code>nx decrypt &lt;project-name&gt;</code> before merging.</p>
 </li>
-<li>Delete the stale plaintext <code>.env</code> files afterwards — they are gitignored, but leaving them around hides
+<li>Delete the stale plaintext <code>.env</code> files afterwards. They are gitignored, but leaving them around hides
    decrypt failures.</li>
 </ol>
 <div class="admonition danger">
@@ -8048,13 +8049,13 @@ values as exposed to the previous recipients and rotate them.</p>
 </div>
 <h2 id="first-run-expectations">First-Run Expectations<a class="headerlink" href="#first-run-expectations" title="Permanent link">&para;</a></h2>
 <ul>
-<li>The first devcontainer build installs the full pinned toolchain and can take a while; subsequent starts
+<li>The first devcontainer build installs the full pinned toolchain and can take a while. Subsequent starts
   are cached.</li>
-<li><code>npm install</code> and <code>uv sync</code> run automatically during container creation; so does age key generation into
-  <code>secrets/keys.txt</code>.</li>
+<li><code>npm install</code> and <code>uv sync</code> run automatically during container creation. Age key generation into
+  <code>secrets/keys.txt</code> also runs automatically.</li>
 <li>Until your key is registered (Case A) or the trust is re-founded (Case B), test and serve targets fail at
   the <code>decrypt</code> step.</li>
-<li>Unit tests need only decryption; <code>e2e</code> targets additionally build Docker images and start real services,
+<li>Unit tests need only decryption. <code>e2e</code> targets additionally build Docker images and start real services,
   so they need the container runtime available.</li>
 </ul>
 

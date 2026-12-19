@@ -1,12 +1,12 @@
 # Test Suite Review (2026-10-24)
 
-A workspace-wide review of every test suite: coverage, and — the part a coverage number cannot show — **representativeness**: do the tests cover the non-happy flows as well as the happy ones? The methodology and the layers are [Testing](<https://aureliusenterprise.github.io/main/architecture/platform/delivery/testing/index.md>); this page records what the review found and what it committed to build next ([DD-214](<https://aureliusenterprise.github.io/main/architecture/conversion/design-log/#dd-214-the-test-suite-review-of-2026-10-24-scopes-the-hardening-increments>)).
+A workspace-wide review of every test suite covers coverage and **representativeness**, the part a coverage number cannot show. Do the tests cover the non-happy flows as well as the happy ones? The methodology and the layers are [Testing](<https://aureliusenterprise.github.io/main/architecture/platform/delivery/testing/index.md>). This page records what the review found and what it committed to build next ([DD-214](<https://aureliusenterprise.github.io/main/architecture/conversion/design-log/#dd-214-the-test-suite-review-of-2026-10-24-scopes-the-hardening-increments>)).
 
 Coverage is reported to SonarQube, whose quality gate is the enforcement ([Testing](<https://aureliusenterprise.github.io/main/architecture/platform/delivery/testing/index.md>) step 6). This page carries measured baselines as reference figures, not as gates: the Python apps' from their generated `coverage.xml`, the frontend's from the `lcov.info` files under `coverage/`. The Python libraries' coverage is generated in CI only, so their figures live in Sonar, not here.
 
 ## The verdict, per project
 
-Unit counts are test functions (an `it.each` expands to more at runtime); "non-happy today" lists the failure categories the suite already proves.
+Unit counts are test functions. An `it.each` expands to more at runtime. "Non-happy today" lists the failure categories the suite already proves.
 
 ### Python apps
 
@@ -19,7 +19,7 @@ Unit counts are test functions (an `it.each` expands to more at runtime); "non-h
 
 ### Python libraries
 
-All 14 have offline suites; totals in brackets.
+All 14 have offline suites. Totals are in brackets.
 
 | Library | Tests | Note |
 | --- | --- | --- |
@@ -63,26 +63,26 @@ Each suite scored per non-happy category: **●●** proven · **○** partial �
 | observability | ○ | ●● ingest-auth | ●● | ○ session-id reload | ○ branch hole |
 | ui | ●● states | n/a | n/a | ●● drawer/modal | ●● |
 
-The pattern: **infrastructure failures are a strength** (lineage-model, store-es, auth set the house style — fakes with recording seams, breakers proven through the management API). **The systematic holes** are: mid-request infra failures (server, core), business-rule states in the frontend (session lifecycle, RBAC-driven UI as 6.x lands), interrupted/async states (timeouts, out-of-order responses, concurrent callers), and the client libraries' response-shape failures (2xx-with-garbage, timeout vs connect error).
+The pattern: **infrastructure failures are a strength** (lineage-model, store-es, and auth set the house style: fakes with recording seams, and breakers proven through the management API). **The systematic holes** are: mid-request infra failures (server, core), business-rule states in the frontend (session lifecycle, RBAC-driven UI as 6.x lands), interrupted/async states (timeouts, out-of-order responses, concurrent callers), and the client libraries' response-shape failures (2xx-with-garbage, timeout vs connect error).
 
 ## Deferred backlog (ranked)
 
 The review's priority was the frontend, the auxiliary APIs, and the client libraries. These findings are ranked backlog, not drops:
 
-1. **Server spine — store failure mid-request** (surface as an Atlas-body 500, pin the parity of Java's behaviour; test `routes/types.py` against a raising `TypedefStore`, plus `typedef_store` refresh failure and concurrent `POST /typedefs`). Natural fit for the 2.x instance-store track.
-2. **core** — ES transport/`ApiError` propagation on `ElasticsearchTypedefDocument.read`/`write`; two concurrent `_change` callers on one store.
-3. **store-es** — `request_timeout` elapsing → `TransportError`; double-open race; `_major` of a `-SNAPSHOT` version.
-4. **auth** — circuit recovery (half-open → closed), JWKS TTL expiry, malformed discovery/JWKS documents.
-5. **otel** — concurrent `bearer()` mint under the lock; mint responses missing `access_token`/`expires_in`.
-6. **parity** — the transport raising mid-scenario.
-7. **dashboard** — stays as-is by policy; the server e2e is its net.
-8. **Storybook gate** — `test-storybook` runs 73 stories as real Playwright tests but is opt-in; wiring it into the PR gate is an open call.
+1. **Server spine: store failure mid-request** (surface as an Atlas-body 500, pin the parity of Java's behaviour. Test `routes/types.py` against a raising `TypedefStore`, plus `typedef_store` refresh failure and concurrent `POST /typedefs`). Natural fit for the 2.x instance-store track.
+2. **core**: ES transport/`ApiError` propagation on `ElasticsearchTypedefDocument.read`/`write`, and two concurrent `_change` callers on one store.
+3. **store-es**: `request_timeout` elapsing → `TransportError`, double-open race, and `_major` of a `-SNAPSHOT` version.
+4. **auth**: circuit recovery (half-open → closed), JWKS TTL expiry, malformed discovery/JWKS documents.
+5. **otel**: concurrent `bearer()` mint under the lock, and mint responses missing `access_token`/`expires_in`.
+6. **parity**: the transport raising mid-scenario.
+7. **dashboard**: stays as-is by policy. The server e2e is its net.
+8. **Storybook gate**: `test-storybook` runs 73 stories as real Playwright tests but is opt-in. Wiring it into the PR gate is an open call.
 
 ## Scope and exemptions
 
 The template's example code left the workspace (ADR 050), so the exemptions this review first recorded for it are closed. One exemption remains:
 
-- `aurelius-atlas-dashboard` — vendored Apache Atlas source (DD-017); its regression net is the server e2e, by policy.
+- `aurelius-atlas-dashboard`: vendored Apache Atlas source (DD-017). Its regression net is the server e2e, by policy.
 
 ## The hardening increments
 
@@ -97,6 +97,6 @@ Spec-first, one PR each, per the conversion workflow ([ADR 051](<https://aureliu
 
 ## Reading the numbers
 
-- App figures: `coverage.xml` as regenerated by `nx test <app> -c ci` (2026-10-24 run). Line coverage only — the Sonar gate also weighs new-code coverage, which is where a hardening PR is measured.
-- Frontend figures: `coverage/<project>/lcov-report` from the Vitest runs; the webapp aggregate includes imported lib sources it never exercises — its own directories sit at 95–100%.
-- Test counts drift with every increment; the trace report (`uv run aurelius-atlas-trace report`) is the live system of record for rule/function coverage.
+- App figures: `coverage.xml` as regenerated by `nx test <app> -c ci` (2026-10-24 run). Line coverage only. The Sonar gate also weighs new-code coverage, which is where a hardening PR is measured.
+- Frontend figures: `coverage/<project>/lcov-report` from the Vitest runs. The webapp aggregate includes imported lib sources it never exercises. Its own directories sit at 95–100%.
+- Test counts drift with every increment. The trace report (`uv run aurelius-atlas-trace report`) is the live system of record for rule/function coverage.

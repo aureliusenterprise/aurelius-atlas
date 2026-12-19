@@ -1,6 +1,6 @@
 # User Guide
 
-Aurelius Atlas is a data catalogue. A catalogue answers four questions about the data your organisation holds: where a dataset lives, who is accountable for it, whether you can trust it, and what breaks if you change it. This guide shows a data steward, an analyst, or a data scientist how to answer those questions in the Aurelius Atlas webapp. It does not cover the Apache Atlas dashboard or the REST API.
+Aurelius Atlas is a data catalogue. A catalogue answers four questions about the data that your organization holds: where a dataset lives, who is accountable for it, whether you can trust it, and what breaks if you change it. This guide shows a data steward, an analyst, or a data scientist how to answer those questions in the Aurelius Atlas webapp. It does not cover the Apache Atlas dashboard or the REST API.
 
 ## The four questions
 
@@ -20,7 +20,7 @@ The guide also covers the jobs around those questions: [Write quality rules](<ht
 You reach the catalogue one of two ways.
 
 - Your own stack: [Standalone Server](<https://aureliusenterprise.github.io/main/user-guide/standalone-server/index.md>) runs the whole system on your machine so you can try it by hand. To run it for several teams, add a tenant ([Add a Tenant to the Standalone Server](<https://aureliusenterprise.github.io/main/user-guide/standalone-tenants/index.md>)).
-- Your organisation's deployment: an operator installed the system for you, usually on Kubernetes ([Deploy to Kubernetes](<https://aureliusenterprise.github.io/main/user-guide/deployment/index.md>) documents that install). Sign in at the address your operator gives you and start at [Quick Start](<https://aureliusenterprise.github.io/main/user-guide/quick-start/index.md>).
+- Your organization's deployment: an operator installed the system for you, usually on Kubernetes ([Deploy to Kubernetes](<https://aureliusenterprise.github.io/main/user-guide/deployment/index.md>) documents that install). Sign in at the address your operator gives you and start at [Quick Start](<https://aureliusenterprise.github.io/main/user-guide/quick-start/index.md>).
 
 > [!NOTE]
 >

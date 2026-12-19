@@ -7689,51 +7689,51 @@
 secrets (<a href="../../architecture/adr/028-operational-secret-handling-has-a-named-owner/">ADR 028</a>) and the
 response to a failure of the running system
 (<a href="../../architecture/adr/041-a-failure-of-the-running-system-has-an-owner-and-a-rehearsed-path/">ADR 041</a>).
-The owner named by both is the same role, because this is one team.</p>
+Both name the same role because this is one team.</p>
 <h2 id="the-owner">The owner<a class="headerlink" href="#the-owner" title="Permanent link">&para;</a></h2>
-<p><strong>The maintainers team</strong> — the role whose two signatures carry every change
-(<a href="../../architecture/adr/044-every-change-carries-two-human-signatures/">ADR 044</a>) — answers for:</p>
+<p><strong>The maintainers team</strong> is the role whose two signatures carry every change
+(<a href="../../architecture/adr/044-every-change-carries-two-human-signatures/">ADR 044</a>). It answers for:</p>
 <ul>
-<li>rotation, loss, and break-glass for real secrets and age keys (ADR 028 R1);</li>
+<li>rotation, loss, and break-glass for real secrets and age keys (ADR 028 R1).</li>
 <li>the response to a failure of the running system, from noticing to closing (ADR 041 R1).</li>
 </ul>
-<p>The owner is a role, not a person: when a person leaves, the duties move with the pull request that
+<p>The owner is a role, not a person. When a person leaves, the duties move with the pull request that
 removes their key from <code>.sops.yaml</code>. This page is the written path both records require (ADR 028
-R2–R4, ADR 041 R2); the first rehearsals are scheduled at the bottom.</p>
+R2–R4, ADR 041 R2). The first rehearsals are scheduled at the bottom.</p>
 <h2 id="secret-handling">Secret handling<a class="headerlink" href="#secret-handling" title="Permanent link">&para;</a></h2>
 <p>Storage is decided by <a href="../../architecture/adr/008-secrets-never-in-plaintext/">ADR 008</a>: <code>.env.enc</code>
-per project, encrypted with SOPS to the recipient set in <code>.sops.yaml</code>; per-person age keys at
-<code>secrets/keys.txt</code>, never committed.</p>
+per project, encrypted with SOPS to the recipient set in <code>.sops.yaml</code>. Per-person age keys are at
+<code>secrets/keys.txt</code> and are never committed.</p>
 <ul>
-<li><strong>Adding a person — the rehearsed case, and the easy direction.</strong> The person generates a key on
+<li><strong>Adding a person: the rehearsed case, and the easy direction.</strong> The person generates a key on
   first devcontainer start.</li>
 <li>A reviewed change adds it to <code>.sops.yaml</code>.</li>
 <li>The key tooling (<code>update-keys</code>, the <code>rotate-keys</code> workflow) re-encrypts every <code>.env.enc</code> for the
   new set.</li>
-<li><strong>Urgent rotation — suspected leak, forced expiry.</strong> Any one maintainer acts without waiting:
+<li><strong>Urgent rotation: suspected leak, forced expiry.</strong> Any one maintainer acts without waiting:
   rotate the value at its origin, update the project's <code>.env</code>, run <code>nx encrypt &lt;project&gt;</code>, ship
   under the normal gate with expedited review, and note the old value's exposure window in the
   commit message.</li>
-<li><strong>Key loss — the declared answer (ADR 028 R3).</strong> Data encrypted to a lost key alone is
-  unrecoverable; there is no personal-key escrow, by design. The person regenerates a key and
+<li><strong>Key loss: the declared answer (ADR 028 R3).</strong> Data encrypted to a lost key alone is
+  unrecoverable. There is no personal-key escrow, by design. The person regenerates a key and
   membership repairs through re-encryption signed by every remaining recipient. The consequence is
   owned by the team, written here, not discovered in an incident.</li>
-<li><strong>Break-glass — temporary access (ADR 028 R4).</strong> Any maintainer may decrypt and share one value,
+<li><strong>Break-glass: temporary access (ADR 028 R4).</strong> Any maintainer may decrypt and share one value,
   for a stated reason, to a named recipient. The grant is logged in the project's issue log with
-  the value name, reason, and expiry; the team reviews grants at the dependency-review cadence.</li>
+  the value name, reason, and expiry. The team reviews grants at the dependency-review cadence.</li>
 </ul>
 <h2 id="rotating-the-build-path-secret-set-fnd-014">Rotating the build-path secret set (FND-014)<a class="headerlink" href="#rotating-the-build-path-secret-set-fnd-014" title="Permanent link">&para;</a></h2>
-<p>The self-hosted build pool held the age key that decrypts every <code>.env.enc</code> until increment 23.1 gated it
-(<a href="../../architecture/adr/073-unreviewed-code-never-reaches-a-secret/">ADR 073</a>, DD-946). The pool went live
-2026-10-25, so treat that date to the gate as the exposure window. Rotate everything below in this order.
-Rotation is an operator act: it needs two maintainers, GitHub organisation access, and the <code>atlas-dev</code>
-cluster. The code change never rotates anything.</p>
+<p>The self-hosted build pool held the age key that decrypts every <code>.env.enc</code> until increment 23.1 gated
+it (<a href="../../architecture/adr/073-unreviewed-code-never-reaches-a-secret/">ADR 073</a>, DD-946). The pool went
+live 2026-10-25, so treat that date to the gate as the exposure window. Rotate everything below in this
+order. Rotation is an operator act: it needs two maintainers, GitHub organisation access, and the
+<code>atlas-dev</code> cluster. The code change never rotates anything.</p>
 <div class="admonition important">
 <p class="admonition-title">Two people, in this order (ADR 028 R1/R6)</p>
 <p>One maintainer rotates each value. A second makes sure that no <code>.env.enc</code> still decrypts with an old
 recipient, because a key that lost every recipient makes its data unrecoverable on purpose. Land the
-reviewer gate (23.1) first, then burn the old key. Do not rotate before the gate lands: an unreviewed run
-would receive the new key the same way.</p>
+reviewer gate (23.1) first, then burn the old key. Do not rotate before the gate lands. An unreviewed
+run would receive the new key the same way.</p>
 </div>
 <table>
 <thead>
@@ -7771,33 +7771,33 @@ would receive the new key the same way.</p>
 </tr>
 </tbody>
 </table>
-<p>Record the rotation the way ADR 028 asks: name each value, the operator, and the old value's exposure window
-in the commit message or the linked pull request. Add one line to <code>infra/arc/README.md</code> naming what the pool
-can no longer reach, which is the finding's closing evidence.</p>
+<p>Record the rotation the way ADR 028 asks: name each value, the operator, and the old value's exposure
+window in the commit message or the linked pull request. Add one line to <code>infra/arc/README.md</code> naming
+what the pool can no longer reach, which is the finding's closing evidence.</p>
 <h2 id="incident-response">Incident response<a class="headerlink" href="#incident-response" title="Permanent link">&para;</a></h2>
-<p>The path from first signal to all-clear (ADR 041 R2); the owner is the maintainers team.</p>
+<p>This is the path from first signal to all-clear (ADR 041 R2). The owner is the maintainers team.</p>
 <ol>
-<li><strong>Noticing</strong> — a symptom appears, or an alert fires
-   (<a href="../../architecture/adr/040-the-system-raises-its-hand-when-it-is-broken/">ADR 040</a>); the alert links
+<li><strong>Noticing:</strong> a symptom appears, or an alert fires
+   (<a href="../../architecture/adr/040-the-system-raises-its-hand-when-it-is-broken/">ADR 040</a>). The alert links
    its steps on <a href="../../architecture/platform/resilience/incident-management/">Incident Management</a>. The first
    person to notice is the recorder, not the decider.</li>
-<li><strong>Triage</strong> — any maintainer is the decider: confirm impact, choose investigate / mitigate /
-   accept. Mitigation on dev systems needs no permission; a mitigation that touches real data needs
+<li><strong>Triage:</strong> any maintainer is the decider. Confirm impact and choose investigate, mitigate, or
+   accept. Mitigation on dev systems needs no permission. A mitigation that touches real data needs
    a second maintainer.</li>
-<li><strong>Act</strong> — the decider acts or delegates. The evidence is inside the system (ADR 016): the
-   observability stack (Grafana, Prometheus, Loki, Tempo), the server's logs, the store's health
-   endpoint — reachable without provisioning anything external (ADR 041 R4).</li>
-<li><strong>Escalate</strong> — possible data loss pulls in the dataset's owner (below); suspected secret exposure
+<li><strong>Act:</strong> the decider acts or delegates. The evidence is inside the system (ADR 016): the
+   observability stack (Grafana, Prometheus, Loki, Tempo), the server's logs, and the store's health
+   endpoint, reachable without provisioning anything external (ADR 041 R4).</li>
+<li><strong>Escalate:</strong> possible data loss pulls in the dataset's owner (below). Suspected secret exposure
    switches to the rotation path above.</li>
-<li><strong>All-clear and record</strong> — the decider declares the end and writes the one-page record: symptoms,
-   actions, cause, follow-ups (ADR 041 R5), in
+<li><strong>All-clear and record:</strong> the decider declares the end and writes the one-page record: symptoms,
+   actions, cause, and follow-ups (ADR 041 R5), in
    <a href="../../architecture/platform/resilience/incidents/">Incidents</a>. Follow-ups that should become
    triggers become alert rules (ADR 041 R6).</li>
 </ol>
 <h2 id="dataset-ownership">Dataset Ownership<a class="headerlink" href="#dataset-ownership" title="Permanent link">&para;</a></h2>
 <p><a href="../../architecture/adr/042-every-dataset-has-an-owner-who-answers-for-it/">ADR 042</a> R1/R5/R6: the
-owner is the workspace project that writes the dataset, named beside it; a new dataset arrives with
-its owner named in the change that creates it — one line, not a ceremony.</p>
+owner is the workspace project that writes the dataset, named beside it. A new dataset arrives with
+its owner named in the change that creates it. This is one line, not a ceremony.</p>
 <table>
 <thead>
 <tr>
@@ -7820,15 +7820,15 @@ its owner named in the change that creates it — one line, not a ceremony.</p>
 </tr>
 </tbody>
 </table>
-<p>The catalogue's store has one writer — the server — so shape arbitration has no live subject in the
-spine; it applies from the first dataset with a second reader-writer.</p>
+<p>The catalogue's store has one writer, the server, so shape arbitration has no live subject in the
+spine. It applies from the first dataset with a second reader-writer.</p>
 <h2 id="rehearsals-scheduled">Rehearsals (scheduled)<a class="headerlink" href="#rehearsals-scheduled" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>First rehearsal of the secret paths</strong> (rotation, loss, break-glass) on dev secrets in a dev
-  environment — before the first deployment that keeps real data (ADR 028 R2).</li>
-<li><strong>Game-day of the incident path</strong> on the dev stack — yearly, and after a change to an alert or its
+  environment, before the first deployment that keeps real data (ADR 028 R2).</li>
+<li><strong>Game-day of the incident path</strong> on the dev stack, yearly and after a change to an alert or its
   steps (ADR 041 R3). The first walked "Server silent" on 2026-11-05
-  (<a href="../../architecture/platform/resilience/incidents/2026-11-05-rehearsal-server-silent/">record</a>); each
+  (<a href="../../architecture/platform/resilience/incidents/2026-11-05-rehearsal-server-silent/">record</a>). Each
   rehearsal leaves a record and fixes what it found.</li>
 </ul>
 

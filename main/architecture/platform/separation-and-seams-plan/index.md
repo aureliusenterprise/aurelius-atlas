@@ -8,7 +8,7 @@
 
 The audit read the server composition root, the entity write path, the search and index path, and the Angular front end. It found nineteen findings. Fifteen are structural: a missing seam, a rule written four times, or a file that does six jobs. Four are code hygiene. This plan groups eighteen of them into seven increments, one per pull request, and orders them so each one pays for the next. None of the seven changes an answer that leaves the server. Finding 13 was checked when its increment was being written and closed without code, for the reason the findings map gives.
 
-The goal is not tidiness. The 18.x metamodel series and the 16.x view series both land in the same three places (the write path, the store, and the editor), and all three are where the seams are missing today. That is where the next feature will cost the most.
+The goal is not tidiness. The 18.x metamodel series and the 16.x view series both land in the same three places: the write path, the store, and the editor. All three are where the seams are missing today. That is where the next feature will cost the most.
 
 ## Scope
 

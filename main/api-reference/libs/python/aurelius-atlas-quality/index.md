@@ -2,11 +2,11 @@
 
 [![SonarQube Cloud](<https://sonarcloud.io/images/project_badges/sonarcloud-light.svg>)](<https://sonarcloud.io/summary/new_code?id=aureliusenterprise_aurelius-atlas-quality>)
 
-The data quality engine: a closed vocabulary of ten check kinds, each one a row mask over a polars frame, with its score, rollup, and the store glue.
+The data quality engine: a closed vocabulary of ten check kinds. Each check is a row mask over a polars frame, with its score, rollup, and store glue.
 
 ## Installation
 
-Part of the workspace, through the uv workspace member list.
+Part of the workspace through the uv workspace member list.
 
 ```
 [tool.uv.sources.aurelius-atlas-quality]

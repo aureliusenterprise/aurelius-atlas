@@ -1,6 +1,6 @@
 # Connectivity
 
-How Aurelius Atlas talks to its clients and services: the REST contract, TLS, and service-to-service links.
+This page describes how Aurelius Atlas talks to its clients and services: the REST contract, TLS, and service-to-service links.
 
 | Page | Scope | Written by |
 | --- | --- | --- |

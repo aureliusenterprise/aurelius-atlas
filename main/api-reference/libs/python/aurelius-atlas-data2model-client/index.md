@@ -2,7 +2,7 @@
 
 [![SonarQube Cloud](<https://sonarcloud.io/images/project_badges/sonarcloud-light.svg>)](<https://sonarcloud.io/summary/new_code?id=aureliusenterprise_aurelius-atlas-data2model-client>)
 
-The contract and the async client of the data2model extraction API (8.4, DD-203, DD-204): the rules family the legacy chain evolved (AURELIUS-RULES), the extraction request/response, and the `Data2ModelClient` that posts them. The `aurelius-atlas-data2model` app imports its own contract from here.
+The contract and async client of the data2model extraction API (8.4, DD-203, DD-204): the rules family the legacy chain evolved (AURELIUS-RULES), the extraction request and response, and the `Data2ModelClient` that posts them. The `aurelius-atlas-data2model` app imports its own contract from here.
 
 ## Installation
 
@@ -463,6 +463,12 @@ The `POST /extract` body: `{data: [row…], rules: {...}}`.
           "default": "",
           "description": "The prefix of each edge id.",
           "title": "Id Prefix",
+          "type": "string"
+        },
+        "relationship_name_prefix": {
+          "default": "",
+          "description": "The prefix of the edge name.",
+          "title": "Relationship Name Prefix",
           "type": "string"
         },
         "relationship_name_key": {
@@ -1037,6 +1043,12 @@ A relation rule (legacy `RelationshipDefinition`): one edge per row.
       "title": "Id Prefix",
       "type": "string"
     },
+    "relationship_name_prefix": {
+      "default": "",
+      "description": "The prefix of the edge name.",
+      "title": "Relationship Name Prefix",
+      "type": "string"
+    },
     "relationship_name_key": {
       "default": "",
       "description": "The column holding the edge name; empty means the name is ``''``.",
@@ -1075,6 +1087,7 @@ Fields:
 - `source` (`LegacyStr`)
 - `target` (`LegacyStr`)
 - `id_prefix` (`LegacyStr`)
+- `relationship_name_prefix` (`LegacyStr`)
 - `relationship_name_key` (`LegacyStr`)
 - `relationship_label_key` (`LegacyStr`)
 - `mapping` (`list[MappingEntry]`)
@@ -1136,6 +1149,14 @@ relationship_name_key: LegacyStr = ''
 ```
 
 The column holding the edge name; empty means the name is `''`.
+
+#### relationship\_name\_prefix
+
+```
+relationship_name_prefix: LegacyStr = ''
+```
+
+The prefix of the edge name.
 
 #### relationship\_type
 
@@ -1299,6 +1320,12 @@ The `rules` body: elements, relations, views, in rule order.
           "default": "",
           "description": "The prefix of each edge id.",
           "title": "Id Prefix",
+          "type": "string"
+        },
+        "relationship_name_prefix": {
+          "default": "",
+          "description": "The prefix of the edge name.",
+          "title": "Relationship Name Prefix",
           "type": "string"
         },
         "relationship_name_key": {

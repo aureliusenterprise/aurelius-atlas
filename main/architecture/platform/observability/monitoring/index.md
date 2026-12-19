@@ -29,10 +29,10 @@ Each panel's description says its unit and what a bad value looks like. The serv
 
 ## Load
 
-The server's load test runs concurrent users through reads, searches, updates and creates against the dev store, and reports each operation's percentiles. It runs with the server's e2e suite:
+The server's load test runs concurrent users through reads, searches, updates, and creates against the dev store. It reports each operation's percentiles. It runs with the server's e2e suite:
 
 ```
 npx nx e2e aurelius-atlas-server
 ```
 
-`AURELIUS_ATLAS_LOAD_USERS` (8), `AURELIUS_ATLAS_LOAD_SECONDS` (20) and `AURELIUS_ATLAS_LOAD_P95_MS` (3000) make the run longer or the budget tighter. Its first runs answer reads and searches in 30 to 120 ms, and writes in one to two seconds, the time a write waits for the store's refresh.
+`AURELIUS_ATLAS_LOAD_USERS` (8), `AURELIUS_ATLAS_LOAD_SECONDS` (20) and `AURELIUS_ATLAS_LOAD_P95_MS` (3000) make the run longer or the budget tighter. Its first runs answer reads and searches in 30 to 120 ms. Writes take one to two seconds, the time a write waits for the store's refresh.

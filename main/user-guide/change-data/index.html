@@ -7799,10 +7799,9 @@
 
 
 <h1 id="change-data">Change data<a class="headerlink" href="#change-data" title="Permanent link">&para;</a></h1>
-<p>This page covers the five things you can do to a record: create it, edit it, tag it, relate it, and delete
-it. Every one of them is a change, so every one of them is checked — by your rights first, and by the server
-when the change lands. To read a record instead, see <a href="../understand-data/">Understand data</a>. The examples run
-on the imported sample catalogue, signed in as <code>demo_steward</code>.</p>
+<p>You can create, edit, tag, relate, and delete a record. Your rights are checked first, and the server checks
+the change when it is saved. To read a record instead, see <a href="../understand-data/">Understand data</a>. The examples
+use the imported sample catalogue and the <code>demo_steward</code> account.</p>
 <h2 id="who-can-change-data">Who can change data<a class="headerlink" href="#who-can-change-data" title="Permanent link">&para;</a></h2>
 <p>Your rights decide what you see. Two matter here:</p>
 <table>
@@ -7824,8 +7823,8 @@ on the imported sample catalogue, signed in as <code>demo_steward</code>.</p>
 </tbody>
 </table>
 <p>With read rights only, the plus button and the pencil button are absent, and a record's foot has no <strong>Save</strong>
-and no <strong>Delete</strong>. The screens are otherwise the same. Two further rights exist, for type definitions and
-for the whole catalogue, but the webapp has no screens for them yet.</p>
+and no <strong>Delete</strong>. The screens are otherwise the same. Two other rights cover type definitions and the whole
+catalogue. The webapp has no screens for them yet.</p>
 <h2 id="create-a-record">Create a record<a class="headerlink" href="#create-a-record" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Click the plus button, <strong>Create new entity</strong>.</li>
@@ -7833,23 +7832,23 @@ for the whole catalogue, but the webapp has no screens for them yet.</p>
 <li>Fill the form. The <strong>Name</strong> field carries a red star and is the one required value.</li>
 <li>Click <strong>Save</strong>.</li>
 </ol>
-<p>The new record's address is decided for it, so you never type one. After a save the page opens on the record
+<p>The webapp assigns the new record's address. You do not type one. After a save, the page opens on the record
 itself, and the record appears in search and in the browse tree.</p>
-<p>The drawer below sits open on step 2, waiting for an entity type.</p>
+<p>The drawer below is open on step 2 and waits for an entity type.</p>
 <p><img alt="The Create new entity drawer." src="../../assets/user-guide/create-entity.png" /></p>
 <h2 id="edit-a-record">Edit a record<a class="headerlink" href="#edit-a-record" title="Permanent link">&para;</a></h2>
 <p>Open the record and click the pencil, <strong>Edit entity</strong>. The form opens over the page you were reading, so the
 record stays in view behind it. Change the values and click <strong>Save</strong>. The button says <strong>Saving the entity</strong>
 while it works, then <strong>Entity saved</strong>. Cancel discards your edits.</p>
-<p>Some values you cannot set by typing them. Where a value names another record, a picker lists records of the
-allowed types instead of a box for text, so you cannot point at a record that does not exist.</p>
+<p>You cannot set some values by typing them. Where a value names another record, a picker lists records of the
+allowed types instead of a box for text. You cannot point at a record that does not exist.</p>
 <h2 id="tag-a-record">Tag a record<a class="headerlink" href="#tag-a-record" title="Permanent link">&para;</a></h2>
 <p>Under <strong>Classifications</strong>, type to filter the list and pick a tag to add it. To remove one, click the small
 cross on its chip. The catalogue holds five tags today: <strong>Has PII</strong>, <strong>Is key</strong>, <strong>High risk</strong>, <strong>Medium
 risk</strong>, and <strong>Low risk</strong>. With none set, the row reads <strong>No classifications available</strong>.</p>
-<p>A tag can travel. Some tags are set to carry down the records attached to the one you tagged, so a column
-inherits a tag put on its table. You can tell an inherited tag from one set here: hover it and a note names
-where it came from. An inherited tag is not yours to remove here — remove it from the record it came from.</p>
+<p>Some tags are configured to pass to the records attached to the tagged record, so a column inherits a tag from
+its table. Hover an inherited tag to see where it came from. An inherited tag is not yours to remove here. Remove
+it from the record it came from.</p>
 <div class="admonition warning">
 <p class="admonition-title">Tags are not business terms</p>
 <p>A tag marks a record. It does not link a record to a business definition. The catalogue holds business
@@ -7859,8 +7858,8 @@ the terms already set on a record.</p>
 <h2 id="relate-records">Relate records<a class="headerlink" href="#relate-records" title="Permanent link">&para;</a></h2>
 <p>Use <strong>Add a relationship...</strong> to choose a relationship, then a picker to choose the record on the other
 end. To break one, click the small cross on it.</p>
-<p>The webapp stops you from making the shapes the catalogue refuses. Where a relationship can hold only one
-record, a record already in that slot dims the others. Where two parent relationships exclude each other,
+<p>The webapp prevents relationship combinations that the catalogue refuses. Where a relationship can hold only
+one record, a record already in that slot dims the others. Where two parent relationships exclude each other,
 choosing one dims the types of the other:</p>
 <ul>
 <li>A data entity sits under a data domain or a parent data entity.</li>
@@ -7870,28 +7869,28 @@ choosing one dims the types of the other:</p>
 <p>A data entity can also use other data entities, for example an order that uses the customer it is placed
 by. Record the link from either side: <strong>Uses</strong> on the entity that uses the other, or <strong>Used By</strong> on the
 entity that is used. Both pages show the link after one save. An entity cannot use itself, and two entities
-may use each other. Deleting an entity also removes its <strong>Uses</strong> and <strong>Used By</strong> links.</p>
+can use each other. Deleting an entity also removes its <strong>Uses</strong> and <strong>Used By</strong> links.</p>
 <div class="admonition note">
 <p class="admonition-title">The parent rules are newer than the sample</p>
 <p>The sample catalogue was imported before these three rules were enforced. It holds a few older records
-that break them. A new save that would add another one is refused.</p>
+that break them. A new save that adds another one is refused.</p>
 </div>
 <h2 id="read-the-history">Read the history<a class="headerlink" href="#read-the-history" title="Permanent link">&para;</a></h2>
-<p>The record's page has no history. Click the pencil to open the editor and switch its tabs to
-<strong>History</strong>. It lists every change to the record, newest first, with who made
-it and when: when the record was created, when an attribute changed, when a tag arrived or was removed.</p>
+<p>The record's page has no history view. Click the pencil to open the editor and switch to <strong>History</strong>. The tab
+lists every change to the record, newest first. It shows who made each change and when: when the record was
+created, when an attribute changed, and when a tag arrived or was removed.</p>
 <p>The list below is the History tab of the sample dataset. An entry that changed stored values carries a
 <strong>Changes</strong> button.</p>
 <p><img alt="The History tab of the entity editor." src="../../assets/user-guide/history-tab.png" /></p>
 <p>Each entry names what changed. Turn on <strong>Changes</strong> to expand the entries into tables of before and after.
-Sort the tables by clicking a column heading. Where a long piece of text changed, the entry shows the words
-that left out rather than the whole paragraph.</p>
+Sort the tables by clicking a column heading. Where a long piece of text changed, the entry shows the removed
+words instead of the whole paragraph.</p>
 <h2 id="restore-a-value">Restore a value<a class="headerlink" href="#restore-a-value" title="Permanent link">&para;</a></h2>
-<p>Alongside a changed text, number, or yes-or-no value, there is a <strong>Restore</strong> button. It puts the previous
-value back as a new change; it does not roll the record back. The history keeps both the change and the
-restore, so you can see what happened.</p>
-<p>Restore covers single values. It will not undo a relationship or a tag, and not every old value can be put
-back — if the value has since become invalid, the save is refused like any other.</p>
+<p>A <strong>Restore</strong> button appears beside a changed text, number, or yes-or-no value. It puts the previous value back
+as a new change. It does not roll the record back. The history keeps both the change and the restore, so you can
+see what happened.</p>
+<p>Restore covers single values. It does not undo a relationship or a tag. Not every old value can be restored. If
+the value is invalid now, the save is refused like any other.</p>
 <h2 id="when-a-save-is-refused">When a save is refused<a class="headerlink" href="#when-a-save-is-refused" title="Permanent link">&para;</a></h2>
 <p>A save can fail. Each refusal tells you what to do:</p>
 <table>
@@ -7924,24 +7923,25 @@ back — if the value has since become invalid, the save is refused like any oth
 the form and try again.</p>
 <h2 id="delete-a-record">Delete a record<a class="headerlink" href="#delete-a-record" title="Permanent link">&para;</a></h2>
 <p>Click the record to open it, click the pencil, <strong>Edit entity</strong>, then hold the <strong>Delete</strong> button in the foot
-for three seconds. The hold is deliberate: releasing early cancels. When it completes, the record is deleted
-and you land back on the browse screen. The record leaves the catalogue; it is not moved to a bin.</p>
+for three seconds. The hold is deliberate. Releasing it early cancels the delete. When the hold completes, the
+record is deleted and you land back on the browse screen. The record leaves the catalogue. It is not moved
+to a bin.</p>
 <div class="admonition warning">
 <p class="admonition-title">Deleting does not tidy up around the record</p>
 <p>Deleting a record takes it out of the catalogue, but the records around it keep their links to what used
-to be there. Check the record's lineage and the rules that measure it first, and consider editing the
-record instead. The record's history stays after a delete.</p>
+to be there. Make sure that you review the record's lineage and the rules that measure it first. Consider
+editing the record instead. The record's history stays after a delete.</p>
 </div>
 <h2 id="try-it-on-the-sample">Try it on the sample<a class="headerlink" href="#try-it-on-the-sample" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Sign in as <code>demo_steward</code> and click the plus button.</li>
-<li>Choose the type <strong>Dataset</strong> and name the record something you will recognise, then <strong>Save</strong>.</li>
+<li>Choose the type <strong>Dataset</strong> and name the record something you will recognize, then <strong>Save</strong>.</li>
 <li>Pick <strong>Is key</strong> from the tag list, and relate it to a collection from the sample.</li>
-<li>Open the record with the pencil and switch to <strong>History</strong>; turn on <strong>Changes</strong>.</li>
+<li>Open the record with the pencil and switch to <strong>History</strong>. Turn on <strong>Changes</strong>.</li>
 <li>Edit a value, then <strong>Restore</strong> it from the history.</li>
-<li>Delete the record to clean up: pencil, then hold <strong>Delete</strong> for three seconds.</li>
+<li>To clean up, click the pencil, then hold <strong>Delete</strong> for three seconds.</li>
 </ol>
-<p>Running the import script again brings the catalogue back whole, so nothing you do here can break the sample.</p>
+<p>Running the import script again restores the whole sample catalogue. Nothing you do here can break the sample.</p>
 
 
 

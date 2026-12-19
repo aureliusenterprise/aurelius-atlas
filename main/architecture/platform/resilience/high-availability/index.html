@@ -7796,7 +7796,7 @@ newest snapshot, at most an hour old (<a href="../backup-and-restore/">Backup &a
 server verifies tokens against Keycloak's keys, which it caches for an hour, so requests with a valid token go
 on until the token or the cache expires. The parts that export signals mint their tokens at Keycloak too, so
 their signals stop with it, and "Part silent" fires.</p>
-<p><strong>The observability stack fails alone.</strong> The catalogue keeps working without it; only its signals and alerts
+<p><strong>The observability stack fails alone.</strong> The catalogue keeps working without it. Only its signals and alerts
 are lost while it is down (<a href="../incident-management/#aurelius-atlas-collector-down">Incident Management</a>).</p>
 <h2 id="more-than-one-server">More than one server<a class="headerlink" href="#more-than-one-server" title="Permanent link">&para;</a></h2>
 <p>The server is built for several processes on one store: tasks are claimed with a lease, so each runs once
@@ -7809,7 +7809,7 @@ remain:</p>
   the webapp's and the auxiliary APIs', are not affected.</li>
 <li><strong>Each server runs the schedules.</strong> The hourly metrics save, the audit aging and the snapshot watcher run in
   every process. The second server to save an hour's metrics finds the first one's and logs that the save
-  failed; the aging deletes what another already deleted. Both are harmless, but the log shows them.</li>
+  failed. The aging deletes what another already deleted. Both are harmless, but the log shows them.</li>
 </ul>
 <h2 id="not-offered">Not offered<a class="headerlink" href="#not-offered" title="Permanent link">&para;</a></h2>
 <p>A store of several nodes, with replicas that survive a node's loss, is a later increment: it needs a

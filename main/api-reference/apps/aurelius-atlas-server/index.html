@@ -11274,7 +11274,7 @@
 
 <h1 id="aurelius-atlas-server">aurelius-atlas-server<a class="headerlink" href="#aurelius-atlas-server" title="Permanent link">&para;</a></h1>
 <p><a href="https://sonarcloud.io/summary/new_code?id=aureliusenterprise_aurelius-atlas-server"><img alt="SonarQube Cloud" src="https://sonarcloud.io/images/project_badges/sonarcloud-light.svg" /></a></p>
-<p>The Aurelius Atlas server: the Apache Atlas 2.4.0 REST API on Elasticsearch.</p>
+<p>The Aurelius Atlas server provides the Apache Atlas 2.4.0 REST API on Elasticsearch.</p>
 <h2 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>npx<span class="w"> </span>nx<span class="w"> </span>serve<span class="w"> </span>aurelius-atlas-server
 </code></pre></div>
@@ -11282,7 +11282,7 @@
 <a href="https://localhost:21000">https://localhost:21000</a>, the port Apache Atlas uses.</p>
 <h2 id="deployment">Deployment<a class="headerlink" href="#deployment" title="Permanent link">&para;</a></h2>
 <p>Deploy the image built from the provided Dockerfile. It listens on port 21000 and needs the
-Elasticsearch settings; it does not start without its store.</p>
+Elasticsearch settings. It does not start without its store.</p>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
 <details class="info">
 <summary>Settings</summary>
@@ -15310,13 +15310,13 @@ provisioned tenants come from the tenants index (TPR-07), so none are listed her
 
 </div></details>
 <h2 id="design">Design<a class="headerlink" href="#design" title="Permanent link">&para;</a></h2>
-<p>The technology-specific detail of how the server runs. The properties it must keep are in the
-architecture: <a href="../../../architecture/platform/delivery/configuration-management/">Configuration Management</a>
-(ADR 018), <a href="../../../architecture/platform/components-and-interfaces/">Components &amp; Interfaces</a>.</p>
-<p><strong>Settings.</strong> Read once at start-up into a frozen <code>ServerSettings</code>; a validation failure (missing
-key, bad scheme, missing TLS material) stops start-up with a message naming the variable (SRV-01,
-SRV-02, SRV-06). All names carry the <code>AURELIUS_ATLAS_SERVER_</code> prefix. What a deployment must supply,
-with no defaults:</p>
+<p>This section describes the technology-specific details of how the server runs. The properties it must
+keep are in the architecture: <a href="../../../architecture/platform/delivery/configuration-management/">Configuration Management</a>
+(ADR 018) and <a href="../../../architecture/platform/components-and-interfaces/">Components &amp; Interfaces</a>.</p>
+<p><strong>Settings.</strong> The server reads settings once at start-up into a frozen <code>ServerSettings</code>. A validation
+failure, such as a missing key, bad scheme, or missing TLS material, stops start-up with a message
+naming the variable (SRV-01, SRV-02, SRV-06). All names carry the <code>AURELIUS_ATLAS_SERVER_</code> prefix.
+A deployment must supply the following values, with no defaults:</p>
 <table>
 <thead>
 <tr>
@@ -15343,36 +15343,36 @@ with no defaults:</p>
 </tr>
 </tbody>
 </table>
-<p>With defaults: <code>HOST</code> (<code>0.0.0.0</code> in the image), <code>PORT</code> (21000, Atlas's port — kept so existing
-clients find the catalogue where Atlas was, ADR 046), <code>LOG_LEVEL</code>, <code>REVISION</code> (reported by
-<code>admin/version</code>, ADM-01), <code>HSTS_ENABLED</code> (true — the dev arrangement sets it false, SRV-08/DD-236),
-<code>DASHBOARD_DIR</code> (None serves the API only, DSH-04), <code>MODELS_DIR</code>
-(default: the vendored Atlas 2.4.0 <code>addons/models</code>, MDL-16/DD-032),
-<code>TYPEDEF_REFRESH_SECONDS</code> (5.0 — how long the server answers from its type registry before
-checking for another process's type change, TDS-13/DD-029).</p>
+<p>The following settings have defaults: <code>HOST</code> (<code>0.0.0.0</code> in the image), <code>PORT</code> (21000, Atlas's port,
+kept so existing clients find the catalogue where Atlas was, ADR 046), <code>LOG_LEVEL</code>, <code>REVISION</code>
+(reported by <code>admin/version</code>, ADM-01), <code>HSTS_ENABLED</code> (true; the dev arrangement sets it false,
+SRV-08/DD-236), <code>DASHBOARD_DIR</code> (None serves the API only, DSH-04), <code>MODELS_DIR</code> (default: the
+vendored Atlas 2.4.0 <code>addons/models</code>, MDL-16/DD-032), and <code>TYPEDEF_REFRESH_SECONDS</code> (5.0, how long
+the server answers from its type registry before checking for another process's type change,
+TDS-13/DD-029).</p>
 <div class="admonition warning">
 <p class="admonition-title">The server does not start without TLS material</p>
-<p><code>TLS_CERT_FILE</code> and <code>TLS_KEY_FILE</code> are required settings — there is no plaintext mode
+<p><code>TLS_CERT_FILE</code> and <code>TLS_KEY_FILE</code> are required settings. There is no plaintext mode
 (SRV-06, DD-234, superseding the both-or-neither rule of SRV-03). A container that mounts
-no material exits with a message naming the missing variable; this is the design working,
-not a broken image. The image's <code>ENV</code> names where the pair lives (<code>/certs/server.pem</code>,
-<code>/certs/server-key.pem</code> — DD-216's stack-owned mount).</p>
+no material exits with a message naming the missing variable. This is the design working,
+not a broken image. The image's <code>ENV</code> names where the pair lives (<code>/certs/server.pem</code> and
+<code>/certs/server-key.pem</code>, DD-216's stack-owned mount).</p>
 </div>
 <p><strong>The image</strong> (<code>apps/aurelius-atlas-server/Dockerfile</code>: hardened base, runs as <code>nonroot</code>) bakes in
-the production defaults — listen on <code>0.0.0.0:21000</code>, dashboards served from
-<code>/application/dashboard</code> — and a liveness healthcheck against <code>/api/atlas/admin/liveness</code> over
-HTTPS, verifying the served certificate (SRV-06). Liveness is the probe a restart decision
-uses; readiness also fails while the store is away (DD-016).</p>
-<p><strong>Security headers.</strong> Every answer carries them (SRV-08, DD-236): <code>security_headers.py</code> stamps
-the JSON API with no-store/nosniff/framing-closed headers and a documents-free CSP, the
-dashboards with a same-origin CSP (DV-86) and immutable caching on bust-versioned assets,
-and HSTS when <code>HSTS_ENABLED</code>.</p>
+the production defaults: listen on <code>0.0.0.0:21000</code> and serve dashboards from
+<code>/application/dashboard</code>. It also has a liveness healthcheck against <code>/api/atlas/admin/liveness</code>
+over HTTPS, verifying the served certificate (SRV-06). Liveness is the probe a restart decision
+uses. Readiness also fails while the store is away (DD-016).</p>
+<p><strong>Security headers.</strong> Every answer carries them (SRV-08, DD-236). <code>security_headers.py</code> stamps
+the JSON API with no-store, nosniff, and framing-closed headers and a documents-free CSP. It stamps
+dashboards with a same-origin CSP (DV-86) and immutable caching on bust-versioned assets, and HSTS
+when <code>HSTS_ENABLED</code>.</p>
 <p><strong>Parity scenarios.</strong> <code>scenarios/&lt;resource&gt;/*.scenario.yaml</code> state each expectation as Atlas's own
-answer — e.g. <code>scenarios/admin/version.scenario.yaml</code> expects <code>Version: "2.4.0"</code>,
-<code>Name: apache-atlas</code>, the exact content type — each cited to the Java source that produces it.
-Build-varying fields are marked volatile; the two places Aurelius Atlas must answer differently
-(name, description) carry a <code>deviations: DV-03</code> entry. Anything else that differs fails the
-scenario (ADR 052).</p>
+answer. For example, <code>scenarios/admin/version.scenario.yaml</code> expects <code>Version: "2.4.0"</code>,
+<code>Name: apache-atlas</code>, and the exact content type. Each expectation is cited to the Java source that
+produces it. Build-varying fields are marked volatile. The two places Aurelius Atlas must answer
+differently (name and description) carry a <code>deviations: DV-03</code> entry. Anything else that differs
+fails the scenario (ADR 052).</p>
 <h2 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h2>
 
 

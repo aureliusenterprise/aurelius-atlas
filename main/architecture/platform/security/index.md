@@ -1,6 +1,6 @@
 # Security
 
-How Aurelius Atlas protects identity, access, secrets, and data. The system's security decisions are in [ADRs 007–008, 013, 028, 039](<https://aureliusenterprise.github.io/main/architecture/adr/index.md>); the practitioner's guide is in the [Contributor Guide](<https://aureliusenterprise.github.io/main/contributor-guide/secrets-management/index.md>).
+How Aurelius Atlas protects identity, access, secrets, and data. The system's security decisions are in [ADRs 007–008, 013, 028, 039](<https://aureliusenterprise.github.io/main/architecture/adr/index.md>). The practitioner's guide is in the [Contributor Guide](<https://aureliusenterprise.github.io/main/contributor-guide/secrets-management/index.md>).
 
 | Page | Scope | Written by |
 | --- | --- | --- |

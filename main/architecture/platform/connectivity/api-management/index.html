@@ -7690,37 +7690,37 @@
 
 
 <h1 id="api-management">API Management<a class="headerlink" href="#api-management" title="Permanent link">&para;</a></h1>
-<p>The API Aurelius Atlas exposes is Apache Atlas 2.4.0's REST API — the product's public contract, kept
-while its implementation is replaced (<a href="../../../adr/046-the-catalogue-keeps-its-public-contract/">ADR 046</a>).</p>
+<p>The API Aurelius Atlas exposes is Apache Atlas 2.4.0's REST API. It is the product's public contract,
+kept while its implementation is replaced (<a href="../../../adr/046-the-catalogue-keeps-its-public-contract/">ADR 046</a>).</p>
 <h2 id="the-contract">The contract<a class="headerlink" href="#the-contract" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Base path</strong> <code>/api/atlas/v2/...</code>, same resource families as Atlas (<code>admin</code>, <code>types</code>, <code>entity</code>, …),
   added increment by increment per the <a href="../../../conversion/">roadmap</a>.</li>
 <li><strong>Wire format</strong> is Atlas's, including its normalisations: the server's default response class is the
   Atlas JSON media type, and error bodies follow Atlas's <code>AtlasErrorCode</code> (status, code, message
-  template) via <code>AtlasError</code> — the enum members are copied from Java Atlas, not invented.</li>
+  template) via <code>AtlasError</code>. The enum members are copied from Java Atlas, not invented.</li>
 <li><strong>No OpenAPI surface</strong> is served: the contract is the wire format itself, specified by parity
   scenarios whose expectations are read from the Atlas 2.4.0 source and its own tests, each citing
   where (<a href="../../../adr/052-behaviour-is-specified-by-scenarios-read-from-the-reference-source/">ADR 052</a>).</li>
 </ul>
 <details class="question">
 <summary>Why is there no OpenAPI / Swagger UI?</summary>
-<p>Atlas ships a Swagger description and integrators expect one. The description would be a second,
-hand-maintained statement of a contract that parity scenarios already pin byte-for-byte — and
-the two drifting apart is the failure ADR 030 exists to prevent. The scenarios, not a schema,
+<p>Atlas ships a Swagger description and integrators expect one. The description is a second,
+hand-maintained statement of a contract that parity scenarios already pin byte-for-byte. The two
+can drift apart, which is the failure ADR 030 exists to prevent. The scenarios, not a schema,
 are the authority (<a href="../../../adr/030-interfaces-between-parts-are-verified-not-assumed/">ADR 030</a>).</p>
 </details>
 <h2 id="change-policy">Change policy<a class="headerlink" href="#change-policy" title="Permanent link">&para;</a></h2>
 <div class="admonition important">
 <p class="admonition-title">A REST-visible difference is a decision, not an edit</p>
-<p>Code that answers differently than Atlas 2.4.0 without a deviation entry is a defect, not a
-simplification: the parity report links every tolerated difference to its entry, and the
-client-facing contract is <a href="../../../adr/046-the-catalogue-keeps-its-public-contract/">ADR 046</a>'s
-to keep.</p>
+<p>Code that answers differently from Atlas 2.4.0 without a deviation entry is a defect, not a
+simplification. The parity report links every tolerated difference to its entry. The
+client-facing contract remains the one that <a href="../../../adr/046-the-catalogue-keeps-its-public-contract/">ADR 046</a>
+keeps.</p>
 </div>
-<p>A difference that is kept is recorded in <a href="../../../conversion/deviations/">deviations</a> with the rule
-id that changed, and the parity scenario carries a <code>deviations</code> entry naming it. Shared concepts
-change only compatibly (<a href="../../../adr/017-shared-concepts-change-only-compatibly/">ADR 017</a>); the
+<p>A difference that is kept is recorded in <a href="../../../conversion/deviations/">deviations</a>. The entry names
+the rule id that changed. The parity scenario carries a <code>deviations</code> entry naming it. Shared concepts
+change only compatibly (<a href="../../../adr/017-shared-concepts-change-only-compatibly/">ADR 017</a>). The
 version number of the contract stays Atlas 2.4.0's for the life of the conversion.</p>
 
 

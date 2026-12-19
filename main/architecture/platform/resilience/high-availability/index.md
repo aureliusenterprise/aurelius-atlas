@@ -21,14 +21,14 @@ Each part with more than one instance has a pod disruption budget, so a node dra
 
 **Keycloak is the second.** While it is down, no one can sign in, and a token that expires is not renewed: the server verifies tokens against Keycloak's keys, which it caches for an hour, so requests with a valid token go on until the token or the cache expires. The parts that export signals mint their tokens at Keycloak too, so their signals stop with it, and "Part silent" fires.
 
-**The observability stack fails alone.** The catalogue keeps working without it; only its signals and alerts are lost while it is down ([Incident Management](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/incident-management/#aurelius-atlas-collector-down>)).
+**The observability stack fails alone.** The catalogue keeps working without it. Only its signals and alerts are lost while it is down ([Incident Management](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/incident-management/#aurelius-atlas-collector-down>)).
 
 ## More than one server
 
 The server is built for several processes on one store: tasks are claimed with a lease, so each runs once (DV-38), and a type change in one process reaches the others within `typedef_refresh_seconds`. Two limits remain:
 
 - **Browser sessions stay in the process that made them.** The dashboards sign in with a session cookie, and each server keeps its sessions in memory (AUT-06). A browser routed to another server is sent to sign in again. More than one server needs session affinity at the gateway for the dashboards. Requests with a bearer token, the webapp's and the auxiliary APIs', are not affected.
-- **Each server runs the schedules.** The hourly metrics save, the audit aging and the snapshot watcher run in every process. The second server to save an hour's metrics finds the first one's and logs that the save failed; the aging deletes what another already deleted. Both are harmless, but the log shows them.
+- **Each server runs the schedules.** The hourly metrics save, the audit aging and the snapshot watcher run in every process. The second server to save an hour's metrics finds the first one's and logs that the save failed. The aging deletes what another already deleted. Both are harmless, but the log shows them.
 
 ## Not offered
 

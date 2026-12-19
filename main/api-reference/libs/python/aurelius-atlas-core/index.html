@@ -17447,16 +17447,16 @@
 <h1 id="aurelius-atlas-core">aurelius-atlas-core<a class="headerlink" href="#aurelius-atlas-core" title="Permanent link">&para;</a></h1>
 <p><a href="https://sonarcloud.io/summary/new_code?id=aureliusenterprise_aurelius-atlas-core"><img alt="SonarQube Cloud" src="https://sonarcloud.io/images/project_badges/sonarcloud-light.svg" /></a></p>
 <p>Atlas stores and services for Aurelius Atlas
-(<code>DD-002</code> (the record: <code>specs/0-1-adopt-template/design.md</code>)).
-Since increment <code>1.4</code> (the spec: <code>libs/python/aurelius-atlas-core/specs/1-4-typedef-store/spec.md</code>): the
-typedef store, which keeps type definitions in one Elasticsearch document and serves them from the type
-registry. Since <code>1.5</code> (the spec: <code>libs/python/aurelius-atlas-core/specs/1-5-builtin-models/spec.md</code>): Apache
-Atlas's built-in models and their typedef patches, loaded at start-up. Since <code>1.6</code> (the spec:
-<code>apps/aurelius-atlas-server/specs/1-6-types-rest/spec.md</code>): the store's reads and the search of
+(<code>DD-002</code> (the record: <code>specs/0-1-adopt-template/design.md</code>)). Since increment <code>1.4</code> (the spec:
+<code>libs/python/aurelius-atlas-core/specs/1-4-typedef-store/spec.md</code>), the typedef store keeps type
+definitions in one Elasticsearch document and serves them from the type registry. Since <code>1.5</code> (the
+spec: <code>libs/python/aurelius-atlas-core/specs/1-5-builtin-models/spec.md</code>), Apache Atlas's built-in
+models and their typedef patches load at start-up. Since <code>1.6</code> (the spec:
+<code>apps/aurelius-atlas-server/specs/1-6-types-rest/spec.md</code>), the store supports reads and search of
 <code>/v2/types/typedefs</code>. Since <code>2.2</code> (the spec:
-<code>libs/python/aurelius-atlas-core/specs/2-2-entity-store/spec.md</code>): the entity store, which keeps each entity
-as one Elasticsearch document, reserves unique attribute values and writes several entities all or nothing
-through a journal (DD-043 to DD-048).</p>
+<code>libs/python/aurelius-atlas-core/specs/2-2-entity-store/spec.md</code>), the entity store keeps each entity
+as one Elasticsearch document, reserves unique attribute values, and writes several entities all or
+nothing through a journal (DD-043 to DD-048).</p>
 <div class="highlight"><pre><span></span><code><span class="n">store</span> <span class="o">=</span> <span class="n">TypedefStore</span><span class="p">(</span><span class="n">TypeRegistry</span><span class="p">(),</span> <span class="n">ElasticsearchTypedefDocument</span><span class="p">(</span><span class="n">elasticsearch_store</span><span class="o">.</span><span class="n">client</span><span class="p">))</span>
 <span class="k">await</span> <span class="n">store</span><span class="o">.</span><span class="n">load</span><span class="p">()</span>  <span class="c1"># every stored definition into the registry</span>
 <span class="n">created</span> <span class="o">=</span> <span class="k">await</span> <span class="n">store</span><span class="o">.</span><span class="n">create_types_def</span><span class="p">(</span><span class="n">types_def</span><span class="p">)</span>
@@ -17472,13 +17472,12 @@ through a journal (DD-043 to DD-048).</p>
 <span class="n">workspace</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
 </code></pre></div>
 <h2 id="vendored-models">Vendored models<a class="headerlink" href="#vendored-models" title="Permanent link">&para;</a></h2>
-<p><code>aurelius_atlas_core/models/0000-Area0/</code> is the <code>0000-Area0</code> directory of <code>addons/models</code> of Apache Atlas
-<code>release-2.4.0</code>, byte for byte
-(<code>DD-032</code> (the record: <code>libs/python/aurelius-atlas-core/specs/1-5-builtin-models/design.md</code>)).
-The five domain model directories of Atlas do not ship, because a catalogue bootstraps only the metamodel it
-serves (<code>ADR 068</code>, <code>DD-715</code>).
-<code>ModelLoader.load</code> reads any directory you pass it, so an operator who copies Atlas's <code>addons/models</code> there
-gets the old set. To prove it, compare the directory with the tag:</p>
+<p><code>aurelius_atlas_core/models/0000-Area0/</code> is the <code>0000-Area0</code> directory of <code>addons/models</code> of Apache
+Atlas <code>release-2.4.0</code>, byte for byte (<code>DD-032</code> (the record:
+<code>libs/python/aurelius-atlas-core/specs/1-5-builtin-models/design.md</code>)). The five domain model
+directories of Atlas do not ship because a catalogue bootstraps only the metamodel it serves
+(<code>ADR 068</code>, <code>DD-715</code>). <code>ModelLoader.load</code> reads any directory you pass it. An operator who copies
+Atlas's <code>addons/models</code> there gets the old set. To prove it, compare the directory with the tag:</p>
 <div class="highlight"><pre><span></span><code>diff<span class="w"> </span>-r<span class="w"> </span>&lt;apache-atlas<span class="w"> </span>checkout<span class="w"> </span>at<span class="w"> </span>release-2.4.0&gt;/addons/models/0000-Area0
 libs/python/aurelius-atlas-core/aurelius_atlas_core/models/0000-Area0
 </code></pre></div>

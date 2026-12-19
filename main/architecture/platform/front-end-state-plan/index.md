@@ -2,9 +2,9 @@
 
 > [!NOTE]
 >
-> **Increments 22.1 to 22.8 shipped; the rest of the page is the plan as written**
+> **Increments 22.1 to 22.8 shipped. The rest of the page is the plan as written**
 >
-> This page turned a 2026-11-29 read of the front end into a sequence of pull requests. Increments 22.1 to 22.8 landed (the roadmap in [Conversion](<https://aureliusenterprise.github.io/main/architecture/conversion/index.md>) carries each row), and the as-built state layout is the webapp's `AGENTS.md` (ADR 003) — the "Where state lives" table names every owner. The file names in the findings below are the ones that page read on 2026-11-29, kept as written (DD-933): a store's file is now `*.store.ts` and its class carries that name (DD-930, DD-934). The sections that carry no increment — the details fan-out and the authorization grant — are still open.
+> This page turned a 2026-11-29 read of the front end into a sequence of pull requests. Increments 22.1 to 22.8 landed. The roadmap in [Conversion](<https://aureliusenterprise.github.io/main/architecture/conversion/index.md>) carries each row. The as-built state layout is the webapp's `AGENTS.md` (ADR 003). The "Where state lives" table names every owner. The file names in the findings below are the ones that page read on 2026-11-29, kept as written (DD-933). A store's file is now `*.store.ts` and its class carries that name (DD-930, DD-934). The sections that carry no increment, the details fan-out and the authorization grant, are still open.
 
 The front end keeps its state in Angular signals. It has no global store, no NgRx, and no Redux. State sits in four partitions, and each partition has one owner: server state sits in a feature store that the screen provides, panel and tab state sits in the URL, preferences sit in one owner service each, and session events sit in two root services. That partition is sound, and this plan does not change it.
 
@@ -25,7 +25,7 @@ This plan covers production code in `apps/aurelius-atlas-webapp` and `libs/angul
 
 The review this plan follows praised the current design and did not ask for a rewrite. Keep these out.
 
-1. Do not add a global store, NgRx, or a cache library. The DI-scope lifecycle is the reason the current design works, and a library would replace it.
+1. Do not add a global store, NgRx, or a cache library. The DI-scope lifecycle is the reason the current design works. A library replaces it.
 2. Do not merge the details screen's effects into one derived store. The fan-out is deliberate, and the cost belongs in a spec of its own.
 3. Do not tighten the purity gate by hand before 22.6 names the stores. A rename and a gate change in one diff cannot be reviewed.
 
@@ -42,7 +42,7 @@ The review this plan follows praised the current design and did not ask for a re
 | 22.7 | The store's class carries the file's name | 7 | `webapp` |
 | 22.8 | A class declares its members in one order | — | `webapp` |
 
-Finding 5 (the details fan-out) and finding 9 (the small notes) are recorded below and carry no increment. Finding 9's two direct-HTTP calls do get a row, inside 22.3. Finding 7 asked for one name for a state holder. 22.6 gave every store a file name and left the class alone; 22.7 landed the other half of the same finding. 22.8 answers the same reader's next question — a class is open, where is the state and what can I call — and is a hygiene follow-on the naming work surfaced, not one of the plan's eight findings.
+Finding 5 (the details fan-out) and finding 9 (the small notes) are recorded below and carry no increment. Finding 9's two direct-HTTP calls do get a row, inside 22.3. Finding 7 asked for one name for a state holder. 22.6 gave every store a file name and left the class alone. 22.7 landed the other half of the same finding. 22.8 answers the same reader's next question: a class is open, where is the state, and what can I call. It is a hygiene follow-on the naming work surfaced, not one of the plan's eight findings.
 
 ## Sequencing
 
@@ -66,7 +66,7 @@ Read the arrows as build order. Only two pairs truly block each other. 22.1 and 
 Settle these in the increment that needs them, and write the answer as a `DD-NNN` entry in that increment's `design.md`.
 
 - **D1 (22.2): `rxResource()` or a hand-rolled seam. Settled: a hand-rolled seam, DD-907.** Both `resource()` and `rxResource()` are stable public API in the Angular version this workspace pins (`@publicApi 22.0`). The case for `rxResource()` is that the stores all map an `Observable` and it gives the stale-answer guard, the loading flag, and teardown for free. The case against is that this workspace has no `resource` call today, so the first use sets a pattern every later screen follows. The deciding fact is that `HttpClient` in this version has no abort support (the package carries no `AbortSignal` reference at all), so `resource()` drops a superseded answer but cannot cancel the call on the wire. Today's manual `unsubscribe` has the same limit, so the seam gains nothing there either way. 22.2 chose the hand-rolled seam: the workspace has no such dependency, and DD-907 names what the seam owns and what it must not grow.
-- **D2 (22.3): does the view cache stay in `aurelius-atlas-data-access`? Settled: it stays, as its own injectable, DD-915.** The cache is a deployment policy, and the library's own rule is that it is a thin typed client. Keeping it there is smaller. Moving it to the webapp follows the library's rule. 22.3 chose the smaller move: `EntityViewCache` lives in the library as a root-scoped injectable, so `ViewEntityService` keeps its door contract and the webapp reaches the cache for the sign-out clear (CCH-04) without owning the map. The door's memory is part of the door's contract (VDR-07), so a webapp owner would leave this library unable to prove it.
+- **D2 (22.3): does the view cache stay in `aurelius-atlas-data-access`? Settled: it stays, as its own injectable, DD-915.** The cache is a deployment policy, and the library's own rule is that it is a thin typed client. Keeping it there is smaller. Moving it to the webapp follows the library's rule. 22.3 chose the smaller move: `EntityViewCache` lives in the library as a root-scoped injectable, so `ViewEntityService` keeps its door contract and the webapp reaches the cache for the sign-out clear (CCH-04) without owning the map. The door's memory is part of the door's contract (VDR-07), so a webapp owner leaves this library unable to prove it.
 - **D3 (22.4): split the lineage store or keep one. Settled: it splits, and the model stays root-scoped, DD-921 and DD-922.** A split into a root-scoped selection and a page-scoped read removes the shared surface. A single store with an explicit `release(guid)` is smaller. 22.4 chose the split, with one correction to the plan's shape: the model and its metadata cannot move to the page, because the routed quickview reads only a root store (DD-415). The read moves and the answer stays. The page-scoped `LineageReadState` owns the call, the loading flag, and the release, and it is the only writer of the root store's model outside a test. The smaller option names no owner, so any component can start a fetch.
 
 ## The increments
@@ -118,7 +118,7 @@ Settle these in the increment that needs them, and write the answer as a `DD-NNN
 
 ### 22.4 Lineage read owner
 
-**Delivers:** a lineage fetch that the page starts, and a selection store the drawer may legitimately share.
+**Delivers:** a lineage fetch that the page starts, and a selection store the drawer can share.
 
 **The case this closes.** `LineageModelState` is `providedIn: "root"`, which the routed drawer needs. But the child box starts the fetch (`lineage/lineage-model.component.ts:110`) while the page renders from the same signals (`search/details/details.component.ts:552`). Three results follow. The page can render an unavailable answer for a read it never started. The model, the selection, and the picked colours outlive the page, so the drawer can serve a previous entity. And the drawer's constructor comment documents an implicit race: a reload mounts the panel and the page load together, and `load()` clears the selection, so correctness depends on effect ordering between two components that do not know each other.
 
@@ -140,7 +140,7 @@ Settle these in the increment that needs them, and write the answer as a `DD-NNN
 **Design notes.**
 
 - Wrap the library service in an app-side theme owner that persists through `persisted()`. The library keeps the DOM effect (the root attribute and the `color-scheme` meta) and loses its storage calls.
-- Keep `TENANT_KEY` where it is, and move its comment. Name it the second thing the seam stores, with the reason it is not a preference. A rename now would churn the settings surface for no gain.
+- Keep `TENANT_KEY` where it is, and move its comment. Name it the second thing the seam stores, with the reason it is not a preference. A rename now churns the settings surface for no gain.
 - If wrapping the library service costs more than it saves, record the exemption in the seam's own comment and in `libs/angular/aurelius-atlas-ui/AGENTS.md`. Do not leave the comment in `user-preference.ts` stating a rule nothing enforces.
 
 **Rule ids:** `THM-01` up to `THM-03`. **DD:** 927 to 929.
@@ -169,7 +169,7 @@ Settle these in the increment that needs them, and write the answer as a `DD-NNN
 **Design notes.**
 
 - The name is the file stem in PascalCase plus `Store`. The rule is mechanical, so write it as a walk, not a convention in a comment: `store-naming.spec.ts` fails on a pair that drifts (SYM-01) and on a class that takes the `*State` name back (SYM-02).
-- 22.6's reason for leaving the classes alone was that a move and a symbol edit cannot be reviewed together (DD-931). That reason is about ordering, not design, and it no longer applies after the move landed. DD-934 supersedes that half of DD-931; the twelve-file set and the NMG-03 boundary stand.
+- 22.6's reason for leaving the classes alone was that a move and a symbol edit cannot be reviewed together (DD-931). That reason is about ordering, not design, and it no longer applies after the move landed. DD-934 supersedes that half of DD-931. The twelve-file set and the NMG-03 boundary stand.
 - Accepted spec pages keep the class names as written, the same rule DD-933 states for file names.
 
 **Rule ids:** `SYM-01` up to `SYM-02`. **DD:** 934.
@@ -178,14 +178,14 @@ Settle these in the increment that needs them, and write the answer as a `DD-NNN
 
 **Delivers:** one member order for every class in the webapp, held by a lint rule. A reader meets the class from the outside in: the static constants, the state (the injected doors first, then the public signals), the constructor, then the public methods above the private helpers.
 
-**The case this closes.** 22.6 and 22.7 made a store findable by name; a reader who opens one still met 26 classes interleaving access groups, 11 with a method between later fields, and 8 with a field after the constructor. The state is not where a reader looks first, and the helpers are not where the API belongs.
+**The case this closes.** 22.6 and 22.7 made a store findable by name. A reader who opens one still met 26 classes interleaving access groups, 11 with a method between later fields, and 8 with a field after the constructor. The state is not where a reader looks first, and the helpers are not where the API belongs.
 
 **Design notes.**
 
-- Every band runs public, protected, private, with one exception (DD-935): the `inject()` doors lead the field band. Field order executes — an initializer reads the fields above it — and 23 of the tree's same-run `this.X` reads put a public signal above the door it reads, so the doors stay first (ORD-04). The plugin's own default order is public fields first and was measured at those 23 breaks; it is not what the tree needs. Nothing between methods executes at construction, so the methods keep the plain public-to-private direction.
+- Every band runs public, protected, private, with one exception (DD-935): the `inject()` doors lead the field band. Field order executes. An initializer reads the fields above it. In 23 of the tree's same-run `this.X` reads, a public signal sits above the door it reads, so the doors stay first (ORD-04). The plugin's own default order is public fields first and was measured at those 23 breaks. It is not what the tree needs. Nothing between methods executes at construction, so the methods keep the plain public-to-private direction.
 - Nothing sorts alphabetically. Alphabetical order sorts names, not meaning, and applied to fields it is the initializer hazard wearing a tidy hat.
-- The rule is `@typescript-eslint/member-ordering` in the webapp's ESLint config, and `default: "never"` scopes it to classes — without that it silently inherits its stock order for interfaces and type literals.
-- The 42-file sweep was a one-off script in the git-ignored `tmp/`, sorting member text by the exact rank the rule computes so sweep and rule cannot disagree. The kept artefacts are the rule and the tests; nothing here rewrites source from CI.
+- The rule is `@typescript-eslint/member-ordering` in the webapp's ESLint config, and `default: "never"` scopes it to classes. Without that, it silently inherits its stock order for interfaces and type literals.
+- The 42-file sweep was a one-off script in the git-ignored `tmp/`, sorting member text by the exact rank the rule computes so sweep and rule cannot disagree. The kept artefacts are the rule and the tests. Nothing here rewrites source from CI.
 
 **Rule ids:** `ORD-01` up to `ORD-04`. **DD:** 935.
 
@@ -207,7 +207,7 @@ Numbers are claimed at merge time, and parallel branches collide. Reserve a bloc
 
 Specs go under `apps/aurelius-atlas-webapp/specs/22-N-<slug>/spec.md`, except 22.3, whose data-access half lives under `libs/angular/aurelius-atlas-data-access/specs/`. Roadmap rows go in `docs/architecture/conversion/index.md` as series 22. No increment here changes an answer a parity scenario can see, so expect zero `java-map.md` rows and zero `deviations.md` rows for the whole series.
 
-The four-partition rule is the one part of this work that may need an ADR. It records what the codebase already does well: which partition owns which state, and why a global store was not chosen. Writing it down before the next contributor invents a fifth partition is the cheapest time to do it. It starts as `Proposed`, and only a person marks it `Accepted`.
+The four-partition rule is the one part of this work that needs an ADR. It records what the codebase already does well: which partition owns which state, and why a global store was not chosen. Writing it down before the next contributor invents a fifth partition is the cheapest time to do it. It starts as `Proposed`, and only a person marks it `Accepted`.
 
 ## Verification
 

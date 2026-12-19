@@ -1,14 +1,14 @@
 # Documentation
 
-The documentation is Markdown under `docs/`, built by Zensical, checked by markdownlint and Prettier, and published on every merge to `main`. What good prose looks like is the [Writing Style](<https://aureliusenterprise.github.io/main/contributor-guide/writing-style/index.md>) guide; this page is the tooling around it.
+The documentation is Markdown under `docs/`. Zensical builds it, and markdownlint and Prettier check it. The site publishes on every merge to `main`. The [Writing Style](<https://aureliusenterprise.github.io/main/contributor-guide/writing-style/index.md>) guide defines good prose. This page describes the tooling around it.
 
 ## Tools
 
-The documentation is built using [Zensical](<https://zensical.org/>), a static site generator built by the creators of Material for MkDocs. It converts Markdown files into a website and reads the existing `mkdocs.yaml` configuration.
+The documentation uses [Zensical](<https://zensical.org/>), a static site generator from the creators of Material for MkDocs. It converts Markdown files into a website and reads the existing `mkdocs.yaml` configuration.
 
-Markdown is a lightweight markup language with plain-text formatting syntax. Refer to the [Markdown Guide](<https://www.markdownguide.org>) for more information on how to use Markdown.
+Markdown is a lightweight markup language with plain-text formatting syntax. See the [Markdown Guide](<https://www.markdownguide.org>) for instructions on how to use Markdown.
 
-The documentation uses the Material design, which is built into Zensical. Please review the [Zensical documentation](<https://zensical.org/docs/>) for guidance on how to use its various features.
+The documentation uses the Material design, which is built into Zensical. See the [Zensical documentation](<https://zensical.org/docs/>) for guidance on its features.
 
 ## Running the Documentation
 
@@ -16,9 +16,9 @@ The documentation uses the Material design, which is built into Zensical. Please
 >
 > **Prerequisites**
 >
-> Ensure you have [set up your development environment](<https://aureliusenterprise.github.io/main/contributor-guide/development-environment/index.md>) before running the documentation.
+> [Set up your development environment](<https://aureliusenterprise.github.io/main/contributor-guide/development-environment/index.md>) before you run the documentation.
 
-To view the documentation locally, you can use the following command:
+To view the documentation locally, run this command:
 
 ```
 nx docs
@@ -32,9 +32,9 @@ The webapp's development configuration points its header's Documentation link at
 
 To add a new page to the documentation, create a new Markdown file in the `docs` directory.
 
-Next, update the `nav` section in the `mkdocs.yaml` file to include the new page. The `nav` section defines the structure of the documentation and the order in which the pages are displayed in the navigation bar.
+Update the `nav` section in the `mkdocs.yaml` file to include the new page. The `nav` section defines the structure of the documentation and the order in which the pages appear in the navigation bar.
 
-Please ensure that the folder structure in the `docs` directory matches the structure defined in the `nav` section.
+Make sure that the folder structure in the `docs` directory matches the structure defined in the `nav` section.
 
 ## Architecture Pages
 
@@ -62,28 +62,28 @@ Significant technical and organisational decisions are recorded as [Architecture
 
 ## Linting
 
-This project is configured to use [markdownlint](<https://github.com/DavidAnson/markdownlint>) to ensure consistent Markdown styling and formatting across the documentation. The linter is automatically run when you commit changes to the repository.
+The project uses [markdownlint](<https://github.com/DavidAnson/markdownlint>) to check Markdown styling and formatting across the documentation. The linter runs automatically when you commit changes to the repository.
 
-You can configure the linter rules in the `.markdownlint.json` file. Refer to the [markdownlint rules](<https://github.com/DavidAnson/markdownlint?tab=readme-ov-file#rules--aliases>) for more information on the available rules.
+Configure the linter rules in the `.markdownlint.json` file. See the [markdownlint rules](<https://github.com/DavidAnson/markdownlint?tab=readme-ov-file#rules--aliases>) for the available rules.
 
 > [!TIP]
 >
 > **Use a Markdown Linter Extension**
 >
-> We recommend installing a Markdown linter extension in your editor to help identify and fix issues as you write. The development container is pre-configured with the [`markdownlint`](<https://marketplace.visualstudio.com/items?itemName=DavidAnson.vscode-markdownlint>) extension for Visual Studio Code.
+> You can install a Markdown linter extension in your editor to identify and fix issues as you write. The development container includes the [`markdownlint`](<https://marketplace.visualstudio.com/items?itemName=DavidAnson.vscode-markdownlint>) extension for Visual Studio Code.
 
 ## Formatting
 
-The documentation is formatted using [Prettier](<https://prettier.io/>), an opinionated code formatter that ensures consistent style across the project. Prettier is automatically run when you save a Markdown file in the editor.
+[Prettier](<https://prettier.io/>) is an opinionated code formatter. The documentation uses it to keep a consistent style across the project. Prettier runs automatically when you save a Markdown file in the editor.
 
-You can configure the formatting rules in the `.prettierrc.json` file. Refer to the [Prettier options](<https://prettier.io/docs/en/options.html>) for more information on the available options.
+Configure the formatting rules in the `.prettierrc.json` file. See the [Prettier options](<https://prettier.io/docs/en/options.html>) for the available options.
 
 ## Publishing the Documentation
 
-The documentation is published automatically when changes are merged into the `main` branch. A GitHub Action workflow is trigged to build the documentation and push it to the `public-docs` branch. The published documentation is hosted on GitHub Pages.
+The documentation publishes automatically when changes merge into the `main` branch. A GitHub Action workflow is triggered to build the documentation and push it to the `public-docs` branch. The published documentation is hosted on GitHub Pages.
 
-For review purposes, documentation is also published for pull requests. A link to the published documentation is provided as a comment on the pull request. This allows reviewers to view the changes in the documentation before merging the pull request. When the pull request is merged, this documentation is removed.
+Documentation also publishes for pull requests for review. A link to the published documentation appears as a comment on the pull request. Reviewers can view the documentation changes before they merge the pull request. The documentation is removed when the pull request is merged.
 
 ### Versioning
 
-This project uses [mike](<https://github.com/squidfunk/mike>) (the Zensical-compatible fork) to manage the documentation versions. Versions are defined by tags in the repository, and the documentation for each version is published to a separate directory. The `main` branch is aliased to the `latest` directory, which is the default version displayed on the website.
+This project uses [mike](<https://github.com/squidfunk/mike>) (the Zensical-compatible fork) to manage documentation versions. Tags in the repository define the versions. The documentation for each version publishes to a separate directory. The `main` branch is aliased to the `latest` directory, which is the default version displayed on the website.

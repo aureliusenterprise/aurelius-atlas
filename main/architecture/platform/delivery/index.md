@@ -1,6 +1,6 @@
 # Delivery
 
-How changes reach production: configuration, change control, testing, release, and deployment. Parts of this tree are already written ([Change Management](<https://aureliusenterprise.github.io/main/architecture/platform/delivery/change-management/index.md>), [Testing](<https://aureliusenterprise.github.io/main/architecture/platform/delivery/testing/index.md>)); the rest is filled per the map below.
+How changes reach production: configuration, change control, testing, release, and deployment. Parts of this tree are already written ([Change Management](<https://aureliusenterprise.github.io/main/architecture/platform/delivery/change-management/index.md>), [Testing](<https://aureliusenterprise.github.io/main/architecture/platform/delivery/testing/index.md>)). The rest is filled per the map below.
 
 | Page | Scope | Written by |
 | --- | --- | --- |

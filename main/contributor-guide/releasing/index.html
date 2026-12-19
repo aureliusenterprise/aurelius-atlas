@@ -7619,33 +7619,33 @@
 
 
 <h1 id="releasing">Releasing<a class="headerlink" href="#releasing" title="Permanent link">&para;</a></h1>
-<p>How to cut, publish, and document a release. The architecture rules — one versioned whole,
-promoted by a declared path — are
+<p>This page explains how to cut, publish, and document a release. The architecture rules are one versioned
+whole, promoted by a declared path. See
 <a href="../../architecture/platform/delivery/release-management/">Release Management</a> and
-<a href="../../architecture/adr/">ADRs 019/024/029</a>; this page is the mechanics.</p>
+<a href="../../architecture/adr/">ADRs 019/024/029</a>. The mechanics are below.</p>
 <h2 id="the-release-flow">The release flow<a class="headerlink" href="#the-release-flow" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>npm<span class="w"> </span>run<span class="w"> </span>prerelease<span class="w">    </span><span class="c1"># version + changelog + local rc tag; publishes nothing</span>
 npm<span class="w"> </span>run<span class="w"> </span>release<span class="w">       </span><span class="c1"># publish: version, changelog, tag, signed artifacts</span>
 </code></pre></div>
-<p>The version step is <code>nx release</code>: it reads conventional commits and bumps the workspace as one —
-the root <code>pyproject.toml</code> version, project versions, and the changelog. A non-conventional commit
-title poisons the changelog: entries are only as good as the titles, and <code>feat:</code>/<code>fix:</code> drive the
-version bump.</p>
+<p>The version step is <code>nx release</code>. It reads conventional commits and bumps the workspace as one. This includes
+the root <code>pyproject.toml</code> version, project versions, and the changelog. A non-conventional commit title
+poisons the changelog. Entries are only as good as the titles, and <code>feat:</code>/<code>fix:</code> drive the version
+bump.</p>
 <div class="admonition warning">
 <p class="admonition-title">A non-conventional commit title poisons the changelog</p>
 <p>A commit titled "fixes" contributes "fixes". Because the system releases as one versioned
 whole (<a href="../../architecture/adr/019-the-system-releases-as-one-versioned-whole/">ADR 019</a>),
-a miscategorised title releases a minor where a patch was meant — and the one-version rule
-makes that number every part's number.</p>
+a miscategorised title releases a minor where a patch was meant. The one-version rule makes that number
+every part's number.</p>
 </div>
 <p><code>npm run prerelease</code> runs <code>nx release --preid=rc --skip-publish</code>: it versions, writes the
 changelog, and cuts an <code>rc</code> tag locally, publishing nothing. The tag is for pulling a release
-candidate and testing it as an artifact; <code>npm run release</code> is the step that publishes and signs
+candidate and testing it as an artifact. <code>npm run release</code> is the step that publishes and signs
 (<a href="../../architecture/adr/029-shipped-artifacts-are-signed-and-their-origin-is-provable/">ADR 029</a>).</p>
 <div class="admonition note">
 <p class="admonition-title">The first release names its version</p>
 <p>Before the first <code>v*</code> tag exists, Nx cannot read the current version or the previous release ref
-from git. The version falls back to the disk (<code>fallbackCurrentVersionResolver: "disk"</code>); the
+from git. The version falls back to the disk (<code>fallbackCurrentVersionResolver: "disk"</code>). The
 changelog needs <code>--first-release</code>, which starts it at the first commit. The conventional-commits
 bump also moves past <code>0.1.0</code>. To make <code>v0.1.0</code> the first tag, name the version once:
 <code>npx nx release 0.1.0 --first-release --skip-publish</code>. An exact version ignores <code>--preid</code>, so to
@@ -7653,13 +7653,13 @@ iterate release candidates after it, use <code>npm run prerelease</code> (it cut
 and so on). After the first tag, <code>nx release</code> reads both from git as usual.</p>
 </div>
 <h2 id="what-publishing-runs">What publishing runs<a class="headerlink" href="#what-publishing-runs" title="Permanent link">&para;</a></h2>
-<p>Per project, <code>docker-build</code> produces the wheel (workspace libraries bundled) and the image; the
+<p>Per project, <code>docker-build</code> produces the wheel (workspace libraries bundled) and the image. The
 publish pipeline attaches a CycloneDX SBOM (<a href="../../architecture/adr/033-shipped-artifacts-carry-a-contents-inventory/">ADR 033</a>)
 and the signed artifacts are published so a deployment can promote the validated release along its
 declared path (<a href="../../architecture/adr/024-a-validated-release-is-promoted-by-a-declared-path/">ADR 024</a>).</p>
 <h2 id="publishing-the-documentation">Publishing the documentation<a class="headerlink" href="#publishing-the-documentation" title="Permanent link">&para;</a></h2>
-<p>The site publishes per tag via mike; <code>main</code> is aliased <code>latest</code> — details in
-<a href="../documentation/#publishing-the-documentation">Documentation</a>.</p>
+<p>The site publishes per tag via mike. <code>main</code> is aliased <code>latest</code>. See
+<a href="../documentation/#publishing-the-documentation">Documentation</a> for details.</p>
 
 
 

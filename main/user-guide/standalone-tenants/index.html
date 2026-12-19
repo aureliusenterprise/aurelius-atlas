@@ -7755,7 +7755,7 @@
 <a href=".././standalone-server/">Standalone Server</a> with tenancy on. One command does it: <code>docker/bin/tenant.sh</code> makes
 the tenant, its people and, if you name one, its sample catalogue. You edit no file. The tenant and its people
 live in the store and in Keycloak, which the stack keeps across restarts until <code>down -v</code> (15.7). The example
-tenant is <code>globex</code>; replace it with yours throughout.</p>
+tenant is <code>globex</code>. Replace it with yours throughout.</p>
 <div class="admonition note">
 <p class="admonition-title">Before you start</p>
 <ul>
@@ -7805,9 +7805,9 @@ keep no copy.</p>
 bash<span class="w"> </span>docker/bin/tenant.sh<span class="w"> </span>add<span class="w"> </span>globex<span class="w"> </span>--users<span class="w"> </span>all<span class="w"> </span>--sample<span class="w"> </span>small<span class="w">   </span><span class="c1"># three users and the small sample</span>
 </code></pre></div>
 <p><code>samples</code> lists the export ZIPs in the stack's sample folder, <code>SAMPLE_DIR</code>, by name without <code>.zip</code>, such as
-<code>sample_data</code>, <code>small</code> and <code>only_gov_quality</code>. A name it doesn't list is refused before anything is done.</p>
-<p>Running <code>add</code> again is safe. A tenant that exists is left as it is and gets no sample; the command makes only
-the users it is missing, and a user that exists keeps their password, so none is printed for them.</p>
+<code>sample_data</code>, <code>small</code> and <code>only_gov_quality</code>. A name that it does not list is refused before anything is done.</p>
+<p>Running <code>add</code> again is safe. A tenant that exists is left as it is and gets no sample. The command makes only
+the missing users. A user that exists keeps their password, so none is printed for them.</p>
 <h2 id="add-more-people">Add more people<a class="headerlink" href="#add-more-people" title="Permanent link">&para;</a></h2>
 <p>Add a person to a tenant with their role:</p>
 <div class="highlight"><pre><span></span><code>bash<span class="w"> </span>docker/bin/tenant.sh<span class="w"> </span>user<span class="w"> </span>globex<span class="w"> </span>add<span class="w"> </span>jane<span class="w"> </span>--role<span class="w"> </span>steward<span class="w"> </span>--email<span class="w"> </span>jane@globex.example
@@ -7834,10 +7834,10 @@ the users it is missing, and a user that exists keeps their password, so none is
 </tr>
 </tbody>
 </table>
-<p>A new person gets a temporary password in the summary, as above; the email is <code>&lt;username&gt;@example.com</code> unless
-you give one. A person the realm has already, such as a member of another tenant, joins this tenant too and keeps
-their password. The role <code>atlas</code> grants the groups, not the tenant's administration: to make someone a tenant
-administrator, run <code>bash docker/bin/tenant.sh admin globex add jane</code>.</p>
+<p>A new person gets a temporary password in the summary, as above. The email is <code>&lt;username&gt;@example.com</code> unless
+you give one. A person who already exists in the realm, such as a member of another tenant, joins this tenant
+too and keeps their password. The role <code>atlas</code> grants the groups, not the tenant's administration. To make
+someone a tenant administrator, run <code>bash docker/bin/tenant.sh admin globex add jane</code>.</p>
 <p>To take a person out of a tenant, with their groups and administration there:</p>
 <div class="highlight"><pre><span></span><code>bash<span class="w"> </span>docker/bin/tenant.sh<span class="w"> </span>user<span class="w"> </span>globex<span class="w"> </span>remove<span class="w"> </span>jane
 </code></pre></div>
@@ -7849,31 +7849,31 @@ administrator, run <code>bash docker/bin/tenant.sh admin globex add jane</code>.
 Keycloak asks for a new one, then the webapp opens globex's catalogue without asking for a tenant.</p>
 <div class="admonition note">
 <p class="admonition-title">A sign-in refused right after the start</p>
-<p>A new Keycloak signs with new keys. The server reads them again within a minute of seeing a token it can't
-verify, so a sign-in in that minute can fail; try again.</p>
+<p>A new Keycloak signs with new keys. The server reads them again within a minute of seeing a token that it
+cannot verify. A sign-in in that minute can fail. Try again.</p>
 </div>
 <h2 id="the-tenants-dashboards">The tenant's dashboards<a class="headerlink" href="#the-tenants-dashboards" title="Permanent link">&para;</a></h2>
 <p><code>add</code>, <code>user add</code> and <code>user remove</code> keep the tenant's Grafana organization in step: its data sources, which
 read the tenant's indices alone, and its dashboards <em>catalogue</em> and <em>activity</em>. Its Viewers are the tenant's
-people with the role <code>atlas</code> or <code>steward</code>, and the operators the tenant trusts; a <code>scientist</code> doesn't see
-them. Those people find "Dashboards" in the webapp's account menu, under "Switch tenant": it opens the
-tenant's catalogue in Grafana in a new tab. Grafana is also at <code>https://localhost:9000/grafana/</code>. A person in
-more than one tenant switches between them with Grafana's organization menu; operators also see the main
-organization, with the stack's own telemetry.</p>
+people with the role <code>atlas</code> or <code>steward</code>, and the operators that the tenant trusts. A <code>scientist</code> does not see
+them. Those people find "Dashboards" in the webapp's account menu, under "Switch tenant". It opens the tenant's
+catalogue in Grafana in a new tab. Grafana is also at <code>https://localhost:9000/grafana/</code>. A person in more than
+one tenant switches between them with Grafana's organization menu. Operators also see the main organization,
+with the stack's own telemetry.</p>
 <p>People added or removed in Keycloak's console, not with the command, reach Grafana with:</p>
 <div class="highlight"><pre><span></span><code>bash<span class="w"> </span>docker/bin/tenant.sh<span class="w"> </span>grafana<span class="w"> </span>sync
 </code></pre></div>
-<p>It also deletes the Grafana users who are no tenant's Viewer any more and aren't operators. A role changed in
+<p>It also deletes the Grafana users who are no tenant's Viewer any more and are not operators. A role changed in
 Keycloak's console reaches Grafana the same way, and the webapp's menu at the person's next sign-in.</p>
 <h2 id="who-manages-classifications">Who manages classifications<a class="headerlink" href="#who-manages-classifications" title="Permanent link">&para;</a></h2>
 <p>The tenant's Classifications overview, a window the Admin menu (left of the settings gear) opens over the
-current screen, creates, renames and deletes its classifications, and limits each to the entity types it may
-tag. A type can be dropped from that list only while no entity of that type carries the classification.
-It is open to the members of the tenant's group <code>atlas-classifications</code>, which changes classifications and
-no other kind of type, and to those of <code>atlas-types</code>, which changes every kind. A person added with the role
-<code>atlas</code> is in both. To let someone else manage classifications, a steward for example, add them to the
-tenant's <code>atlas-classifications</code> group in Keycloak's admin console, under the tenant's organization; they
-see the page at their next sign-in.</p>
+current screen. It creates, renames, and deletes classifications. It limits each classification to the entity
+types that it can tag. A type can be dropped from that list only while no entity of that type carries the
+classification. Members of the tenant's group <code>atlas-classifications</code> can change classifications and no other
+kind of type. Members of <code>atlas-types</code> can change every kind. A person added with the role <code>atlas</code> is in both
+groups. To let someone else manage classifications, such
+as a steward, add them to the tenant's <code>atlas-classifications</code> group in Keycloak's admin console, under the
+tenant's organization. They see the page at their next sign-in.</p>
 <p>A tenant made before the group existed gets it with:</p>
 <div class="highlight"><pre><span></span><code>bash<span class="w"> </span>docker/bin/tenant.sh<span class="w"> </span>operators
 </code></pre></div>
@@ -7883,9 +7883,9 @@ they keep the page through <code>atlas-types</code>.</p>
 <div class="highlight"><pre><span></span><code>bash<span class="w"> </span>docker/bin/tenant.sh<span class="w"> </span>remove<span class="w"> </span>globex
 </code></pre></div>
 <p><code>remove</code> deletes the tenant's indices, about a minute after the server stops serving it, then its
-organization, its Grafana organization and its record. Its people stay in Keycloak, members of no tenant;
-delete them in Keycloak's admin console at <code>https://localhost:9000/auth/admin/</code> if they should go too, and run
-<code>bash docker/bin/tenant.sh grafana sync</code> to delete them from Grafana.</p>
+organization, its Grafana organization, and its record. Its people stay in Keycloak as members of no tenant.
+Delete them in Keycloak's admin console at <code>https://localhost:9000/auth/admin/</code> if you want to remove them too,
+and run <code>bash docker/bin/tenant.sh grafana sync</code> to delete them from Grafana.</p>
 <h2 id="the-seeded-tenants-demo-and-acme">The seeded tenants demo and acme<a class="headerlink" href="#the-seeded-tenants-demo-and-acme" title="Permanent link">&para;</a></h2>
 <p><code>bash docker/bin/provision-tenants.sh</code> seeds the tenants demo, with the sample <code>sample_data</code>, and acme, each
 with its three users. Unlike the tenants the command adds, their users have fixed passwords,

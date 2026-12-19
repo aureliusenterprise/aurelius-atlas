@@ -16,7 +16,7 @@ A condition that matters to the business has a named trigger and a named destina
 
 The system already produces its own picture and gathers it in one place: traces, metrics, and logs from every part meet at a collection point the system runs itself ([016](<https://aureliusenterprise.github.io/main/architecture/adr/016-the-system-observes-itself-internally/index.md>), [034](<https://aureliusenterprise.github.io/main/architecture/adr/034-signals-meet-at-one-replaceable-collection-point/index.md>)). That arrangement made the picture available wherever the system runs. **It says nothing about anyone looking.**
 
-Today nobody is told anything. The collection point holds the signals and a person reads them when they already suspect something — so the system's failures are discovered by whoever notices a symptom, usually a person outside the system, after the fact. The collection point's own storage can fill, a part can stop emitting and the picture simply goes quiet, **and neither event announces itself.**
+Today nobody is told anything. The collection point holds the signals and a person reads them when they already suspect something — so the system's failures are discovered by whoever notices a symptom, usually a person outside the system, after the fact. The collection point's own storage can fill, a part can stop emitting and the picture goes quiet, **and neither event announces itself.**
 
 The tension is between noticing and noise: **a trigger for everything trains people to ignore triggers, and an ignored trigger is worse than none because it carries a false promise.**
 
@@ -73,6 +73,6 @@ Any acceptable arrangement must deliver:
 
 > [!NOTE]
 >
-> **Why is silence a trigger — isn't quiet normal?**
+> **Why is silence a trigger when quiet is normal?**
 >
 > Quiet is normal; *unexplained* quiet is the failure. A part that stops emitting and a collection point that stops receiving make the picture look healthy-by-absence (R3) — the one failure mode where "nothing to report" is indistinguishable from "no way to report." A heartbeat turns that ambiguity into an event.

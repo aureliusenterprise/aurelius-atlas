@@ -73,6 +73,6 @@ Any acceptable arrangement must deliver:
 
 > [!NOTE]
 >
-> **Isn't 'no availability promise' permission to ignore resilience?**
+> **Is not 'no availability promise' permission to ignore resilience?**
 >
 > It reads that way, and that reading is the record's named risk — R6 marks deployment guidance as advice precisely so the honest answer is not a shrug, and R3 makes the system *enable* resilience even while not promising it. What the system refuses is the unbacked claim: a promise with no mechanism moves the failure from the machine to the trust.

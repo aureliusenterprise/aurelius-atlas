@@ -7755,10 +7755,10 @@
 
 
 <h1 id="write-quality-rules">Write quality rules<a class="headerlink" href="#write-quality-rules" title="Permanent link">&para;</a></h1>
-<p>A quality rule is data you author, not a setting. You write one here and read its result on the quality
+<p>A quality rule is data that you author, not a setting. You write one here and read its result on the quality
 screens. This page holds the shape of a rule and the fixed list of checks behind it. For what a score means
-once the rule runs, see <a href="../check-data-quality/">Check data quality</a>. The examples run on the imported sample
-catalogue, signed in as <code>demo_steward</code>, who can write.</p>
+once the rule runs, see <a href="../check-data-quality/">Check data quality</a>. The examples use the imported sample
+catalogue and the <code>demo_steward</code> account, who can write.</p>
 <h2 id="a-rule-is-data">A rule is data<a class="headerlink" href="#a-rule-is-data" title="Permanent link">&para;</a></h2>
 <p>A rule stores a small set of values. The editor collects them:</p>
 <table>
@@ -7910,28 +7910,28 @@ it measures a set of rows. A verdict is a yes or no about one record, made by th
 a rule the server can read proceeds. If the shape is wrong, the checker answers with a reason, the drawer
 stays open, and your edits are kept. The reason names what is wrong, for example a missing parameter or a
 threshold outside the range.</p>
-<p>The webapp catches the obvious cases before it even asks the server. With no name, the field shows
+<p>The webapp catches common cases before it asks the server. With no name, the field shows
 <strong>Name is required.</strong> With a missing parameter, a notice reads <strong>This entity can't be saved because one or
 more required fields are missing.</strong></p>
 <h2 id="two-governance-kinds-you-can-read-but-not-edit">Two governance kinds you can read but not edit<a class="headerlink" href="#two-governance-kinds-you-can-read-but-not-edit" title="Permanent link">&para;</a></h2>
 <p>The catalogue also holds two governance kinds, <strong>Attribute present</strong> and <strong>Attribute not empty</strong>, which
 judge one record and answer yes or no. Each accepts an extra <strong>Any Of</strong> value, which lets a second attribute
-satisfy the check. That pair stands in for an OR: the rule passes if either attribute is there.</p>
+satisfy the check. The pair provides an OR check: the rule passes if either attribute is present.</p>
 <p>The rule form above does not edit these two kinds today. You can read a governance rule on its page, in
 <a href="../check-data-quality/">Check data quality</a>, but you cannot author one in the webapp yet. An operator can
 import them.</p>
 <h2 id="retire-a-rule-by-switching-it-off">Retire a rule by switching it off<a class="headerlink" href="#retire-a-rule-by-switching-it-off" title="Permanent link">&para;</a></h2>
-<p>To stand a rule down, clear its <strong>Active</strong> switch. The rule stops being scored, disappears from verdicts and
-rule lists, and keeps its score history and its link to the fields. Switch it back on to bring it back.</p>
-<p>The drawer also carries a <strong>Delete</strong> for every record, including a rule: a danger button you hold for three
-seconds. Reach for <strong>Active</strong> off first, because it keeps the history and is easy to undo. Use <strong>Delete</strong>
-only when the rule should not exist at all.</p>
+<p>To retire a rule, clear its <strong>Active</strong> switch. The rule stops being scored and disappears from verdicts and rule
+lists. It keeps its score history and its link to the fields. Switch it back on to restore it.</p>
+<p>The drawer also has a <strong>Delete</strong> button for every record, including a rule. Hold it for three seconds. Clear
+<strong>Active</strong> first because it keeps the history and can be undone. Use <strong>Delete</strong> only when the rule must not
+exist.</p>
 <div class="admonition warning">
 <p class="admonition-title">The sample rules cannot demo this form</p>
 <p>The sample catalogue's 50 quality rules come from an older system and store their check as a free-text
-expression, not as one of the ten kinds. None of them opens in the rule form; they open in the plain
-attribute form instead. So there is no sample rule to inspect here. Author a fresh rule as <code>demo_steward</code>
-to see the form, then clear its <strong>Active</strong> switch or <strong>Delete</strong> it.</p>
+expression, not as one of the ten kinds. None of them opens in the rule form. They open in the plain
+attribute form instead. There is no sample rule to inspect here. Author a fresh rule as <code>demo_steward</code> to see
+the form. Then clear its <strong>Active</strong> switch or <strong>Delete</strong> it.</p>
 </div>
 <h2 id="try-it-on-the-sample">Try it on the sample<a class="headerlink" href="#try-it-on-the-sample" title="Permanent link">&para;</a></h2>
 <ol>
@@ -7939,10 +7939,9 @@ to see the form, then clear its <strong>Active</strong> switch or <strong>Delete
 <li>Choose the type <strong>Data Quality</strong>.</li>
 <li>Name the rule, pick the kind <strong>Not empty</strong>, and set a threshold.</li>
 <li>Save. The rule page opens at its new address. Its scores come when the governance worker runs.</li>
-<li>To tidy up, open the rule, clear <strong>Active</strong>, and save.</li>
+<li>To clean up, open the rule, clear <strong>Active</strong>, and save.</li>
 </ol>
-<p>To read what that rule will report once it runs, go to
-<a href="../check-data-quality/">Check data quality</a>.</p>
+<p>To read what that rule reports once it runs, go to <a href="../check-data-quality/">Check data quality</a>.</p>
 
 
 

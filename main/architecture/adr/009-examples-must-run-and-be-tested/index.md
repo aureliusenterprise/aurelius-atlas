@@ -4,7 +4,7 @@
 - **Date:** 2026-10-06
 - **Deciders:** Aurelius Enterprise
 
-Every example is a working implementation, verified by tests the pipeline runs against real services. An example that can't hold that bar is removed, not annotated.
+Every example is a working implementation, verified by tests the pipeline runs against real services. An example that cannot hold that bar is removed, not annotated.
 
 ## Decision
 

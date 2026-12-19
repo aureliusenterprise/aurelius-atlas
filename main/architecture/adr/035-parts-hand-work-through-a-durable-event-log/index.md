@@ -36,7 +36,7 @@ Any acceptable arrangement must deliver:
 
 - **Direct calls between parts only.** Each part calls the next by name. It fails R1 — the caller must know and reach the callee now — R3, because a new reader means changing the writer, and R4, because every new consumer is new wiring in an existing part.
 - **A shared store as the medium.** Parts meet by reading and writing common tables. It fails R2: a table shows the current state, not the ordered record of what happened, so a late or recovered part cannot replay what it missed; and it ties every reader to one shape at once.
-- **Ad hoc integration per pair.** Each connection is built when a need appears. It fails R4 and R6 — the wiring is bespoke and the record is whatever the pair privately agreed, so removing a part can strand it.
+- **Ad hoc integration per pair.** Each connection is built when a need appears. It fails R4 and R6 — the wiring is custom and the record is whatever the pair privately agreed, so removing a part can strand it.
 - **Do nothing (each part chooses).** It costs nothing today and lets the cheapest local answer win; it fails R1 and R4 by default, because the default becomes a direct call and joining the system means touching parts that already work.
 
 ## Tradeoffs

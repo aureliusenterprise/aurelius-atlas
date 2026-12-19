@@ -7797,7 +7797,7 @@
 
 <h1 id="deployment-runbook">Deployment runbook<a class="headerlink" href="#deployment-runbook" title="Permanent link">&para;</a></h1>
 <p>Install Aurelius Atlas into a Kubernetes cluster. The system's shape and the
-reasoning behind it are in the <a href="../">deployment reference</a>; this page is
+reasoning behind it are in the <a href="../">deployment reference</a>. This page is
 the sequence to run, including every DNS, certificate, and rename edge. For
 the shorter guided path, see
 <a href="../../../user-guide/deployment/">Deploy to Kubernetes</a> in the user guide.</p>
@@ -7805,7 +7805,7 @@ the shorter guided path, see
 <ul>
 <li><strong>kubectl</strong> + a cluster context. Minikube: start it and run
   <code>minikube tunnel</code> in a second terminal (the Gateway gets an external IP
-  through it); add <code>atlas.test</code> (the product), <code>auth.atlas.test</code> (and
+  through it). Add <code>atlas.test</code> (the product), <code>auth.atlas.test</code> (and
   <code>dashboard.atlas.test</code>, <code>observability.atlas.test</code> if enabled) to <code>/etc/hosts</code>
   pointing at <code>127.0.0.1</code> (CHT-135, ADR 069).</li>
 <li>
@@ -7834,15 +7834,15 @@ kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> <
   signs every certificate from its private CA by default, and a browser
   does not trust that CA. When the edge serves hosts the public internet
   visits, set <code>global.gateway.edge.issuerRef</code> to a cluster issuer the
-  browsers already trust. Before the first install of that posture:
-  enable your cluster's managed-Gateway TLS APIs (on GKE, the Certificate
-  Manager API — the Gateway refuses TLS and health-check features without
-  it); create a DNS-01 <code>ClusterIssuer</code> (Let's Encrypt needs public DNS for
-  every enabled browser host — <code>app</code>, <code>auth</code>, and any <code>dashboard</code> or
-  <code>o11y</code> host); and set <code>global.gateway.healthCheck.enabled=true</code> on GKE,
-  where the plain-HTTP default probe never passes a TLS-only backend. The
-  overlay <code>helm/environments/gke.yaml</code> sets all three. A stock or on-cluster
-  CA deployment needs none of this.</p>
+  browsers already trust. Before the first install of that posture, enable your
+  cluster's managed-Gateway TLS APIs. On GKE, enable the Certificate Manager
+  API. The Gateway refuses TLS and health-check features without it. Create a
+  DNS-01 <code>ClusterIssuer</code>. Let's Encrypt needs public DNS for every enabled
+  browser host: <code>app</code>, <code>auth</code>, and any <code>dashboard</code> or <code>o11y</code> host. Set
+  <code>global.gateway.healthCheck.enabled=true</code> on GKE, where the plain-HTTP
+  default probe never passes a TLS-only backend. The overlay
+  <code>helm/environments/gke.yaml</code> sets all three. A stock or on-cluster CA
+  deployment needs none of this.</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># GKE: the APIs a TLS edge needs beyond Gateway itself.</span>
 gcloud<span class="w"> </span>services<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>certificatemanager.googleapis.com
 </code></pre></div>
@@ -7883,11 +7883,11 @@ kubectl<span class="w"> </span>create<span class="w"> </span>secret<span class="
 </code></pre></div>
 </li>
 <li>
-<p><strong>trust-manager</strong> (DD-652, with the gateway on — the default): the
+<p><strong>trust-manager</strong> (DD-652, with the gateway on, the default): the
   backend-CA sync. The chart renders one <code>Bundle</code> per release, and the
   trust-manager controller copies the CA Secret into the ConfigMap the
   BackendTLSPolicies pin. Install it with its <strong>trust namespace</strong> set to
-  the namespace the system installs into — trust-manager reads Bundle
+  the namespace the system installs into. Trust-manager reads Bundle
   sources only from that one namespace, and the namespace must exist
   before the install:</p>
 <div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>create<span class="w"> </span>namespace<span class="w"> </span>atlas<span class="w"> </span>--dry-run<span class="o">=</span>client<span class="w"> </span>-o<span class="w"> </span>yaml<span class="w"> </span><span class="p">|</span><span class="w"> </span>kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>-
@@ -7898,19 +7898,19 @@ helm<span class="w"> </span>upgrade<span class="w"> </span>--install<span class=
 </code></pre></div>
 <p>Its webhook certificate comes from the cert-manager already installed
 above. Without this controller, <code>helm install</code> of the umbrella fails
-on the missing <code>Bundle</code> CRD — install it before the first install, and
+on the missing <code>Bundle</code> CRD. Install it before the first install, and
 before any upgrade of a release older than the switch.</p>
 </li>
 <li>
 <p><strong>The issuer decision is permanent.</strong> The Keycloak issuer URL derives from
-  <code>global.domain</code> and tokens embed it; changing it after entities exist
+  <code>global.domain</code> and tokens embed it. Changing it after entities exist
   invalidates every token. Choose the domain at first install.</p>
 </li>
 <li>
 <p><strong>Split-horizon DNS for the issuer</strong> (DD-265, with <code>atlas-observability</code>
   enabled): in-cluster producers (the collector's OIDC validator, the apps'
-  OTLP mints, the store pullers) reach the issuer over its <strong>public</strong> name —
-  <code>auth.&lt;domain&gt;</code> — so that name must resolve to the Keycloak Service
+  OTLP mints, the store pullers) reach the issuer over its <strong>public</strong> name
+  (<code>auth.&lt;domain&gt;</code>). That name must resolve to the Keycloak Service
   inside the cluster too (the cluster port of the dev stack's per-producer
   <code>extra_hosts</code>). A real deployment's DNS usually does this already:
   <code>atlas.test</code> is your domain, and its internal view points at the cluster.
@@ -7937,7 +7937,7 @@ gcloud<span class="w"> </span>dns<span class="w"> </span>record-sets<span class=
 <p>The private zone is authoritative for the whole apex in-cluster, so
 every other host under it needs a record too, or it answers nothing. Add
 the webapp host and a catch-all pointing at the Gateway IP (browsers keep
-the public view; only pods in the network see this one):</p>
+the public view. Only pods in the network see this one):</p>
 <div class="highlight"><pre><span></span><code>gcloud<span class="w"> </span>dns<span class="w"> </span>record-sets<span class="w"> </span>create<span class="w"> </span>&lt;domain&gt;.<span class="w"> </span>--zone<span class="o">=</span>atlas-internal<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>--type<span class="o">=</span>A<span class="w"> </span>--rrdatas<span class="o">=</span>&lt;gateway-ip&gt;<span class="w"> </span>--ttl<span class="o">=</span><span class="m">300</span>
 gcloud<span class="w"> </span>dns<span class="w"> </span>record-sets<span class="w"> </span>create<span class="w"> </span><span class="s2">"*.&lt;domain&gt;."</span><span class="w"> </span>--zone<span class="o">=</span>atlas-internal<span class="w"> </span><span class="se">\</span>
@@ -7958,12 +7958,12 @@ breaks a private-CA pin across the load balancer (DD-651).</p>
 <span class="w">  </span>-d<span class="w"> </span><span class="nv">grant_type</span><span class="o">=</span>client_credentials<span class="w"> </span>-d<span class="w"> </span><span class="nv">client_id</span><span class="o">=</span>otel-atlas-server<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-d<span class="w"> </span><span class="nv">client_secret</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>kubectl<span class="w"> </span>-n<span class="w"> </span>atlas<span class="w"> </span>get<span class="w"> </span>secret<span class="w"> </span>atlas-otel-clients<span class="w"> </span>-o<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{.data.otel-atlas-server}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>base64<span class="w"> </span>-d<span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span><span class="s1">','</span><span class="w"> </span><span class="s1">'\n'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-A1<span class="w"> </span><span class="s1">'"iss"'</span>
 </code></pre></div>
-<p>The <code>iss</code> must be <code>https://auth.atlas.test/realms/aurelius-atlas</code> — no
-port, no Service name. (<code>aurelius-atlas</code> is <code>global.realm</code>'s default — the
-hardened realm the chart imports, DD-273. Like the issuer hostname, the
-realm name is first-boot-immutable: Keycloak pins the realm's issuer when
+<p>The <code>iss</code> must be <code>https://auth.atlas.test/realms/aurelius-atlas</code>. It has
+no port and no Service name. (<code>aurelius-atlas</code> is <code>global.realm</code>'s default,
+the hardened realm the chart imports, DD-273. Like the issuer hostname, the
+realm name is first-boot-immutable. Keycloak pins the realm's issuer when
 it creates the realm, so <code>global.realm</code> must be final before the first
-install; renaming it later needs a realm rebuild. <code>master</code> is the dev
+install. Renaming it later needs a realm rebuild. <code>master</code> is the dev
 escape hatch, not a cluster default.)</p>
 </li>
 </ul>
@@ -7977,7 +7977,7 @@ escape hatch, not a cluster default.)</p>
 charts first, then install the local chart: <code>helm dep update helm</code>, followed
 by <code>helm install atlas helm -f …</code>.</p>
 <p>Before installing a version, verify the chart artifact carries this
-project's publish-workflow signature (CHT-95 — the same keyless identity
+project's publish-workflow signature (CHT-95, the same keyless identity
 the release's images carry):</p>
 <div class="highlight"><pre><span></span><code>cosign<span class="w"> </span>verify<span class="w"> </span>ghcr.io/aureliusenterprise/charts/aurelius-atlas:&lt;chart-version&gt;<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>--certificate-identity-regexp<span class="w"> </span><span class="s1">'^https://github\.com/aureliusenterprise/aurelius-atlas/\.github/workflows/publish\.yaml@'</span><span class="w"> </span><span class="se">\</span>
@@ -7987,38 +7987,37 @@ the release's images carry):</p>
 nine third-party images (Keycloak, Postgres, Elasticsearch, Prometheus,
 Loki, Tempo, Grafana, the collector, curl) are digest-pinned inside it, so
 an install pulls exactly those manifests. Aurelius images stay
-tag-referenced (<code>:&lt;release&gt;</code> tags written only by the signed publish chain)
-— the chart signature names the release, and the chart version itself is
+tag-referenced (<code>:&lt;release&gt;</code> tags written only by the signed publish chain).
+The chart signature names the release, and the chart version itself is
 immutable in the registry. An operator who wants to freeze one own image
 to a digest can set its <code>image.digest</code> (e.g. <code>atlas-server.image.digest=
-sha256:&lt;hex&gt;</code>); the field exists for that, and a set digest always wins
+sha256:&lt;hex&gt;</code>). The field exists for that, and a set digest always wins
 over the tag. Enforcing signatures <strong>at admission</strong> (a cluster policy
 rejecting unverified images) is deliberately left to the operator: the
 mechanism is cluster posture, not chart content.</p>
 <p>The umbrella generates the credentials (Elasticsearch password, Keycloak
 admin/DB passwords, the OTel ingest client secrets, legacy token) at first
-install and preserves them across upgrades; retrieve them with
+install and preserves them across upgrades. Retrieve them with
 <code>kubectl get secret</code>. On the hardened realm, <code>&lt;release&gt;-otel-clients</code>
-carries <strong>one key per ingest client</strong> — <code>otel-atlas-server</code>,
+carries <strong>one key per ingest client</strong>: <code>otel-atlas-server</code>,
 <code>otel-data2model</code>, <code>otel-elasticsearch</code>, <code>otel-keycloak</code>,
 <code>otel-lineage-model</code>, <code>otel-postgres</code>, <code>otel-validate-entity</code> (CHT-88,
-DD-277) — each generated and preserved independently; <code>master</code> keeps the
+DD-277). Each is generated and preserved independently. <code>master</code> keeps the
 single shared <code>OTEL_INGEST_CLIENT_SECRET</code> key. To rotate one leaked
 producer's credential, supply its new value and upgrade
 (<code>--set secrets.otelClients.clients.&lt;client-id&gt;=&lt;secret&gt;</code> or its
 <code>clients:</code> values entry), then re-import the realm or reset that one
 client's secret in the Keycloak console (the import applies at first boot
-only) and restart the producer — the other six clients are untouched
+only) and restart the producer. The other six clients are untouched
 either way, which is the point of the per-client shape.</p>
 <blockquote>
 <p>[!WARNING]
-With <code>--wait</code> (or <code>--atomic</code>), a workload that never reaches Ready — a
-crash-loop, a Secret the chart expects but nobody created — burns the full
-<code>--timeout</code> and leaves the release stuck at <code>pending-install</code>; every later
-<code>helm upgrade</code> then fails with "another operation … is in progress" until
-<code>helm uninstall atlas -n atlas</code> clears it (DD-298). Fix the cause (check
-<code>kubectl -n atlas get pods</code> / <code>helm history atlas -n atlas</code>), then
-uninstall and reinstall — do not wait the release out.</p>
+With <code>--wait</code> (or <code>--atomic</code>), a workload that never reaches Ready burns the full
+<code>--timeout</code>. A crash-loop or a Secret the chart expects but nobody created can cause this.
+The release stays at <code>pending-install</code>. Every later <code>helm upgrade</code> then fails with
+"another operation … is in progress" until <code>helm uninstall atlas -n atlas</code> clears it (DD-298).
+Fix the cause (check <code>kubectl -n atlas get pods</code> / <code>helm history atlas -n atlas</code>), then
+uninstall and reinstall. Do not wait the release out.</p>
 </blockquote>
 <p>An install whose realm was imported before increment 10.18 keeps Keycloak's own
 look after an upgrade: the upgrade brings the Aurelius theme's files, but the
@@ -8063,21 +8062,21 @@ request-derived again, and the client's registered
 <code>http://localhost:3000/login/generic_oauth</code> completes the login (DD-276).
 With the host on, a forwarded port redirects to the public host instead.
 The generated local admin (<code>&lt;release&gt;-grafana-admin</code>, keys <code>user</code>/<code>password</code>
-via <code>kubectl get secret</code>) is the account-recovery credential — use it only
+via <code>kubectl get secret</code>) is the account-recovery credential. Use it only
 when the realm path is broken. Keycloak's 8443 NetworkPolicy admits Grafana
-for the token exchange (CHT-86); if the login redirects but never completes,
+for the token exchange (CHT-86). If the login redirects but never completes,
 check that hop first. The OIDC call needs the private CA in the pod's trust
-store, which the chart mounts (DD-654); the backend hop to Grafana is
+store, which the chart mounts (DD-654). The backend hop to Grafana is
 plaintext, and the edge's HTTP health check probes <code>/api/health</code> (DD-653).</p>
 <p>On first boot Grafana downloads its datasource plugins (prometheus, loki,
-tempo — external in 13) from the public catalog (DD-657). The egress
+tempo, external in 13) from the public catalog (DD-657). The egress
 default-deny of 10.19 keeps that path open for the Grafana pods only: the
 observability chart renders one 443/TCP rule to the public internet minus
 the private and link-local ranges (CHT-159, DD-969), so a stock install
 boots with working panels. An air-gapped cluster sets
 <code>grafana.plugins.catalog.enabled=false</code> and prefills the Grafana PVC's
 plugin directory by other means (DD-657). Until that download finishes,
-panels answer <code>plugin.notRegistered</code> — this is expected on a fresh
+panels answer <code>plugin.notRegistered</code>. This is expected on a fresh
 install, not a broken setup.</p>
 <h2 id="3-upgrade">3. Upgrade<a class="headerlink" href="#3-upgrade" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>helm<span class="w"> </span>upgrade<span class="w"> </span>atlas<span class="w"> </span>oci://ghcr.io/aureliusenterprise/charts/aurelius-atlas<span class="w"> </span><span class="se">\</span>
@@ -8087,7 +8086,7 @@ install, not a broken setup.</p>
 </code></pre></div>
 <h3 id="rename-the-browser-hosts">Rename the browser hosts<a class="headerlink" href="#rename-the-browser-hosts" title="Permanent link">&para;</a></h3>
 <p>The browser hosts have moved twice. A release before increment 10.15 named
-them after the component (<code>atlas</code>, <code>keycloak</code>, <code>grafana</code>); a release before
+them after the component (<code>atlas</code>, <code>keycloak</code>, <code>grafana</code>). A release before
 ADR 069 named them <code>app.&lt;domain&gt;</code> and <code>o11y.&lt;domain&gt;</code>. The current shape puts
 the product at the zone apex (<code>&lt;domain&gt;</code>) and observability at
 <code>observability.&lt;domain&gt;</code> (ADR 069), while the values keys stay <code>app</code>, <code>auth</code>,
@@ -8108,8 +8107,7 @@ maintenance window.</p>
 <p>Add the new public records next to the old ones. Let's Encrypt must see
    them before the upgrade, because ACME validates all SANs of the new
    edge leaf. The product sits at the apex, so its record is at <code>&lt;domain&gt;.</code>
-   itself (a wildcard would not cover it), and the other hosts are
-   subdomains:</p>
+   itself. A wildcard does not cover it. The other hosts are subdomains:</p>
 <div class="highlight"><pre><span></span><code>gcloud<span class="w"> </span>dns<span class="w"> </span>record-sets<span class="w"> </span>create<span class="w"> </span><span class="s2">"&lt;domain&gt;."</span><span class="w"> </span>--zone<span class="o">=</span>&lt;public-zone&gt;<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>--type<span class="o">=</span>A<span class="w"> </span>--rrdatas<span class="o">=</span>&lt;gateway-ip&gt;<span class="w"> </span>--ttl<span class="o">=</span><span class="m">300</span><span class="w">          </span><span class="c1"># the product (apex)</span>
 <span class="k">for</span><span class="w"> </span>host<span class="w"> </span><span class="k">in</span><span class="w"> </span>auth<span class="w"> </span>observability<span class="p">;</span><span class="w"> </span><span class="k">do</span>
@@ -8126,7 +8124,7 @@ maintenance window.</p>
 <li>Upgrade the release. A pre-10.15 overlay also renames its <code>hosts:</code> keys
    (a <code>hosts.grafana.enabled</code> entry becomes <code>hosts.o11y.enabled</code>). The
    Keycloak pod restarts and re-imports the realm with the new placeholder
-   hosts; restart the collectors and every OIDC client afterwards so they
+   hosts. Restart the collectors and every OIDC client afterwards so they
    re-read the issuer metadata.</li>
 <li>Verify the new hosts answer (section 2), then delete the old <code>atlas</code>,
    <code>keycloak</code>, and <code>grafana</code> records from both zones.</li>
@@ -8157,7 +8155,7 @@ makes every read and write consult what these groups and roles already hold.</p>
 </div>
 <p><strong><code>clientRoles</code> keys are client <em>names</em>, and a wrong key fails
 silently.</strong> Keycloak applies the map only for keys that name a client
-of the realm; an id-keyed or misspelled map creates the user with no
+of the realm. An id-keyed or misspelled map creates the user with no
 roles and answers 201. Make sure that a later
 <code>GET /users/&lt;id&gt;/role-mappings/clients/&lt;client-id&gt;</code> lists each role
 before you hand over the account. (The same endpoint answers a bare
@@ -8214,13 +8212,13 @@ ADR 063), so enabling tenancy finds the tenant already staged:</p>
 </code></pre></div>
 <p>The member POST takes the bare user id as <code>text/plain</code> (the shape
 <code>realm_tenants.py</code> uses). With tenancy off, the membership changes no
-access yet; with it on, the <code>organization</code> claim and the
+access yet. With it on, the <code>organization</code> claim and the
 <code>organization.aurelius.groups</code> list decide what each user reads and writes.</p>
 <h2 id="4-uninstall">4. Uninstall<a class="headerlink" href="#4-uninstall" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>helm<span class="w"> </span>uninstall<span class="w"> </span>atlas<span class="w"> </span>-n<span class="w"> </span>atlas
 </code></pre></div>
 <p>The Elasticsearch and Keycloak data volumes survive (the PVCs are not owned
-by the release); delete them deliberately — see the backup duties in
+by the release). Delete them deliberately. See the backup duties in
 ADR 026.</p>
 
 

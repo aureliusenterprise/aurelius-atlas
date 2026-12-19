@@ -7968,7 +7968,7 @@ the cluster's global state (its users, templates and settings), which the chart 
 and nothing reads them for the catalogue's sake: losing them loses history, never data. Keycloak's users were
 the gap (finding FND-002): a cluster whose users live in Keycloak, not in a federated directory, must back up
 Keycloak's database. The chart does that with a daily <code>pg_dump</code>
-(<a href="#how-keycloaks-database-is-backed-up">How Keycloak's database is backed up</a>); the probe that measured the
+(<a href="#how-keycloaks-database-is-backed-up">How Keycloak's database is backed up</a>). The probe that measured the
 gap, and what survived it, are in
 <a href="#what-a-keycloak-restore-keeps-and-what-it-loses">What a Keycloak restore keeps</a>.</p>
 <h2 id="how-the-snapshots-are-taken">How the snapshots are taken<a class="headerlink" href="#how-the-snapshots-are-taken" title="Permanent link">&para;</a></h2>
@@ -8055,26 +8055,26 @@ Keycloak connects with.</p>
 <p>Each run writes <code>/backups/keycloak-&lt;timestamp&gt;.sql.gz</code> on its own claim, apart from the database's data
 volume, and the claim stays when the release is uninstalled, the snapshots claim's policy. A <code>pg_dump</code> was
 chosen over a realm export because a two-factor seed and a console-set password live only in the database: an
-export loses them, the dump keeps them (DD-936). Only the bundled database is covered; a deployment with
+export loses them, the dump keeps them (DD-936). Only the bundled database is covered. A deployment with
 <code>database.flavor=external</code> backs its own database up with its own tools.</p>
 <h2 id="how-a-failure-is-noticed">How a failure is noticed<a class="headerlink" href="#how-a-failure-is-noticed" title="Permanent link">&para;</a></h2>
 <p>The server reads the policy's outcome every 15 minutes and logs a failed run as an error. The alert rule
 "Snapshot overdue" fires when the last success is more than two hours old (<a href="../../observability/alerting/">Alerting</a>).
-The usual causes are a full snapshots claim, the store red, or the policy deleted by hand; the error names it.
+The usual causes are a full snapshots claim, the store red, or the policy deleted by hand. The error names it.
 A server restart puts a deleted policy back.</p>
 <p>The Keycloak dump reports itself the same way, at its own scale (CHT-144/145, DD-938). Each successful run
 writes one row into the dumped database, and the Keycloak metrics puller exports it as a gauge, the same shape
 as the snapshot gauge. The rule "Keycloak backup overdue" fires when the newest dump is more than two days old,
 two missed daily runs. The backup CronJob cannot report this itself: a job that runs once a day is silent the
-rest of the day, and the general "Part silent" rule would fire every night.</p>
+rest of the day. The general "Part silent" rule will fire every night.</p>
 <h2 id="restoring">Restoring<a class="headerlink" href="#restoring" title="Permanent link">&para;</a></h2>
 <p>A restore brings the store back to the moment of a snapshot. Everything written after it is lost, so first take
 a snapshot of the store as it is, if the store still answers:</p>
 <div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>aurelius_atlas_server.snapshots<span class="w"> </span>take
 </code></pre></div>
 <h3 id="on-a-cluster">On a cluster<a class="headerlink" href="#on-a-cluster" title="Permanent link">&para;</a></h3>
-<p>The server chart's restore Job runs the restore with the Deployment's store settings. No server may run while
-it does, so it renders only at <code>replicaCount</code> 0. The commands below are for a release named <code>atlas</code> in the
+<p>The server chart's restore Job runs the restore with the Deployment's store settings. It renders only at
+<code>replicaCount</code> 0 so that no server runs while it does. The commands below are for a release named <code>atlas</code> in the
 namespace <code>atlas</code>, installed from the umbrella chart.</p>
 <ol>
 <li>
@@ -8091,8 +8091,8 @@ kubectl<span class="w"> </span>-n<span class="w"> </span>atlas<span class="w"> <
 kubectl<span class="w"> </span>-n<span class="w"> </span>atlas<span class="w"> </span><span class="nb">wait</span><span class="w"> </span>--for<span class="o">=</span><span class="nv">condition</span><span class="o">=</span><span class="nb">complete</span><span class="w"> </span>job/atlas-server-restore<span class="w"> </span>--timeout<span class="o">=</span>30m
 kubectl<span class="w"> </span>-n<span class="w"> </span>atlas<span class="w"> </span>logs<span class="w"> </span>job/atlas-server-restore
 </code></pre></div>
-<p>The log names the snapshot, the indices restored and the seconds it took. A failed Job is not retried; its
-log says why.</p>
+<p>The log names the snapshot, the indices restored, and the seconds it took. A failed Job is not retried.
+Its log says why.</p>
 </li>
 <li>
 <p>Start the servers again, which removes the Job:</p>
@@ -8164,8 +8164,8 @@ restore starts. A cluster's restore copies every file of the snapshot, so it tak
 store's data from the snapshots volume. Rehearse it on the cluster once, at its size, and record the time in
 the operations log. That time is the recovery time of ADR 026's R7.</p>
 <h2 id="two-clusters-one-repository">Two clusters, one repository<a class="headerlink" href="#two-clusters-one-repository" title="Permanent link">&para;</a></h2>
-<p>Never register the same repository as writable on two running clusters: both would write its index files, and
-the repository would break. A restore into a new cluster is safe because the old one is gone. To restore a copy
+<p>Never register the same repository as writable on two running clusters. Both write its index files, and
+the repository breaks. A restore into a new cluster is safe because the old one is gone. To restore a copy
 beside a running store, copy the repository's directory first.</p>
 <h2 id="what-a-keycloak-restore-keeps-and-what-it-loses">What a Keycloak restore keeps, and what it loses<a class="headerlink" href="#what-a-keycloak-restore-keeps-and-what-it-loses" title="Permanent link">&para;</a></h2>
 <div class="admonition warning">

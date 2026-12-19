@@ -1,6 +1,6 @@
 # Platform
 
-How the Aurelius Atlas system is connected, delivered, observed, kept alive, and secured. Content arrives with the increments listed per page; see the tree convention on the [Architecture](<https://aureliusenterprise.github.io/main/architecture/index.md>) page.
+How the Aurelius Atlas system is connected, delivered, observed, kept alive, and secured. Content arrives with the increments listed per page. See the tree convention on the [Architecture](<https://aureliusenterprise.github.io/main/architecture/index.md>) page.
 
 | Page | Scope | Written by |
 | --- | --- | --- |

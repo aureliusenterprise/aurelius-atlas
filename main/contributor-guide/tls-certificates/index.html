@@ -7641,16 +7641,16 @@
 
 
 <h1 id="tls-certificates">TLS Certificates<a class="headerlink" href="#tls-certificates" title="Permanent link">&para;</a></h1>
-<p>How local TLS material is declared, issued, and cleaned up in this repository. The architecture
-rule it serves — every path TLS with verification, plaintext exceptions named — is
-<a href="../../architecture/platform/security/data-encryption/">Data Encryption</a>; the security record is
-<a href="../../architecture/adr/039-data-is-protected-where-it-travels-and-where-it-rests/">ADR 039</a>.
-This page is the practitioner's walkthrough.</p>
+<p>This page explains how local TLS material is declared, issued, and cleaned up in this repository. The
+architecture rule is that every path uses TLS with verification, and plaintext exceptions are named. See
+<a href="../../architecture/platform/security/data-encryption/">Data Encryption</a> and the security record
+<a href="../../architecture/adr/039-data-is-protected-where-it-travels-and-where-it-rests/">ADR 039</a>. This page gives
+the practical steps.</p>
 <h2 id="declare-tlsjson">Declare: <code>tls.json</code><a class="headerlink" href="#declare-tlsjson" title="Permanent link">&para;</a></h2>
-<p>Each project that serves or consumes TLS owns a <code>tls.json</code> listing the certificates it needs:
-the service names, keystore formats, and truststores that project's <code>serve</code> and <code>e2e</code> targets
-consume. The server, the identity provider slice, and the observability slice each declare their
-own; there is no central certificate manifest.</p>
+<p>Each project that serves or consumes TLS owns a <code>tls.json</code>. It lists the certificates the project needs:
+service names, keystore formats, and truststores that the project's <code>serve</code> and <code>e2e</code> targets consume. The
+server, the identity provider slice, and the observability slice each declare their own. There is no central
+certificate manifest.</p>
 <h2 id="issue-nx-certgen">Issue: <code>nx certgen</code><a class="headerlink" href="#issue-nx-certgen" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>npx<span class="w"> </span>nx<span class="w"> </span>certgen<span class="w"> </span>&lt;project&gt;<span class="w">    </span><span class="c1"># issue this project's material into its certs/ directory</span>
 </code></pre></div>
@@ -7663,10 +7663,10 @@ own; there is no central certificate manifest.</p>
 </ul>
 <details class="info">
 <summary>Why the CA lives outside the repository</summary>
-<p>Trust is installed, not cloned: the root CA sits in mkcert's per-machine store, where the
-operating system's trust machinery finds it. Committing a CA would ship a trust decision;
-<code>certgen</code> reissues material per machine instead, so a fresh clone becomes trusted by running
-<code>nx certgen</code>, not by receiving a key.</p>
+<p>Trust is installed, not cloned. The root CA sits in mkcert's per-machine store, where the
+operating system's trust machinery finds it. Committing a CA ships a trust decision. Instead,
+<code>certgen</code> reissues material per machine. A fresh clone becomes trusted by running <code>nx certgen</code>,
+not by receiving a key.</p>
 </details>
 <ul>
 <li>Generation is on demand: <code>serve</code> and <code>e2e</code> targets declare a <code>certgen</code> dependency, which itself

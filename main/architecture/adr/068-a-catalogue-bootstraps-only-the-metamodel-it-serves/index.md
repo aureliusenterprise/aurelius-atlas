@@ -39,5 +39,5 @@ Every catalogue and every tenant store pays to load, store and list the 170 dead
 ## Tradeoffs
 
 - **Positive:** a new catalogue lists only types someone uses. Bootstrap gets smaller (the 51 model and patch files of the five domain directories leave the image), and per-tenant store provisioning loads a fraction of the definitions. The webapp and lineage code stop carrying verbatim legacy names.
-- **Negative:** a customer who restores a domain model through the models directory also opts back into the legacy replication audit keying that DV-179 drops for the shipped set (they key on GUID either way; the Hive grouping simply does not come back). Parity work on a domain model would need its models restored and its own increment.
+- **Negative:** a customer who restores a domain model through the models directory also opts back into the legacy replication audit keying that DV-179 drops for the shipped set (they key on GUID either way; the Hive grouping does not come back). Parity work on a domain model would need its models restored and its own increment.
 - **Neutral / follow-ups:** ADR 058's sentence that the connector types "stay with the products that describe those systems" is superseded by this record once a person accepts it. If a future connector needs the deprecated types, it ships them in its own models directory as an increment of its own.

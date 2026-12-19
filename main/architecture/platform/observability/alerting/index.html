@@ -7734,10 +7734,10 @@
 
 
 <h1 id="alerting">Alerting<a class="headerlink" href="#alerting" title="Permanent link">&para;</a></h1>
-<p>The conditions worth announcing, where they are sent, and how to see one fire (ADR 040). The rules
-are Grafana-managed: <code>infra/observability/config/grafana/alerting/rules.yaml</code>, byte-copied into the
-observability chart. Every rule is labelled <code>team: maintainers</code>, the owner of the response
-(<a href="../../../../contributor-guide/operations-ownership/">Operations Ownership</a>).</p>
+<p>This page describes the conditions worth announcing, where they are sent, and how to see one fire
+(ADR 040). The rules are Grafana-managed: <code>infra/observability/config/grafana/alerting/rules.yaml</code>,
+byte-copied into the observability chart. Every rule is labelled <code>team: maintainers</code>, the owner of the
+response (<a href="../../../../contributor-guide/operations-ownership/">Operations Ownership</a>).</p>
 <h2 id="the-conditions">The conditions<a class="headerlink" href="#the-conditions" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -7807,7 +7807,7 @@ observability chart. Every rule is labelled <code>team: maintainers</code>, the 
 </table>
 <p>Three of them watch silence: the server, every other part, and the collector itself. A part added
 later inherits "Part silent" as soon as it exports through the collector. Each rule's description
-in Grafana says what to check first, and its runbook link opens its section of
+in Grafana says what to check first. Its runbook link opens its section of
 <a href="../../resilience/incident-management/">Incident Management</a>, with the steps that follow. The
 <a href="../monitoring/">Monitoring</a> dashboards hold the evidence.</p>
 <h2 id="the-destination">The destination<a class="headerlink" href="#the-destination" title="Permanent link">&para;</a></h2>
@@ -7818,20 +7818,20 @@ webhook, such as a Slack or Teams incoming webhook or an incident tool's endpoin
 <span class="w">        </span><span class="nt">webhookSecret</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">atlas-alert-webhook</span>
 <span class="w">        </span><span class="nt">repeatInterval</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4h</span>
 </code></pre></div>
-<p>The chart then provisions the contact point <code>maintainers</code>, and a notification policy that sends
-every rule to it, grouped by rule and repeated every <code>repeatInterval</code> while it fires. Without the
-Secret, as in dev, no contact point exists: the rules fire in Grafana's alert list only
-(Alerting &gt; Alert rules).</p>
+<p>The chart then provisions the contact point <code>maintainers</code> and a notification policy that sends every
+rule to it, grouped by rule and repeated every <code>repeatInterval</code> while it fires. Without the Secret,
+as in dev, no contact point exists. The rules fire in Grafana's alert list only (Alerting &gt; Alert
+rules).</p>
 <h2 id="see-one-fire">See one fire<a class="headerlink" href="#see-one-fire" title="Permanent link">&para;</a></h2>
-<p>In dev, with no server running, "Server silent" turns pending at its first evaluation and firing a
+<p>In dev, with no server running, "Server silent" turns pending at its first evaluation and fires a
 minute later:</p>
 <div class="highlight"><pre><span></span><code>npx<span class="w"> </span>nx<span class="w"> </span>up<span class="w"> </span>aurelius-atlas-infra-observability
 </code></pre></div>
 <p>Open Grafana on <a href="http://localhost:3000">http://localhost:3000</a>, Alerting &gt; Alert rules, folder Aurelius. Start the server
-(<code>npx nx serve aurelius-atlas-server</code>) and the rule returns to normal within a minute.</p>
+(<code>npx nx serve aurelius-atlas-server</code>). The rule returns to normal within a minute.</p>
 <h2 id="not-yet-watched">Not yet watched<a class="headerlink" href="#not-yet-watched" title="Permanent link">&para;</a></h2>
-<p>No rule watches the free space of Prometheus, Loki or Tempo: they do not report it. Their retention
-is increment 6.4d's.</p>
+<p>No rule watches the free space of Prometheus, Loki, or Tempo because they do not report it. Their
+retention is increment 6.4d's.</p>
 
 
 

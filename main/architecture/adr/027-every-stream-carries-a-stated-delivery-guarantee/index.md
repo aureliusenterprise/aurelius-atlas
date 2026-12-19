@@ -12,7 +12,7 @@ Today no stream states a guarantee: producers run on library defaults, the key t
 
 ## Context
 
-Business facts move between parts as events: something happened here, and everything downstream must learn about it. Once a fact travels over a network to code the same team will write later, in another language, the possibilities are not just "delivered" and "not delivered" — an event can arrive twice, arrive out of order relative to its siblings, or arrive never. The business does not get to skip this question; it can only answer it by default or by decision.
+Business facts move between parts as events: something happened here, and everything downstream must learn about it. Once a fact travels over a network to code the same team will write later, in another language. An event can be "delivered" or "not delivered", but it can also arrive twice, arrive out of order relative to its siblings, or arrive never. The business does not get to skip this question; it can only answer it by default or by decision.
 
 The system carries events today with the default answer, which is roughly "probably once, in no particular order, and good luck." That is harmless in a demonstration and misleading as a taught example, because the example is what a future reader copies. It is also invisible: nothing in the codebase states what a consumer may assume, so every consumer silently assumes the friendliest interpretation and discovers the truth during an incident.
 

@@ -1,6 +1,6 @@
 # Vision &amp; Strategy
 
-Why Aurelius Atlas exists, whom it serves, and where it is going. All four pages are written from material that already exists: [ADRs 046–052](<https://aureliusenterprise.github.io/main/architecture/adr/index.md>) and the [conversion roadmap](<https://aureliusenterprise.github.io/main/architecture/conversion/index.md>).
+This page describes why Aurelius Atlas exists, whom it serves, and where it is going. All four pages are written from material that already exists: [ADRs 046–052](<https://aureliusenterprise.github.io/main/architecture/adr/index.md>) and the [conversion roadmap](<https://aureliusenterprise.github.io/main/architecture/conversion/index.md>).
 
 | Page | Scope | Source of content |
 | --- | --- | --- |

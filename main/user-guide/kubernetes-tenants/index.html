@@ -7777,7 +7777,7 @@
 Atlas on a Kubernetes cluster. One script does it: <code>helm/bin/tenant.sh</code> makes the tenant, its people and, if
 you name one, its sample catalogue. It is the cluster's counterpart of the standalone server's
 <code>docker/bin/tenant.sh</code>, with the same commands, and it keeps every password out of the cluster's logs. The
-example tenant is <code>globex</code>; replace it with yours throughout.</p>
+example tenant is <code>globex</code>. Replace it with yours throughout.</p>
 <div class="admonition note">
 <p class="admonition-title">Before you start</p>
 <ul>
@@ -7785,7 +7785,7 @@ example tenant is <code>globex</code>; replace it with yours throughout.</p>
   <a href=".././deployment/#turn-on-tenancy-optional">Turn on tenancy</a>).</li>
 <li>Your machine has <code>kubectl</code>, bound to the cluster, and <code>openssl</code>. The script needs nothing else.</li>
 <li>Commands run from the repository root. <code>-n</code> names the release's namespace, <code>-r</code> the release (default
-  <code>atlas</code>) and <code>--context</code> the kubectl context; the examples use <code>-n atlas</code>.</li>
+  <code>atlas</code>) and <code>--context</code> the kubectl context. The examples use <code>-n atlas</code>.</li>
 </ul>
 </div>
 <h2 id="how-the-script-works">How the script works<a class="headerlink" href="#how-the-script-works" title="Permanent link">&para;</a></h2>
@@ -7798,8 +7798,8 @@ it, prints its output and deletes the Job.</p>
     J --&gt;|tenant, people, sample| KC[Keycloak and the store]
     S --&gt;|after the Job: the passwords| T[Your terminal]</code></pre>
 <p>The Job inherits the server's image, its settings and the provisioning client's secret from the CronJob, so
-the script states none of the chart's wiring. Without tenancy the CronJob doesn't exist, and the script says
-so and makes nothing.</p>
+the script states none of the chart's wiring. Without tenancy, the CronJob does not exist. The script says so
+and makes nothing.</p>
 <h2 id="choose-the-alias">Choose the alias<a class="headerlink" href="#choose-the-alias" title="Permanent link">&para;</a></h2>
 <p>The alias names the tenant everywhere: its Keycloak organization, its indices and its standard users.</p>
 <ul>
@@ -7844,13 +7844,12 @@ helm/bin/tenant.sh<span class="w"> </span>-n<span class="w"> </span>atlas<span c
 </code></pre></div>
 <p>The samples are in the server's image: <code>sample_data</code>, <code>small</code> and <code>only_gov_quality</code>. Importing one takes a
 few minutes, during which the script waits.</p>
-<p>Running <code>add</code> again is safe. A tenant that exists is left as it is and gets no sample; the command makes only
-the users it is missing, and a user that exists keeps their password, so none is printed for them.</p>
+<p>Running <code>add</code> again is safe. A tenant that exists is left as it is and gets no sample. The command makes only
+the missing users. A user that exists keeps their password, so none is printed for them.</p>
 <div class="admonition warning">
 <p class="admonition-title">A tenant listed in <code>tenancy.tenants</code> gets no sample</p>
 <p>The chart provisions each tenant of <code>tenancy.tenants</code>, empty, after every install and upgrade, and the
-command imports a sample only into a new tenant. Add a tenant that should start with a sample with the
-script alone.</p>
+command imports a sample only into a new tenant. Use the script alone to add a tenant with a sample.</p>
 </div>
 <h2 id="add-more-people">Add more people<a class="headerlink" href="#add-more-people" title="Permanent link">&para;</a></h2>
 <p>Add a person to a tenant with their role:</p>
@@ -7889,14 +7888,14 @@ administrator, run <code>helm/bin/tenant.sh -n atlas admin globex add jane</code
 helm/bin/tenant.sh<span class="w"> </span>-n<span class="w"> </span>atlas<span class="w"> </span>remove<span class="w"> </span>globex<span class="w">   </span><span class="c1"># its indices, organization and record</span>
 </code></pre></div>
 <p>Sign in to <code>https://&lt;domain&gt;/</code> as <code>globex_atlas</code> with the printed password: Keycloak asks for a new one, then
-the webapp opens globex's catalogue. <code>remove</code> leaves the tenant's people in Keycloak, members of no tenant;
-delete them in Keycloak's admin console if they should go too.</p>
+the webapp opens globex's catalogue. <code>remove</code> leaves the tenant's people in Keycloak as members of no tenant.
+Delete them in Keycloak's admin console if you also want to delete the people.</p>
 <h2 id="where-the-passwords-go">Where the passwords go<a class="headerlink" href="#where-the-passwords-go" title="Permanent link">&para;</a></h2>
-<p>For <code>add</code> and <code>user add</code>, the script generates a password for each user the command may make, on your
-machine. They reach the Job in a Secret, mounted read-only, and the command sets them as temporary. The
-command prints no password, so none enters the Job's log, the cluster's logs or Loki. After the Job, the
-script prints the passwords of the users the summary says it made, on your terminal alone. A password for a
-user the command found rather than made is discarded unprinted.</p>
+<p>For <code>add</code> and <code>user add</code>, the script generates a password for each user that the command makes, on your
+machine. The passwords reach the Job in a Secret that is mounted read-only. The command sets them as temporary.
+The command prints no password, so none enters the Job's log, the cluster's logs, or Loki. After the Job, the
+script prints the passwords of the users that the summary says it made, on your terminal alone. A password for
+a user that the command found rather than made is discarded without being printed.</p>
 <p>The script deletes the Job and the Secret when it ends: on success, on failure, and when you press Ctrl-C.</p>
 <h2 id="the-rights-the-script-needs">The rights the script needs<a class="headerlink" href="#the-rights-the-script-needs" title="Permanent link">&para;</a></h2>
 <p>The person running the script needs these rights in the release's namespace:</p>

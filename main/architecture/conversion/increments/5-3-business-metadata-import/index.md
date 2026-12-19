@@ -2,9 +2,9 @@
 
 - **Status:** done
 - **Pull request:** to follow
-- **Records:** DV-119; relies on DD-302, DV-104 (the file reading of 5.2d), DV-117
+- **Records:** DV-119. Relies on DD-302, DV-104 (the file reading of 5.2d), and DV-117
 
-The last part of 5.3 imports business attribute values from a CSV or Excel file. Each row names an entity by type and unique value, a business attribute as `<business metadata>.<attribute>`, and a value. A template gives the header line. The file is read as the glossary import reads it (5.2d). The values are applied through 5.3b's add-or-update with overwrite, so they are validated, audited and checked as there.
+The last part of 5.3 imports business attribute values from a CSV or Excel file. Each row names an entity by type and unique value, a business attribute as `<business metadata>.<attribute>`, and a value. A template gives the header line. The file is read as the glossary import reads it (5.2d). The values are applied through 5.3b's add-or-update with overwrite. They are validated, audited, and checked in the same way.
 
 ## Scope
 
@@ -41,7 +41,7 @@ Apache Atlas `release-2.4.0`:
 
 ## Acceptance
 
-- `libs/python/aurelius-atlas-core/tests/test__entity_business_metadata.py` — BMI-01 to BMI-05 on the in-memory documents.
-- `apps/aurelius-atlas-server/tests/test__aurelius_atlas_server_business_metadata.py` — the template and the upload, with a reader refused.
-- `apps/aurelius-atlas-server/scenarios/entity/entity-business-metadata-import.scenario.yaml` — the parity scenario.
+- `libs/python/aurelius-atlas-core/tests/test__entity_business_metadata.py`: BMI-01 to BMI-05 on the in-memory documents.
+- `apps/aurelius-atlas-server/tests/test__aurelius_atlas_server_business_metadata.py`: the template and the upload, with a reader refused.
+- `apps/aurelius-atlas-server/scenarios/entity/entity-business-metadata-import.scenario.yaml`: the parity scenario.
 - `uv run aurelius-atlas-trace check`.

@@ -2671,6 +2671,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#aurelius_atlas_data2model_client.models.RelationRule.relationship_name_prefix" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;relationship_name_prefix
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#aurelius_atlas_data2model_client.models.RelationRule.relationship_type" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9164,6 +9175,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#aurelius_atlas_data2model_client.models.RelationRule.relationship_name_prefix" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;relationship_name_prefix
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#aurelius_atlas_data2model_client.models.RelationRule.relationship_type" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9968,10 +9990,10 @@
 
 <h1 id="aurelius-atlas-data2model-client">aurelius-atlas-data2model-client<a class="headerlink" href="#aurelius-atlas-data2model-client" title="Permanent link">&para;</a></h1>
 <p><a href="https://sonarcloud.io/summary/new_code?id=aureliusenterprise_aurelius-atlas-data2model-client"><img alt="SonarQube Cloud" src="https://sonarcloud.io/images/project_badges/sonarcloud-light.svg" /></a></p>
-<p>The contract and the async client of the data2model extraction API (8.4,
-DD-203, DD-204): the rules family the legacy chain evolved (AURELIUS-RULES), the
-extraction request/response, and the <code>Data2ModelClient</code> that posts them. The
-<code>aurelius-atlas-data2model</code> app imports its own contract from here.</p>
+<p>The contract and async client of the data2model extraction API (8.4, DD-203, DD-204): the rules
+family the legacy chain evolved (AURELIUS-RULES), the extraction request and response, and the
+<code>Data2ModelClient</code> that posts them. The <code>aurelius-atlas-data2model</code> app imports its own contract
+from here.</p>
 <h2 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">[project.dependencies]</span>
 <span class="n">aurelius-atlas-data2model-client</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"*"</span>
@@ -11077,6 +11099,12 @@ keys, so the rows are a mapping, not a model (DD-198).</p>
 <span class="w">          </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Id Prefix"</span><span class="p">,</span>
 <span class="w">          </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span>
 <span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"relationship_name_prefix"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"default"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"The prefix of the edge name."</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Relationship Name Prefix"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span>
+<span class="w">        </span><span class="p">},</span>
 <span class="w">        </span><span class="nt">"relationship_name_key"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">          </span><span class="nt">"default"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
 <span class="w">          </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"The column holding the edge name; empty means the name is ``''``."</span><span class="p">,</span>
@@ -12149,6 +12177,12 @@ keys, so the rows are a mapping, not a model (DD-198).</p>
 <span class="w">      </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Id Prefix"</span><span class="p">,</span>
 <span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span>
 <span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"relationship_name_prefix"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"default"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"The prefix of the edge name."</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Relationship Name Prefix"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span>
+<span class="w">    </span><span class="p">},</span>
 <span class="w">    </span><span class="nt">"relationship_name_key"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">      </span><span class="nt">"default"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
 <span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"The column holding the edge name; empty means the name is ``''``."</span><span class="p">,</span>
@@ -12250,6 +12284,20 @@ keys, so the rows are a mapping, not a model (DD-198).</p>
   
       pydantic-field
    (aurelius_atlas_data2model_client.models.RelationRule.id_prefix)" href="./#aurelius_atlas_data2model_client.models.RelationRule.id_prefix">id_prefix</a></code>
+                (<code><a class="autorefs autorefs-internal" title="            LegacyStr
+
+
+  
+      module-attribute
+   (aurelius_atlas_data2model_client.models.LegacyStr)" href="./#aurelius_atlas_data2model_client.models.LegacyStr">LegacyStr</a></code>)
+            </li>
+            <li>
+              <code><a class="autorefs autorefs-internal" title="            relationship_name_prefix
+
+
+  
+      pydantic-field
+   (aurelius_atlas_data2model_client.models.RelationRule.relationship_name_prefix)" href="./#aurelius_atlas_data2model_client.models.RelationRule.relationship_name_prefix">relationship_name_prefix</a></code>
                 (<code><a class="autorefs autorefs-internal" title="            LegacyStr
 
 
@@ -12520,6 +12568,35 @@ keys, so the rows are a mapping, not a model (DD-198).</p>
 
 
 
+<h4 id="aurelius_atlas_data2model_client.models.RelationRule.relationship_name_prefix" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">relationship_name_prefix</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-pydantic-field"><code>pydantic-field</code></small>
+  </span>
+
+<a href="#aurelius_atlas_data2model_client.models.RelationRule.relationship_name_prefix" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature codehilite"><pre><span></span><code><span class="n">relationship_name_prefix</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="            LegacyStr
+
+
+  
+      module-attribute
+   (aurelius_atlas_data2model_client.models.LegacyStr)" href="./#aurelius_atlas_data2model_client.models.LegacyStr">LegacyStr</a></span> <span class="o">=</span> <span class="s1">''</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The prefix of the edge name.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
 <h4 id="aurelius_atlas_data2model_client.models.RelationRule.relationship_type" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">relationship_type</span>
 
@@ -12760,6 +12837,12 @@ keys, so the rows are a mapping, not a model (DD-198).</p>
 <span class="w">          </span><span class="nt">"default"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
 <span class="w">          </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"The prefix of each edge id."</span><span class="p">,</span>
 <span class="w">          </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Id Prefix"</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"relationship_name_prefix"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"default"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"The prefix of the edge name."</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Relationship Name Prefix"</span><span class="p">,</span>
 <span class="w">          </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span>
 <span class="w">        </span><span class="p">},</span>
 <span class="w">        </span><span class="nt">"relationship_name_key"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>

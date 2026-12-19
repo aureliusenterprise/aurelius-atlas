@@ -7870,10 +7870,10 @@
 
 
 <h1 id="test-suite-review-2026-10-24">Test Suite Review (2026-10-24)<a class="headerlink" href="#test-suite-review-2026-10-24" title="Permanent link">&para;</a></h1>
-<p>A workspace-wide review of every test suite: coverage, and — the part a coverage
-number cannot show — <strong>representativeness</strong>: do the tests cover the non-happy
-flows as well as the happy ones? The methodology and the layers are
-<a href=".././testing/">Testing</a>; this page records what the review found and what it
+<p>A workspace-wide review of every test suite covers coverage and
+<strong>representativeness</strong>, the part a coverage number cannot show. Do the tests
+cover the non-happy flows as well as the happy ones? The methodology and the layers are
+<a href=".././testing/">Testing</a>. This page records what the review found and what it
 committed to build next (<a href="../../../conversion/design-log/#dd-214-the-test-suite-review-of-2026-10-24-scopes-the-hardening-increments">DD-214</a>).</p>
 <p>Coverage is reported to SonarQube, whose quality gate is the enforcement
 (<a href=".././testing/">Testing</a> step 6). This page carries measured baselines as
@@ -7882,8 +7882,8 @@ reference figures, not as gates: the Python apps' from their generated
 The Python libraries' coverage is generated in CI only, so their figures live
 in Sonar, not here.</p>
 <h2 id="the-verdict-per-project">The verdict, per project<a class="headerlink" href="#the-verdict-per-project" title="Permanent link">&para;</a></h2>
-<p>Unit counts are test functions (an <code>it.each</code> expands to more at runtime);
-"non-happy today" lists the failure categories the suite already proves.</p>
+<p>Unit counts are test functions. An <code>it.each</code> expands to more at runtime.
+"Non-happy today" lists the failure categories the suite already proves.</p>
 <h3 id="python-apps">Python apps<a class="headerlink" href="#python-apps" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -7932,7 +7932,7 @@ in Sonar, not here.</p>
 </tbody>
 </table>
 <h3 id="python-libraries">Python libraries<a class="headerlink" href="#python-libraries" title="Permanent link">&para;</a></h3>
-<p>All 14 have offline suites; totals in brackets.</p>
+<p>All 14 have offline suites. Totals are in brackets.</p>
 <table>
 <thead>
 <tr>
@@ -8163,8 +8163,8 @@ in Sonar, not here.</p>
 </tbody>
 </table>
 <p>The pattern: <strong>infrastructure failures are a strength</strong> (lineage-model,
-store-es, auth set the house style — fakes with recording seams, breakers
-proven through the management API). <strong>The systematic holes</strong> are:
+store-es, and auth set the house style: fakes with recording seams, and
+breakers proven through the management API). <strong>The systematic holes</strong> are:
 mid-request infra failures (server, core), business-rule states in the
 frontend (session lifecycle, RBAC-driven UI as 6.x lands), interrupted/async
 states (timeouts, out-of-order responses, concurrent callers), and the
@@ -8174,29 +8174,29 @@ connect error).</p>
 <p>The review's priority was the frontend, the auxiliary APIs, and the client
 libraries. These findings are ranked backlog, not drops:</p>
 <ol>
-<li><strong>Server spine — store failure mid-request</strong> (surface as an Atlas-body 500,
-   pin the parity of Java's behaviour; test <code>routes/types.py</code> against a raising
+<li><strong>Server spine: store failure mid-request</strong> (surface as an Atlas-body 500,
+   pin the parity of Java's behaviour. Test <code>routes/types.py</code> against a raising
    <code>TypedefStore</code>, plus <code>typedef_store</code> refresh failure and concurrent
    <code>POST /typedefs</code>). Natural fit for the 2.x instance-store track.</li>
-<li><strong>core</strong> — ES transport/<code>ApiError</code> propagation on
-   <code>ElasticsearchTypedefDocument.read</code>/<code>write</code>; two concurrent <code>_change</code>
+<li><strong>core</strong>: ES transport/<code>ApiError</code> propagation on
+   <code>ElasticsearchTypedefDocument.read</code>/<code>write</code>, and two concurrent <code>_change</code>
    callers on one store.</li>
-<li><strong>store-es</strong> — <code>request_timeout</code> elapsing → <code>TransportError</code>; double-open
-   race; <code>_major</code> of a <code>-SNAPSHOT</code> version.</li>
-<li><strong>auth</strong> — circuit recovery (half-open → closed), JWKS TTL expiry,
+<li><strong>store-es</strong>: <code>request_timeout</code> elapsing → <code>TransportError</code>, double-open
+   race, and <code>_major</code> of a <code>-SNAPSHOT</code> version.</li>
+<li><strong>auth</strong>: circuit recovery (half-open → closed), JWKS TTL expiry,
    malformed discovery/JWKS documents.</li>
-<li><strong>otel</strong> — concurrent <code>bearer()</code> mint under the lock; mint responses
+<li><strong>otel</strong>: concurrent <code>bearer()</code> mint under the lock, and mint responses
    missing <code>access_token</code>/<code>expires_in</code>.</li>
-<li><strong>parity</strong> — the transport raising mid-scenario.</li>
-<li><strong>dashboard</strong> — stays as-is by policy; the server e2e is its net.</li>
-<li><strong>Storybook gate</strong> — <code>test-storybook</code> runs 73 stories as real Playwright
-   tests but is opt-in; wiring it into the PR gate is an open call.</li>
+<li><strong>parity</strong>: the transport raising mid-scenario.</li>
+<li><strong>dashboard</strong>: stays as-is by policy. The server e2e is its net.</li>
+<li><strong>Storybook gate</strong>: <code>test-storybook</code> runs 73 stories as real Playwright
+   tests but is opt-in. Wiring it into the PR gate is an open call.</li>
 </ol>
 <h2 id="scope-and-exemptions">Scope and exemptions<a class="headerlink" href="#scope-and-exemptions" title="Permanent link">&para;</a></h2>
 <p>The template's example code left the workspace (ADR 050), so the exemptions
 this review first recorded for it are closed. One exemption remains:</p>
 <ul>
-<li><code>aurelius-atlas-dashboard</code> — vendored Apache Atlas source (DD-017); its
+<li><code>aurelius-atlas-dashboard</code>: vendored Apache Atlas source (DD-017). Its
   regression net is the server e2e, by policy.</li>
 </ul>
 <h2 id="the-hardening-increments">The hardening increments<a class="headerlink" href="#the-hardening-increments" title="Permanent link">&para;</a></h2>
@@ -8236,12 +8236,12 @@ this review first recorded for it are closed. One exemption remains:</p>
 <h2 id="reading-the-numbers">Reading the numbers<a class="headerlink" href="#reading-the-numbers" title="Permanent link">&para;</a></h2>
 <ul>
 <li>App figures: <code>coverage.xml</code> as regenerated by <code>nx test &lt;app&gt; -c ci</code>
-  (2026-10-24 run). Line coverage only — the Sonar gate also weighs new-code
+  (2026-10-24 run). Line coverage only. The Sonar gate also weighs new-code
   coverage, which is where a hardening PR is measured.</li>
-<li>Frontend figures: <code>coverage/&lt;project&gt;/lcov-report</code> from the Vitest runs;
-  the webapp aggregate includes imported lib sources it never exercises —
-  its own directories sit at 95–100%.</li>
-<li>Test counts drift with every increment; the trace report
+<li>Frontend figures: <code>coverage/&lt;project&gt;/lcov-report</code> from the Vitest runs.
+  The webapp aggregate includes imported lib sources it never exercises.
+  Its own directories sit at 95–100%.</li>
+<li>Test counts drift with every increment. The trace report
   (<code>uv run aurelius-atlas-trace report</code>) is the live system of record for
   rule/function coverage.</li>
 </ul>

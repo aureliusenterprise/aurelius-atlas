@@ -71,6 +71,6 @@ Any acceptable arrangement must deliver:
 >
 > **What if the authorizer is unreachable — fail open or closed?**
 >
-> Failing open would make availability the tiebreaker on every security question; this record's posture ([037](<https://aureliusenterprise.github.io/main/architecture/adr/037-the-system-itself-promises-nothing-about-staying-up/index.md>)) refuses promises it can't keep in either direction. The posture it takes is the obligation: the behaviour is a named design decision at the seam, not an accident of timeout handling.
+> Failing open would make availability the tiebreaker on every security question; this record's posture ([037](<https://aureliusenterprise.github.io/main/architecture/adr/037-the-system-itself-promises-nothing-about-staying-up/index.md>)) refuses promises it cannot keep in either direction. The posture it takes is the obligation: the behaviour is a named design decision at the seam, not an accident of timeout handling.
 >
 > **Answered on acceptance: closed.** The roles travel in the access token the identity provider signs, and the server reads them in-process (DD-300), so there is no separate authorizer to lose. When the identity provider is unreachable no new token is issued, and a request without a valid token is refused. The price is R2's timing: withdrawing a role takes effect when the user's current access token expires, at most the realm's access-token lifespan (15 minutes on clusters).

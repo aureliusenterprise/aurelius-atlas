@@ -7831,7 +7831,7 @@ component in its chart.</p>
   not with time.</li>
 <li><strong>Audits are kept 90 days, creations with their entity.</strong> These are Atlas's aging defaults
   (<code>atlas.audit.default.ageout.ttl.in.days</code>, and creation events left out). Atlas ships aging
-  off; the chart turns it on and sweeps daily, so no event outlives 91 days. The dev stack keeps
+  off. The chart turns it on and sweeps daily, so no event outlives 91 days. The dev stack keeps
   Atlas's default, aging off, because its data is disposable.</li>
 <li><strong>Admin audits are unbounded.</strong> They record purges, imports and exports, which are rare and
   small, and they are the trail for the deletions every other lifetime makes. Atlas gives them
@@ -7898,7 +7898,7 @@ keeps its events until an administrator sets the expiry in the admin console (Re
 settings, Events).</p>
 </div>
 <h2 id="deleting-and-purging">Deleting and purging<a class="headerlink" href="#deleting-and-purging" title="Permanent link">&para;</a></h2>
-<p>An entity delete marks the entity deleted; a purge (<code>PUT admin/purge</code>) or a hard delete removes
+<p>An entity delete marks the entity deleted. A purge (<code>PUT admin/purge</code>) or a hard delete removes
 it, with its relationships and classifications, in one write. The rules are those of increment
 2.5, the delete semantics.</p>
 <h2 id="snapshots">Snapshots<a class="headerlink" href="#snapshots" title="Permanent link">&para;</a></h2>

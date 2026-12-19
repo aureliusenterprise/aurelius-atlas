@@ -7787,13 +7787,13 @@ the chart. They sit in Grafana's "Aurelius" folder:</p>
 <p>Each panel's description says its unit and what a bad value looks like. The server dashboard is
 where an alert from <a href="../alerting/">Alerting</a> is read first.</p>
 <h2 id="load">Load<a class="headerlink" href="#load" title="Permanent link">&para;</a></h2>
-<p>The server's load test runs concurrent users through reads, searches, updates and creates against
-the dev store, and reports each operation's percentiles. It runs with the server's e2e suite:</p>
+<p>The server's load test runs concurrent users through reads, searches, updates, and creates against
+the dev store. It reports each operation's percentiles. It runs with the server's e2e suite:</p>
 <div class="highlight"><pre><span></span><code>npx<span class="w"> </span>nx<span class="w"> </span>e2e<span class="w"> </span>aurelius-atlas-server
 </code></pre></div>
 <p><code>AURELIUS_ATLAS_LOAD_USERS</code> (8), <code>AURELIUS_ATLAS_LOAD_SECONDS</code> (20) and <code>AURELIUS_ATLAS_LOAD_P95_MS</code>
 (3000) make the run longer or the budget tighter. Its first runs answer reads and searches in 30 to
-120 ms, and writes in one to two seconds, the time a write waits for the store's refresh.</p>
+120 ms. Writes take one to two seconds, the time a write waits for the store's refresh.</p>
 
 
 

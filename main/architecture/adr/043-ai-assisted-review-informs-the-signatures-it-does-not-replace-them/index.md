@@ -68,6 +68,6 @@ Any acceptable arrangement must deliver:
 
 > [!NOTE]
 >
-> **If the bot finds the bug, why can't its approval count?**
+> **If the bot finds the bug, why cannot its approval count?**
 >
-> Because an approval is an assumption of accountability, and a bot can't carry one: it cannot explain the change in six months, own it in an incident, or answer for a dataset it blessed (R1, [042](<https://aureliusenterprise.github.io/main/architecture/adr/042-every-dataset-has-an-owner-who-answers-for-it/index.md>)). The bot's finding is welcome — the human who reads it and signs is the mechanism.
+> Because an approval is an assumption of accountability, and a bot cannot carry one: it cannot explain the change in six months, own it in an incident, or answer for a dataset it blessed (R1, [042](<https://aureliusenterprise.github.io/main/architecture/adr/042-every-dataset-has-an-owner-who-answers-for-it/index.md>)). The bot's finding is welcome — the human who reads it and signs is the mechanism.

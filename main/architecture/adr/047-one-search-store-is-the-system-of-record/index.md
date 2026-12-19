@@ -57,6 +57,6 @@ Any acceptable arrangement must deliver:
 
 > [!NOTE]
 >
-> **Isn't a catalogue 'obviously' relational data?**
+> **Is not a catalogue 'obviously' relational data?**
 >
 > For the workload that dominates — search, facets, retrieval of individual records — the relational answer is the weakest one: it buys R1 and R3 by giving up R2, the catalogue's most used features. The relational strengths (transactions, joins) are exactly the two gaps the application layer covers, once each, visibly.

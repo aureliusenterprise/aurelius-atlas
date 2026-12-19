@@ -65,7 +65,7 @@ Two overrides move a test off the matrix, each with a reason in the marker's com
 - **Cost ceiling**: a run over about 10 minutes, or one with a contention failure record, drops at least one level. A capacity fact is not a risk claim, but the pool decides what fits the gate. The load suite lives here: severe impact, low likelihood, which reads `high`, and the ceiling caps it at `medium` on the weekly Scan's dedicated runner.
 - **Increment promotion**: while an increment changes a path, treat likelihood as high for its tests during the increment, then settle per the matrix. The spec review states the promotion.
 
-Classify by the scenario the test proves, not the folder it sits in: a parity scenario is severe-impact, a resilience probe is minor. The sweep records the pair beside the marker (`impact=severe, likelihood=high`) so the next reviewer can audit the score, not just the level.
+Classify by the scenario the test proves, not the folder it sits in: a parity scenario is severe-impact, a resilience probe is minor. The sweep records the pair beside the marker (`impact=severe, likelihood=high`) so the next reviewer can audit the score and the level.
 
 Every e2e test carries exactly one of the four markers. A guard test fails the build when one carries none (step 1 of the mechanism), and `--strict-markers` rejects a fifth one. The rollout PR classifies the existing suite in one sweep, so the tree starts complete.
 

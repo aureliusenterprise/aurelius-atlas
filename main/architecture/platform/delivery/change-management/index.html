@@ -7816,22 +7816,21 @@
 
 
 <h1 id="change-management">Change Management<a class="headerlink" href="#change-management" title="Permanent link">&para;</a></h1>
-<p>Every change reaches production the same way: it merges into <code>main</code> only after
-the pipeline proves it, ships inside a signed release, and is then promoted by
-the deployment that receives it. This page describes the released version and
-what a deployment receives first, then the development flow that produces
-them — the order a reader of the running system needs.</p>
+<p>Every change reaches production the same way. It merges into <code>main</code> only after the pipeline proves
+it. It ships inside a signed release and is then promoted by the deployment that receives it. This
+page describes the released version and what a deployment receives first. It then describes the
+development flow that produces them, in the order a reader of the running system needs.</p>
 <p>The environments the system itself operates are two: <strong>development</strong>, which is
 each person's own machine, and <strong>test</strong>, which is the pipeline. Acceptance and
-production are not operated by the system; they exist per engagement, and the
-release hands over an artifact complete enough for a deployment to promote
-from. The reasoning behind that split is recorded in
+production are not operated by the system. They exist per engagement, and the
+release hands over an artifact complete enough for a deployment to promote from. The reasoning
+behind that split is recorded in
 <a href="../../../adr/024-a-validated-release-is-promoted-by-a-declared-path/">ADR 024</a>.</p>
 <details class="question">
 <summary>Where are acceptance and production, then?</summary>
 <p>Outside this system's boundary, by design. The system's obligation to them ends at the
-hand-over — a signed, self-contained artifact — and each engagement runs its own promotion
-path from there (<a href="#the-hand-over-obligation">The hand-over obligation</a>).</p>
+hand-over of a signed, self-contained artifact. Each engagement runs its own promotion path
+from there (<a href="#the-hand-over-obligation">The hand-over obligation</a>).</p>
 </details>
 <h2 id="release">Release<a class="headerlink" href="#release" title="Permanent link">&para;</a></h2>
 <p>A version of the system is released as one versioned whole: one number, one
@@ -7841,15 +7840,14 @@ qualifies a change to be part of a release.</p>
 <h2 id="acceptance-and-production">Acceptance and Production<a class="headerlink" href="#acceptance-and-production" title="Permanent link">&para;</a></h2>
 <p>What happens to a released version beyond the pipeline is decided per project
 or customer: acceptance and production are where an engagement's own
-requirements live — who signs off, on what environment, under what schedule.</p>
+requirements live. They name who signs off, on what environment, and under what schedule.</p>
 <h3 id="the-hand-over-obligation">The hand-over obligation<a class="headerlink" href="#the-hand-over-obligation" title="Permanent link">&para;</a></h3>
 <p>The system's obligation to those environments is the hand-over. A release
 hands over an artifact that is:</p>
 <ul>
-<li>signed and versioned, so the deployment can prove what it received;</li>
-<li>configured only through the settings the environment supplies;</li>
-<li>promotable and rollable back without knowledge that lives only with the
-  people who built it.</li>
+<li>Signed and versioned, so the deployment can prove what it received.</li>
+<li>Configured only through the settings the environment supplies.</li>
+<li>Promotable and rollable back without knowledge that lives only with the people who built it.</li>
 </ul>
 <p>A project that wants promotion to acceptance and production to be a declared,
 repeatable path writes that path against the released artifacts, as part of
@@ -7860,11 +7858,11 @@ person's own machine, and the pipeline that gates the merge.</p>
 <h3 id="development">Development<a class="headerlink" href="#development" title="Permanent link">&para;</a></h3>
 <details class="info">
 <summary>The dev container</summary>
-<p>Each developer works in their own dev container — an isolated environment with the tools,
+<p>Each developer works in their own dev container. It is an isolated environment with the tools,
 dependencies, and the whole system (application and its infrastructure) running on the
-developer's machine, keeping experiments away from everyone else's work. The container is
-itself a versioned artifact (<a href="../../../adr/011-the-development-environment-is-a-versioned-artifact/">ADR 011</a>);
-setup is in the <a href="../../../../contributor-guide/development-environment/">Development Environment guide</a>.</p>
+developer's machine. It keeps experiments away from everyone else's work. The container is
+itself a versioned artifact (<a href="../../../adr/011-the-development-environment-is-a-versioned-artifact/">ADR 011</a>).
+Setup is in the <a href="../../../../contributor-guide/development-environment/">Development Environment guide</a>.</p>
 </details>
 <p>Developers commit to a feature branch in the version-control repository, created from
 <code>main</code>. The branch isolates the changes until they are ready for review and
@@ -7872,23 +7870,22 @@ testing.</p>
 <h3 id="test">Test<a class="headerlink" href="#test" title="Permanent link">&para;</a></h3>
 <p>The test environment is the pipeline: every change is validated there before it merges into
 <code>main</code>. The pipeline runs the same checks as the
-local hooks, and then the full suite — the layers are listed in
-<a href="../testing/">Testing</a>:</p>
+local hooks, and then the full suite. The layers are listed in <a href="../testing/">Testing</a>:</p>
 <ul>
-<li><strong>Code quality</strong> — formatting, linting, typing, secret scanning.</li>
-<li><strong>Unit tests</strong> — each module in isolation.</li>
-<li><strong>Parity scenarios</strong> — REST behaviour checked against Apache Atlas 2.4.0,
-  with every expectation cited from the Atlas source (<a href="../../../adr/052-behaviour-is-specified-by-scenarios-read-from-the-reference-source/">ADR 052</a>).</li>
-<li><strong>End-to-end tests</strong> — the built image against real services, not
-  substitutes (<a href="../../../adr/012-validation-runs-against-real-services/">ADR 012</a>).</li>
+<li><strong>Code quality</strong>: formatting, linting, typing, and secret scanning.</li>
+<li><strong>Unit tests</strong>: each module in isolation.</li>
+<li><strong>Parity scenarios</strong>: REST behaviour checked against Apache Atlas 2.4.0, with every expectation
+  cited from the Atlas source (<a href="../../../adr/052-behaviour-is-specified-by-scenarios-read-from-the-reference-source/">ADR 052</a>).</li>
+<li><strong>End-to-end tests</strong>: the built image against real services, not substitutes
+  (<a href="../../../adr/012-validation-runs-against-real-services/">ADR 012</a>).</li>
 </ul>
 <p>When the automated tests pass, the feature branch is ready for review: one
 reviewer confirms independent understanding, and the change merges with two
 human signatures (<a href="../../../adr/044-every-change-carries-two-human-signatures/">ADR 044</a>).</p>
 <div class="admonition important">
 <p class="admonition-title">A green pipeline is necessary, not sufficient</p>
-<p>The pipeline proves the change works; two humans sign that it is right — the task owner, who
-can explain the change, and one reviewer, who confirms independent understanding. A merge with green
+<p>The pipeline proves the change works. Two humans sign that it is right: the task owner, who can
+explain the change, and one reviewer, who confirms independent understanding. A merge with green
 checks and one signature is a process violation, not a shortcut
 (<a href="../../../adr/043-ai-assisted-review-informs-the-signatures-it-does-not-replace-them/">ADR 043</a>
 keeps AI review advisory for the same reason).</p>

@@ -7751,24 +7751,26 @@
 
 
 <h1 id="development-environment">Development Environment<a class="headerlink" href="#development-environment" title="Permanent link">&para;</a></h1>
-<p>Follow the steps below to set up your development environment.</p>
-<p>This project includes a <a href="https://containers.dev">development container</a> to automatically set up your development
-environment, including the all tools and dependencies required for local development.</p>
+<p>Set up your development environment with these steps.</p>
+<p>The <a href="https://containers.dev">development container</a> automatically sets up your development environment. It
+includes all tools and dependencies required for local development.</p>
 <div class="admonition note">
 <p class="admonition-title">Prerequisites</p>
 <p><a href="https://www.docker.com">Docker</a> must be installed on your system to use the development container.</p>
-<p>All container images in this repository — application bases as well as the development infrastructure
-(Elasticsearch, Keycloak, Postgres, observability) — are <a href="https://dhi.io">Docker Hardened Images</a> pulled from
-the <code>dhi.io</code> registry. Pulling them requires a Docker Hub account: run <code>docker login</code> on your host
-before starting the development container or running any <code>serve</code>, <code>test</code>, or <code>e2e</code> target, otherwise
-image pulls fail with an unauthorized error.</p>
-<p>If you're using <strong>Rancher Desktop</strong>, follow the instructions in the <a href="https://docs.rancherdesktop.io/how-to-guides/vs-code-remote-containers/">Rancher Desktop documentation</a>
+<p>All container images in this repository are <a href="https://dhi.io">Docker Hardened Images</a>. This includes
+application bases and the development infrastructure (Elasticsearch, Keycloak, Postgres, and
+observability). They are pulled from the <code>dhi.io</code> registry. Pulling them requires a Docker Hub account.
+Run <code>docker login</code> on your host before starting the development container or running any <code>serve</code>, <code>test</code>,
+or <code>e2e</code> target. Otherwise, image pulls fail with an unauthorized error.</p>
+<p>If you use <strong>Rancher Desktop</strong>, follow the instructions in the
+<a href="https://docs.rancherdesktop.io/how-to-guides/vs-code-remote-containers/">Rancher Desktop documentation</a>
 to prepare your environment for use with the development container.</p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">Use WSL on Windows</p>
-<p>If you are using Windows, we <strong>strongly</strong> recommend cloning the repository into the <a href="https://learn.microsoft.com/en-us/windows/wsl/">WSL</a>
-filesystem instead of the Windows filesystem. This significantly improves I/O performance when running the development container.</p>
+<p>If you use Windows, clone the repository into the
+<a href="https://learn.microsoft.com/en-us/windows/wsl/">WSL</a> filesystem instead of the Windows filesystem.
+This improves I/O performance when running the development container.</p>
 </div>
 <h2 id="configure-your-ssh-key">Configure your SSH Key<a class="headerlink" href="#configure-your-ssh-key" title="Permanent link">&para;</a></h2>
 <p>Follow the steps below to configure your SSH key for accessing the repository:</p>
@@ -7777,9 +7779,9 @@ filesystem instead of the Windows filesystem. This significantly improves I/O pe
 <li><a href="https://docs.github.com/en/github/authenticating-to-github/connecting-to-github-with-ssh/adding-a-new-ssh-key-to-your-github-account">Add the SSH key to your GitHub account</a>.</li>
 </ol>
 <h2 id="configure-your-ssh-agent">Configure your SSH Agent<a class="headerlink" href="#configure-your-ssh-agent" title="Permanent link">&para;</a></h2>
-<p>The development container will attempt to pick up your SSH key from your <code>ssh-agent</code> when it starts. Follow the
+<p>The development container attempts to pick up your SSH key from your <code>ssh-agent</code> when it starts. Follow the
 guide on <a href="https://code.visualstudio.com/remote/advancedcontainers/sharing-git-credentials">sharing git credentials with the development container</a>
-to ensure your SSH key is available inside the container.</p>
+to make sure that your SSH key is available inside the container.</p>
 <h2 id="clone-the-repository">Clone the Repository<a class="headerlink" href="#clone-the-repository" title="Permanent link">&para;</a></h2>
 <p>To clone the repository, run the following command:</p>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>git@github.com:aureliusenterprise/aurelius-atlas.git
@@ -7799,7 +7801,7 @@ for Visual Studio Code must be installed to work with development containers.</p
 you want to open the project in a development container. Select <code>Reopen in Container</code>.</p>
 <p>Your development environment will now be set up automatically.</p>
 <details class="question">
-<summary>What if I don't see the notification?</summary>
+<summary>What if I do not see the notification?</summary>
 <p>You can manually open the development container by pressing <code>F1</code> to open the command pallette. Type
 <code>&gt;Dev Containers: Reopen in Container</code> and press <code>Enter</code> to select the command.</p>
 </details>

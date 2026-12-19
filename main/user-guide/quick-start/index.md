@@ -1,12 +1,12 @@
 # Quick Start
 
-This page takes you from a running Aurelius Atlas stack to one dataset page, in about twenty minutes. You import a sample catalogue, sign in to the webapp, and read a real record. You change nothing. When you reach the dataset page, the other pages of the guide explain what to do next.
+This guide takes you from a running Aurelius Atlas stack to one dataset page in about twenty minutes. You import a sample catalogue, sign in to the webapp, and read a real record. You change nothing. When you reach the dataset page, the other pages of the guide explain what to do next.
 
 > [!NOTE]
 >
 > **Before you start**
 >
-> You need a running stack and one person who can read the catalogue. The [Standalone Server](<https://aureliusenterprise.github.io/main/user-guide/standalone-server/index.md>) page starts the stack on your machine and owns the addresses, the certificates, and how to make a person. If your organisation already runs Atlas, skip to [Sign in](<#sign-in>) and use the address your operator gives you.
+> You need a running stack and one person who can read the catalogue. The [Standalone Server](<https://aureliusenterprise.github.io/main/user-guide/standalone-server/index.md>) page starts the stack on your machine and owns the addresses, the certificates, and how to make a person. If your organization already runs Atlas, skip to [Sign in](<#sign-in>) and use the address your operator gives you.
 
 ## Import the sample
 

@@ -1,6 +1,6 @@
 # Incidents
 
-The record of every incident and every rehearsal of the incident path, newest first (INC-03). The format and the rehearsals' schedule are on [Incident Management](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/incident-management/#the-record>).
+This is the record of every incident and every rehearsal of the incident path, newest first (INC-03). The format and the rehearsals' schedule are on [Incident Management](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/incident-management/#the-record>).
 
 | Date | Record | Kind |
 | --- | --- | --- |

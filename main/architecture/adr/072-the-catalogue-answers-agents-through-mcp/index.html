@@ -7874,8 +7874,8 @@ human interface — and neither can the raw REST API be handed out safely: it is
 has no notion of "the operations an assistant may attempt", and every consumer that
 learned it becomes hard to retire.</p>
 <p>The Model Context Protocol is the common language that emerged for connecting assistants
-to tools. Adopting it means any conforming client — an IDE assistant, an agent runtime, the
-MCP inspector — can talk to the catalogue without bespoke glue, and we describe our
+to tools. Adopting it means any conforming client, such as an IDE assistant, an agent runtime,
+or the MCP inspector, can talk to the catalogue without custom integration code. We describe our
 surface once instead of per consumer.</p>
 <p>The forces in tension:</p>
 <ul>
@@ -7890,7 +7890,7 @@ surface once instead of per consumer.</p>
 <h2 id="requirements">Requirements<a class="headerlink" href="#requirements" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>R1</strong> An MCP-conforming client can search, read, follow lineage, consult the glossary
-  and type system, write, and read verdicts without any bespoke integration code.</li>
+  and type system, write, and read verdicts without any custom integration code.</li>
 <li><strong>R2</strong> The exposed surface is a named, reviewable set of operations — not the REST API
   reshaped wholesale.</li>
 <li><strong>R3</strong> Access control is not weakened: an operation runs with the caller's authority and

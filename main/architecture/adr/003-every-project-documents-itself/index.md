@@ -14,7 +14,7 @@ Knowledge lives beside the thing it describes: every project carries its own doc
 
 > [!NOTE]
 >
-> **Isn't the site's nav list a central catalogue?**
+> **Is not the site's nav list a central catalogue?**
 >
 > It is the one hand-edited list this rule tolerates. It enumerates documents rather than describing projects, and the build reports every entry that no longer resolves and every document the list omits — drift is loud at build time, not quiet at read time. That is the property R2 asks of everything else.
 
@@ -60,7 +60,7 @@ Any acceptable arrangement must deliver:
 
 ### What it costs
 
-- No single page answers "what does the system contain?" — discovery means browsing the tree, slower for a newcomer who doesn't yet know what to look for.
+- No single page answers "what does the system contain?" — discovery means browsing the tree, slower for a newcomer who does not yet know what to look for.
 - The shape of a project's documentation is a convention: keeping twenty documents consistent without an enforcing tool takes deliberate effort.
 
 ### Watch

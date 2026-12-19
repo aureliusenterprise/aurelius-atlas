@@ -7753,12 +7753,12 @@
 <ul>
 <li><strong>Status:</strong> done</li>
 <li><strong>Pull request:</strong> to follow</li>
-<li><strong>Records:</strong> DV-119; relies on DD-302, DV-104 (the file reading of 5.2d), DV-117</li>
+<li><strong>Records:</strong> DV-119. Relies on DD-302, DV-104 (the file reading of 5.2d), and DV-117</li>
 </ul>
 <p>The last part of 5.3 imports business attribute values from a CSV or Excel file. Each row names an entity by type
 and unique value, a business attribute as <code>&lt;business metadata&gt;.&lt;attribute&gt;</code>, and a value. A template gives the
 header line. The file is read as the glossary import reads it (5.2d). The values are applied through 5.3b's
-add-or-update with overwrite, so they are validated, audited and checked as there.</p>
+add-or-update with overwrite. They are validated, audited, and checked in the same way.</p>
 <h2 id="scope">Scope<a class="headerlink" href="#scope" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -7830,11 +7830,11 @@ the two routes in <code>routes/entity</code>.</p>
 </ul>
 <h2 id="acceptance">Acceptance<a class="headerlink" href="#acceptance" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>libs/python/aurelius-atlas-core/tests/test__entity_business_metadata.py</code> — BMI-01 to BMI-05 on the in-memory
+<li><code>libs/python/aurelius-atlas-core/tests/test__entity_business_metadata.py</code>: BMI-01 to BMI-05 on the in-memory
   documents.</li>
-<li><code>apps/aurelius-atlas-server/tests/test__aurelius_atlas_server_business_metadata.py</code> — the template and the
+<li><code>apps/aurelius-atlas-server/tests/test__aurelius_atlas_server_business_metadata.py</code>: the template and the
   upload, with a reader refused.</li>
-<li><code>apps/aurelius-atlas-server/scenarios/entity/entity-business-metadata-import.scenario.yaml</code> — the parity
+<li><code>apps/aurelius-atlas-server/scenarios/entity/entity-business-metadata-import.scenario.yaml</code>: the parity
   scenario.</li>
 <li><code>uv run aurelius-atlas-trace check</code>.</li>
 </ul>

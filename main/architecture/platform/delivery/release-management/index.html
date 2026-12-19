@@ -7717,34 +7717,34 @@ the signed artifact along the declared path
 (<a href="../../../adr/010-the-unit-validated-is-the-unit-that-ships/">ADR 010</a>,
 <a href="../../../adr/024-a-validated-release-is-promoted-by-a-declared-path/">ADR 024</a>).</p>
 <ol>
-<li><strong>Version</strong> — the release tool reads conventional commits and bumps the workspace as one: one
+<li><strong>Version</strong>: the release tool reads conventional commits and bumps the workspace as one: one
    version, the project versions, and the changelog. A candidate can be cut locally for testing
    without publishing anything.</li>
-<li><strong>Build</strong> — every part produces its wheel and its image; the validated unit is the unit that
+<li><strong>Build</strong>: every part produces its wheel and its image. The validated unit is the unit that
    ships (<a href="../../../adr/010-the-unit-validated-is-the-unit-that-ships/">ADR 010</a>).</li>
-<li><strong>Inventory</strong> — images carry a contents inventory
-   (<a href="../../../adr/033-shipped-artifacts-carry-a-contents-inventory/">ADR 033</a>) and a vulnerability
-   scan runs over the affected images in CI.</li>
-<li><strong>Sign and publish</strong> — published artifacts are signed with provable origin
-   (<a href="../../../adr/029-shipped-artifacts-are-signed-and-their-origin-is-provable/">ADR 029</a>); the
+<li><strong>Inventory</strong>: images carry a contents inventory
+   (<a href="../../../adr/033-shipped-artifacts-carry-a-contents-inventory/">ADR 033</a>). A vulnerability scan
+   runs over the affected images in CI.</li>
+<li><strong>Sign and publish</strong>: published artifacts are signed with provable origin
+   (<a href="../../../adr/029-shipped-artifacts-are-signed-and-their-origin-is-provable/">ADR 029</a>). The
    publish pipeline promotes a validated release along the declared path
    (<a href="../../../adr/024-a-validated-release-is-promoted-by-a-declared-path/">ADR 024</a>).</li>
-<li><strong>Docs</strong> — the site publishes per release tag
+<li><strong>Docs</strong>: the site publishes per release tag
    (<a href="../../../../contributor-guide/documentation/#publishing-the-documentation">publishing</a>).</li>
 </ol>
-<p>The commands — the candidate cut, the publish, the docs site mechanics — are the contributor
-guide's: <a href="../../../../contributor-guide/releasing/">Releasing</a>.</p>
+<p>The commands for the candidate cut, the publish, and the docs site mechanics are in the contributor
+guide: <a href="../../../../contributor-guide/releasing/">Releasing</a>.</p>
 <h2 id="conventions-that-make-one-version-work">Conventions that make one-version work<a class="headerlink" href="#conventions-that-make-one-version-work" title="Permanent link">&para;</a></h2>
-<p>Conventional commit titles are required (the changelog is generated from them); template updates
+<p>Conventional commit titles are required (the changelog is generated from them). Template updates
 merge from the <code>template</code> remote without versioning pressure because the repo keeps its history
 (ADR 050's mergeability requirement). The runtime version window is declared, not floating
 (<a href="../../../adr/031-runtime-versions-have-a-declared-support-window/">ADR 031</a>).</p>
 <div class="admonition warning">
 <p class="admonition-title">A non-conventional commit title poisons the changelog</p>
 <p>The changelog is generated, so its entries are only as good as the titles: a commit titled
-"fixes" contributes "fixes". <code>feat:</code>/<code>fix:</code> also drive the version bump — a miscategorised
-title releases a minor where a patch was meant, and the one-version rule makes that number
-every part's number.</p>
+"fixes" contributes "fixes". <code>feat:</code>/<code>fix:</code> also drive the version bump. A miscategorised
+title releases a minor where a patch was meant. The one-version rule makes that number every
+part's number.</p>
 </div>
 
 

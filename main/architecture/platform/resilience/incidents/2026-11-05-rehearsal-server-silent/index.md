@@ -1,6 +1,6 @@
 # 2026-11-05: Server silent, the first rehearsal
 
-A rehearsal of the incident path (ADR 041 R3) on the dev stack, walking [Server silent](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/incident-management/#aurelius-atlas-server-silent>). The server was stopped on purpose; no data was at risk.
+A rehearsal of the incident path (ADR 041 R3) on the dev stack, walking [Server silent](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/incident-management/#aurelius-atlas-server-silent>). The server was stopped on purpose. No data was at risk.
 
 ## Summary
 

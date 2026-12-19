@@ -7641,21 +7641,21 @@
 
 
 <h1 id="secrets-management">Secrets Management<a class="headerlink" href="#secrets-management" title="Permanent link">&para;</a></h1>
-<p>This guide explains how to manage secrets in the project repository. Secrets are sensitive information that should
-not be shared publicly. This includes API keys, passwords, and other sensitive data. Since we rely on secrets
-for testing and deployment, it is important to share them securely.</p>
+<p>This guide explains how to manage secrets in the project repository. Secrets are sensitive information,
+including API keys, passwords, and other sensitive data. Do not share them publicly. The repository uses them
+for testing and deployment, so share them securely.</p>
 <h2 id="getting-started">Getting started<a class="headerlink" href="#getting-started" title="Permanent link">&para;</a></h2>
-<p>The development container includes all the tools you need to manage secrets. We use <a href="https://github.com/getsops/sops"><code>SOPS</code></a>
-to manage secrets in the repository. This tool allows us to encrypt and decrypt configuration files easily.</p>
+<p>The development container includes the tools to manage secrets. The repository uses
+<a href="https://github.com/getsops/sops"><code>SOPS</code></a> to manage secrets. SOPS encrypts and decrypts configuration files.</p>
 <details class="question">
 <summary>How do I identify encrypted files?</summary>
 <p>Encrypted files have the <code>.enc</code> extension. For example, the <code>.env.enc</code> file is an encrypted version of the
 <code>.env</code> file.</p>
 </details>
-<p>During initial setup of the development container, a unique key pair consisting of a public and a private key
-is generated for you. It is stored in the <code>secrets/keys.txt</code> file.</p>
+<p>The development container generates a unique key pair during initial setup. The key pair contains a public key
+and a private key. It is stored in the <code>secrets/keys.txt</code> file.</p>
 <details class="question">
-<summary>I lost my key pair. What should I do?</summary>
+<summary>I lost my key pair. What do I do?</summary>
 <p>You can generate a new key pair by running the following command:</p>
 <div class="highlight"><pre><span></span><code>nx<span class="w"> </span>keygen
 </code></pre></div>
@@ -7665,52 +7665,51 @@ is generated for you. It is stored in the <code>secrets/keys.txt</code> file.</p
 <p>Only your public key can be safely shared. Do not share the private key with anyone!</p>
 </div>
 <h2 id="registering-a-new-key-pair">Registering a new key pair<a class="headerlink" href="#registering-a-new-key-pair" title="Permanent link">&para;</a></h2>
-<p>To register a new key pair, extend the <code>.sops.yaml</code> file in the project root directory. Add your <strong>public</strong> key
-to the list of <code>age</code> keys. Each key is separated by a comma and a newline.</p>
+<p>To register a new key pair, extend the <code>.sops.yaml</code> file in the project root directory. Add your <strong>public</strong>
+key to the list of <code>age</code> keys. Separate each key with a comma and a newline.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">creation_rules</span><span class="p">:</span>
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">age</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">&gt;-</span>
 <span class="w">          </span><span class="no">&lt;KEY1&gt;,</span>
 <span class="w">          </span><span class="no">&lt;KEY2&gt;,</span>
 <span class="w">          </span><span class="no">&lt;KEY3&gt;</span>
 </code></pre></div>
-<p>Next, create a new branch and commit your changes. After pushing the branch to GitHub, create a pull request to
-merge the changes into the <code>main</code> branch. Have a team member review and approve the pull request. Once it is
-merged, a GitHub action rotates the encryption on all encrypted files in the repository to include your public
-key and pushes the re-encrypted files to <code>main</code>.</p>
+<p>Create a new branch and commit your changes. After you push the branch to GitHub, create a pull request to
+merge the changes into the <code>main</code> branch. Have a team member review and approve the pull request. After the
+merge, a GitHub action rotates the encryption on all encrypted files in the repository to include your public
+key. It pushes the re-encrypted files to <code>main</code>.</p>
 <pre class="mermaid"><code>graph LR
     K[Add your public key to .sops.yaml] --&gt;|PR| RV[Team review]
     RV --&gt;|approve + merge| RT[Rotation workflow]
     RT --&gt;|re-encrypts all .env.enc| M[main]
     M --&gt; Y[You can decrypt]</code></pre>
-<p>Review is the security gate: rotation runs only on <code>main</code>, so a key works only after a human verified it.</p>
+<p>Review is the security gate. Rotation runs only on <code>main</code>, so a key works only after a human verifies it.</p>
 <div class="admonition important">
 <p class="admonition-title">Reviewing .sops.yaml changes is the security gate</p>
-<p>The rotation workflow holds the key that decrypts every <code>.env.enc</code> in the repository, so it deliberately runs
-only on <code>main</code> — never on pull requests — and can therefore only re-encrypt to recipients that are already
-merged. This makes the review of the <code>.sops.yaml</code> diff the single point of control: verify that every added
-recipient key belongs to a known team member before approving the merge. Never merge a key you cannot attribute
-to a person.</p>
+<p>The rotation workflow holds the key that decrypts every <code>.env.enc</code> in the repository. It deliberately runs
+only on <code>main</code>, never on pull requests. It can therefore only re-encrypt to recipients that are already
+merged. This makes the review of the <code>.sops.yaml</code> diff the single point of control. Make sure that every
+added recipient key belongs to a known team member before approving the merge. Never merge a key you
+cannot attribute to a person.</p>
 </div>
 <div class="admonition note">
-<p class="admonition-title">Ensure a descriptive pull request title</p>
-<p>The pull request title should clearly indicate that you are adding a new key pair, and for which user it is intended.
-This helps in tracking who has access to the secrets in the repository.</p>
+<p class="admonition-title">Use a descriptive pull request title</p>
+<p>The pull request title must clearly indicate that you are adding a new key pair and for which user it is
+intended. This helps track who has access to the secrets in the repository.</p>
 </div>
-<p>Once the pull request is merged, pull the changes to your local repository. You can now decrypt and encrypt secrets
-using your private key.</p>
+<p>Once the pull request is merged, pull the changes to your local repository. You can now decrypt and encrypt
+secrets using your private key.</p>
 <h2 id="decrypting-secrets">Decrypting Secrets<a class="headerlink" href="#decrypting-secrets" title="Permanent link">&para;</a></h2>
-<p>Once the encryption on the files you need to access has been rotated, you can decrypt them using your private
-key.</p>
+<p>After the encryption on the files you need to access is rotated, you can decrypt them using your private key.</p>
 <div class="admonition tip">
 <p class="admonition-title">Automatic Decryption with Nx</p>
-<p>Every project that uses encrypted settings has an <code>Nx</code> target to decrypt the settings. Decryption is run automatically
-when you run the <code>serve</code>, <code>test</code>, or <code>e2e</code> targets.</p>
+<p>Every project that uses encrypted settings has an <code>Nx</code> target to decrypt the settings. Decryption runs
+automatically when you run the <code>serve</code>, <code>test</code>, or <code>e2e</code> targets.</p>
 </div>
 <p>If you need to decrypt the settings manually, you can run the following command:</p>
 <div class="highlight"><pre><span></span><code>nx<span class="w"> </span>decrypt<span class="w"> </span>&lt;project-name&gt;
 </code></pre></div>
-<p>Replace <code>&lt;project-name&gt;</code> with the name of the project you are working on. This will decrypt the <code>.env.enc</code> file
-and save the contents to a corresponding <code>.env</code> file.</p>
+<p>Replace <code>&lt;project-name&gt;</code> with the name of the project you are working on. This decrypts the <code>.env.enc</code> file
+and saves the contents to a corresponding <code>.env</code> file.</p>
 <div class="admonition danger">
 <p class="admonition-title">Security Warning</p>
 <p>Do not commit your decrypted <code>.env</code> file to version control or share the contents with anyone!</p>
@@ -7719,8 +7718,8 @@ and save the contents to a corresponding <code>.env</code> file.</p>
 <p>To encrypt the <code>.env</code> file after making changes, run the following command:</p>
 <div class="highlight"><pre><span></span><code>nx<span class="w"> </span>encrypt<span class="w"> </span>&lt;project-name&gt;
 </code></pre></div>
-<p>Replace <code>&lt;project-name&gt;</code> with the name of the project you are working on. This will encrypt the <code>.env</code> file for
-that project and save the contents to a corresponding <code>.env.enc</code> file.</p>
+<p>Replace <code>&lt;project-name&gt;</code> with the name of the project you are working on. This encrypts the <code>.env</code> file for
+that project and saves the contents to a corresponding <code>.env.enc</code> file.</p>
 
 
 
