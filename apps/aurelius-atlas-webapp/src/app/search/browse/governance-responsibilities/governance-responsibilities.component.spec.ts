@@ -7,7 +7,6 @@ import { vi } from "vitest";
 
 import { SearchStore } from "../../search.store";
 import { GovernanceResponsibilities } from "./governance-responsibilities.component";
-import { SEARCH_MODE_KEY, writePreference } from "../../../settings/user-preference";
 
 /**
  * Collapse the whitespace of rendered template text — the template wraps its
@@ -55,10 +54,6 @@ function exploreButton(compiled: HTMLElement): HTMLButtonElement {
 }
 
 describe("GovernanceResponsibilities", () => {
-    // The Words search, chosen: Both is the default (SBX-01, DD-1035).
-    beforeEach(() => writePreference(SEARCH_MODE_KEY, "words"));
-    afterEach(() => localStorage.clear());
-
     it("renders the keyed card strings (BRW-02)", () => {
         setup();
         const fixture = TestBed.createComponent(GovernanceResponsibilities);

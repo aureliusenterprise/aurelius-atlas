@@ -294,13 +294,13 @@ describe("SettingsPanel (SPL-03, SPL-06..SPL-14)", () => {
         expect(compiled.querySelector("#settings-language-help")?.textContent).toContain("reload");
     });
 
-    it("Search by offers Words, Meaning and Both, Both pressed; a click stores the mode (SBX-01, DD-1035)", async () => {
+    it("Search by offers Words, Meaning and Both, Words pressed; a click stores the mode (SBX-01)", async () => {
         const { fixture, compiled } = await renderOpen();
         const buttons = () => [...compiled.querySelectorAll<HTMLButtonElement>(".settings-search-mode button")];
 
         expect(compiled.textContent).toContain("Search by");
         expect(buttons().map((b) => b.textContent?.trim())).toEqual(["Words", "Meaning", "Both"]);
-        expect(buttons().map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "false", "true"]);
+        expect(buttons().map((b) => b.getAttribute("aria-pressed"))).toEqual(["true", "false", "false"]);
 
         buttons()[1].click();
         fixture.detectChanges();

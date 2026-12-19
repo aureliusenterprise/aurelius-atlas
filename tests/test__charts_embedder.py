@@ -1,17 +1,20 @@
-"""Chart-contract suite for search by meaning on a cluster (CHT-175..CHT-178, 10.23).
+"""Chart-contract suite for search by meaning on a cluster (CHT-175..CHT-179, 10.23).
 
 The ``atlas-embedder`` chart on its own (the Deployment, its TLS leaf, its pod
 posture and its ingress allow), the server chart's embedding leg, and the
 umbrella that composes the two behind ``atlas-embedder.enabled`` and refuses
-the server's leg without an embedder (DD-1033, DD-1034).
+the server's leg without an embedder (DD-1033, DD-1034); and the webapp's
+starting search mode, a deployment value (CHT-179, DD-1035).
 """
 
+import json
 from typing import Any
 
 import pytest
 from conftest import (
     SERVER_CHART,
     UMBRELLA_CHART,
+    WEBAPP_CHART,
     WORKSPACE,
     container,
     env_map,
@@ -175,3 +178,20 @@ def test__the_umbrella_refuses_the_server_s_leg_without_an_embedder() -> None:
         sets=("atlas-server.embedding.enabled=true", "atlas-server.embedding.service=tei"),
     )
     assert "atlas-embedder" not in names(external, "Deployment")
+
+
+def _config_json(docs: list[dict[str, Any]]) -> dict[str, Any]:
+    return json.loads(find(docs, "ConfigMap", "atlas-webapp-config")["data"]["config.json"])
+
+
+@pytest.mark.covers(rules=["CHT-179"])
+def test__the_starting_search_mode_is_a_deployment_value() -> None:
+    """Unset, /config.json carries no key (the SPA starts by Words); set, the mode; another word fails."""
+    values = (WEBAPP_CHART / "tests/values.test.yaml",)
+    assert "defaultSearchMode" not in _config_json(helm_render(WEBAPP_CHART, value_files=values))
+    for mode in ("words", "semantic", "hybrid"):
+        docs = helm_render(WEBAPP_CHART, value_files=values, sets=(f"config.defaultSearchMode={mode}",))
+        assert _config_json(docs)["defaultSearchMode"] == mode
+
+    refused = helm_render_fails(WEBAPP_CHART, value_files=values, sets=("config.defaultSearchMode=both",))
+    assert "config.defaultSearchMode must be words, semantic or hybrid" in refused

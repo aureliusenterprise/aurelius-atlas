@@ -11,7 +11,6 @@ import { SearchLayout } from "./search-layout.component";
 import { SEARCH_URL } from "../../testing/api";
 import { normalize } from "../../testing/dom";
 import { provideScreenTest } from "../../testing/providers";
-import { SEARCH_MODE_KEY, writePreference } from "../settings/user-preference";
 
 /**
  * Bring the layout up with a token (EDT-09): the fake Keycloak's
@@ -44,10 +43,6 @@ function setup({ atlasWrite = true, url = "/search/browse" }: { atlasWrite?: boo
 }
 
 describe("SearchLayout (SRH-01, SRH-11)", () => {
-    // The Words search, chosen: Both is the default (SBX-01, DD-1035).
-    beforeEach(() => writePreference(SEARCH_MODE_KEY, "words"));
-    afterEach(() => localStorage.clear());
-
     it("renders the hero with the legacy title and the search field (SRH-01)", () => {
         setup();
         const fixture = TestBed.createComponent(SearchLayout);

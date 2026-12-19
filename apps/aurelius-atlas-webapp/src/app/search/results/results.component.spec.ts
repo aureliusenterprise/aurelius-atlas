@@ -12,7 +12,6 @@ import { SEARCH_URL as DOOR } from "../../../testing/api";
 import { preloadClassificationNames } from "../../../testing/classification-names";
 import { normalize } from "../../../testing/dom";
 import { card } from "../../../testing/view-fixtures";
-import { SEARCH_MODE_KEY, writePreference } from "../../settings/user-preference";
 
 /**
  * A page of cards, named so the rows are identifiable, in the search door's
@@ -93,10 +92,6 @@ function arrive(query: string, answer = page(3, 3)) {
 }
 
 describe("Results screen (SRH-02, SRH-04..07)", () => {
-    // The Words search, chosen: Both is the default (SBX-01, DD-1035).
-    beforeEach(() => writePreference(SEARCH_MODE_KEY, "words"));
-    afterEach(() => localStorage.clear());
-
     it("arrives on the URL's query and runs it (SRH-02, SRH-03)", () => {
         const harness = setup();
         harness.arrival().flush(page(0, 0));
