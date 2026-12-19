@@ -9500,6 +9500,13 @@ checks a PR must pass:</p>
 <td>planned</td>
 </tr>
 <tr>
+<td>16.7</td>
+<td>The search door holds the catalogue's types only</td>
+<td>The view search door answers only <code>m4i_</code> entities: results, facets and totals leave out Atlas's own and the server's bookkeeping types (<code>__AtlasMetricsStat</code>, <code>__AtlasAuditEntry</code>), in every tenant (AVR-14, DD-1031)</td>
+<td>–</td>
+<td>in review</td>
+</tr>
+<tr>
 <td>17.1</td>
 <td>Infrastructure components at the root</td>
 <td>The Elasticsearch, Keycloak and observability slices move from <code>dev/</code> to <code>infra/</code> with their project, compose and network names; the standalone stack extends their services instead of owning copies (IRT, DD-667..672, ADR 066)</td>
