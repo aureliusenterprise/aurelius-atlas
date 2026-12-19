@@ -16,6 +16,7 @@ from typing import Any, NoReturn
 from aurelius_atlas_model.errors import AtlasError, AtlasErrorCode
 from aurelius_atlas_model.typedef import TypeCategory
 from aurelius_atlas_model.views import EntityCard
+from aurelius_atlas_store_es.text_analysis import WORD
 from aurelius_atlas_typesystem.entity_type import EntityType
 from aurelius_atlas_typesystem.registry import TypeRegistry
 
@@ -79,6 +80,15 @@ NEAREST_WINDOW = MAX_NEAREST
 _NAME_ATTRIBUTES = ("name", "qualifiedName", "description")
 """The card fields matched as words, however many types store them under their own qualified name (AVR-04 as
 amended by 18.8/SPA-05: the prose field is ``description``, the m4i dictionary's ``definition`` is retired)."""
+
+FRAGMENT_ATTRIBUTES = ("name", "qualifiedName")
+"""The name attributes a query word is also matched inside of (AVR-15, DD-1032); ``description`` keeps whole words."""
+
+FRAGMENT_MIN_LENGTH = 3
+"""The shortest query word matched inside a value (AVR-15): a shorter one would match nearly every name."""
+
+FRAGMENT_BOOST = 0.5
+"""The score a fragment match adds, below a whole word's (DD-1032)."""
 
 _MATCHED = (
     "typeName",
@@ -244,6 +254,21 @@ def query_fields(registry: TypeRegistry) -> dict[str, float]:
     for paths in name_paths(registry).values():
         fields.update({f"{path}.text": 1.0 for path in paths})
     return fields
+
+
+def fragment_paths(registry: TypeRegistry) -> tuple[str, ...]:
+    """The keyword paths a query word is matched inside of: every type's name and qualified name (AVR-15)."""
+    paths = name_paths(registry)
+    return tuple(path for name in FRAGMENT_ATTRIBUTES for path in paths[name])
+
+
+def fragments(query: str) -> tuple[str, ...]:
+    """The query's words matched inside values: each word of at least ``FRAGMENT_MIN_LENGTH``, once (AVR-15).
+
+    A word is a run of word characters, as the ``.text`` sub-field reads one, so ``te*`` is the too-short ``te``.
+    """
+    found = (word.lower() for word in WORD.findall(query))
+    return tuple(dict.fromkeys(word for word in found if len(word) >= FRAGMENT_MIN_LENGTH))
 
 
 def parse(body: object, fields: Mapping[str, EngineField]) -> DoorRequest:
@@ -432,6 +457,9 @@ class ViewSearchEngine:
             size=request.limit,
             start=request.offset,
             search_fields=query_fields(self._registry),
+            fragments=() if request.mode == "semantic" else fragments(request.query),
+            fragment_fields=fragment_paths(self._registry),
+            fragment_boost=FRAGMENT_BOOST,
             vector=None
             if vector is None or request.mode == "keyword"
             else VectorQuery(tuple(vector), request.offset + request.limit, weight),
