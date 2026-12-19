@@ -7818,6 +7818,18 @@ newer, <code>az</code> (logged in), <code>dig</code>, <code>curl</code> and <cod
 <td><code>SERVER_IMAGE_TAG</code>, <code>WEBAPP_IMAGE_TAG</code></td>
 <td>Optional image tags for the server and the webapp; empty takes the chart's version</td>
 </tr>
+<tr>
+<td><code>EMBEDDER_ENABLED</code></td>
+<td><code>true</code> runs the embedder, so the search can search by meaning (the Meaning and Both modes); it takes 2 to 4 GiB of memory. Off, those modes fall back to Words</td>
+</tr>
+<tr>
+<td><code>EMBEDDER_IMAGE_TAG</code></td>
+<td>Optional image tag for the embedder; empty takes the chart's version</td>
+</tr>
+<tr>
+<td><code>DEFAULT_SEARCH_MODE</code></td>
+<td>The search mode a browser starts with: <code>words</code>, <code>semantic</code> (Meaning) or <code>hybrid</code> (Both). Empty follows the embedder: <code>hybrid</code> when it runs, <code>words</code> otherwise</td>
+</tr>
 </tbody>
 </table>
 <p><code>aks.env</code> is gitignored because it holds the registry tokens. The script uses
@@ -7908,6 +7920,10 @@ host names. Every other pod keeps the in-cluster answer.</p>
 <tr>
 <td><code>verify</code> times out with the certificates <code>Ready</code></td>
 <td>A workload is not running yet. Read <code>kubectl -n atlas get pods</code> and the events of any pod that is not <code>Running</code>.</td>
+</tr>
+<tr>
+<td>The search warns that search by meaning is not available</td>
+<td><code>EMBEDDER_ENABLED</code> is not <code>true</code>, or the embedder pod is not ready yet. Turn it on and run <code>apply</code>; then pick Meaning or Both again in the settings, since the warning stored Words.</td>
 </tr>
 <tr>
 <td>The site and the issuer answer <code>500</code>, Grafana <code>200</code></td>

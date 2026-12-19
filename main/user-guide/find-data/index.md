@@ -30,9 +30,9 @@ The webapp searches in one of three modes. The mode is not a control on the sear
 | Meaning | Records about your idea, even when they do not hold the word | The server's meaning index |
 | Both | The two together, merged into one list | The server's meaning index |
 
-Words is the default. A word may end in `*` to match words that begin with it, so `employ*` finds `employee`. Type names and identifiers match only as whole words.
+Words is the default, unless your administrator set another one for the deployment. A word may end in `*` to match words that begin with it, so `employ*` finds `employee`. Type names and identifiers match only as whole words.
 
-Changing the mode while a search is on screen runs that search again from the first page. If the server has no meaning index, choosing Meaning or Both shows the alert "Search by meaning is not available on this server" and returns you to Words.
+Changing the mode while a search is on screen runs that search again from the first page. If the server has no meaning index, a search by Meaning or Both shows the alert "Search by meaning is not available on this server" and returns you to Words. The setting then stays on Words, so the alert shows once.
 
 ## What a result card states
 
