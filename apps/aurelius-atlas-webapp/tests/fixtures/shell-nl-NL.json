@@ -22,7 +22,7 @@
             "admin": "Beheer"
         },
         "pipeline": {
-            "error": "Er is iets misgegaan tijden",
+            "error": "Er is iets misgegaan tijdens",
             "oops": "Oeps!",
             "report": "Meld deze fout",
             "thanks": "Bedankt!"
