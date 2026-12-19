@@ -100,6 +100,19 @@ describe("audit-details (HST-10, DD-821)", () => {
         }
     });
 
+    it("reads the body past a prefix that itself holds a brace (HST-10, AUD-03)", () => {
+        const event: EntityAuditEventV2 = {
+            action: "ENTITY_UPDATE",
+            eventKey: "k",
+            details: `Updated: {note} ${JSON.stringify({ attributes: { name: "n" }, relationshipAttributes: {} })}`,
+        };
+
+        expect(parseAuditState(event)).toEqual({
+            status: "full",
+            state: { attributes: { name: "n" }, relationships: {} },
+        });
+    });
+
     it("answers a cut-down body as partial (HST-10, AUD-04)", () => {
         // The writer's second shape clears attributes and relationship
         // attributes, and it drops nulls, so both keys are simply gone.

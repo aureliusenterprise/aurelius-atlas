@@ -15,6 +15,15 @@ import { rememberTenant, TENANCY, tenantOf } from "../tenancy";
  * resolved before any component renders, so the parsed token is present when
  * this service is first injected. `preferred_username`, falling back to
  * `e-mail`, is what the legacy header showed.
+ *
+ * The identity, e-mail, and tenant are read once, at construction, and stay
+ * fixed for the page load. A token refresh that changes those claims is not
+ * reflected here: the app has no refresh path to hook (APC-07 bans a
+ * hand-written `updateToken` loop; refresh is keycloak-angular's), and the
+ * fixed reading is correct only because logout is a full page redirect
+ * (`keycloak.logout()`), so the next person's session constructs a fresh
+ * service. `session.service.spec.ts` pins that the signals stay as constructed
+ * across a `tokenParsed` change.
  */
 @Injectable({ providedIn: "root" })
 export class Session {

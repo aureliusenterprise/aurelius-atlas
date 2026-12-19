@@ -96,7 +96,7 @@
                         [style.--aurelius-hold-duration]="deleteHoldSeconds + 's'"
                         [attr.title]="deleteTooltip"
                         [class.is-loading]="state.deleting()"
-                        [disabled]="state.deleting() || state.saving()"
+                        [disabled]="state.writing()"
                         [attr.aria-busy]="state.deleting() ? 'true' : null"
                         (held)="deleteHeld($event)"
                     >
@@ -111,7 +111,7 @@
                     type="button"
                     class="button is-primary aurelius-editor-save"
                     [class.is-loading]="state.saving()"
-                    [disabled]="state.saving() || state.deleting()"
+                    [disabled]="state.writing()"
                     [attr.aria-busy]="state.saving() ? 'true' : null"
                     (click)="save()"
                 >

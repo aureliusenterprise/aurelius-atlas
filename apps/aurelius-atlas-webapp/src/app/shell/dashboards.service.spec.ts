@@ -50,6 +50,17 @@ describe("DashboardsService (TDL-08, TDL-09)", () => {
         expect(service.url()).toBeUndefined();
     });
 
+    it("CCH-04: a read started before clear does not repopulate the link", () => {
+        const { service, httpMock } = setup(true);
+        const request = httpMock.expectOne(PATH);
+
+        service.clear();
+        request.flush({ url: URL });
+
+        expect(service.url()).toBeUndefined();
+        httpMock.verify();
+    });
+
     it("TDL-08: with tenancy off, asks nothing", () => {
         const { service, httpMock } = setup(false);
 

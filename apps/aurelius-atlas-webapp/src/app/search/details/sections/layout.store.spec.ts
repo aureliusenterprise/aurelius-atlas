@@ -1,5 +1,6 @@
 import { provideHttpClient } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
+import { Component, inject } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 
 import { LAYOUTS } from "./layouts";
@@ -11,7 +12,8 @@ import { LayoutStore } from "./layout.store";
  * types inherits that layout, and everything else — built-in errors among
  * them — keeps the default. The typedef cache rule: one read per name, one
  * URL (APC-01, TYP-01), kept for the answers that are definite about the
- * name (22.1, TYP-02/TYP-03, DD-904).
+ * name (22.1, TYP-02/TYP-03, DD-904). The store injects `DestroyRef` (finding
+ * 7), so a tiny host component owns it.
  */
 const TYPEDEF_URL = "/api/atlas/v2/types/typedef/name/";
 
@@ -42,13 +44,24 @@ function gatewayFailure(): ReadFailure {
     return { status: 500, body: { detail: "upstream connect error" } };
 }
 
-function setup() {
+/** The host that owns the store, so destroy has a lifecycle (finding 7). */
+@Component({ template: "", providers: [LayoutStore] })
+class Host {
+    readonly store = inject(LayoutStore);
+}
+
+function setup(): { store: LayoutStore; httpMock: HttpTestingController; destroy: () => void } {
     TestBed.configureTestingModule({
-        providers: [LayoutStore, provideHttpClient(), provideHttpClientTesting()],
+        imports: [Host],
+        providers: [provideHttpClient(), provideHttpClientTesting()],
     });
-    const store = TestBed.inject(LayoutStore);
-    const httpMock = TestBed.inject(HttpTestingController);
-    return { store, httpMock };
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges(); // the store's constructor runs in the fixture's injection context
+    return {
+        store: fixture.componentInstance.store,
+        httpMock: TestBed.inject(HttpTestingController),
+        destroy: () => fixture.destroy(),
+    };
 }
 
 /** Settle every in-flight typedef read with the given answer. */
@@ -292,6 +305,37 @@ describe("Layout dispatch (DET-15)", () => {
         request.flush(entityDef(["m4i_data_entity"]));
         await settle();
         expect(store.layout()).toBe(LAYOUTS.m4i_data_entity);
+        httpMock.verify();
+    });
+
+    it("a destroyed store writes nothing when the walk settles (finding 7)", async () => {
+        const { store, httpMock, destroy } = setup();
+
+        store.resolve("late_type");
+        expect(store.layout()).toBeUndefined(); // the walk is in flight
+        destroy();
+        flushTypeDefs(httpMock, entityDef(["m4i_data_entity"]));
+        await settle();
+
+        // The store is gone: the late answer must not write its signal.
+        expect(store.layout()).toBeUndefined();
+        httpMock.verify();
+    });
+
+    it("a cyclic supertype graph settles to the default layout instead of hanging (finding 7)", async () => {
+        const { store, httpMock } = setup();
+
+        store.resolve("cycle_a");
+        const first = httpMock.expectOne(`${TYPEDEF_URL}cycle_a`);
+        first.flush(entityDef(["cycle_b"]));
+        await settle();
+        const second = httpMock.expectOne(`${TYPEDEF_URL}cycle_b`);
+        second.flush(entityDef(["cycle_a"]));
+        await settle();
+
+        // The walk stops at the repeat instead of recursing without end, and
+        // the cycle names no layout: the default stands.
+        expect(store.layout()).toBeUndefined();
         httpMock.verify();
     });
 });

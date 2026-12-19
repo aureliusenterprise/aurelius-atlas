@@ -61,12 +61,34 @@ async function loadConfig(): Promise<AppConfig> {
 
 /**
  * Metric signal URL: explicit config wins, else the traces endpoint with its
- * trailing signal swapped (`.../v1/traces` -> `.../v1/metrics`).
+ * last path segment swapped (`.../v1/traces` -> `.../v1/metrics`). The URL is
+ * parsed rather than string-replaced, so a trailing slash or a custom path
+ * still lands on the metrics signal; an endpoint whose last segment is not
+ * `traces` fails loudly instead of posting metrics to the traces endpoint.
  * @param config The parsed app config.
  * @returns The OTLP metrics endpoint.
  */
 export function metricsUrl(config: AppConfig): string {
-    return config.otelMetricsExporterUrl ?? config.otelExporterUrl.replace(/traces$/, "metrics");
+    if (config.otelMetricsExporterUrl !== undefined) {
+        return config.otelMetricsExporterUrl;
+    }
+
+    const raw = config.otelExporterUrl;
+    const absolute = /^[a-z][a-z0-9+.-]*:/i.test(raw);
+    const url = new URL(raw, "http://localhost");
+    const trailingSlash = url.pathname.endsWith("/");
+    const segments = url.pathname.split("/");
+    const lastIndex = trailingSlash ? segments.length - 2 : segments.length - 1;
+
+    if (segments[lastIndex] !== "traces") {
+        throw new Error(
+            `Cannot derive the metrics endpoint from otelExporterUrl "${raw}": expected the last path segment to be "traces"`,
+        );
+    }
+    segments[lastIndex] = "metrics";
+    url.pathname = segments.join("/");
+
+    return absolute ? url.toString() : `${url.pathname}${url.search}${url.hash}`;
 }
 
 /**
@@ -100,12 +122,13 @@ export function keycloakInitOptions(
  * the server verifies it (AUT-02); it was sent from day one (DD-141). The aux
  * APIs verify it too (LM-08, VE-03) and forward it upstream unchanged (LM-04);
  * the verifier accepts the browser client through its extra-audience join
- * (DD-385).
+ * (DD-385). The patterns are anchored to same-origin relative paths, so an
+ * absolute cross-origin URL that happens to contain `/api/` never matches.
  */
 export const bearerTokenConfig = [
-    { urlPattern: /^.*\/api\/.*$/ },
-    { urlPattern: /^.*\/lineage-model\/.*$/ },
-    { urlPattern: /^.*\/validate-entity\/.*$/ },
+    { urlPattern: /^\/api\// },
+    { urlPattern: /^\/lineage-model\// },
+    { urlPattern: /^\/validate-entity\// },
 ];
 
 /**

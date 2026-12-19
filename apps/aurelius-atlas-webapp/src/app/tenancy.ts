@@ -90,12 +90,19 @@ export function tenantGroups(token: TenantClaims | undefined, tenant: string): r
 }
 
 /**
- * The tenant this browser signed in to last (TNW-05, DD-634).
+ * The tenant this browser signed in to last (TNW-05, DD-634). The stored value
+ * is tampered-storage territory, so only a non-blank, alias-shaped string
+ * counts (`/^[A-Za-z0-9._-]+$/`): a blank or spaced alias would build a
+ * malformed scope in `silentScope`, so anything else is absent.
  *
  * @returns the alias, or `undefined`
  */
 export function rememberedTenant(): string | undefined {
-    return readPreference<string | undefined>(TENANT_KEY, undefined, (value) => typeof value === "string");
+    return readPreference<string | undefined>(
+        TENANT_KEY,
+        undefined,
+        (value) => typeof value === "string" && /^[A-Za-z0-9._-]+$/.test(value),
+    );
 }
 
 /**

@@ -52,6 +52,9 @@ export class ClassificationNamesStore {
 
     private requested = false;
 
+    /** The read generation: a clear drops the answer of a read started before it (CCH-04). */
+    private generation = 0;
+
     /** The tenant's classification definitions, as last read. */
     readonly definitions = this.stored.asReadonly();
 
@@ -72,12 +75,21 @@ export class ClassificationNamesStore {
      */
     refresh(): void {
         this.requested = true;
+        const generation = ++this.generation;
         this.typedefs.getTypedefs({ type: "CLASSIFICATION" }).subscribe({
             next: (answer) => {
+                if (this.generation !== generation) {
+                    return; // cleared while the read was in flight (CCH-04)
+                }
                 this.stored.set(answer.classificationDefs ?? []);
                 this.loadedOnce.set(true);
             },
-            error: () => this.loadedOnce.set(true),
+            error: () => {
+                if (this.generation !== generation) {
+                    return;
+                }
+                this.loadedOnce.set(true);
+            },
         });
     }
 
@@ -121,8 +133,13 @@ export class ClassificationNamesStore {
         return this.byName().get(name);
     }
 
-    /** Forget the tenant's definitions, so the next person signed in reads their own (CLD-12, CCH-03). */
+    /**
+     * Forget the tenant's definitions, so the next person signed in reads
+     * their own (CLD-12, CCH-03). A read still in flight belongs to the person
+     * who left and paints nothing (CCH-04).
+     */
     clear(): void {
+        this.generation++;
         this.stored.set([]);
         this.loadedOnce.set(false);
         this.requested = false;

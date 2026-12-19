@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
 import { AdminService } from "aurelius-atlas-data-access";
@@ -87,11 +88,15 @@ export class SettingsPanel {
         // The panel exists only while open, so the session/timezones load
         // at construction — the routed replacement of the lazy open() fetch
         // (SPL-14). Chrome data, not route data; failures stay quiet: the
-        // section degrades to the browser default (SPL-07).
-        this.admin.getSession().subscribe({
-            next: (session) => this.timezones.set(session.timezones),
-            error: () => this.timezones.set([]),
-        });
+        // section degrades to the browser default (SPL-07). The read ends
+        // with the panel, so a late answer writes nothing after dismissal.
+        this.admin
+            .getSession()
+            .pipe(takeUntilDestroyed())
+            .subscribe({
+                next: (session) => this.timezones.set(session.timezones),
+                error: () => this.timezones.set([]),
+            });
     }
 
     /**

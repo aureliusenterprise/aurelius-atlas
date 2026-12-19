@@ -149,6 +149,8 @@ server {
         add_header X-Content-Type-Options "nosniff" always;
         add_header X-Frame-Options "SAMEORIGIN" always;
         add_header Referrer-Policy "no-referrer" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+        ${AURELIUS_ATLAS_WEBAPP_HSTS_HEADER}
     }
 
     # Browser preferred-language detection via the Accept-Language header.
@@ -239,6 +241,11 @@ server {
         proxy_http_version 1.1;
         proxy_set_header Connection "";
         proxy_set_header Host $host;
+        # The collector sees the browser's address, not the webapp container's
+        # (CHT-100): same pair as /api/ and the other proxied locations, so a
+        # span's client address survives the hop.
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_ssl_server_name on;
         proxy_ssl_verify on;
         proxy_ssl_trusted_certificate ${AURELIUS_ATLAS_WEBAPP_TLS_CA_FILE};
@@ -339,7 +346,10 @@ server {
     # the 302 must be.
     absolute_redirect off;
     location = / {
-        if ($http_accept_language ~* "^nl") {
+        # A browser rarely lists one language: `en-US,nl;q=0.9` prefers Dutch
+        # too, so a `nl` anywhere in the header counts — anchored at the start
+        # or after a comma, so a region subtag (`es-NL`) does not read as Dutch.
+        if ($http_accept_language ~* "(^|,)\s*nl") {
             set $accept_language nl-NL;
         }
         return 302 /$accept_language/$is_args$args;

@@ -1,6 +1,7 @@
 /**
- * The one-retry interceptor (APC-12): the retried set (idempotent methods only,
- * never POST), the failures that count as a dead wire (status 0, the gateway
+ * The one-retry interceptor (APC-12): the retried set (the reads only — never
+ * POST, and never a PUT or DELETE whose first attempt may already have been
+ * applied), the failures that count as a dead wire (status 0, the gateway
  * statuses), the single attempt, and the untouched pass-through of everything
  * else. The chain order against the alerts reporter is pinned in
  * `app.config.spec.ts` (APC-13). The zoneless app has no `fakeAsync` (it
@@ -109,16 +110,32 @@ describe("retryHttpInterceptor (APC-12)", () => {
         controller.verify();
     });
 
-    it("resends a DELETE, the idempotent write (APC-12)", () => {
+    // A write HTTP calls idempotent is still not safe to repeat: once the
+    // first attempt was applied, the resend only finds the entity gone (404)
+    // or the version it will not re-apply (409). Both attempts stay unsent.
+    it("never resends a DELETE, even though HTTP calls it idempotent (APC-12)", () => {
         const { http, controller } = setup();
-        let answer: unknown;
+        let failure: { status?: number } | undefined;
 
-        http.delete("/api/atlas/v2/entity/guid/g-1").subscribe((body) => (answer = body));
+        http.delete("/api/atlas/v2/entity/guid/g-1").subscribe({ error: (error) => (failure = error) });
+
         controller.expectOne("/api/atlas/v2/entity/guid/g-1").flush(null, { status: 0, statusText: "" });
-        vi.advanceTimersByTime(150);
-        controller.expectOne("/api/atlas/v2/entity/guid/g-1").flush({ guid: "g-1" });
+        vi.advanceTimersByTime(200);
 
-        expect(answer).toEqual({ guid: "g-1" });
+        expect(failure?.status).toBe(0);
+        controller.verify();
+    });
+
+    it("never resends a PUT, even though HTTP calls it idempotent (APC-12)", () => {
+        const { http, controller } = setup();
+        let failure: { status?: number } | undefined;
+
+        http.put("/api/atlas/v2/entity", { guid: "g-1" }).subscribe({ error: (error) => (failure = error) });
+
+        controller.expectOne("/api/atlas/v2/entity").flush(null, { status: 0, statusText: "" });
+        vi.advanceTimersByTime(200);
+
+        expect(failure?.status).toBe(0);
         controller.verify();
     });
 });

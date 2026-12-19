@@ -113,4 +113,14 @@ export class LineageStore {
         this.drawnViewId.set(null);
         this.categories.set(null);
     }
+
+    /**
+     * Empty the store on sign-out (CCH-03, CCH-04, DD-918): the model, its
+     * metadata, and everything keyed into it belong to the person who read
+     * them, so the next person to sign in reads the door again. The sign-out
+     * list calls it; it is {@link release} under the name the list asks for.
+     */
+    clear(): void {
+        this.release();
+    }
 }

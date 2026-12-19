@@ -24,7 +24,7 @@ import {
     chainFor,
     savedView,
     setup,
-} from "./editor-testing";
+} from "../../../testing/editor-testing";
 
 describe("EntityEditor field controls (EDT-03, EDT-20)", () => {
     it("renders the edit form from the for-type chain (EDT-03, VDE-02)", () => {
