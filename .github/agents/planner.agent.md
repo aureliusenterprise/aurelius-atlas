@@ -4,11 +4,9 @@ description: >-
     Turns a feature spec and design into a reviewable, step-by-step
     implementation plan. Writes only the plan file.
 user-invocable: false
-model: ["Qwen3.8-Flash-Next NVIDIA-NVFP4 (customendpoint)", "Claude Opus 5.5 (copilot)", "GPT-6.1 Sol (copilot)"]
-reasoning-effort: high
-# The read alias covers readFile and read/problems. The search alias covers
-# textSearch, fileSearch, listDirectory, codebase, and changes. The edit alias
-# is broad, so the body limits it: you write only the target plan file.
+# No model or reasoning-effort here: the model router picks them. The tool list
+# is the role boundary. Edit is broad, so the body limits it to the plan file,
+# and the agent tool is absent, so this agent cannot delegate.
 tools: ["read", "search", "edit", "execute", "web/fetch"]
 ---
 

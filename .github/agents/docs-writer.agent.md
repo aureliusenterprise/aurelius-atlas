@@ -4,10 +4,9 @@ description: >-
     Updates project and site documentation for a finished feature in simple,
     plain English. Edits Markdown only.
 user-invocable: false
-model: ["Qwen3.8-Flash-Next NVIDIA-NVFP4 (customendpoint)", "Claude Sonnet 5.5 (copilot)"]
-# The read alias covers readFile and read/problems. execute is for read-only
-# checks only (for example markdownlint, pre-commit, or an mkdocs build), never
-# to change files.
+# No model or reasoning-effort here: the model router picks them. The tool list
+# is the role boundary. Edit is broad, so the body limits it to Markdown and
+# the docs navigation file, and the agent tool is absent.
 tools: ["read", "search", "edit", "execute"]
 ---
 
