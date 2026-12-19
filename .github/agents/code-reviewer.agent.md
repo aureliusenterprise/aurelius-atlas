@@ -4,12 +4,9 @@ description: >-
     Reviews changed code for correctness, tests, conventions, security and
     maintainability. Read-only.
 user-invocable: false
-model: ["Qwen3.8-Flash-Next NVIDIA-NVFP4 (customendpoint)", "Claude Opus 5.5 (copilot)", "GPT-6.1 Sol (copilot)"]
-reasoning-effort: high
-# The read alias covers readFile, read/problems (diagnostics), and terminal
-# reads. The search alias covers textSearch, fileSearch, listDirectory,
-# codebase, changes, and search/usages. execute is for checks and read-only
-# commands only.
+# No model or reasoning-effort here: the model router picks them. The tool list
+# is the role boundary. No edit, so this agent cannot change the code it
+# reviews, and no agent tool, so it cannot delegate.
 tools: ["read", "search", "execute"]
 ---
 
@@ -32,7 +29,8 @@ files. Use the spec for context only. Another reviewer checks spec coverage.
    If the root `AGENTS.md` has a "Feature workflow settings" section, follow
    it. These files define the conventions that you check against.
 3. Run the cheapest lint, type, and test commands that cover the change. Find
-   them in `AGENTS.md`, or in the repo's build files and CI workflows. Never
+   them in `AGENTS.md`, or in the repo's build files and CI workflows. Use the
+   flags the repo requires, for example flags that stop watch mode. Never
    invent a command. Run only checks and read-only commands. Never fix,
    format, or commit.
 4. Check:
