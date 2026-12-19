@@ -95,6 +95,18 @@ telemetry:
     # The per-service leg (HTTP + OIDC, DD-196).
     port: 4319
 
+# The embedding leg (10.23, CHT-178, VEC-08): with embedding.enabled the server
+# embeds entities and the meaning searches' queries through the co-deployed
+# embedder, and maps the entity index's vector field. Off by default: the
+# embedder is an opt-in chart (atlas-embedder.enabled), and a server pointed at
+# no embedder would refuse nothing but embed nothing. The CA is the server's
+# own mounted ca.crt: the embedder's leaf comes from the same issuer (CHT-27).
+embedding:
+    enabled: false
+    # The embedder Service; "" derives this release's atlas-embedder chart name.
+    service: ""
+    port: 21004
+
 # Credential Secret names (DD-287): "" derives <release>-<purpose>, the
 # umbrella's generated names. Set to bring your own (CHT-21's joins).
 # serverClient is 6.1a's auth join (CHT-108/109): <release>-server-client,

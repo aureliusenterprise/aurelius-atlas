@@ -67,8 +67,17 @@ if [[ -f $CHART/Chart.yaml ]]; then
 fi
 MCP_HOST_ENABLED=${MCP_HOST_ENABLED:-false}
 TENANCY_ENABLED=${TENANCY_ENABLED:-false}
+EMBEDDER_ENABLED=${EMBEDDER_ENABLED:-false}
+# The search mode a browser starts with: words, semantic or hybrid. Unset, it
+# follows the embedder: Both (hybrid) when it runs, Words when it does not.
+if [[ $EMBEDDER_ENABLED == true ]]; then
+    DEFAULT_SEARCH_MODE=${DEFAULT_SEARCH_MODE:-hybrid}
+else
+    DEFAULT_SEARCH_MODE=${DEFAULT_SEARCH_MODE:-words}
+fi
 SERVER_IMAGE_TAG=${SERVER_IMAGE_TAG:-}
 WEBAPP_IMAGE_TAG=${WEBAPP_IMAGE_TAG:-}
+EMBEDDER_IMAGE_TAG=${EMBEDDER_IMAGE_TAG:-}
 
 EG_NS=envoy-gateway-system
 GATEWAY_CLASS=envoy-gateway
@@ -215,6 +224,8 @@ global:
 atlas-webapp:
     image:
         tag: "$WEBAPP_IMAGE_TAG"
+    config:
+        defaultSearchMode: $DEFAULT_SEARCH_MODE
     nginx:
         trustedProxyCIDRs: ["$POD_CIDR"]
 atlas-server:
@@ -224,6 +235,12 @@ atlas-server:
     tenancy:
         enabled: $TENANCY_ENABLED
         tenants:${tenants:+$'\n'}${tenants:- []}
+    embedding:
+        enabled: $EMBEDDER_ENABLED
+atlas-embedder:
+    enabled: $EMBEDDER_ENABLED
+    image:
+        tag: "$EMBEDDER_IMAGE_TAG"
 atlas-keycloak:
     networkPolicy:
         egress:
