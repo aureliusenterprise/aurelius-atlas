@@ -73,7 +73,7 @@ The stored ``expression`` is asked to be seen — the vocabulary never reads it 
 
 def _raw(value: object) -> object:
     """The bare value of a webapp-wrapped attribute: ``{"raw": x}`` is ``x`` (DV-132)."""
-    if isinstance(value, dict) and "raw" in value:
+    if isinstance(value, dict) and set(value) == {"raw"}:
         return value["raw"]
     return value
 
@@ -169,10 +169,15 @@ class VerdictEngine:
         type filter of VEV-07 runs per call on it.
         """
         now = time.monotonic()
-        cached = self._cached.get(tenant)
+        if tenant is None:
+            key, atlas = None, self._atlas
+        elif bearer is None:
+            raise UpstreamError(BAD_GATEWAY, "a tenant rule read requires the caller's bearer")
+        else:
+            key, atlas = tenant, self._atlas.with_token(bearer)
+        cached = self._cached.get(key)
         if cached is not None and now < cached[1]:
             return cached[0]
-        atlas = self._atlas if tenant is None or bearer is None else self._atlas.with_token(bearer)
         try:
             with self._breaker.calling():
                 rules = await self._read(atlas)
@@ -181,13 +186,15 @@ class VerdictEngine:
         except AtlasClientError as error:
             LOGGER.warning("The rule search failed, answered 502: %s", error)
             raise UpstreamError(BAD_GATEWAY, "the catalogue refused the rule search") from error
-        self._cached[tenant] = (rules, now + self._cache_seconds)
+        self._cached = {name: entry for name, entry in self._cached.items() if entry[1] > now}
+        self._cached[key] = (rules, now + self._cache_seconds)
         return rules
 
     async def _read(self, atlas: AtlasClient) -> tuple[RuleEntry, ...]:
         """The paged walk of the rule search (VEV-03): every header, until the end marker."""
         entries: list[RuleEntry] = []
         marker: str | None = MARKER_START
+        seen = {MARKER_START}
         while True:
             parameters = SearchParameters(
                 type_name=GOV_RULE_TYPE_NAME,
@@ -204,6 +211,9 @@ class VerdictEngine:
                     entries.append(entry)
             if not result.next_marker or result.next_marker == MARKER_END:
                 return tuple(entries)
+            if result.next_marker in seen:
+                raise UpstreamError(BAD_GATEWAY, "the catalogue repeated a search marker")
+            seen.add(result.next_marker)
             marker = result.next_marker
 
 
@@ -233,7 +243,7 @@ def _entry_from_header(header: AtlasEntityHeader) -> RuleEntry | None:
     guid = str(header.guid)
     if not is_active(attributes):
         return None
-    type_name = _rule_type(attributes.get("qualifiedName"))
+    type_name = _rule_type(_raw(attributes.get("qualifiedName")))
     if type_name is None:
         return None
     plain = {key: _raw(value) for key, value in attributes.items()}

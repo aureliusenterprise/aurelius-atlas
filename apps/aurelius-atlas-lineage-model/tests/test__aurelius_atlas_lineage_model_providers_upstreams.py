@@ -53,6 +53,7 @@ def test__the_breakers_are_per_upstream_and_take_the_settings(settings: LineageM
         (Data2ModelClientError(400, None, None), "fact"),  # the extract's 4xx travels the same rule
         (Data2ModelClientError(502, None, None), "outage"),
         (httpx.ConnectError("down"), "outage"),  # a transport failure carries no status (CL-05)
+        (type("Err", (RuntimeError,), {"status_code": None})(), "outage"),
     ],
 )
 def test__an_upstream_4xx_is_a_fact_everything_else_is_not(error: BaseException, expected: str) -> None:
