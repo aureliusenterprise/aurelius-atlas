@@ -205,6 +205,11 @@
     "aliases": []
   },
   {
+    "version": "chore-simplify-agent-definitions",
+    "title": "chore-simplify-agent-definitions",
+    "aliases": []
+  },
+  {
     "version": "chore-remove-template-example-stack",
     "title": "chore-remove-template-example-stack",
     "aliases": []
