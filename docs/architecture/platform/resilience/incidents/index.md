@@ -1,7 +1,7 @@
 # Incidents
 
-The record of every incident and every rehearsal of the incident path, newest first (INC-03). The format and
-the rehearsals' schedule are on [Incident Management](../incident-management.md#the-record).
+This is the record of every incident and every rehearsal of the incident path, newest first (INC-03).
+The format and the rehearsals' schedule are on [Incident Management](../incident-management.md#the-record).
 
 | Date       | Record                                                                      | Kind      |
 | ---------- | --------------------------------------------------------------------------- | --------- |

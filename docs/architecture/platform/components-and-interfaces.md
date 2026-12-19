@@ -1,9 +1,9 @@
 # Components & Interfaces
 
 The parts of the running system (increments 0.2–0.6 today) and the interfaces between them.
-The production shape is this same set — one service, one store, one identity provider, one signal
-path — with the deployment supplying certificates and endpoints. The development arrangement
-mirrors it; where a row describes development, that is labelled.
+The production shape is this same set: one service, one store, one identity provider, and one signal
+path. The deployment supplies certificates and endpoints. The development arrangement mirrors it.
+Where a row describes development, that is labelled.
 
 ```mermaid
 graph LR
@@ -15,23 +15,23 @@ graph LR
     O --> G[Signal backends]
 ```
 
-The catalogue serves browsers and the store serves the catalogue; identity and observation sit
+The catalogue serves browsers and the store serves the catalogue. Identity and observation sit
 beside the path, not on it.
 
 **Current implementations.** The catalogue service is a FastAPI app
-(`aurelius-atlas-server`), serving on Atlas's own port; the dashboards are the vendored Atlas
-`dashboardv2`/`dashboardv3`, built from 2.4.0 source; the search store is Elasticsearch 9,
-reached through `aurelius-atlas-store-es`; the identity provider is Keycloak, on its own
-Postgres; the collector and the signal backends are an OpenTelemetry Collector with Prometheus,
+(`aurelius-atlas-server`), serving on Atlas's own port. The dashboards are the vendored Atlas
+`dashboardv2`/`dashboardv3`, built from 2.4.0 source. The search store is Elasticsearch 9,
+reached through `aurelius-atlas-store-es`. The identity provider is Keycloak, on its own
+Postgres. The collector and the signal backends are an OpenTelemetry Collector with Prometheus,
 Tempo, Loki, and Grafana (`infra/observability`).
 
 ??? QUESTION "Where is the event plane?"
 
-    Atlas integrations hook a Kafka stream: hook messages in, change notifications out. The
-    catalogue carries no streaming plane — the template's event slice was removed
+    Atlas integrations hook a Kafka stream. Hook messages go in, and change notifications go out.
+    The catalogue carries no streaming plane. The template's event slice was removed
     ([ADR 050](../adr/050-the-system-carries-only-what-the-catalogue-needs.md),
-    [DV-01](../conversion/deviations.md)) — so every integration is a REST call, and the
-    catalogue's change events are its own store records (audit events arrive with increment 3.5).
+    [DV-01](../conversion/deviations.md)). Every integration is a REST call. The catalogue's change
+    events are its own store records (audit events arrive with increment 3.5).
 
 | Part              | Role                                                                                                                                                    | Contract it offers                                                                                                       |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -46,7 +46,7 @@ Tempo, Loki, and Grafana (`infra/observability`).
 
     The identity provider signs people in today for the template examples, but the API accepts
     anonymous calls and the session reports no user, groups, or permissions. Authentication
-    arrives with increment 6.1; the difference is recorded as
+    arrives with increment 6.1. The difference is recorded as
     [DV-04](../conversion/deviations.md) until then.
 
 ## Interfaces
@@ -54,14 +54,14 @@ Tempo, Loki, and Grafana (`infra/observability`).
 The REST contract is Atlas 2.4.0's, proven by parity scenarios
 ([ADR 046](../adr/046-the-catalogue-keeps-its-public-contract.md),
 [ADR 052](../adr/052-behaviour-is-specified-by-scenarios-read-from-the-reference-source.md)).
-The service–store interface is the store library, https-only. Signals leave only through the
+The service-to-store interface is the store library, HTTPS only. Signals leave only through the
 collector ([ADR 034](../adr/034-signals-meet-at-one-replaceable-collection-point.md)). Every
 service-to-service path is TLS with CA verification
-([data encryption](security/data-encryption.md)). The endpoint names, ports, and settings of each
-path belong to the parts themselves: the server's knobs are in
-[its design documentation](../../api-reference/apps/aurelius-atlas-server.md), the store's in
+([data encryption](security/data-encryption.md)). The endpoint names, ports, and settings for each
+path are documented by the part that owns it. The server's knobs are in
+[its design documentation](../../api-reference/apps/aurelius-atlas-server.md). The store's are in
 [its library's](../../api-reference/libs/python/aurelius-atlas-store-es.md).
 
-TLS material is per project — declared, issued, and cleaned per project, development material
-only ([TLS Certificates](../../contributor-guide/tls-certificates.md)). A deployment serves with
-its own certificates.
+TLS material is declared, issued, and cleaned per project. Repository material is development-only
+([TLS Certificates](../../contributor-guide/tls-certificates.md)). A deployment serves with its own
+certificates.

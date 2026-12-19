@@ -80,7 +80,7 @@ Any acceptable arrangement must deliver:
 
 ### Watch
 
-??? WARNING "Production rides the same mechanism — don't fight it"
+??? WARNING "Production rides the same mechanism — do not fight it"
 
     Production secrets are encrypted to a named set of people. Rotating a
     production credential quickly, or granting a break-glass reader, means

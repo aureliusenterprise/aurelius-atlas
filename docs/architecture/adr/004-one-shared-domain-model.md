@@ -6,7 +6,7 @@
 
 Each shared business concept has exactly one canonical definition, held outside
 any technology. Copies elsewhere are generated from it where generation is
-possible and checked against it where it isn't — a copy that is neither is a
+possible and checked against it where it is not — a copy that is neither is a
 violation, not a tolerated variant.
 
 ## Decision
@@ -80,7 +80,7 @@ Any acceptable arrangement must deliver:
 
 ### Watch
 
-- Representations that can't be generated today — a hand-written model in a
+- Representations that cannot be generated today — a hand-written model in a
   dynamic language, a type in the interface, an inline schema in a flow tool —
   are kept in step by convention until a check exists. Under this record that
   is a gap to close, not a tolerated state: a representation found out of step

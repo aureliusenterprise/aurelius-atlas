@@ -2,7 +2,7 @@
 
 How changes reach production: configuration, change control, testing, release, and deployment.
 Parts of this tree are already written ([Change Management](change-management.md),
-[Testing](testing.md)); the rest is filled per the map below.
+[Testing](testing.md)). The rest is filled per the map below.
 
 | Page                                                    | Scope                                                                                                    | Written by        |
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ----------------- |

@@ -112,7 +112,7 @@ Any acceptable arrangement must deliver:
 - A part that begins holding private state a restart cannot recover is a
   deviation from R3 that belongs in this record's follow-ups until removed.
 
-??? question "Isn't 'no availability promise' permission to ignore resilience?"
+??? question "Is not 'no availability promise' permission to ignore resilience?"
 
     It reads that way, and that reading is the record's named risk — R6 marks
     deployment guidance as advice precisely so the honest answer is not a shrug,

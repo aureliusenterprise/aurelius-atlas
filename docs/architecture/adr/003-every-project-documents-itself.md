@@ -19,7 +19,7 @@ learn a part, read what sits beside it. Derived artifacts — generated API
 reference, navigation derived from the tree — are not catalogues in the sense
 this rule forbids, because they cannot disagree with the code.
 
-??? QUESTION "Isn't the site's nav list a central catalogue?"
+??? QUESTION "Is not the site's nav list a central catalogue?"
 
     It is the one hand-edited list this rule tolerates. It enumerates documents
     rather than describing projects, and the build reports every entry that no
@@ -79,7 +79,7 @@ Any acceptable arrangement must deliver:
 ### What it costs
 
 - No single page answers "what does the system contain?" — discovery means
-  browsing the tree, slower for a newcomer who doesn't yet know what to look for.
+  browsing the tree, slower for a newcomer who does not yet know what to look for.
 - The shape of a project's documentation is a convention: keeping twenty
   documents consistent without an enforcing tool takes deliberate effort.
 

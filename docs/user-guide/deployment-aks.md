@@ -1,10 +1,8 @@
 # Deploy to AKS
 
-This guide installs Aurelius Atlas on Azure Kubernetes Service with one script,
-`helm/bin/deploy-aks.sh`. The script prepares the cluster, installs the chart
-and waits until the edge answers with a Let's Encrypt certificate. Read
-[Deploy to Kubernetes](deployment.md) first: this page covers only what is
-specific to AKS.
+Use `helm/bin/deploy-aks.sh` to install Aurelius Atlas on Azure Kubernetes Service. The script prepares the
+cluster, installs the chart, and waits until the edge answers with a Let's Encrypt certificate. Read
+[Deploy to Kubernetes](deployment.md) first. This page covers only what is specific to AKS.
 
 ## What the script does
 
@@ -98,9 +96,9 @@ certificates and the site.
 !!! NOTE "A chart from this checkout is upgraded when its templates change"
 
     With `CHART=helm` the version number stays the same while the templates
-    change, so the `release` step also compares what an upgrade would deploy (a
-    server-side dry run) with the installed release. Run `helm dep update helm`
-    first, or the comparison uses the old copies of the component charts.
+    change, so the `release` step also compares what an upgrade deploys (a server-side dry run) with the installed
+    release. Run `helm dep update helm` first. Otherwise, the comparison uses the old copies of the component
+    charts.
 
 !!! NOTE "The `realm-theme` step needs a chart with the theme"
 
@@ -135,7 +133,7 @@ its certificate.
 
     Before it asks Let's Encrypt to validate, cert-manager fetches the challenge
     itself from inside the cluster. Inside the cluster, `auth.<domain>` resolves
-    to the Keycloak Service, which has no port 80, so that self-check would fail.
+    to the Keycloak Service, which has no port 80. The self-check fails because the service has no port 80.
     The host aliases send cert-manager alone to the public IP for the browser
     host names. Every other pod keeps the in-cluster answer.
 
@@ -150,7 +148,7 @@ its certificate.
 | The search warns that search by meaning is not available | `EMBEDDER_ENABLED` is not `true`, or the embedder pod is not ready yet. Turn it on and run `apply`; then pick Meaning or Both again in the settings, since the warning stored Words. |
 | The site and the issuer answer `500`, Grafana `200`      | trust-manager lost its Role in the namespace, for example after the namespace was deleted. Run `apply` again: the `trust-manager` step restores it.                                  |
 
-To replace a pull Secret, apply a new one over it; the pods pick it up on their
+To replace a pull Secret, apply a new one over it. The pods pick it up on their
 next pull:
 
 ```bash

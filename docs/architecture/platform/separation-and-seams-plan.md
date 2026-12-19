@@ -14,7 +14,7 @@ server. Finding 13 was checked when its increment was being written and closed w
 findings map gives.
 
 The goal is not tidiness. The 18.x metamodel series and the 16.x view series both land in the same three
-places (the write path, the store, and the editor), and all three are where the seams are missing today. That
+places: the write path, the store, and the editor. All three are where the seams are missing today. That
 is where the next feature will cost the most.
 
 ## Scope

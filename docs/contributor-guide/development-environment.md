@@ -1,27 +1,29 @@
 # Development Environment
 
-Follow the steps below to set up your development environment.
+Set up your development environment with these steps.
 
-This project includes a [development container](https://containers.dev) to automatically set up your development
-environment, including the all tools and dependencies required for local development.
+The [development container](https://containers.dev) automatically sets up your development environment. It
+includes all tools and dependencies required for local development.
 
 !!! NOTE "Prerequisites"
 
     [Docker](https://www.docker.com) must be installed on your system to use the development container.
 
-    All container images in this repository — application bases as well as the development infrastructure
-    (Elasticsearch, Keycloak, Postgres, observability) — are [Docker Hardened Images](https://dhi.io) pulled from
-    the `dhi.io` registry. Pulling them requires a Docker Hub account: run `docker login` on your host
-    before starting the development container or running any `serve`, `test`, or `e2e` target, otherwise
-    image pulls fail with an unauthorized error.
+    All container images in this repository are [Docker Hardened Images](https://dhi.io). This includes
+    application bases and the development infrastructure (Elasticsearch, Keycloak, Postgres, and
+    observability). They are pulled from the `dhi.io` registry. Pulling them requires a Docker Hub account.
+    Run `docker login` on your host before starting the development container or running any `serve`, `test`,
+    or `e2e` target. Otherwise, image pulls fail with an unauthorized error.
 
-    If you're using **Rancher Desktop**, follow the instructions in the [Rancher Desktop documentation](https://docs.rancherdesktop.io/how-to-guides/vs-code-remote-containers/)
+    If you use **Rancher Desktop**, follow the instructions in the
+    [Rancher Desktop documentation](https://docs.rancherdesktop.io/how-to-guides/vs-code-remote-containers/)
     to prepare your environment for use with the development container.
 
 !!! TIP "Use WSL on Windows"
 
-    If you are using Windows, we **strongly** recommend cloning the repository into the [WSL](https://learn.microsoft.com/en-us/windows/wsl/)
-    filesystem instead of the Windows filesystem. This significantly improves I/O performance when running the development container.
+    If you use Windows, clone the repository into the
+    [WSL](https://learn.microsoft.com/en-us/windows/wsl/) filesystem instead of the Windows filesystem.
+    This improves I/O performance when running the development container.
 
 ## Configure your SSH Key
 
@@ -32,9 +34,9 @@ Follow the steps below to configure your SSH key for accessing the repository:
 
 ## Configure your SSH Agent
 
-The development container will attempt to pick up your SSH key from your `ssh-agent` when it starts. Follow the
+The development container attempts to pick up your SSH key from your `ssh-agent` when it starts. Follow the
 guide on [sharing git credentials with the development container](https://code.visualstudio.com/remote/advancedcontainers/sharing-git-credentials)
-to ensure your SSH key is available inside the container.
+to make sure that your SSH key is available inside the container.
 
 ## Clone the Repository
 
@@ -66,7 +68,7 @@ you want to open the project in a development container. Select `Reopen in Conta
 
 Your development environment will now be set up automatically.
 
-??? QUESTION "What if I don't see the notification?"
+??? QUESTION "What if I do not see the notification?"
 
     You can manually open the development container by pressing `F1` to open the command pallette. Type
     `>Dev Containers: Reopen in Container` and press `Enter` to select the command.

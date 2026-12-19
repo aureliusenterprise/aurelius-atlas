@@ -98,9 +98,9 @@ Any acceptable arrangement must deliver:
 - Whether machine findings should ever be promoted to blocking is a decision
   under [015](./015-a-change-answers-for-what-it-caused.md), not this record.
 
-??? question "If the bot finds the bug, why can't its approval count?"
+??? question "If the bot finds the bug, why cannot its approval count?"
 
-    Because an approval is an assumption of accountability, and a bot can't
+    Because an approval is an assumption of accountability, and a bot cannot
     carry one: it cannot explain the change in six months, own it in an
     incident, or answer for a dataset it blessed (R1,
     [042](./042-every-dataset-has-an-owner-who-answers-for-it.md)). The bot's

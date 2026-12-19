@@ -84,7 +84,7 @@ question, and the last three rows are what step B had to fix.)
 ### Step B: Back up Keycloak's state
 
 **Chosen: the database dump.** Recorded as DD-936 in `infra/keycloak/specs/10-16-keycloak-database-backup/
-design.md`; the chart work is increment 10.16 (rules CHT-137 to CHT-143). The two shapes considered:
+design.md`. The chart work is increment 10.16 (rules CHT-137 to CHT-143). The two shapes considered:
 
 | Shape               | What it backs up                                       | Cost                                               |
 | ------------------- | ------------------------------------------------------ | -------------------------------------------------- |
@@ -98,11 +98,11 @@ The work, either way. All five items are in increment 10.16:
 2. Write its output to a claim of its own, alongside `atlas-elasticsearch-snapshots`, sized in
    `helm/values.yaml`. A backup inside the same volume as the data is not a backup.
 3. Gate it with a value that defaults on in production and off in dev, the way
-   `AURELIUS_ATLAS_SERVER_SNAPSHOT_ENABLED` already does. (`backup.enabled` is the gate; the dev stack is
+   `AURELIUS_ATLAS_SERVER_SNAPSHOT_ENABLED` already does. (`backup.enabled` is the gate. The dev stack is
    Compose and never installs the chart, so the chart default is the production posture, DD-937.)
 4. Alert when the newest dump is older than its schedule, next to the "Snapshot overdue" rule in
    [Alerting](observability/alerting.md). (Done: the CronJob records each run and the Keycloak metrics puller
-   ages that record into the gauge; "Keycloak backup overdue" fires at two missed daily runs, CHT-144/145,
+   ages that record into the gauge. "Keycloak backup overdue" fires at two missed daily runs, CHT-144/145,
    DD-938.)
 5. Record the rotation and retention beside the catalogue's (hourly, 7 days) in the same table.
 

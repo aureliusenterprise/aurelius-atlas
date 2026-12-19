@@ -1,9 +1,9 @@
 # Testing
 
-How to run the gate locally and how to write tests that satisfy it. The layer map and what each
-layer proves is the architecture page [Testing Strategy](../architecture/platform/delivery/testing.md);
-the gate's rules are [ADR 014](../architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere.md).
-This page is the commands and conventions.
+This page explains how to run the gate locally and how to write tests that satisfy it.
+[Testing Strategy](../architecture/platform/delivery/testing.md) defines the layer map and what each layer
+proves. [ADR 014](../architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere.md) defines the gate's
+rules. This page contains the commands and conventions.
 
 ## Running the gate locally
 
@@ -15,14 +15,13 @@ npx nx e2e <project> -c ci
 npx nx affected -t test e2e -c ci
 ```
 
-Always `-c ci` for test targets — the default is watch mode, which never exits.
+Always use `-c ci` for test targets. The default is watch mode, which never exits.
 
 !!! WARNING "Without `-c ci`, tests run in watch mode and never exit"
 
-    A bare `nx test <project>` starts Vitest in watch mode, keeps the process running, and blocks
-    every later step that waits for it. The symptom — a "hung" build that is really an idle
-    watcher — is expected, not a broken setup: add `-c ci` and it runs to completion with
-    coverage.
+    A bare `nx test <project>` starts Vitest in watch mode. It keeps the process running and blocks every
+    later step that waits for it. The symptom is a "hung" build that is really an idle watcher. This is
+    expected, not a broken setup. Add `-c ci` and the test runs to completion with coverage.
 
 The trace tool is a local aid, not a gate: `uv run aurelius-atlas-trace check` runs collection
 only, no tests, and prints the functions and rule ids that no test names. CI proves behaviour by

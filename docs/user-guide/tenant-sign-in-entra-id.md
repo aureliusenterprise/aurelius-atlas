@@ -17,7 +17,7 @@ AureliusEnterprise. The install answers at `azure.aurelius-atlas.com` and its si
     - You know the email domains of the company's people, for example `aureliusenterprise.com`.
     - You can sign in as Keycloak's administrator, the user of the Secret `<release>-keycloak-admin` in the
       `master` realm.
-    - Keycloak may open connections to `login.microsoftonline.com` on port 443 (see
+    - Keycloak can open connections to `login.microsoftonline.com` on port 443 (see
       [Let Keycloak reach Entra ID](#let-keycloak-reach-entra-id)).
 
 ## How the sign-in works
@@ -56,8 +56,8 @@ puts her in the tenant's role groups that match the app roles Entra ID gives her
 | 6. Assign the roles to people           | An Entra ID administrator of the company | Entra admin center       |
 
 The identity provider is an object of the whole realm, so adding one needs the realm right
-`manage-identity-providers`. No tenant administrator holds it, since it would let them change every tenant's
-sign-in, so Keycloak's administrator adds the provider and links it too.
+`manage-identity-providers`. No tenant administrator holds it because it lets them change every tenant's
+sign-in. Keycloak's administrator adds the provider and links it too.
 
 ## Register the application in Entra ID
 
@@ -106,10 +106,10 @@ umask 077
 ```
 
 The tag lists the application under **Enterprise applications**, where the portal's default filter hides an
-application without it; the portal's own registration sets it. The CLI adds no API permission, not even
-`User.Read`. A sign-in with the scopes `openid profile email` needs
-none, unless the directory forbids its people to consent to applications themselves: then an administrator
-grants consent once, under the app's **API permissions**.
+application without it. The portal's own registration sets it. The CLI adds no API permission, not even
+`User.Read`. A sign-in with the scopes `openid profile email` needs none unless the directory forbids its people
+to consent to applications themselves. In that case, an administrator grants consent once, under the app's
+**API permissions**.
 
 !!! NOTE "The secret expires"
 
@@ -122,7 +122,7 @@ Keycloak's administrator, in the admin console at `https://auth.azure.aurelius-a
 the `master` realm, with the realm `aurelius-atlas` chosen:
 
 1. Open **Identity providers** and choose **OpenID Connect v1.0**. The built-in **Microsoft** provider signs in
-   any Microsoft account, of any company; the OpenID Connect provider keeps the sign-in to AureliusEnterprise
+   any Microsoft account, of any company. The OpenID Connect provider keeps the sign-in to AureliusEnterprise
    alone.
 2. Set **Alias** to `acme-entra` and **Display name** to `AureliusEnterprise`.
 3. Set **Discovery endpoint** to the tenant's metadata, with the directory (tenant) ID of step 1:
@@ -177,7 +177,7 @@ After Entra ID signs the person in, Keycloak exchanges the code it gets for the 
 10.19), so this call times out and the sign-in fails on its way back, until the cluster lets Keycloak
 through on port 443.
 
-Check it from Keycloak's pod; a connection that hangs is the deny:
+Check it from Keycloak's pod. A hanging connection indicates that the deny rule is active:
 
 ```bash
 kubectl -n atlas exec atlas-keycloak-0 -c keycloak -- \
@@ -213,7 +213,7 @@ the company assigns them to its people, and Keycloak puts each person in the mat
 | `atlas-classifications` | create, rename and delete the classifications |
 | `atlas-admin`           | administer the tenant                         |
 
-The steward role of `tenant.sh` is `atlas-read` and `atlas-write`; the scientist role is `atlas-read`.
+The steward role of `tenant.sh` is `atlas-read` and `atlas-write`. The scientist role is `atlas-read`.
 
 ### Add the app roles to the application
 
@@ -250,8 +250,8 @@ a realm group of that path, finds none, and logs `Unable to find group by path` 
 ### Assign the roles to people
 
 An administrator of AureliusEnterprise assigns each person the app roles they need. Entra ID Free assigns app
-roles to people; assigning one to a group needs Entra ID P1 or P2, and so do Entra's own custom directory roles
-under **Roles and administrators**, which are a different thing.
+roles to people. Assigning one to a group needs Entra ID P1 or P2. Entra's own custom directory roles under
+**Roles and administrators** also need P1 or P2. These roles are a different thing.
 
 In the Entra admin center, open **Enterprise applications → Aurelius Atlas azure acme → Users and groups →
 Add user/group**, choose a person and a role, and assign. If the portal asks for P1 or P2, assign through
@@ -294,9 +294,9 @@ same claim value. Each person then has exactly one assignment. For example:
 | Data modeller        | `atlas-modeller`     | `atlas-read`, `atlas-write`, `atlas-types`, `atlas-classifications` |
 | Tenant administrator | `atlas-tenant-admin` | all five                                                            |
 
-Reader and Steward match the scientist and steward roles of `tenant.sh`. Tenant administrator here means the
-group `atlas-admin`, all rights in the tenant's catalogue; it is not the tenant administrator of Keycloak's
-console that `tenant.sh admin` names. Choose the bundles your people need: a bundle with
+Reader and Steward match the scientist and steward roles of `tenant.sh`. Here, Tenant administrator means the
+`atlas-admin` group, with all rights in the tenant's catalogue. It is different from the tenant administrator
+of Keycloak's console that `tenant.sh admin` names. Choose the bundles that your people need. A bundle with
 `atlas-classifications` but not `atlas-types` is one more row, with its own mappers.
 
 The mappers for the bundles are the ones in
@@ -323,12 +323,12 @@ mapper**:
 
 Through the Admin REST API the mapper is `oidc-hardcoded-group-idp-mapper`, with `group` `/atlas-read` and
 `groupType` `ORGANIZATION`, as for the role mappers. The app roles still add the other groups. The mapper for
-the app role `atlas-read` may stay: Keycloak lets the first mapper that assigns a group in a sign-in win, so the
+the app role `atlas-read` can stay. Keycloak lets the first mapper that assigns a group in a sign-in win, so the
 person keeps `atlas-read` whichever runs first.
 
-A default role makes the question of who may sign in the one that matters. By default every person of the
-company's Entra ID tenant may sign in through the application, so with this mapper every one of them reads the
-catalogue. To admit only the people the company chooses, an administrator of AureliusEnterprise sets
+The default role controls who can sign in. By default, every person of the company's Entra ID tenant can sign
+in through the application. With this mapper, every one of them reads the catalogue. To admit only the people
+that the company chooses, an administrator of AureliusEnterprise sets
 **Enterprise applications → Aurelius Atlas azure acme → Properties → Assignment required?** to **Yes**, which
 Entra ID Free allows. Entra ID then refuses the sign-in of a person with no assignment, and assigning a person
 to the application, with any role or with **Default Access**, gives them read access. With the Azure CLI:

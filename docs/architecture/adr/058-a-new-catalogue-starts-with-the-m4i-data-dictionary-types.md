@@ -41,7 +41,7 @@ The catalogue keeps Apache Atlas's public contract ([ADR
 - **Leave the types to a script run after installing**, as `m4i_atlas_core` does. It fails R1: someone must
   remember it, with credentials, after every new installation.
 - **Every m4i type, the kubernetes and connector groups included.** It meets R1 to R5, but it gives every
-  catalogue types for systems most users don't describe, and those groups change with those systems, not with
+  catalogue types for systems most users do not describe, and those groups change with those systems, not with
   the data dictionary.
 - **Ship the types in each application that needs them.** Each application would create them on first use. It
   fails R1 for an import, which comes before any application, and spreads one model over several owners.
@@ -50,7 +50,7 @@ The catalogue keeps Apache Atlas's public contract ([ADR
 
 - **Positive:** a new catalogue is ready for the m4i data and its applications. The types are versioned with the
   server, so a change to them ships as a release.
-- **Negative:** a new catalogue lists types a new Apache Atlas doesn't
+- **Negative:** a new catalogue lists types a new Apache Atlas does not
   ([DV-139](../conversion/deviations.md)). `PII` and the four risk classifications are taken names, so a client
   that creates its own classification of those names meets the stored one.
 - **Neutral / follow-ups:** a change to the m4i types is a new type version or a model patch in the server.

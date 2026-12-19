@@ -21,7 +21,7 @@ The signals are kept days, not years ([Data Archiving](../../data-lifecycle-mana
 and nothing reads them for the catalogue's sake: losing them loses history, never data. Keycloak's users were
 the gap (finding FND-002): a cluster whose users live in Keycloak, not in a federated directory, must back up
 Keycloak's database. The chart does that with a daily `pg_dump`
-([How Keycloak's database is backed up](#how-keycloaks-database-is-backed-up)); the probe that measured the
+([How Keycloak's database is backed up](#how-keycloaks-database-is-backed-up)). The probe that measured the
 gap, and what survived it, are in
 [What a Keycloak restore keeps](#what-a-keycloak-restore-keeps-and-what-it-loses).
 
@@ -63,21 +63,21 @@ Keycloak connects with.
 Each run writes `/backups/keycloak-<timestamp>.sql.gz` on its own claim, apart from the database's data
 volume, and the claim stays when the release is uninstalled, the snapshots claim's policy. A `pg_dump` was
 chosen over a realm export because a two-factor seed and a console-set password live only in the database: an
-export loses them, the dump keeps them (DD-936). Only the bundled database is covered; a deployment with
+export loses them, the dump keeps them (DD-936). Only the bundled database is covered. A deployment with
 `database.flavor=external` backs its own database up with its own tools.
 
 ## How a failure is noticed
 
 The server reads the policy's outcome every 15 minutes and logs a failed run as an error. The alert rule
 "Snapshot overdue" fires when the last success is more than two hours old ([Alerting](../observability/alerting.md)).
-The usual causes are a full snapshots claim, the store red, or the policy deleted by hand; the error names it.
+The usual causes are a full snapshots claim, the store red, or the policy deleted by hand. The error names it.
 A server restart puts a deleted policy back.
 
 The Keycloak dump reports itself the same way, at its own scale (CHT-144/145, DD-938). Each successful run
 writes one row into the dumped database, and the Keycloak metrics puller exports it as a gauge, the same shape
 as the snapshot gauge. The rule "Keycloak backup overdue" fires when the newest dump is more than two days old,
 two missed daily runs. The backup CronJob cannot report this itself: a job that runs once a day is silent the
-rest of the day, and the general "Part silent" rule would fire every night.
+rest of the day. The general "Part silent" rule will fire every night.
 
 ## Restoring
 
@@ -90,8 +90,8 @@ python -m aurelius_atlas_server.snapshots take
 
 ### On a cluster
 
-The server chart's restore Job runs the restore with the Deployment's store settings. No server may run while
-it does, so it renders only at `replicaCount` 0. The commands below are for a release named `atlas` in the
+The server chart's restore Job runs the restore with the Deployment's store settings. It renders only at
+`replicaCount` 0 so that no server runs while it does. The commands below are for a release named `atlas` in the
 namespace `atlas`, installed from the umbrella chart.
 
 1. Stop the servers and wait until their pods are gone:
@@ -111,8 +111,8 @@ namespace `atlas`, installed from the umbrella chart.
     kubectl -n atlas logs job/atlas-server-restore
     ```
 
-    The log names the snapshot, the indices restored and the seconds it took. A failed Job is not retried; its
-    log says why.
+    The log names the snapshot, the indices restored, and the seconds it took. A failed Job is not retried.
+    Its log says why.
 
 3. Start the servers again, which removes the Job:
 
@@ -204,8 +204,8 @@ the operations log. That time is the recovery time of ADR 026's R7.
 
 ## Two clusters, one repository
 
-Never register the same repository as writable on two running clusters: both would write its index files, and
-the repository would break. A restore into a new cluster is safe because the old one is gone. To restore a copy
+Never register the same repository as writable on two running clusters. Both write its index files, and
+the repository breaks. A restore into a new cluster is safe because the old one is gone. To restore a copy
 beside a running store, copy the repository's directory first.
 
 ## What a Keycloak restore keeps, and what it loses

@@ -1,8 +1,8 @@
 # Architecture Roadmap
 
-The plan of record is the [conversion roadmap](../conversion/index.md) — increments 0.1 through 6.4,
-each with a semantics spec, status, and Java origin. This page is the theme-level view: what people
-can do with the catalogue at each phase.
+The plan of record is the [conversion roadmap](../conversion/index.md). It covers increments 0.1
+through 6.4, each with a semantics spec, status, and Java origin. This page is the theme-level view:
+what people can do with the catalogue at each phase.
 
 | Phase | Theme                            | What becomes possible                                                                                                    |
 | ----- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -22,7 +22,7 @@ can do with the catalogue at each phase.
     ([ADR 051](../adr/051-the-conversion-proceeds-in-specified-increments.md)), so the order is a
     dependency chain, not a schedule.
 
-Each increment is specified before it is built and lands as one pull request; the roadmap table is
+Each increment is specified before it is built and lands as one pull request. The roadmap table is
 the single status record. After increment 6.4, the template's examples leave
 (`DD-019` (the record: `apps/aurelius-atlas-server/specs/0-6-dashboards/design.md`)).
 
@@ -31,5 +31,5 @@ the single status record. After increment 6.4, the template's examples leave
     They are load-bearing while the plan is being executed: the API and frontend example apps are
     the demonstrations that the template's wiring (secrets, TLS, CI, serve-with-infra) works for
     a real app, and the catalogue's own apps ride the same wiring. Removing the proof before the
-    thing it proves is finished would leave the last increments unverifiable — so they leave in
-    one slice, after 6.4.
+    thing it proves is finished can leave the last increments unverifiable. They leave in one
+    slice, after 6.4.

@@ -135,7 +135,7 @@ The product wants the facets and the derived documents, and not the wire.
   neither calls the Atlas entity read. The rewritten client holds one shape
   family. The breadcrumb seam the rewrite left empty (DD-317) gets its real
   source. A save answers with the state it produced, so the screen and the
-  store cannot disagree in front of the person who just saved. The facets
+  store cannot disagree in front of the person who saved. The facets
   reach the new webapp without its wire, and retiring the wire later deletes
   a surface instead of growing one.
 - **Negative:** while the wire lives, the server keeps three read answers over

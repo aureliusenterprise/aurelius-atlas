@@ -1,9 +1,9 @@
 # Alerting
 
-The conditions worth announcing, where they are sent, and how to see one fire (ADR 040). The rules
-are Grafana-managed: `infra/observability/config/grafana/alerting/rules.yaml`, byte-copied into the
-observability chart. Every rule is labelled `team: maintainers`, the owner of the response
-([Operations Ownership](../../../contributor-guide/operations-ownership.md)).
+This page describes the conditions worth announcing, where they are sent, and how to see one fire
+(ADR 040). The rules are Grafana-managed: `infra/observability/config/grafana/alerting/rules.yaml`,
+byte-copied into the observability chart. Every rule is labelled `team: maintainers`, the owner of the
+response ([Operations Ownership](../../../contributor-guide/operations-ownership.md)).
 
 ## The conditions
 
@@ -21,7 +21,7 @@ observability chart. Every rule is labelled `team: maintainers`, the owner of th
 
 Three of them watch silence: the server, every other part, and the collector itself. A part added
 later inherits "Part silent" as soon as it exports through the collector. Each rule's description
-in Grafana says what to check first, and its runbook link opens its section of
+in Grafana says what to check first. Its runbook link opens its section of
 [Incident Management](../resilience/incident-management.md), with the steps that follow. The
 [Monitoring](monitoring.md) dashboards hold the evidence.
 
@@ -37,14 +37,14 @@ grafana:
         repeatInterval: 4h
 ```
 
-The chart then provisions the contact point `maintainers`, and a notification policy that sends
-every rule to it, grouped by rule and repeated every `repeatInterval` while it fires. Without the
-Secret, as in dev, no contact point exists: the rules fire in Grafana's alert list only
-(Alerting > Alert rules).
+The chart then provisions the contact point `maintainers` and a notification policy that sends every
+rule to it, grouped by rule and repeated every `repeatInterval` while it fires. Without the Secret,
+as in dev, no contact point exists. The rules fire in Grafana's alert list only (Alerting > Alert
+rules).
 
 ## See one fire
 
-In dev, with no server running, "Server silent" turns pending at its first evaluation and firing a
+In dev, with no server running, "Server silent" turns pending at its first evaluation and fires a
 minute later:
 
 ```bash
@@ -52,9 +52,9 @@ npx nx up aurelius-atlas-infra-observability
 ```
 
 Open Grafana on <http://localhost:3000>, Alerting > Alert rules, folder Aurelius. Start the server
-(`npx nx serve aurelius-atlas-server`) and the rule returns to normal within a minute.
+(`npx nx serve aurelius-atlas-server`). The rule returns to normal within a minute.
 
 ## Not yet watched
 
-No rule watches the free space of Prometheus, Loki or Tempo: they do not report it. Their retention
-is increment 6.4d's.
+No rule watches the free space of Prometheus, Loki, or Tempo because they do not report it. Their
+retention is increment 6.4d's.
