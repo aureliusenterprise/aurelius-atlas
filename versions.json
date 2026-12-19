@@ -185,6 +185,11 @@
     "aliases": []
   },
   {
+    "version": "dependabot-devcontainers-all-131fe50969",
+    "title": "dependabot-devcontainers-all-131fe50969",
+    "aliases": []
+  },
+  {
     "version": "dependabot-pre_commit-prettier-plugin-toml-4.1.0",
     "title": "dependabot-pre_commit-prettier-plugin-toml-4.1.0",
     "aliases": []
