@@ -1,0 +1,99 @@
+<!--
+  The create and edit dialog for a type alias (7.73, TAL-10): the entity
+  editor's modal shape — the wide modal, a "General information" section with
+  the alias field. The alias is required and unique ignoring case. A
+  background click keeps the draft; the X and Escape close it.
+-->
+<aurelius-atlas-ui-modal
+    [(active)]="active"
+    [title]="title()"
+    [ariaLabel]="closeLabel"
+    size="wide"
+    [backdropDismiss]="false"
+    (cancelRequested)="onCancelRequested()"
+>
+    <form class="aurelius-type-alias-form" novalidate (submit)="$event.preventDefault(); save()">
+        @if (error(); as message) {
+            <div class="notification is-danger is-light aurelius-type-alias-error" role="alert">{{ message }}</div>
+        }
+        <section class="aurelius-type-alias-section" data-section="general">
+            <h3 class="title is-5 aurelius-type-alias-section-title" i18n="@@search.components.editor.sections.general">
+                General information
+            </h3>
+            <div class="field">
+                @if (mode() === "create") {
+                    <aurelius-atlas-ui-select
+                        [options]="typeRows()"
+                        displayField="label"
+                        [label]="typeLabel"
+                        [value]="selectedType()"
+                        [searchVisible]="false"
+                        [invalid]="showsTypeProblem()"
+                        [requiredErrorMessage]="problemMessage('typeRequired')"
+                        (valueChange)="setTypeName($event)"
+                    ></aurelius-atlas-ui-select>
+                } @else {
+                    <label class="label" for="type-alias-type" i18n="@@admin.typeAliases.dialog.type">Base type</label>
+                    <div class="control">
+                        <input class="input" type="text" id="type-alias-type" [value]="typeDisplay()" disabled />
+                    </div>
+                }
+            </div>
+            <div class="field">
+                <label class="label" for="type-alias-name" i18n="@@admin.typeAliases.dialog.alias">Alias</label>
+                <div class="control">
+                    <input
+                        class="input"
+                        type="text"
+                        id="type-alias-name"
+                        aria-describedby="type-alias-name-help"
+                        [class.is-danger]="showsProblem()"
+                        [attr.aria-invalid]="showsProblem()"
+                        [attr.aria-required]="true"
+                        [value]="alias()"
+                        (input)="setAlias($event)"
+                    />
+                </div>
+                <p class="help" [class.is-danger]="showsProblem()" id="type-alias-name-help">
+                    @if (showsProblem()) {
+                        {{ problemMessage(problem()) }}
+                    } @else {
+                        <span i18n="@@admin.typeAliases.dialog.hint"
+                            >The friendly name shown on an entity's badge. Compared ignoring case.</span
+                        >
+                    }
+                </p>
+            </div>
+        </section>
+    </form>
+    <div modal-footer class="buttons is-right aurelius-type-alias-foot">
+        @if (deleteShown()) {
+            <button
+                type="button"
+                class="button is-danger aurelius-type-alias-delete"
+                aurelius-atlas-ui-hold
+                [holdFor]="deleteHoldSeconds"
+                [style.--aurelius-hold-duration]="deleteHoldSeconds + 's'"
+                [attr.title]="deleteTooltip"
+                [class.is-loading]="pending()"
+                [disabled]="pending()"
+                (held)="deleteHeld($event)"
+            >
+                {{ deleteLabel }}
+                <svg class="aurelius-hold-donut" viewBox="0 0 16 16" aria-hidden="true">
+                    <circle cx="8" cy="8" r="6.5" pathLength="1"></circle>
+                </svg>
+            </button>
+        }
+        <button
+            type="button"
+            class="button is-success"
+            [class.is-loading]="pending()"
+            [disabled]="!valid() || pending()"
+            (click)="save()"
+            i18n="@@classifications.dialog.save"
+        >
+            Save
+        </button>
+    </div>
+</aurelius-atlas-ui-modal>

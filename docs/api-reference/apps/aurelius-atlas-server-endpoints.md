@@ -215,3 +215,12 @@
 | ------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | GET    | `/api/aurelius/v1/tenancy`            | Whether tenancy is on, with the operator organization and role when it is (TNW-01). No sign-in.                                                              |
 | GET    | `/api/aurelius/v1/tenancy/dashboards` | The signed-in user's link to their tenant's catalogue dashboard, for its stewards, administrators and the operators its trust made members (TDL-06, TDL-07). |
+
+### Type aliases
+
+| Method | Path                                   | What it does                                                        |
+| ------ | -------------------------------------- | ------------------------------------------------------------------- |
+| GET    | `/api/aurelius/v1/type-aliases`        | The tenant's curated type aliases, sorted (TAL-02, TAL-06).         |
+| POST   | `/api/aurelius/v1/type-aliases`        | Add one alias to the tenant's vocabulary (TAL-03, TAL-04, TAL-06).  |
+| PUT    | `/api/aurelius/v1/type-aliases/{guid}` | Rename one alias in the tenant's vocabulary (7.73, TAL-10, TAL-06). |
+| DELETE | `/api/aurelius/v1/type-aliases/{guid}` | Remove one alias from the tenant's vocabulary (TAL-05, TAL-06).     |

@@ -23,7 +23,8 @@ import {
     ValidateEntityService,
 } from "aurelius-atlas-data-access";
 
-import { cardTypeAlias } from "../shared/type-alias";
+import { cardTypeAlias, isTypeAliasGuid } from "../shared/type-alias";
+import { TypeAliasesStore } from "../meta/type-aliases.store";
 import { entityFromView } from "../shared/entity-from-view";
 import {
     type AuditAttributeChange,
@@ -48,6 +49,7 @@ import {
     type EditorLabels,
     type EditorValue,
     type EnumRow,
+    type TypeAliasRow,
     type RelationshipField,
     type RelationshipPick,
     blockedRelationshipNames,
@@ -138,6 +140,9 @@ export class EntityEditor {
      * (LR-005, WFE-01 — never inferred from the alerts store, DD-802). */
     private readonly entityWritten = inject(EntityWritten);
 
+    /** The tenant's curated aliases for the editor's type alias field. */
+    private readonly typeAliasesStore = inject(TypeAliasesStore);
+
     /** The quality form, once the quality-mode branch renders it (EDT-25,
      * DD-477). The drawer owns the Save button, so it reads the child's
      * validity and draft body and hands it the engine's verdict line. */
@@ -208,6 +213,15 @@ export class EntityEditor {
     readonly active = signal(true);
 
     protected readonly state = inject(EditorStore);
+
+    /** The aliases for the entity's base type, with GUIDs as their saved values. */
+    protected readonly typeAliases = computed(() => {
+        const applicableTypes = new Set(this.state.chainDefs().map((definition) => definition.name ?? ""));
+        return this.typeAliasesStore
+            .aliases()
+            .filter((entry) => applicableTypes.has(entry.typeName))
+            .map((entry) => ({ guid: entry.guid, alias: entry.alias }));
+    });
 
     /** The History trail's read store (HST-03..HST-10, DD-872): the drawer
      * opens it on a History visit and hands it to the tab. */
@@ -362,7 +376,14 @@ export class EntityEditor {
         if (entity === null || typeName === "") {
             return null;
         }
-        return { typeName, alias: cardTypeAlias(entity) };
+        const view = this.state.view();
+        const stored = entity.attributes?.["typeAlias"];
+        const resolved = this.typeAliases().find((entry) => entry.guid === stored)?.alias;
+        const alias =
+            (view === null ? undefined : cardTypeAlias(view)) ||
+            resolved ||
+            (typeof stored === "string" && stored !== "" && !isTypeAliasGuid(stored) ? stored : undefined);
+        return { typeName, alias };
     });
 
     /** Whether a create type switch is in flight (the form's loading slot). */
@@ -504,6 +525,12 @@ export class EntityEditor {
     constructor() {
         this.state.mode.set(this.isCreate ? "create" : "edit");
         this.state.loadSlices();
+
+        effect(() => {
+            if (this.fields().some((field) => field.kind === "typeAlias")) {
+                this.typeAliasesStore.ensureLoaded();
+            }
+        });
 
         // EditorStore's held failures reach the drawer through the shared
         // relay (DD-871): the one place this drawer's store alerts.
@@ -782,6 +809,11 @@ export class EntityEditor {
     /** Write an enum pick into the model (the Select carries no accessor).
      * The renderer's Select answers here (7.49). */
     protected enumPicked(field: EditorField, row: EnumRow | null): void {
+        this.values.update((current) => ({ ...current, [field.name]: row?.value ?? "" }));
+    }
+
+    /** Write a type alias pick's GUID into the model. */
+    protected typeAliasPicked(field: EditorField, row: TypeAliasRow | null): void {
         this.values.update((current) => ({ ...current, [field.name]: row?.value ?? "" }));
     }
 

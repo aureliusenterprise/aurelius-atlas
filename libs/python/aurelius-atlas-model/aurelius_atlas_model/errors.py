@@ -475,6 +475,9 @@ class AtlasErrorCode(Enum):
         "Classification {0} is attached to {1} entities of types its entity types leave out",
     )
     EMBEDDER_UNAVAILABLE = (503, "AURELIUS-503-00-001", "The embedding service could not embed the query: {0}")
+    # Aurelius's own, for the tenant's curated type alias vocabulary (7.72, TAL-03, TAL-05).
+    TYPE_ALIAS_ALREADY_EXISTS = (409, "AURELIUS-409-00-003", "The type alias {0} already exists")
+    TYPE_ALIAS_NOT_FOUND = (404, "AURELIUS-404-00-003", "The type alias {0} does not exist")
     # Aurelius's own, for a tenant a token doesn't name or isn't provisioned: Atlas has no tenants (TEN-03, TEN-04).
     NO_TENANT = (403, "AURELIUS-403-00-001", "{0} acts in no tenant: the token names no organization")
     SEVERAL_TENANTS = (403, "AURELIUS-403-00-002", "{0} acts in no tenant: the token names {1} organizations")

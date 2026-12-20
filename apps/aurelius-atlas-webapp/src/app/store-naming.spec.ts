@@ -52,9 +52,11 @@ function webappSources(): Source[] {
         .map((entry) => ({ path: entry.split("\\").join("/"), text: readFileSync(join(srcDir, entry), "utf8") }));
 }
 
-/** The fourteen stores, as paths relative to `src/app` (NMG-03; 7.66 added two). */
+/** The seventeen stores, as paths relative to `src/app` (NMG-03; 7.66 added two, 7.71 and 7.73 added one each, 7.73 added the type alias editor). */
 const STORES = [
+    "admin/type-alias-editor.store.ts",
     "alerts/alerts.store.ts",
+    "classifications/classification-editor.store.ts",
     "classifications/classifications-page.store.ts",
     "lineage/lineage-read.store.ts",
     "lineage/lineage.store.ts",
@@ -67,6 +69,7 @@ const STORES = [
     "search/editor/editor.store.ts",
     "search/editor/history/audit.store.ts",
     "search/meta/classification-names.store.ts",
+    "search/meta/type-aliases.store.ts",
     "search/search.store.ts",
 ] as const;
 
@@ -102,7 +105,7 @@ describe("the store naming contract (22.6, 22.7)", () => {
         expect(offenders).toEqual([]);
     });
 
-    it("the store set is exactly the named fourteen (NMG-03, CLD-02, CLD-05)", () => {
+    it("the store set is exactly the named seventeen (NMG-03, CLD-02, CLD-05, 7.71, 7.73)", () => {
         const stores = sources
             .filter(({ path }) => path.endsWith(".store.ts") && !path.endsWith(".store.spec.ts"))
             .map(({ path }) => path.replace(/^app\//, ""))

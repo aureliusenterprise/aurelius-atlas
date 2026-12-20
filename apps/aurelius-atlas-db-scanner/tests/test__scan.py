@@ -16,6 +16,7 @@ from aurelius_atlas_db_scanner.reflect import ColumnInfo, ForeignKeyInfo, TableI
 from aurelius_atlas_db_scanner.scan import dry_run_lines, run_scan, scan_line
 from aurelius_atlas_db_scanner.settings import ENV_PREFIX, ScannerSettings
 from aurelius_atlas_model.instance import AtlasEntitiesWithExtInfo, AtlasEntity, EntityMutationResponse
+from aurelius_atlas_server_client import TypeAlias
 
 Settings = Callable[..., ScannerSettings]
 
@@ -72,6 +73,32 @@ class FakeCatalogue:
         self.requests.append(entities)
         return EntityMutationResponse()
 
+    async def find_or_create(self, type_name: str, alias: str) -> TypeAlias:
+        """Return a stable vocabulary GUID for each scanner level."""
+        guid = (
+            "00000000-0000-4000-8000-000000000001"
+            if type_name == "m4i_collection"
+            else "00000000-0000-4000-8000-000000000002"
+        )
+        return TypeAlias(guid=guid, type_name=type_name, alias=alias)
+
+
+class FakeAliases:
+    """The vocabulary door: stable GUIDs and a call list for dry-run checks."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, str]] = []
+
+    async def find_or_create(self, type_name: str, alias: str) -> TypeAlias:
+        """Return a stable vocabulary GUID for each scanner level."""
+        self.calls.append((type_name, alias))
+        guid = (
+            "00000000-0000-4000-8000-000000000001"
+            if type_name == "m4i_collection"
+            else "00000000-0000-4000-8000-000000000002"
+        )
+        return TypeAlias(guid=guid, type_name=type_name, alias=alias)
+
 
 def _by_qualified(entities: Sequence[AtlasEntity], qualified: str, type_name: str) -> AtlasEntity:
     """One entity by its qualified name and type — the qualified name alone is shared across types."""
@@ -127,6 +154,28 @@ async def test_a_table_that_answers_no_columns_lands_fieldless_with_a_notice(set
     report = await run_scan(Bare([None], {None: ["empty"]}), FakeCatalogue(), settings())
     assert report.notices == ["empty: the table answers no columns — registered without fields"]
     assert report.tables_fieldless == 1
+
+
+@pytest.mark.covers("aurelius_atlas_db_scanner.scan.run_scan", rules=["TGA-01", "TGA-02", "TGA-03"])
+async def test_a_real_scan_resolves_database_aliases_and_a_dry_run_skips_them(settings: Settings) -> None:
+    """The database scanner resolves its two aliases; a dry run performs no vocabulary calls."""
+    aliases = FakeAliases()
+    catalogue = FakeCatalogue()
+    await run_scan(FakeDatabase(["sales"], {"sales": ["orders"]}), catalogue, settings(), aliases=aliases)
+    assert aliases.calls == [
+        ("m4i_collection", "Database Schema"),
+        ("m4i_dataset", "Database Table"),
+    ]
+    entities = catalogue.requests[0].entities or []
+    assert (_by_qualified(entities, "test-database--sales", "m4i_collection").attributes or {})["typeAlias"] == (
+        "00000000-0000-4000-8000-000000000001"
+    )
+    assert (_by_qualified(entities, "test-database--sales--orders", "m4i_dataset").attributes or {})["typeAlias"] == (
+        "00000000-0000-4000-8000-000000000002"
+    )
+    aliases.calls.clear()
+    await run_scan(FakeDatabase(["sales"], {"sales": ["orders"]}), catalogue, settings(), aliases=aliases, dry_run=True)
+    assert aliases.calls == []
 
 
 @pytest.mark.covers("aurelius_atlas_db_scanner.scan.run_scan", rules=["DBS-11"])

@@ -19,6 +19,8 @@ export type FacetItem = {
      * of an ordinary value row; the component never reads it, only echoes it.
      */
     readonly aliasOfType?: string;
+    /** The stored vocabulary GUID used when this alias row is selected. */
+    readonly guid?: string;
 };
 
 /**
@@ -77,7 +79,7 @@ export class FacetList {
      * and, for an alias row, the type it belongs to (SDX-14). Selectable
      * rows only.
      */
-    readonly toggled = output<{ value: string; checked: boolean; aliasOfType?: string }>();
+    readonly toggled = output<{ value: string; checked: boolean; aliasOfType?: string; guid?: string }>();
 
     /** The legacy `facet.component.ts`'s five-value slice. */
     protected readonly visibleCount = 5;
@@ -94,7 +96,10 @@ export class FacetList {
      * @returns the row's unique key
      */
     protected rowKey(item: FacetItem): string {
-        return item.aliasOfType === undefined ? item.value : `${item.aliasOfType}::${item.value}`;
+        if (item.aliasOfType === undefined) {
+            return item.value;
+        }
+        return `${item.aliasOfType}::${item.guid ?? item.value}`;
     }
 
     /**
@@ -107,6 +112,7 @@ export class FacetList {
             value: item.value,
             checked: (event.target as HTMLInputElement).checked,
             ...(item.aliasOfType === undefined ? {} : { aliasOfType: item.aliasOfType }),
+            ...(item.guid === undefined ? {} : { guid: item.guid }),
         });
     }
 

@@ -6,7 +6,15 @@ import { faXmark } from "@fortawesome/free-solid-svg-icons";
 import { MarkdownEditor, Select } from "aurelius-atlas-ui";
 import { type GovernanceVerdict } from "aurelius-atlas-data-access";
 
-import { type EditorField, type EnumRow, type EditorValue, isProseField, isWideField } from "./form-fields";
+import { isTypeAliasGuid } from "../shared/type-alias";
+import {
+    type EditorField,
+    type EnumRow,
+    type EditorValue,
+    type TypeAliasRow,
+    isProseField,
+    isWideField,
+} from "./form-fields";
 import { GovernanceLines } from "./governance-lines.component";
 
 /**
@@ -47,6 +55,20 @@ import { GovernanceLines } from "./governance-lines.component";
                         [requiredErrorMessage]="nameRequired()"
                         [searchVisible]="false"
                         (valueChange)="enumPicked.emit({ field, row: $event })"
+                    ></aurelius-atlas-ui-select>
+                } @else if (field.kind === "typeAlias") {
+                    <aurelius-atlas-ui-select
+                        [options]="typeAliasRows(field)"
+                        displayField="label"
+                        [label]="field.label"
+                        [value]="typeAliasSelected(field)"
+                        [disabled]="typeAliasRows(field).length === 0"
+                        [noDataMessage]="typeAliasEmptyMessage"
+                        [invalid]="errorFor()(field)"
+                        [required]="field.required"
+                        [requiredErrorMessage]="nameRequired()"
+                        [searchVisible]="false"
+                        (valueChange)="typeAliasPicked.emit({ field, row: $event })"
                     ></aurelius-atlas-ui-select>
                 } @else if (field.kind === "multi") {
                     <label class="label" [for]="'editor-' + field.name + '-0'">
@@ -168,7 +190,7 @@ import { GovernanceLines } from "./governance-lines.component";
                      line carries the id every control of this field
                      names (FORM-ERR-002), so the reason travels with
                      the field, not only as red paint. -->
-                @if (errorFor()(field) && field.kind !== "enum") {
+                @if (errorFor()(field) && field.kind !== "enum" && field.kind !== "typeAlias") {
                     <p class="help is-danger aurelius-editor-error" [id]="'editor-' + field.name + '-error'">
                         {{ nameRequired() }}
                     </p>
@@ -286,8 +308,14 @@ export class EntityFields {
     /** The multi row's delete aria-label (EDT-03). */
     readonly deleteLabel = input("");
 
+    /** The vocabulary entries for the entity's base type. */
+    readonly typeAliases = input<readonly { guid: string; alias: string }[]>([]);
+
     /** An enum pick (EDT-03). The drawer writes it into the values model. */
     readonly enumPicked = output<{ field: EditorField; row: EnumRow | null }>();
+
+    /** A type alias pick. The drawer writes its GUID into the values model. */
+    readonly typeAliasPicked = output<{ field: EditorField; row: TypeAliasRow | null }>();
 
     /** A multi row's delete (EDT-03). The drawer splices the list. */
     readonly multiDelete = output<{ field: EditorField; index: number }>();
@@ -309,6 +337,33 @@ export class EntityFields {
      * of the section (DD-990): it rides the loop's tail, after the checkbox
      * grid. */
     protected readonly proseField = computed(() => this.fields().find((field) => isProseField(field)) ?? null);
+
+    /** Alias options and the current value, kept in one array for Select identity. */
+    protected readonly typeAliasRowsByField = computed<ReadonlyMap<string, TypeAliasRow[]>>(() => {
+        const rowsByField = new Map<string, TypeAliasRow[]>();
+        for (const field of this.fields()) {
+            if (field.kind !== "typeAlias") {
+                continue;
+            }
+            const current = String(this.values()[field.name] ?? "");
+            const aliases = this.typeAliases();
+            const rows = aliases.map((entry) => ({ value: entry.guid, label: entry.alias }));
+            if (current !== "" && !aliases.some((entry) => entry.guid === current)) {
+                rows.push({
+                    value: current,
+                    label: isTypeAliasGuid(current) ? this.typeAliasUnresolvedLabel : current,
+                });
+            }
+            rowsByField.set(field.name, rows);
+        }
+        return rowsByField;
+    });
+
+    /** The type alias field's empty message. */
+    protected readonly typeAliasEmptyMessage = $localize`:@@admin.typeAliases.empty:There are no type aliases yet.`;
+
+    /** The label for a stored GUID that is absent from the vocabulary. */
+    protected readonly typeAliasUnresolvedLabel = $localize`:@@admin.typeAliases.unresolved:The current alias is not in the vocabulary.`;
 
     /** The banner line's verdict icons live in {@link GovernanceLines}. */
     protected readonly faXmark = faXmark;
@@ -360,5 +415,16 @@ export class EntityFields {
         const current = String(this.values()[field.name] ?? "");
 
         return (field.enumValues ?? []).includes(current) ? { value: current } : null;
+    }
+
+    /** The type alias options for one field. */
+    protected typeAliasRows(field: EditorField): TypeAliasRow[] {
+        return this.typeAliasRowsByField().get(field.name) ?? [];
+    }
+
+    /** The selected alias row for one field. */
+    protected typeAliasSelected(field: EditorField): TypeAliasRow | null {
+        const current = String(this.values()[field.name] ?? "");
+        return current === "" ? null : (this.typeAliasRows(field).find((row) => row.value === current) ?? null);
     }
 }

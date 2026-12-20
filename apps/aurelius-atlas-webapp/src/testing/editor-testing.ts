@@ -35,6 +35,7 @@ import {
     ENUM_SLICE_URL,
     RELATIONSHIP_SLICE_URL,
     VALIDATE_URL,
+    TYPE_ALIASES_URL,
     VIEW_URL,
 } from "./api";
 import { preloadClassificationNames } from "./classification-names";
@@ -469,6 +470,13 @@ export function arrive(
     enums = ENUM_SLICE,
 ) {
     arriveSlices(fixture, httpMock, false, relationships, enums);
+    for (const request of httpMock.match((request) => request.url === TYPE_ALIASES_URL)) {
+        request.flush({ aliases: [] });
+    }
+    fixture.detectChanges();
+    for (const request of httpMock.match((request) => request.url === TYPE_ALIASES_URL)) {
+        request.flush({ aliases: [] });
+    }
     httpMock.expectOne((request) => request.url.startsWith(VIEW_URL)).flush(view);
     // The chain is asked from the view's type (VDE-02): the effect fires on
     // the tick the answer lands on, so the request appears one settle later.

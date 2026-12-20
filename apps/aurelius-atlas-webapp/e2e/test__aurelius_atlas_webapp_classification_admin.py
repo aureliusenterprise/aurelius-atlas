@@ -1,10 +1,11 @@
 """E2E: an admin creates, renames, and deletes a classification (7.66, CLD-03..CLD-10).
 
-The writer (who holds ``atlas-types``) reaches the Classifications page from the Admin menu (7.70), creates a
-classification with an English and a Dutch name, sees each on a tagged entity's chip in its own build, renames
-it and sees the new name, cannot delete it while the entity carries it, and deletes it once the tag is gone. The
-reader (``atlas-read`` only) gets no Admin button and is sent away from the page. The scenario rides the served
-stack (browser -> nginx -> server), names everything with a run word, and cleans up after itself (DD-223).
+The writer (who holds ``atlas-classifications``) reaches the admin panel from the Admin link (7.71), opens the
+Classifications tab, creates a classification with an English and a Dutch name, sees each on a tagged entity's
+chip in its own build, renames it and sees the new name, cannot delete it while the entity carries it, and
+deletes it once the tag is gone. The reader (``atlas-read`` only) gets no Admin link and is sent away from the
+page. The scenario rides the served stack (browser -> nginx -> server), names everything with a run word, and
+cleans up after itself (DD-223).
 """
 
 import re
@@ -23,14 +24,12 @@ from test__aurelius_atlas_webapp import (
 )
 
 
-def _open_menu_entry(page: Page) -> None:
-    """Open the Admin menu left of the settings gear and follow its Classifications entry (ADN-01, ADN-03)."""
-    admin = page.locator(".aurelius-navbar-utility .aurelius-admin-trigger")
-    admin.click()
-    expect(admin).to_have_attribute("aria-expanded", "true")
-    page.locator("#aurelius-admin-panel a.dropdown-item", has_text="Classifications").click()
-    # ADN-04: following the entry closes the panel over the page it opens.
-    expect(admin).to_have_attribute("aria-expanded", "false")
+def _open_admin_classifications(page: Page) -> None:
+    """Follow the Admin link left of the settings gear to the admin panel's Classifications tab (ADN-01, 7.71)."""
+    page.locator(".navbar-item.has-dropdown > .navbar-link").hover()
+    page.locator(".navbar-dropdown a.aurelius-admin-link").click()
+    expect(page).to_have_url(re.compile(r"/en-US/admin/classifications$"))
+    expect(page.locator("nav[role=tablist] a[role=tab]", has_text="Classifications")).to_be_visible()
 
 
 def _tag_in_editor(page: Page, root_url: str, guid: str, typed: str, shown: str) -> None:
@@ -67,7 +66,7 @@ def _limit_to_the_tagged_type(page: Page, internal: str) -> None:
     # CLD-20: limited to a type the tagged data entity is not, the save is refused in the dialog.
     refused = _limit_types(page, internal, "Dataset")
     expect(refused.locator(".aurelius-classification-error")).to_contain_text("leaves out")
-    refused.locator("[modal-footer] button", has_text="Cancel").click()
+    refused.locator(".modal-card-head .delete").click()
     expect(_row(page, internal).locator(".aurelius-classification-applies-to")).to_have_text("All")
 
     # CLD-18: limited to the data entity's own type, it saves and the row says so.
@@ -103,7 +102,7 @@ def _wait_count(page: Page, root_url: str, internal: str, count: str, *, timeout
     """Reload the page until the row counts the entities (the metrics search the store, near real time)."""
     deadline = time.monotonic() + timeout
     while True:
-        _goto_app(page, urljoin(root_url, "/en-US/classifications"))
+        _goto_app(page, urljoin(root_url, "/en-US/admin/classifications"))
         cell = _row(page, internal).locator(".aurelius-classification-count")
         expect(cell).to_be_visible()
         if cell.inner_text().strip() == count:
@@ -133,11 +132,10 @@ def _wait_count(page: Page, root_url: str, internal: str, count: str, *, timeout
         "CLD-21",
         "CLD-22",
         "ADN-01",
-        "ADN-03",
-        "ADN-04",
+        "ADN-02",
     ]
 )
-def test__an_admin_creates_renames_and_deletes_a_classification(
+def test__an_admin_creates_renames_and_deletes_a_classification(  # noqa: PLR0915 - one end-to-end lifecycle
     authenticated: Page, root_url: str, user_token: str
 ) -> None:
     """Create with two names, see each on a chip in its build, rename, refuse the delete in use, delete."""
@@ -149,10 +147,7 @@ def test__an_admin_creates_renames_and_deletes_a_classification(
 
     try:
         _goto_app(page, urljoin(root_url, "/en-US/search/browse"))
-        _open_menu_entry(page)
-        # CLD-22: the overview opens as a modal over the screen underneath.
-        expect(page).to_have_url(re.compile(r"/en-US/search/browse\(admin:classifications\)$"))
-        expect(page.get_by_role("dialog", name="Classifications", exact=True)).to_be_visible()
+        _open_admin_classifications(page)
 
         # CLD-06..CLD-08: one field per language, the internal name derived from the English one.
         page.get_by_role("button", name="New classification").click()
@@ -183,8 +178,8 @@ def test__an_admin_creates_renames_and_deletes_a_classification(
         _chip(page, root_url, "nl-NL", guid, dutch)
 
         # CLD-09: a rename keeps the internal name and shows the new name everywhere.
-        _goto_app(page, urljoin(root_url, "/en-US/classifications"))
-        _row(page, internal).get_by_role("button", name="Edit").click()
+        _goto_app(page, urljoin(root_url, "/en-US/admin/classifications"))
+        _row(page, internal).locator("button.aurelius-classification-link").click()
         expect(dialog.locator("#classification-internal-name")).to_have_value(internal)
         dialog.locator("#classification-name-en-US").fill(renamed)
         dialog.locator("[modal-footer] button", has_text="Save").click()
@@ -192,20 +187,26 @@ def test__an_admin_creates_renames_and_deletes_a_classification(
         expect(_row(page, internal)).to_contain_text(renamed)
         _chip(page, root_url, "en-US", guid, renamed)
 
-        # CLD-10: while the entity carries it, Delete is refused.
+        # CLD-10: while the entity carries it, Delete is refused in the editor.
         _wait_count(page, root_url, internal, "1")
-        expect(_row(page, internal).get_by_role("button", name="Delete")).to_be_disabled()
+        _row(page, internal).locator("button.aurelius-classification-link").click()
+        expect(_dialog(page).locator("button.aurelius-classification-delete")).to_be_disabled()
+        expect(_dialog(page).locator(".aurelius-classification-delete-reason")).to_contain_text("Carried by 1")
+        _dialog(page).locator(".modal-card-head .delete").click()
 
         # CLD-18..CLD-20: Applies to refuses a type that leaves the tagged entity out, and saves its own.
         _limit_to_the_tagged_type(page, internal)
 
-        # CLD-10: with the tag gone, Delete asks first and removes the row.
+        # CLD-10: with the tag gone, Delete in the editor removes the row.
         _untag(page, root_url, user_token, guid, internal)
         _wait_count(page, root_url, internal, "0")
-        _row(page, internal).get_by_role("button", name="Delete").click()
-        confirm = page.locator("dialog.aurelius-modal", has_text="Delete this classification?")
-        expect(confirm).to_be_visible()
-        confirm.locator(".modal-card-foot button", has_text="Delete").click()
+        _row(page, internal).locator("button.aurelius-classification-link").click()
+        dialog = _dialog(page)
+        del_button = dialog.locator("button.aurelius-classification-delete")
+        expect(del_button).to_be_enabled()
+        del_button.dispatch_event("pointerdown")
+        page.wait_for_timeout(3500)
+        del_button.dispatch_event("pointerup")
         expect(_row(page, internal)).to_have_count(0)
     finally:
         _untag(page, root_url, user_token, guid, internal)
@@ -220,16 +221,16 @@ def test__an_admin_creates_renames_and_deletes_a_classification(
 @pytest.mark.high
 @pytest.mark.covers(rules=["CLD-03", "ADN-02", "ADN-03"])
 def test__a_reader_gets_no_classifications_page(reader_authenticated: Page, root_url: str) -> None:
-    """Without ``atlas-types`` there is no Admin button, and a deep link lands on the search page."""
+    """Without ``atlas-classifications`` there is no Admin button, and a deep link lands on the search page."""
     page = reader_authenticated
     _goto_app(page, urljoin(root_url, "/en-US/search/browse"))
     # ADN-02: no Admin button at all, while the gear beside it shows.
     expect(page.locator('.aurelius-navbar-utility a[aria-label="Settings"]')).to_be_visible()
-    expect(page.locator(".aurelius-admin-menu")).to_have_count(0)
+    expect(page.locator(".aurelius-admin-link")).to_have_count(0)
     # ADN-03: nor an entry left behind in the account menu.
     page.locator(".navbar-item.has-dropdown > .navbar-link").hover()
     expect(page.locator(".navbar-dropdown button.navbar-item", has_text="Logout")).to_be_visible()
     expect(page.locator(".navbar-dropdown a.navbar-item", has_text="Classifications")).to_have_count(0)
 
-    _goto_app(page, urljoin(root_url, "/en-US/classifications"))
+    _goto_app(page, urljoin(root_url, "/en-US/admin/classifications"))
     expect(page).to_have_url(re.compile(r"/en-US/search/browse"))

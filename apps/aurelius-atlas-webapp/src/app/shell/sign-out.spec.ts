@@ -12,6 +12,7 @@ import { view } from "../../testing/view-fixtures";
 import { LineageStore } from "../lineage/lineage.store";
 import type { Ar3Model } from "../lineage/parse-ar3";
 import { ClassificationNamesStore } from "../search/meta/classification-names.store";
+import { TypeAliasesStore } from "../search/meta/type-aliases.store";
 import { DashboardsService } from "./dashboards.service";
 import { SignOut } from "./sign-out";
 
@@ -91,6 +92,24 @@ describe("SignOut (CCH-04)", () => {
         expect(names.display("c_tag")).toBe("c_tag");
         names.ensureLoaded();
         httpMock.expectOne(CLASSIFICATION_SLICE_URL).flush({ classificationDefs: [] }); // asked again
+        httpMock.verify();
+    });
+
+    it("TAL-08: forgets the tenant's type alias vocabulary, so the next person reads their own", () => {
+        const { signOut, httpMock } = setup(false);
+        const aliases = TestBed.inject(TypeAliasesStore);
+
+        aliases.ensureLoaded();
+        httpMock.expectOne("/api/aurelius/v1/type-aliases").flush({
+            aliases: [{ guid: "g-1", typeName: "m4i_dataset", alias: "Kafka Topic" }],
+        });
+        expect(aliases.aliases()).toEqual([{ guid: "g-1", typeName: "m4i_dataset", alias: "Kafka Topic" }]);
+
+        signOut.clearAll();
+
+        expect(aliases.aliases()).toEqual([]);
+        aliases.ensureLoaded();
+        httpMock.expectOne("/api/aurelius/v1/type-aliases").flush({ aliases: [] }); // asked again
         httpMock.verify();
     });
 

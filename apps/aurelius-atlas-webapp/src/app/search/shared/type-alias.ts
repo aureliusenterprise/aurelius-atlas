@@ -16,7 +16,7 @@ import type { AtlasEntity, EntityView } from "aurelius-atlas-data-access";
  */
 
 /** What the rule reads: an entity's attribute values, from either door. */
-type AttributeRecord = Pick<AtlasEntity, "attributes"> | Pick<EntityView, "attributes">;
+type AttributeRecord = Pick<AtlasEntity, "attributes"> | Pick<EntityView, "attributes" | "typeAlias">;
 
 /**
  * The badge's alias (DET-26): `attributes.typeAlias` when it is a
@@ -26,6 +26,19 @@ type AttributeRecord = Pick<AtlasEntity, "attributes"> | Pick<EntityView, "attri
  * @returns the alias, or undefined
  */
 export function cardTypeAlias(entity: AttributeRecord): string | undefined {
-    const alias = entity.attributes?.["typeAlias"];
-    return typeof alias === "string" && alias !== "" ? alias : undefined;
+    if (
+        "typeAlias" in entity &&
+        typeof entity.typeAlias === "string" &&
+        entity.typeAlias !== "" &&
+        !isTypeAliasGuid(entity.typeAlias)
+    ) {
+        return entity.typeAlias;
+    }
+    const stored = entity.attributes?.["typeAlias"];
+    return typeof stored === "string" && stored !== "" && !isTypeAliasGuid(stored) ? stored : undefined;
+}
+
+/** Whether a stored alias is a vocabulary GUID rather than legacy display text. */
+export function isTypeAliasGuid(value: string | undefined): boolean {
+    return value !== undefined && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 }

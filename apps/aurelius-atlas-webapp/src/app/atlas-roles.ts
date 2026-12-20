@@ -8,12 +8,13 @@ import { APP_CONFIG } from "./tokens";
 
 /**
  * The Atlas client roles the webapp gates on: `atlas-write` for the entity
- * write affordances (EDT-09), `atlas-classifications` or `atlas-types` for the
- * Classifications page (CLD-03, CLD-14, DD-1009). Each pairs with the server's privilege map
+ * write affordances (EDT-09), `atlas-classifications` for the Classifications
+ * page (CLD-03, CLD-14, DD-1009), and `atlas-aliases` for the Type aliases
+ * page (7.73, TAL-06). Each pairs with the server's privilege map
  * (`authorization.py`), so the webapp shows a control to exactly the people
  * the server lets use it.
  */
-export type AtlasRole = "atlas-write" | "atlas-types" | "atlas-classifications";
+export type AtlasRole = "atlas-write" | "atlas-types" | "atlas-classifications" | "atlas-aliases";
 
 /**
  * Whether the signed-in token holds an Atlas role (EDT-09, CLD-03).
@@ -67,16 +68,13 @@ export function holdsInTenant(tenancy: Tenancy, token: TenantClaims | undefined,
 /**
  * Whether the signed-in token may create, rename, and delete classifications
  * (CLD-03, CLD-14, DD-1009): it holds `atlas-classifications`, which changes
- * classification definitions alone, or `atlas-types`, which changes every
- * kind. Call inside an injection context.
+ * classification definitions alone. `atlas-types` changes every other kind and
+ * does not grant classification changes. Call inside an injection context.
  *
- * @returns a signal holding whether the token holds either role
+ * @returns a signal holding whether the token holds the role
  */
 export function canManageClassifications(): Signal<boolean> {
-    const classifications = holdsAtlasRole("atlas-classifications");
-    const types = holdsAtlasRole("atlas-types");
-
-    return computed(() => classifications() || types());
+    return holdsAtlasRole("atlas-classifications");
 }
 
 /**
@@ -89,3 +87,64 @@ export function canManageClassifications(): Signal<boolean> {
  */
 export const canManageClassificationsGuard: CanActivateFn = () =>
     canManageClassifications()() || inject(Router).createUrlTree(["/search/browse"]);
+
+/**
+ * Whether the person may use at least one admin tab (7.71): today that is
+ * Classifications. The header's Admin button and the `/admin` route use this
+ * gate, so the button never opens onto nothing.
+ *
+ * @returns a signal holding whether the person may use an admin tab
+ */
+export function canUseAdmin(): Signal<boolean> {
+    const classifications = canManageClassifications();
+    const aliases = canManageTypeAliases();
+
+    return computed(() => classifications() || aliases());
+}
+
+/**
+ * Whether the signed-in token may manage the tenant's curated type alias
+ * vocabulary (7.73, TAL-06): it holds `atlas-aliases`. Call inside an
+ * injection context.
+ *
+ * @returns a signal holding whether the token holds the role
+ */
+export function canManageTypeAliases(): Signal<boolean> {
+    return holdsAtlasRole("atlas-aliases");
+}
+
+/**
+ * The Type aliases tab's guard (7.73, TAL-06): a token without `atlas-aliases`
+ * is sent to the search page.
+ *
+ * @returns true, or the search page's URL
+ */
+export const canManageTypeAliasesGuard: CanActivateFn = () =>
+    canManageTypeAliases()() || inject(Router).createUrlTree(["/search/browse"]);
+
+/**
+ * The `/admin` home guard (7.71, APN-03): sends the person to the first admin
+ * tab they may use, or to the search page when they may use none.
+ *
+ * @returns the first permitted tab's URL, or the search page's URL
+ */
+export const adminHomeGuard: CanActivateFn = () => {
+    const router = inject(Router);
+    if (canManageClassifications()()) {
+        return router.createUrlTree(["/admin", "classifications"]);
+    }
+    if (canManageTypeAliases()()) {
+        return router.createUrlTree(["/admin", "type-aliases"]);
+    }
+
+    return router.createUrlTree(["/search/browse"]);
+};
+
+/**
+ * The `/admin` route's guard (7.71): a person who may use no admin tab is
+ * sent to the search page.
+ *
+ * @returns true, or the search page's URL
+ */
+export const canUseAdminGuard: CanActivateFn = () =>
+    canUseAdmin()() || inject(Router).createUrlTree(["/search/browse"]);

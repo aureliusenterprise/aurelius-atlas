@@ -53,6 +53,14 @@ describe("Hero", () => {
         expect(root().querySelector(".tabs ul li a")?.textContent?.trim()).toBe("Technical context");
     });
 
+    it("marks the foot strip as a tablist when asked (UIC-01)", () => {
+        const tabbed = TestBed.createComponent(Hero);
+        tabbed.componentRef.setInput("navigationRole", "tablist");
+        tabbed.detectChanges();
+
+        expect(tabbed.nativeElement.querySelector(".hero-foot nav.tabs")?.getAttribute("role")).toBe("tablist");
+    });
+
     it("stretches to full height on request (UIC-01)", () => {
         const stretched = TestBed.createComponent(Hero);
         stretched.componentRef.setInput("fullHeight", true);

@@ -27,6 +27,7 @@ from aurelius_atlas_core.stored_entity import (
 )
 from aurelius_atlas_core.testing.entity_samples import sample_registry
 from aurelius_atlas_core.testing.memory import MemoryEntityDocuments
+from aurelius_atlas_core.type_alias_store import StoredTypeAlias
 from aurelius_atlas_core.view_derivation import (
     QUALITY_DIMENSIONS,
     VERDICT_LIMIT,
@@ -210,6 +211,39 @@ def test__the_card_carries_the_type_alias_whenever_it_holds_one(m4i: TypeRegistr
     assert view_of(blank, entity_type).type_alias is None
     assert "typeAlias" not in view_of(blank, entity_type).to_json()
     assert view_of(hand("m4i_dataset", entity_type, qualifiedName="s"), entity_type).type_alias is None
+
+
+@pytest.mark.covers(f"{V}.view_of", rules=["TGA-04"])
+def test__the_view_resolves_a_vocabulary_guid_without_changing_the_stored_attribute(m4i: TypeRegistry) -> None:
+    """A known GUID answers its current label; legacy text stays readable and unknown GUIDs answer none (TGA-04)."""
+    entity_type = type_of(m4i, "m4i_dataset")
+    guid = "00000000-0000-4000-8000-000000000001"
+    aliases = [
+        StoredTypeAlias(
+            guid=guid,
+            type_name="m4i_dataset",
+            alias="Kafka Topic",
+            normalized="kafka topic",
+        )
+    ]
+    known = hand("m4i_dataset", entity_type, qualifiedName="s", typeAlias=guid)
+
+    assert view_of(known, entity_type, type_aliases=aliases).type_alias == "Kafka Topic"
+    assert view_of(known, entity_type, type_aliases=aliases).attributes["typeAlias"] == guid
+    assert view_of(known, entity_type).type_alias is None
+    legacy = hand("m4i_dataset", entity_type, qualifiedName="s", typeAlias="Kafka Topic")
+    assert view_of(legacy, entity_type, type_aliases=aliases).type_alias == "Kafka Topic"
+    unknown = hand("m4i_dataset", entity_type, qualifiedName="s", typeAlias="00000000-0000-4000-8000-000000000099")
+    assert view_of(unknown, entity_type, type_aliases=aliases).type_alias is None
+    assert view_of(known, entity_type, type_aliases=[]).type_alias is None
+
+    wrong_type = StoredTypeAlias(
+        guid="00000000-0000-4000-8000-000000000001",
+        type_name="m4i_collection",
+        alias="Wrong type",
+        normalized="wrong type",
+    )
+    assert view_of(known, entity_type, type_aliases=[wrong_type]).type_alias is None
 
 
 @pytest.mark.covers(f"{V}.view_of", rules=["AVS-02"])

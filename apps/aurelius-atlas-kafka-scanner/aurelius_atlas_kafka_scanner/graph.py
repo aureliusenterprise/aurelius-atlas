@@ -89,7 +89,14 @@ def dataset_qualified_name(system_qualified_name: str, cluster_id: str | None, t
     return join_qualified(collection, qualified_component(topic))
 
 
-def build_graph(*, system_name: str, cluster_id: str | None, trees: Sequence[TopicTree]) -> list[AtlasEntity]:
+def build_graph(
+    *,
+    system_name: str,
+    cluster_id: str | None,
+    trees: Sequence[TopicTree],
+    collection_alias_guid: str | None = None,
+    dataset_alias_guid: str | None = None,
+) -> list[AtlasEntity]:
     """The whole scan's entities, in one list for one bulk request (KSC-03, KSC-07).
 
     The System holds the Collection; the Collection holds every dataset; each dataset holds its
@@ -102,6 +109,8 @@ def build_graph(*, system_name: str, cluster_id: str | None, trees: Sequence[Top
         system_name: The System entity's name (KSC-03's ``SYSTEM_NAME``).
         cluster_id: The broker's cluster id, or ``None`` for the fallback name.
         trees: One :class:`TopicTree` per topic to register, in scan order.
+        collection_alias_guid: The Collection alias entry's vocabulary GUID.
+        dataset_alias_guid: The Dataset alias entry's vocabulary GUID.
 
     Returns:
         The entities: System, Collection, one Dataset per topic, then each topic's field tree
@@ -130,7 +139,7 @@ def build_graph(*, system_name: str, cluster_id: str | None, trees: Sequence[Top
                 attributes={
                     "name": tree.topic,
                     "qualifiedName": dataset_qualified,
-                    "typeAlias": DATASET_ALIAS,
+                    **({"typeAlias": dataset_alias_guid} if dataset_alias_guid is not None else {}),
                 },
                 relationship_attributes={
                     # the dataset's one collection end is SINGLE (DCP-04, DD-762)
@@ -146,7 +155,7 @@ def build_graph(*, system_name: str, cluster_id: str | None, trees: Sequence[Top
         attributes={
             "name": cluster,
             "qualifiedName": collection_qualified,
-            "typeAlias": COLLECTION_ALIAS,
+            **({"typeAlias": collection_alias_guid} if collection_alias_guid is not None else {}),
         },
         relationship_attributes={
             "systems": [{"guid": system_guid, "typeName": SYSTEM_TYPE}],

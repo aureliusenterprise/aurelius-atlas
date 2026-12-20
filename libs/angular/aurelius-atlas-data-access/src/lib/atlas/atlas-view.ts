@@ -178,6 +178,7 @@ export type FacetEntry = {
     value: string | number | boolean;
     count: number;
     typeName?: string;
+    guid?: string;
 };
 
 /**

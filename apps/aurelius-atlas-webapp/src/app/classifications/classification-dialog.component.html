@@ -14,7 +14,7 @@
     [ariaLabel]="closeLabel"
     size="wide"
     [backdropDismiss]="false"
-    (cancelRequested)="cancel()"
+    (cancelRequested)="onCancelRequested()"
 >
     <form class="aurelius-classification-form" novalidate (submit)="$event.preventDefault(); save()">
         @if (error(); as message) {
@@ -42,8 +42,8 @@
                             type="text"
                             [id]="'classification-name-' + locale"
                             [attr.lang]="locale"
-                            [class.is-danger]="problems()[locale] !== undefined"
-                            [attr.aria-invalid]="problems()[locale] !== undefined"
+                            [class.is-danger]="showsNameProblem(locale)"
+                            [attr.aria-invalid]="showsNameProblem(locale)"
                             [attr.aria-required]="locale === sourceLocale"
                             [attr.aria-describedby]="'classification-name-' + locale + '-help'"
                             [value]="names()[locale] ?? ''"
@@ -53,10 +53,10 @@
                     </div>
                     <p
                         class="help"
-                        [class.is-danger]="problems()[locale]"
+                        [class.is-danger]="showsNameProblem(locale)"
                         [id]="'classification-name-' + locale + '-help'"
                     >
-                        @switch (problems()[locale]) {
+                        @switch (showsNameProblem(locale) ? problems()[locale] : undefined) {
                             @case ("required") {
                                 <span i18n="@@classifications.dialog.required">The English name is required.</span>
                             }
@@ -86,15 +86,15 @@
                         type="text"
                         id="classification-internal-name"
                         aria-describedby="classification-internal-name-help"
-                        [class.is-danger]="internalProblem() !== undefined"
-                        [attr.aria-invalid]="internalProblem() !== undefined"
+                        [class.is-danger]="showsInternalProblem()"
+                        [attr.aria-invalid]="showsInternalProblem()"
                         [readOnly]="mode() === 'rename'"
                         [value]="internal()"
                         (input)="setInternal($event)"
                     />
                 </div>
-                <p class="help" [class.is-danger]="internalProblem()" id="classification-internal-name-help">
-                    @switch (internalProblem()) {
+                <p class="help" [class.is-danger]="showsInternalProblem()" id="classification-internal-name-help">
+                    @switch (showsInternalProblem() ? internalProblem() : undefined) {
                         @case ("required") {
                             <span i18n="@@classifications.dialog.internalRequired">An internal name is required.</span>
                         }
@@ -157,6 +157,27 @@
         </section>
     </form>
     <div modal-footer class="buttons is-right aurelius-classification-foot">
+        @if (deleteShown()) {
+            @if (deleteDisabledTitle(); as reason) {
+                <span class="has-text-danger aurelius-classification-delete-reason">{{ reason }}</span>
+            }
+            <button
+                type="button"
+                class="button is-danger aurelius-classification-delete"
+                aurelius-atlas-ui-hold
+                [holdFor]="deleteHoldSeconds"
+                [style.--aurelius-hold-duration]="deleteHoldSeconds + 's'"
+                [attr.title]="deleteDisabledTitle() ?? deleteTooltip"
+                [class.is-loading]="pending()"
+                [disabled]="deleteDisabled()"
+                (held)="deleteHeld($event)"
+            >
+                {{ deleteLabel }}
+                <svg class="aurelius-hold-donut" viewBox="0 0 16 16" aria-hidden="true">
+                    <circle cx="8" cy="8" r="6.5" pathLength="1"></circle>
+                </svg>
+            </button>
+        }
         <button
             type="button"
             class="button is-success"
@@ -167,6 +188,5 @@
         >
             Save
         </button>
-        <button type="button" class="button" (click)="cancel()" i18n="@@classifications.dialog.cancel">Cancel</button>
     </div>
 </aurelius-atlas-ui-modal>

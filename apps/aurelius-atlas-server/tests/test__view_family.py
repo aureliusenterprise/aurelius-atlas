@@ -24,6 +24,7 @@ from aurelius_atlas_core.testing.entity_samples import (
 from aurelius_atlas_model.instance import AtlasObjectId, AtlasRelationship
 from aurelius_atlas_server import ServerSettings, create_app
 from aurelius_atlas_server.routes import view_entity
+from aurelius_atlas_server.tenant_stores import INDEX_PREFIX
 from aurelius_atlas_store_es.testing.fake import FakeClient
 from base_models import base_models
 from fake_issuer import FakeIssuer
@@ -126,6 +127,49 @@ async def test__the_search_door_answers_cards_facets_and_a_total(seeded: httpx.A
         {"value": "m4i_s_database", "count": 1},
         {"value": "m4i_s_table", "count": 1},
     ]
+
+
+@pytest.mark.covers(f"{S}.search", f"{R}.read", rules=["TGA-04"])
+async def test__the_view_doors_resolve_a_vocabulary_guid(
+    seeded: httpx.AsyncClient,
+    app: FastAPI,
+) -> None:
+    """A known GUID answers its label while the stored attribute keeps the GUID."""
+    store: EntityStore = app.state.entity_store
+    created_type = await seeded.post(
+        "/api/atlas/v2/types/typedefs",
+        json={
+            "entityDefs": [
+                {
+                    "name": "m4i_alias_table",
+                    "attributeDefs": [
+                        {"name": "qualifiedName", "typeName": "string", "isUnique": True},
+                        {"name": "name", "typeName": "string"},
+                        {"name": "typeAlias", "typeName": "string"},
+                    ],
+                }
+            ]
+        },
+    )
+    assert created_type.status_code == 200, created_type.text
+    aliases = app.state.tenant_stores[INDEX_PREFIX].type_aliases
+    created = await aliases.create("m4i_alias_table", "Order table")
+    guid = created.guid
+    entity_guid = "55555555-5555-4555-8555-555555555555"
+    entity = sample_entity(
+        store.registry,
+        "m4i_alias_table",
+        entity_guid,
+        {"qualifiedName": "alias@cl", "name": "aliased-order", "typeAlias": guid},
+    )
+    await store.write([EntityChange(entity)])
+
+    view = (await seeded.get(f"{VIEW}/{entity_guid}")).json()
+    assert view["typeAlias"] == "Order table"
+    assert view["attributes"]["typeAlias"] == guid
+    cards = (await seeded.post(SEARCH, json={"query": "aliased-order"})).json()["cards"]
+    aliased = next(card for card in cards if card["guid"] == entity_guid)
+    assert aliased["typeAlias"] == "Order table"
 
 
 @pytest.mark.covers(f"{S}.search", rules=["AVR-02", "AVR-13"])

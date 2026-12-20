@@ -62,9 +62,16 @@ class FakeKeycloak:
     def organization(
         self, alias: str, members: dict[str, tuple[str, ...]] | None = None, *, name: str = ""
     ) -> Organization:
-        """Add an organization, named its alias unless ``name``, with the four groups and members in some."""
+        """Add an organization, named its alias unless ``name``, with the six groups and members in some."""
         org = Organization(self.new_id("org"), alias, name or alias)
-        for group in ("atlas-read", "atlas-write", "atlas-types", "atlas-admin"):
+        for group in (
+            "atlas-read",
+            "atlas-write",
+            "atlas-types",
+            "atlas-admin",
+            "atlas-classifications",
+            "atlas-aliases",
+        ):
             org.groups[group] = self.new_id("group")
         for user_id, groups in (members or {}).items():
             org.members[user_id] = {org.groups[group] for group in groups}

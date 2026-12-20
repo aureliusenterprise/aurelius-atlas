@@ -30,6 +30,10 @@ FIELD_TYPE = "m4i_field"
 PROCESS_TYPE = "m4i_generic_process"
 """The m4i types of the tree (1.5b's model, loaded by DD-362)."""
 
+COLLECTION_ALIAS = "Database Schema"
+DATASET_ALIAS = "Database Table"
+"""The vocabulary names the database scanner looks up before writing its tree."""
+
 DELIMITER = "--"
 """The legacy qualified-name delimiter, joining the sanitized components (KSC-03)."""
 
@@ -112,12 +116,14 @@ class Graph:
     """Every dropped edge, in scan order: an end must name two registered datasets (DBS-08)."""
 
 
-def build_graph(
+def build_graph(  # noqa: PLR0913 - the graph inputs and the two vocabulary aliases
     *,
     system_name: str,
     schema_name: str,
     schemas: Sequence[str | None],
     tables: Sequence[TableInfo],
+    collection_alias_guid: str | None = None,
+    dataset_alias_guid: str | None = None,
 ) -> Graph:
     """The whole scan's entities, in one list for one bulk request (DBS-03, DBS-08, DBS-09).
 
@@ -135,6 +141,8 @@ def build_graph(
             table — so each gets its Collection.
         tables: One :class:`~aurelius-atlas-db-scanner.reflect.TableInfo` per reflected table,
             in scan order. A field-less table still becomes a dataset (DBS-05, DBS-07).
+        collection_alias_guid: The Collection alias entry's vocabulary GUID.
+        dataset_alias_guid: The Dataset alias entry's vocabulary GUID.
 
     Returns:
         The :class:`Graph`: entities in write order (system, collections, datasets, fields,
@@ -156,7 +164,11 @@ def build_graph(
             AtlasEntity(
                 guid=guid,
                 type_name=COLLECTION_TYPE,
-                attributes={"name": name, "qualifiedName": collection_qualified[schema]},
+                attributes={
+                    "name": name,
+                    "qualifiedName": collection_qualified[schema],
+                    **({"typeAlias": collection_alias_guid} if collection_alias_guid is not None else {}),
+                },
                 relationship_attributes={
                     "systems": [{"guid": system_guid, "typeName": SYSTEM_TYPE}],
                 },
@@ -193,7 +205,11 @@ def build_graph(
                     relationship_attributes={"datasets": {"guid": guid, "typeName": DATASET_TYPE}},
                 )
             )
-        attributes = {"name": table.name, "qualifiedName": qualified}
+        attributes = {
+            "name": table.name,
+            "qualifiedName": qualified,
+            **({"typeAlias": dataset_alias_guid} if dataset_alias_guid is not None else {}),
+        }
         if table.definition is not None:
             # DBS-07 as amended by 18.8/SPA-04: the table comment rides the one prose attribute (DD-832).
             attributes["description"] = table.definition

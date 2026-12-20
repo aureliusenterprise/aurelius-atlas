@@ -61,15 +61,12 @@ describe("ClassificationDialog (CLD-06)", () => {
         expect(modal.backdropDismiss()).toBe(false);
     });
 
-    it("CLD-06: Cancel closes it", () => {
+    it("7.71: the footer has no Cancel button; the modal's X closes it", () => {
         const { fixture, element } = render();
-        const cancel = [...element.querySelectorAll<HTMLButtonElement>("[modal-footer] button")].find((button) =>
-            button.textContent?.includes("Cancel"),
-        );
+        const footerButtons = [...element.querySelectorAll<HTMLButtonElement>("[modal-footer] button")];
 
-        cancel?.click();
-
-        expect(fixture.componentInstance.active()).toBe(false);
+        expect(footerButtons.map((button) => button.textContent?.trim())).toEqual(["Save"]);
+        expect(element.querySelector("dialog.aurelius-modal .modal-card-head .delete")).not.toBeNull();
     });
 });
 
@@ -78,13 +75,31 @@ describe("ClassificationDialog create (CLD-07, CLD-08)", () => {
         const { save, type, field, element } = render();
 
         expect(save()?.disabled).toBe(true);
-        expect(element.textContent).toContain("The English name is required.");
+        // A fresh dialog is clean: the required error waits for the field to be touched.
+        expect(element.textContent).not.toContain("The English name is required.");
 
         type("classification-name-en-US", "Sensitive");
 
         expect(save()?.disabled).toBe(false);
         expect(field("classification-name-nl-NL")?.placeholder).toBe("Sensitive");
         expect(element.textContent).toContain("Left empty, the English name shows.");
+    });
+
+    it("7.71: a fresh dialog shows no errors until a field is touched", () => {
+        const { element } = render();
+
+        expect(element.querySelector(".is-danger")).toBeNull();
+        expect(element.textContent).not.toContain("The English name is required.");
+        expect(element.textContent).not.toContain("An internal name is required.");
+    });
+
+    it("7.71: clearing the English name shows its required error", () => {
+        const { type, element } = render();
+
+        type("classification-name-en-US", "Sensitive");
+        type("classification-name-en-US", "");
+
+        expect(element.textContent).toContain("The English name is required.");
     });
 
     it("CLD-07: a name another classification shows is refused", () => {
@@ -114,6 +129,7 @@ describe("ClassificationDialog create (CLD-07, CLD-08)", () => {
 
         type("classification-name-en-US", "High risk");
         expect(save()?.disabled).toBe(true);
+        type("classification-internal-name", "high_risk");
         expect(element.textContent).toContain("A type with this name already exists.");
 
         type("classification-internal-name", "9lives");

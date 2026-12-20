@@ -73,9 +73,10 @@ describe("App", () => {
         // band is the main landmark (LANDMARK-001) wearing the legacy
         // .is-tall-container (flex + 100vh), so the footer begins below the
         // fold (SHM-05, SHM-07, DD-150). The named aux outlets (SPL-14,
-        // DD-166, DD-996, DD-1012) are the root's last three children: the
-        // `drawer` outlet for the reading panels, the `editor` outlet for the
-        // entity modal, the `admin` outlet for the Classifications overview.
+        // DD-166, DD-996) are the root's last two children: the `drawer`
+        // outlet for the reading panels and the `editor` outlet for the
+        // entity and classification modals. The admin panel is a primary
+        // page, not an aux outlet (7.71).
         expect([...compiled.children].map((child) => child.tagName.toLowerCase())).toEqual([
             "a",
             "aurelius-atlas-webapp-header",
@@ -83,7 +84,6 @@ describe("App", () => {
             "main",
             "aurelius-atlas-webapp-footer",
             "output",
-            "router-outlet",
             "router-outlet",
             "router-outlet",
         ]);
@@ -96,7 +96,7 @@ describe("App", () => {
         const auxOutlets = [...compiled.querySelectorAll(":scope > router-outlet")].map((outlet) =>
             outlet.getAttribute("name"),
         );
-        expect(auxOutlets).toEqual(["drawer", "editor", "admin"]);
+        expect(auxOutlets).toEqual(["drawer", "editor"]);
         // The skip link targets the landmark (LANDMARK-002).
         expect(compiled.querySelector("a.skip-link")?.getAttribute("href")).toBe("#main");
     });

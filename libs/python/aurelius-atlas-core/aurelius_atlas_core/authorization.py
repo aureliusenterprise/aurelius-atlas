@@ -51,6 +51,14 @@ class AtlasPrivilege(StrEnum):
     """Aurelius's own: update a classification definition (CLD-14, DD-1009)."""
     CLASSIFICATION_DEF_DELETE = "classification-def-delete"
     """Aurelius's own: delete a classification definition (CLD-14, DD-1009)."""
+    TYPE_ALIAS_READ = "type-alias-read"
+    """Aurelius's own: read the tenant's curated type alias vocabulary (7.72, TAL-06)."""
+    TYPE_ALIAS_CREATE = "type-alias-create"
+    """Aurelius's own: add an alias to the tenant's vocabulary (7.72, TAL-06)."""
+    TYPE_ALIAS_UPDATE = "type-alias-update"
+    """Aurelius's own: rename an alias in the tenant's vocabulary (7.73, TAL-10)."""
+    TYPE_ALIAS_DELETE = "type-alias-delete"
+    """Aurelius's own: remove an alias from the tenant's vocabulary (7.72, TAL-06)."""
 
 
 class Authorizer(Protocol):

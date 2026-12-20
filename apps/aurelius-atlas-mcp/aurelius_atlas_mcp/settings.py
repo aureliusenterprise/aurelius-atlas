@@ -27,6 +27,10 @@ the catalogue's client, because Keycloak namespaces client roles per client and
 ``atlas-write`` is the catalogue client's role — the same client the webapp's editor
 gate reads and the server enforces (AUZ-01, DD-300)."""
 
+DEFAULT_ALIAS_ROLE = "atlas-aliases"
+"""The role a type alias write tool requires (7.72, TAL-06): the catalogue client's
+dedicated alias role, not ``atlas-write``."""
+
 type LogLevel = Literal["trace", "debug", "info", "warning", "error"]
 """Levels both uvicorn and the console accept."""
 
@@ -84,6 +88,10 @@ class McpSettings(BaseSettings):
     the catalogue's client, not this app's audience: a browser token of the public ``aurelius``
     client carries ``atlas-write`` under ``aurelius-atlas-server``, the same claim the server's
     own gate enforces on the forwarded token."""
+
+    alias_role: str = DEFAULT_ALIAS_ROLE
+    """The role a type alias write tool requires (7.72, TAL-06); empty disables the gate, the
+    development-only posture the shared auth library keeps (ADR 017)."""
 
     server_base_url: HttpUrl = DEFAULT_SERVER_URL  # pyright: ignore[reportAssignmentType] - pydantic validates the URL text
     """The catalogue server every discovery, read, write and typedef tool forwards to (MCP-03)."""

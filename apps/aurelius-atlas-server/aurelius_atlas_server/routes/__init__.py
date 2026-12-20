@@ -9,6 +9,7 @@ from aurelius_atlas_server.routes.quality import QUALITY
 from aurelius_atlas_server.routes.relationship import RELATIONSHIP
 from aurelius_atlas_server.routes.search_by_meaning import SEARCH_BY_MEANING
 from aurelius_atlas_server.routes.tenancy import TENANCY
+from aurelius_atlas_server.routes.type_aliases import TYPE_ALIASES
 from aurelius_atlas_server.routes.types import TYPES
 from aurelius_atlas_server.routes.view_entity import VIEW_ENTITY
 from aurelius_atlas_server.routes.view_rule import VIEW_RULE
@@ -28,6 +29,7 @@ __all__ = [
     "SEARCH_BY_MEANING",
     "TENANCY",
     "TYPES",
+    "TYPE_ALIASES",
     "VIEW_ENTITY",
     "VIEW_RULE",
     "VIEW_SEARCH",

@@ -1,7 +1,7 @@
 """E2E: the MCP front door live over the chain (MCP-25..MCP-32).
 
 The suite drives the deployed app on the stack of ``e2e/docker-compose.yaml``: the
-twelve tools forward the caller's own bearer to a real Atlas server and the real
+sixteen tools forward the caller's own bearer to a real Atlas server and the real
 verdicts API (MCP-03 made visible), so every answer here came through the whole
 chain. Tokens are the browser's own — the public ``aurelius`` client's password
 grant (AUX-04) — exactly what an agent mints at the front door.
@@ -105,8 +105,8 @@ async def test__the_wire_gate_and_liveness(anonymous_client: httpx.AsyncClient) 
 # impact=major, likelihood=high (the deployed pair's purpose; young, churn on its path)
 @pytest.mark.high
 @pytest.mark.covers("aurelius_atlas_mcp.tools.register_tools", rules=["MCP-25", "MCP-04"])
-async def test__the_image_advertises_the_twelve_tools(mcp_session: SessionMaker, token: str) -> None:
-    """A real client session over the wire sees the twelve catalogue tools (MCP-04 over MCP-25's stack)."""
+async def test__the_image_advertises_the_sixteen_tools(mcp_session: SessionMaker, token: str) -> None:
+    """A real client session over the wire sees the sixteen catalogue tools (MCP-04 over MCP-25's stack)."""
     async with mcp_session(token) as session:
         names = {tool.name for tool in (await session.list_tools()).tools}
 
@@ -117,6 +117,10 @@ async def test__the_image_advertises_the_twelve_tools(mcp_session: SessionMaker,
         "search_glossary",
         "get_type",
         "list_types",
+        "list_type_aliases",
+        "create_type_alias",
+        "rename_type_alias",
+        "delete_type_alias",
         "save_entity",
         "add_classifications",
         "remove_classification",

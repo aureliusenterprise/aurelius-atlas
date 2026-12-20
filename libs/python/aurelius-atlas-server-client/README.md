@@ -16,8 +16,9 @@ and `libs/python/AGENTS.md`.
 - `aurelius_atlas_server_client/lineage.py` — `LineageInfo`, `LineageRelation`,
   `EntityHeaderLite`, `Direction` (the `api/atlas/v2/lineage/{guid}` body, CL-12)
 - `aurelius_atlas_server_client/client.py` — `AtlasClient` (`.admin`, `.types`,
-  `.entity`, `.glossary`, `.relationship`, `.search`, `.lineage`, `get_lineage`,
-  `with_token`), `AtlasClientError`, `TokenSource`, `GlossarySort` (DD-312).
+  `.entity`, `.glossary`, `.relationship`, `.search`, `.lineage`, `.aurelius`,
+  `.type_aliases`, `.view`, `get_lineage`, `with_token`), `AtlasClientError`,
+  `TokenSource`, `GlossarySort` (DD-312).
   `.lineage`
   (CL-61..CL-63) answers the lineage feed of `routes/lineage.py`: `get`,
   `get_on_demand`, `get_by_unique_attributes`.
@@ -41,6 +42,9 @@ and `libs/python/AGENTS.md`.
   fulltext, the quick POST/GET, and suggestions, plus `search_using_dsl` and
   the seven saved-search routes (a missing profile answers `None`, not `[]`) —
   bodies reused whole from `aurelius-atlas-model` (CL-10)
+  `.type_aliases` (CLT-01..CLT-04, 8.26) answers the four routes of
+  `routes/type_aliases.py`: list, create, rename and delete the tenant's curated
+  alias vocabulary (TAL-02..TAL-06, TAL-10)
 
 ## Wiring Checklist
 

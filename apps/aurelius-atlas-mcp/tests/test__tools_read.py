@@ -21,6 +21,7 @@ TYPEDEFS = "/api/atlas/v2/types/typedef"
 ADMIN_VERSION = "/api/atlas/admin/version"
 ADMIN_STATUS = "/api/atlas/admin/status"
 ADMIN_SESSION = "/api/atlas/admin/session"
+TYPE_ALIASES = "/api/aurelius/v1/type-aliases"
 
 
 @pytest.mark.covers("aurelius_atlas_mcp.relay.bearer_token", rules=["MCP-02", "MCP-03"])
@@ -219,6 +220,21 @@ async def test__list_types_refuses_an_unknown_kind(session_factory: Any, upstrea
         with pytest.raises(ToolError, match="kind"):
             await call_tool(session, "list_types", {"kind": "vocabulary"})
     assert upstream.requests == []
+
+
+@pytest.mark.covers("aurelius_atlas_mcp.tools.register_tools", rules=["MCP-39"])
+async def test__list_type_aliases_answers_the_vocabulary(session_factory: Any, upstream: FakeUpstream) -> None:  # noqa: ANN401 - the session factory
+    """MCP-39: the tenant's aliases answer compactly, with the caller's own bearer (TAL-02)."""
+    upstream.answers[TYPE_ALIASES] = (
+        200,
+        {"aliases": [{"guid": "g-1", "typeName": "m4i_dataset", "alias": "Kafka Topic"}]},
+    )
+    async with session_factory() as session:
+        answer = await call_tool(session, "list_type_aliases")
+    assert answer == {"aliases": [{"guid": "g-1", "type_name": "m4i_dataset", "alias": "Kafka Topic"}]}
+    request = upstream.for_path(TYPE_ALIASES)
+    assert request is not None
+    assert upstream.bearer_of(request)
 
 
 @pytest.mark.covers("aurelius_atlas_mcp.tools.register_tools", rules=["MCP-13"])

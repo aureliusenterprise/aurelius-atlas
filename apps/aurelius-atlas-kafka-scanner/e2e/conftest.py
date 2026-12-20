@@ -25,7 +25,7 @@ import pytest_asyncio
 from aurelius_atlas_kafka_scanner.__main__ import build_client
 from aurelius_atlas_kafka_scanner.settings import ENV_PREFIX, ScannerSettings
 from aurelius_atlas_model.instance import AtlasEntity
-from aurelius_atlas_server_client import AtlasClient, DeleteType
+from aurelius_atlas_server_client import AtlasClient, DeleteType, TypeAlias
 from kafka import KafkaProducer
 from kafka.admin import KafkaAdminClient, NewTopic
 from pydantic import SecretStr
@@ -205,7 +205,8 @@ def _scanner_claims(settings: Settings, keycloak: DockerCompose) -> dict[str, An
         stale_hint_on_refusal=True,
     )
     claims = _claims(str(answer["access_token"]))
-    if "atlas-write" not in str(claims.get("resource_access")):
+    roles = claims.get("resource_access", {}).get("aurelius-atlas-server", {}).get("roles", [])
+    if "atlas-write" not in roles or "atlas-aliases" not in roles:
         msg = SCANNER_MINT_HINT
         raise RuntimeError(msg)
     return claims
@@ -432,9 +433,24 @@ class Seeded:
     datasets, fields, so reversing it tears fields down before the datasets that hold them.
     """
 
-    def __init__(self, client: AtlasClient) -> None:
+    def __init__(self, client: AtlasClient, aliases: AtlasClient | None = None) -> None:
         self._client = client
+        self._aliases = aliases or client
         self._guids: list[str] = []
+        self.alias_guids: set[str] = set()
+
+    async def find_or_create(self, type_name: str, alias: str) -> TypeAlias:
+        """Remember vocabulary entries created by a scan and resolve all others."""
+        before = {
+            (entry.type_name, entry.alias.strip().casefold())
+            for entry in (await self._aliases.type_aliases.list()).aliases
+        }
+        found = await self._aliases.type_aliases.find_or_create(type_name, alias)
+        after = (await self._aliases.type_aliases.list()).aliases
+        self.alias_guids.update(
+            {entry.guid for entry in after if (entry.type_name, entry.alias.strip().casefold()) not in before}
+        )
+        return found
 
     def record(self, entities: list[AtlasEntity], assigned: dict[str, str]) -> None:
         """Remember one written batch: every entity's real guid, build order kept."""
@@ -447,15 +463,17 @@ class Seeded:
         """Hard-delete every remembered entity, reversed (fields first)."""
         if self._guids:
             await self._client.entity.delete_by_guids(list(reversed(self._guids)), delete_type=DeleteType.HARD)
+        for guid in self.alias_guids:
+            await self._aliases.type_aliases.delete(guid)
 
 
 @pytest_asyncio.fixture(loop_scope="function")
-async def cleanup(writer: AtlasClient) -> AsyncIterator[Seeded]:
+async def cleanup(writer: AtlasClient, scanner: AtlasClient) -> AsyncIterator[Seeded]:
     """What a test scanned onto the store; hard-deleted at its end (never left, never restarted).
 
     The names are zz-token-namespaced and self-cleaned, so the shared dev store keeps nothing
     between tests (DD-223).
     """
-    seeded = Seeded(writer)
+    seeded = Seeded(writer, scanner)
     yield seeded
     await seeded.purge()

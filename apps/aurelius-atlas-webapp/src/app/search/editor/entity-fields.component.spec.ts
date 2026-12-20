@@ -12,7 +12,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { type AtlasTypesDef, type ViewSaveRequest } from "aurelius-atlas-data-access";
 
-import { VIEW_POST_URL } from "../../../testing/api";
+import { TYPE_ALIASES_URL, VIEW_POST_URL } from "../../../testing/api";
 import { normalize } from "../../../testing/dom";
 import {
     ALL_KINDS_ANSWER,
@@ -246,6 +246,48 @@ describe("EntityEditor field controls (EDT-03, EDT-20)", () => {
         const rows = [...compiled.querySelectorAll<HTMLInputElement>('[data-field="tags"] input')];
         expect(rows.map((row) => row.value)).toEqual(["a", "b", ""]);
         expect(compiled.querySelectorAll('[data-field="tags"] button[aria-label="Delete"]')).toHaveLength(rows.length);
+    });
+
+    it("saves the selected vocabulary GUID rather than its display label (TGA-05)", async () => {
+        const { fixture, compiled, httpMock } = setup();
+        vi.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
+        const guid = "00000000-0000-4000-8000-000000000001";
+        const chain = chainFor(
+            {
+                ...TYPEDEFS,
+                entityDefs: TYPEDEFS.entityDefs!.map((def) =>
+                    def.name === "Asset"
+                        ? {
+                              ...def,
+                              attributeDefs: [
+                                  ...def.attributeDefs!,
+                                  { name: "typeAlias", typeName: "string", isOptional: true },
+                              ],
+                          }
+                        : def,
+                ),
+            },
+            "DataSet",
+        );
+        arrive(fixture, httpMock, ANSWER, chain);
+        httpMock.expectOne(TYPE_ALIASES_URL).flush({
+            aliases: [{ guid, typeName: "DataSet", alias: "Variant Set" }],
+        });
+        fixture.detectChanges();
+
+        const select = compiled.querySelector<HTMLSelectElement>('[data-field="typeAlias"] select')!;
+        const option = [...select.options].find((candidate) => candidate.textContent === "Variant Set")!;
+        select.value = option.value;
+        select.dispatchEvent(new Event("change"));
+        fixture.detectChanges();
+        compiled.querySelector<HTMLButtonElement>("button.aurelius-editor-save")!.click();
+        fixture.detectChanges();
+
+        const post = httpMock.expectOne(VIEW_POST_URL);
+        expect((post.request.body as ViewSaveRequest).attributes["typeAlias"]).toBe(guid);
+        post.flush(savedView());
+        fixture.detectChanges();
+        await fixture.whenStable();
     });
 
     it("an enum pick writes the model and reaches the save (EDT-03, EDT-06)", () => {

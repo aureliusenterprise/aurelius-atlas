@@ -1,4 +1,4 @@
-"""The twelve catalogue tools of the MCP surface (MCP-04..MCP-14, DD-889).
+"""The sixteen catalogue tools of the MCP surface (MCP-04..MCP-14, DD-889).
 
 Every tool is a thin relay: it calls one method the client library already answers and
 projects the answer to a compact shape. No catalogue rule is decided here — the server
@@ -27,7 +27,7 @@ from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
 from pydantic import Field
 
-from aurelius_atlas_mcp.auth import may_write
+from aurelius_atlas_mcp.auth import may_manage_type_aliases, may_write
 from aurelius_atlas_mcp.globals import LOGGER
 from aurelius_atlas_mcp.relay import AtlasClients, bearer_token, caller_claims, relay
 
@@ -56,13 +56,20 @@ _SERVER_KINDS = {
 }
 
 
-def register_tools(mcp: FastMCP[Any], clients: AtlasClients, role_client: str, write_role: str) -> None:  # noqa: C901, PLR0915 - the tool table: twelve thin relays read as one surface
+def register_tools(  # noqa: C901, PLR0915 - the tool table: sixteen thin relays read as one surface
+    mcp: FastMCP[Any],
+    clients: AtlasClients,
+    role_client: str,
+    write_role: str,
+    alias_role: str = "atlas-aliases",
+) -> None:
     """Register every catalogue tool on the server (MCP-04).
 
     :param mcp: the FastMCP server to register on
     :param clients: the app's shared clients, relayed per call with the caller's token
     :param role_client: the client whose ``resource_access`` entry the write gate reads (MCP-28)
     :param write_role: the role a write tool requires (MCP-11)
+    :param alias_role: the role a type alias write tool requires (7.72, TAL-06)
     """
 
     def atlas_client() -> AtlasClient:
@@ -74,6 +81,13 @@ def register_tools(mcp: FastMCP[Any], clients: AtlasClients, role_client: str, w
         if not may_write(caller_claims(), role_client, write_role):
             LOGGER.info("Refused the write tool %s: the caller lacks %r", action, write_role)
             msg = f"the write role {write_role!r} is required to {action}"
+            raise ToolError(msg)
+
+    def require_alias_write(action: str) -> None:
+        """Refuse a type alias write the caller may not run, before any upstream call (TAL-06)."""
+        if not may_manage_type_aliases(caller_claims(), role_client, alias_role):
+            LOGGER.info("Refused the type alias tool %s: the caller lacks %r", action, alias_role)
+            msg = f"the type alias role {alias_role!r} is required to {action}"
             raise ToolError(msg)
 
     # -- discovery and read -------------------------------------------------
@@ -189,6 +203,43 @@ def register_tools(mcp: FastMCP[Any], clients: AtlasClients, role_client: str, w
         headers = await relay(atlas_client().types.typedef_headers({"type": server_kind}))
         return {"kind": kind, "types": [{"name": h.name, "guid": h.guid, "category": str(h.category)} for h in headers]}
 
+    # -- the type alias vocabulary ------------------------------------------
+
+    @mcp.tool
+    async def list_type_aliases() -> dict[str, Any]:
+        """Answer the tenant's curated type alias vocabulary (7.72, TAL-02)."""
+        answer = await relay(atlas_client().type_aliases.list())
+        return {"aliases": [_alias(alias) for alias in answer.aliases]}
+
+    @mcp.tool
+    async def create_type_alias(
+        type_name: Annotated[str, Field(description="The base entity type the alias belongs to.")],
+        alias: Annotated[str, Field(description="The alias text to add.")],
+    ) -> dict[str, Any]:
+        """Add one alias to the tenant's vocabulary (7.72, TAL-03). Needs the alias role (TAL-06)."""
+        require_alias_write("create a type alias")
+        answer = await relay(atlas_client().type_aliases.create(type_name, alias))
+        return {"aliases": [_alias(entry) for entry in answer.aliases]}
+
+    @mcp.tool
+    async def rename_type_alias(
+        guid: Annotated[str, Field(description="The alias entry's GUID.")],
+        alias: Annotated[str, Field(description="The new alias text.")],
+    ) -> dict[str, Any]:
+        """Rename one alias in the tenant's vocabulary (7.73, TAL-10). Needs the alias role (TAL-06)."""
+        require_alias_write("rename a type alias")
+        answer = await relay(atlas_client().type_aliases.rename(guid, alias))
+        return {"aliases": [_alias(entry) for entry in answer.aliases]}
+
+    @mcp.tool
+    async def delete_type_alias(
+        guid: Annotated[str, Field(description="The alias entry's GUID.")],
+    ) -> dict[str, Any]:
+        """Remove one alias from the tenant's vocabulary (7.72, TAL-05). Needs the alias role (TAL-06)."""
+        require_alias_write("delete a type alias")
+        await relay(atlas_client().type_aliases.delete(guid))
+        return {"guid": guid, "deleted": True}
+
     # -- the glossary -------------------------------------------------------
 
     @mcp.tool
@@ -291,6 +342,11 @@ def _header(header: Any) -> dict[str, Any]:  # noqa: ANN401 - AtlasEntityHeader
 def _entity(found: Any) -> dict[str, Any]:  # noqa: ANN401 - AtlasEntityWithExtInfo
     """The whole entity as the server answers it, plus its referred entities (MCP-06)."""
     return found.to_json()
+
+
+def _alias(alias: Any) -> dict[str, Any]:  # noqa: ANN401 - TypeAlias
+    """The compact projection of one type alias entry (7.72, TAL-02)."""
+    return {"guid": alias.guid, "type_name": alias.type_name, "alias": alias.alias}
 
 
 def _matches(term: Any, query: str | None) -> bool:  # noqa: ANN401 - AtlasRelatedTermHeader

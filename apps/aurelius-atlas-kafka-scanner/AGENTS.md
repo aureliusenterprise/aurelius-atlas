@@ -87,8 +87,9 @@ deviation and needs a `deviations.md` row, not a silent edit.
 - Realm (DD-469's sibling of DD-458): the
   `aurelius-atlas-kafka-scanner` confidential client in
   `infra/keycloak/import/master.json` (and the byte-identical helm copy), with
-  its service-account user holding `atlas-read` and `atlas-write` on the
-  `aurelius-atlas-server` client. The server's store authorizer (AUZ-02)
+  its service-account user holding `atlas-read`, `atlas-write` and `atlas-aliases`
+  on the `aurelius-atlas-server` client, so a real scan can resolve or create its
+  vocabulary aliases. The server's store authorizer (AUZ-02)
   reads roles only from that client's `resource_access`. The client carries
   `fullScopeAllowed: true` and the `profile` scope, as the quality scanner's
   does. A realm imported before this client needs a re-import

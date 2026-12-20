@@ -246,18 +246,22 @@ CLASSIFICATION_DEF_PRIVILEGE = {
     AtlasPrivilege.TYPE_UPDATE: AtlasPrivilege.CLASSIFICATION_DEF_UPDATE,
     AtlasPrivilege.TYPE_DELETE: AtlasPrivilege.CLASSIFICATION_DEF_DELETE,
 }
-"""The privilege that also allows a type privilege's change, for a classification definition alone (CLD-14)."""
+"""The privilege a classification definition's change needs, granted by ``atlas-classifications`` alone (CLD-14)."""
 
 
 def _verify_kind(
     authorized: Granted, privilege: AtlasPrivilege, kind: TypeCategory, action: str, name: str | None
 ) -> None:
-    """The privilege for a definition of the kind; a classification's own privilege also allows it (AUZ-04, CLD-14).
+    """The privilege for a definition of the kind (AUZ-04, CLD-14).
+
+    A classification definition needs its own privilege, granted by
+    ``atlas-classifications`` alone; ``atlas-types`` does not grant it.
 
     Raises:
-        AtlasError: ``UNAUTHORIZED_ACCESS`` when the user holds neither.
+        AtlasError: ``UNAUTHORIZED_ACCESS`` when the user does not hold it.
     """
     own = CLASSIFICATION_DEF_PRIVILEGE.get(privilege)
-    if kind is TypeCategory.CLASSIFICATION and own is not None and authorized.is_access_allowed(own):
+    if kind is TypeCategory.CLASSIFICATION and own is not None:
+        verify_access(authorized, own, action, name)
         return
     verify_access(authorized, privilege, action, name)

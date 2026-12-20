@@ -82,8 +82,9 @@ KSC-07), cited not restated; any change to either is a deviation and needs a
 - Realm (DD-458's pattern, 13.1's sibling): the
   `aurelius-atlas-db-scanner` confidential client in
   `infra/keycloak/import/master.json` (and the byte-identical helm copy), with
-  its service-account user holding `atlas-read` and `atlas-write` on the
-  `aurelius-atlas-server` client. The client carries `fullScopeAllowed: true`
+  its service-account user holding `atlas-read`, `atlas-write` and `atlas-aliases`
+  on the `aurelius-atlas-server` client, so a real scan can resolve or create its
+  vocabulary aliases. The client carries `fullScopeAllowed: true`
   and the `profile` scope, as the other scanners' do. A realm imported before
   this client needs a re-import (`down -v && up` on the dev keycloak compose) —
   the e2e mint probe says so when it bites.

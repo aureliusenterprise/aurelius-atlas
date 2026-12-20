@@ -14,13 +14,8 @@ import {
 } from "../../testing/api";
 import { provideFakeAppConfig } from "../../testing/config";
 import { nameDisplay } from "../search/meta/type-display";
-import {
-    ClassificationsPageStore,
-    entityTypeNames,
-    failureMessage,
-    OFFERED_ENTITY_TYPES,
-    tagCounts,
-} from "./classifications-page.store";
+import { ClassificationsPageStore } from "./classifications-page.store";
+import { entityTypeNames, failureMessage, OFFERED_ENTITY_TYPES, tagCounts } from "./classification-write";
 
 /**
  * The Classifications page's state (CLD-05, CLD-08..CLD-10): the rows and

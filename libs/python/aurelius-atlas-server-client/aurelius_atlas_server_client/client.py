@@ -27,10 +27,11 @@ CL-13, plus the DSL search and the saved searches, CSD-01..CSD-06, 8.12), the
 lineage feed of ``routes/lineage.py`` under ``/api/atlas/v2/lineage``
 (CL-60..CL-63, 8.8), the Aurelius-native routes of ``routes/quality.py`` and
 ``routes/search_by_meaning.py`` under ``/api/aurelius/v1``
-(CAV-01..CAV-04, 8.24), the view doors of ``routes/view_search.py`` and
-``routes/view_entity.py`` under ``/api/aurelius/v1``
-(CLV-01..CLV-04, 20.1), and the ten admin routes of 6.3 and 6.4 that joined
-``routes/admin.py`` after 8.11 (CLW-08..CLW-12, 8.24).
+(CAV-01..CAV-04, 8.24), the type alias vocabulary of ``routes/type_aliases.py``
+under ``/api/aurelius/v1`` (TAL-02..TAL-06, TAL-10, 7.72), the view doors of
+``routes/view_search.py`` and ``routes/view_entity.py`` under
+``/api/aurelius/v1`` (CLV-01..CLV-04, 20.1), and the ten admin routes of 6.3
+and 6.4 that joined ``routes/admin.py`` after 8.11 (CLW-08..CLW-12, 8.24).
 """
 
 import json
@@ -104,6 +105,10 @@ from aurelius_atlas_server_client.aurelius import (
     QualityRuleCheck,
     QualityVocabulary,
     SemanticSearchParameters,
+    TypeAlias,
+    TypeAliasAnswer,
+    TypeAliasRenameRequest,
+    TypeAliasRequest,
     ViewSearchAnswer,
     ViewSearchRequest,
 )
@@ -1583,6 +1588,72 @@ class AureliusApi:
         )
 
 
+class TypeAliasesApi:
+    """The tenant's curated type alias vocabulary (7.72, TAL-02..TAL-06, TAL-10): ``client.type_aliases``.
+
+    The paths mirror ``routes/type_aliases.py`` under ``/api/aurelius/v1/type-aliases``.
+    The bodies are this library's own models (DD-562), the ``lineage.py`` precedent
+    (CL-12); the server answers the same camelCase wire shapes.
+    """
+
+    def __init__(self, api: _Api) -> None:
+        self._api = api
+
+    async def list(self) -> TypeAliasAnswer:
+        """``GET /type-aliases``: the tenant's aliases, sorted (TAL-02)."""
+        return TypeAliasAnswer.model_validate(await self._api.json("GET", f"{AURELIUS_ROOT}/type-aliases"))
+
+    async def create(self, type_name: str, alias: str) -> TypeAliasAnswer:
+        """``POST /type-aliases``: add one alias to the vocabulary (TAL-03, TAL-04)."""
+        body = TypeAliasRequest(type_name=type_name, alias=alias)
+        return TypeAliasAnswer.model_validate(
+            await self._api.json("POST", f"{AURELIUS_ROOT}/type-aliases", body=body.to_json())
+        )
+
+    async def find_or_create(self, type_name: str, alias: str) -> TypeAlias:
+        """Return the named alias's GUID, creating it when the vocabulary lacks it."""
+        listed = await self.list()
+        existing = next(
+            (
+                entry
+                for entry in listed.aliases
+                if entry.type_name == type_name and entry.alias.strip().casefold() == alias.strip().casefold()
+            ),
+            None,
+        )
+        if existing is not None:
+            return existing
+        try:
+            created = await self.create(type_name, alias)
+        except AtlasClientError as error:
+            if error.status_code != CONFLICT or error.info is None or error.info.error_code != "AURELIUS-409-00-003":
+                raise
+            listed = await self.list()
+            existing = next(
+                (
+                    entry
+                    for entry in listed.aliases
+                    if entry.type_name == type_name and entry.alias.strip().casefold() == alias.strip().casefold()
+                ),
+                None,
+            )
+            if existing is None:
+                raise
+            return existing
+        return created.aliases[0]
+
+    async def rename(self, guid: str, alias: str) -> TypeAliasAnswer:
+        """``PUT /type-aliases/{guid}``: rename one alias without changing its base type (TAL-10)."""
+        body = TypeAliasRenameRequest(alias=alias)
+        return TypeAliasAnswer.model_validate(
+            await self._api.json("PUT", f"{AURELIUS_ROOT}/type-aliases/{guid}", body=body.to_json())
+        )
+
+    async def delete(self, guid: str) -> None:
+        """``DELETE /type-aliases/{guid}``: remove one alias (TAL-05). Answers 204."""
+        await self._api.request("DELETE", f"{AURELIUS_ROOT}/type-aliases/{guid}")
+
+
 class ViewApi:
     """The view family's doors of an :class:`AtlasClient` (CLV-01..CLV-04): ``client.view``.
 
@@ -1715,6 +1786,7 @@ class AtlasClient:
         self.search = SearchApi(api)
         self.lineage = LineageApi(api)
         self.aurelius = AureliusApi(api)
+        self.type_aliases = TypeAliasesApi(api)
         self.view = ViewApi(api)
 
     def with_token(self, token: TokenSource) -> AtlasClient:

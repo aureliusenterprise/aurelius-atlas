@@ -26,8 +26,24 @@ describe("the badge alias (DET-26, WFE-06)", () => {
     });
 
     it("reads it from the view shape too, the door the editor rides (DET-26, WFE-06)", () => {
-        // Both doors give the same shape, so neither screen converts (WFE-06's point).
-        expect(cardTypeAlias({ attributes: { typeAlias: "Data Entity" } })).toBe("Data Entity");
+        expect(
+            cardTypeAlias({
+                typeAlias: "Data Entity",
+                attributes: { typeAlias: "00000000-0000-4000-8000-000000000001" },
+            }),
+        ).toBe("Data Entity");
+        expect(
+            cardTypeAlias({
+                typeAlias: undefined,
+                attributes: { typeAlias: "00000000-0000-4000-8000-000000000001" },
+            }),
+        ).toBeUndefined();
+        expect(
+            cardTypeAlias({
+                typeAlias: "00000000-0000-4000-8000-000000000001",
+                attributes: { typeAlias: "00000000-0000-4000-8000-000000000001" },
+            }),
+        ).toBeUndefined();
     });
 });
 

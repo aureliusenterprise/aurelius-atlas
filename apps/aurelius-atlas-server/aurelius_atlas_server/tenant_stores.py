@@ -21,6 +21,7 @@ from aurelius_atlas_core.entity_store import EntityStore
 from aurelius_atlas_core.index_setup import GOV_QUALITY, INDEX_PREFIX, LinkedKind
 from aurelius_atlas_core.model_loader import ModelLoader
 from aurelius_atlas_core.task_management import TaskManagement
+from aurelius_atlas_core.type_alias_store import TYPE_ALIASES_SUFFIX, TypeAliasStore
 from aurelius_atlas_core.typedef_audit_listener import BufferedTypeDefAuditListener
 from aurelius_atlas_core.typedef_document import ElasticsearchTypedefDocument
 from aurelius_atlas_core.typedef_store import TypedefStore
@@ -56,6 +57,7 @@ STORE_SUFFIXES = (
     GOV_QUALITY,
     "entity-audits",
     "typedefs",
+    TYPE_ALIASES_SUFFIX,
 )
 """The alias of each index a store set opens, after its prefix; removal deletes what is behind them (DD-574)."""
 
@@ -76,6 +78,7 @@ class TenantStores:
     entity_store: EntityStore
     entity_audits: ElasticsearchEntityAuditRepository
     typedef_store: TypedefStore
+    type_aliases: TypeAliasStore
     task_management: TaskManagement
     admin_audits: AtlasAuditService
     notifier: EntityChangeNotifier
@@ -124,6 +127,8 @@ async def open_stores(
         refresh_seconds=typedef_refresh_seconds,
     )
     await typedef_store.load()
+    type_aliases = TypeAliasStore(client, f"{prefix}-{TYPE_ALIASES_SUFFIX}", registry)
+    await type_aliases.prepare()
     admin_audits = AtlasAuditService(entity_store)
     await load_models(typedef_store, admin_audits, models_dirs)
     await entity_store.recover()
@@ -135,6 +140,7 @@ async def open_stores(
         entity_store=entity_store,
         entity_audits=entity_audits,
         typedef_store=typedef_store,
+        type_aliases=type_aliases,
         task_management=TaskManagement(entity_store, notifier=notifier, audits=entity_audits),
         admin_audits=admin_audits,
         notifier=notifier,

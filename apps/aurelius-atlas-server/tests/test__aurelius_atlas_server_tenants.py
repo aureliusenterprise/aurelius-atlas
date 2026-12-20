@@ -26,7 +26,14 @@ from fastapi import FastAPI
 
 T = "aurelius_atlas_server.tenants"
 SESSION = "/api/atlas/admin/session"
-EVERY_GROUP = ["/atlas-read", "/atlas-write", "/atlas-types", "/atlas-admin"]
+EVERY_GROUP = [
+    "/atlas-read",
+    "/atlas-write",
+    "/atlas-types",
+    "/atlas-admin",
+    "/atlas-classifications",
+    "/atlas-aliases",
+]
 
 type Record = Callable[..., Awaitable[None]]
 

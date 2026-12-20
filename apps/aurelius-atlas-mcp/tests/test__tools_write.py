@@ -10,13 +10,14 @@ token carries (MCP-28, DD-898 — the e2e suite proves the same claim live).
 from typing import Any
 
 import pytest
-from aurelius_atlas_mcp.auth import may_write, token_roles
+from aurelius_atlas_mcp.auth import may_manage_type_aliases, may_write, token_roles
 from fake_upstream import FakeUpstream, call_tool
 from fastmcp.exceptions import ToolError
 
 ENTITY = "/api/atlas/v2/entity"
 CLASSIFICATIONS = "/classifications"
 VALIDATE = ""
+TYPE_ALIASES = "/api/aurelius/v1/type-aliases"
 
 ENTITY_BODY = {
     "entity": {
@@ -35,6 +36,16 @@ def writer(mcp_session: Any, token: Any) -> Any:  # noqa: ANN401 - the bound ses
 
     def _factory() -> Any:  # noqa: ANN401 - the async context manager
         return mcp_session(token(roles=["atlas-write"]))
+
+    return _factory
+
+
+@pytest.fixture
+def alias_writer(mcp_session: Any, token: Any) -> Any:  # noqa: ANN401 - the bound session factory
+    """A session as a caller that holds the type alias role (TAL-06 satisfied)."""
+
+    def _factory() -> Any:  # noqa: ANN401 - the async context manager
+        return mcp_session(token(roles=["atlas-aliases"]))
 
     return _factory
 
@@ -132,6 +143,78 @@ async def test__validate_entity_relays_the_verdicts(writer: Any, upstream: FakeU
     assert answer["unread_rules"] == []  # FastMCP's structured content speaks the model's field names
     verdicts_request = next(r for r in upstream.requests if str(r.url).startswith("http://verdicts.test"))
     assert upstream.bearer_of(verdicts_request)  # the verdicts leg forwards the caller too (DV-208)
+
+
+@pytest.mark.covers("aurelius_atlas_mcp.tools.register_tools", rules=["MCP-39"])
+async def test__create_type_alias_forwards_the_body(alias_writer: Any, upstream: FakeUpstream) -> None:  # noqa: ANN401 - the session factory
+    """MCP-39: the alias body travels to the catalogue and the added alias comes back (TAL-03)."""
+    upstream.answers[TYPE_ALIASES] = (
+        200,
+        {"aliases": [{"guid": "g-1", "typeName": "m4i_dataset", "alias": "Kafka Topic"}]},
+    )
+    async with alias_writer() as session:
+        answer = await call_tool(session, "create_type_alias", {"type_name": "m4i_dataset", "alias": "Kafka Topic"})
+    assert answer == {"aliases": [{"guid": "g-1", "type_name": "m4i_dataset", "alias": "Kafka Topic"}]}
+    request = upstream.for_path(TYPE_ALIASES)
+    assert request is not None
+    assert request.method == "POST"
+    body = await request.aread()
+    assert b'"typeName":"m4i_dataset"' in body.replace(b" ", b"")
+    assert upstream.bearer_of(request)
+
+
+@pytest.mark.covers("aurelius_atlas_mcp.tools.register_tools", rules=["MCP-39"])
+async def test__rename_type_alias_sends_the_new_alias(alias_writer: Any, upstream: FakeUpstream) -> None:  # noqa: ANN401 - the session factory
+    """MCP-39: the rename travels by GUID and answers the renamed alias (TAL-10)."""
+    upstream.answers[f"{TYPE_ALIASES}/g-1"] = (
+        200,
+        {"aliases": [{"guid": "g-1", "typeName": "m4i_dataset", "alias": "Kafka Stream"}]},
+    )
+    async with alias_writer() as session:
+        answer = await call_tool(session, "rename_type_alias", {"guid": "g-1", "alias": "Kafka Stream"})
+    assert answer["aliases"][0]["alias"] == "Kafka Stream"
+    request = upstream.for_path(f"{TYPE_ALIASES}/g-1")
+    assert request is not None
+    assert request.method == "PUT"
+    body = await request.aread()
+    assert b'"alias":"Kafka Stream"' in body
+
+
+@pytest.mark.covers("aurelius_atlas_mcp.tools.register_tools", rules=["MCP-39"])
+async def test__delete_type_alias_removes_it(alias_writer: Any, upstream: FakeUpstream) -> None:  # noqa: ANN401 - the session factory
+    """MCP-39: the delete travels by GUID and answers the confirmation (TAL-05)."""
+    upstream.answers[f"{TYPE_ALIASES}/g-1"] = (204, None)
+    async with alias_writer() as session:
+        answer = await call_tool(session, "delete_type_alias", {"guid": "g-1"})
+    assert answer == {"guid": "g-1", "deleted": True}
+    request = upstream.for_path(f"{TYPE_ALIASES}/g-1")
+    assert request is not None
+    assert request.method == "DELETE"
+
+
+@pytest.mark.covers("aurelius_atlas_mcp.auth.may_manage_type_aliases", rules=["MCP-39"])
+async def test__a_type_alias_write_without_the_alias_role_is_refused(reader: Any, upstream: FakeUpstream) -> None:  # noqa: ANN401 - the session factory
+    """MCP-39: a caller without ``atlas-aliases`` is refused before the catalogue sees the write."""
+    async with reader() as session:
+        with pytest.raises(ToolError, match="atlas-aliases"):
+            await call_tool(session, "create_type_alias", {"type_name": "m4i_dataset", "alias": "Kafka Topic"})
+        with pytest.raises(ToolError, match="atlas-aliases"):
+            await call_tool(session, "rename_type_alias", {"guid": "g-1", "alias": "Kafka Stream"})
+        with pytest.raises(ToolError, match="atlas-aliases"):
+            await call_tool(session, "delete_type_alias", {"guid": "g-1"})
+    assert upstream.requests == []
+
+
+@pytest.mark.covers("aurelius_atlas_mcp.auth.may_manage_type_aliases", rules=["MCP-39"])
+def test__the_alias_role_reads_both_claim_shapes() -> None:
+    """MCP-39: the alias role is read from the realm and the catalogue client's claims."""
+    realm = {"realm_access": {"roles": ["atlas-aliases"]}}
+    resource = {"resource_access": {"aurelius-atlas-server": {"roles": ["atlas-aliases"]}}}
+    other_client = {"resource_access": {"someone-else": {"roles": ["atlas-aliases"]}}}
+    assert may_manage_type_aliases(realm, "aurelius-atlas-server", "atlas-aliases")
+    assert may_manage_type_aliases(resource, "aurelius-atlas-server", "atlas-aliases")
+    assert not may_manage_type_aliases(other_client, "aurelius-atlas-server", "atlas-aliases")
+    assert not may_manage_type_aliases({}, "aurelius-atlas-server", "atlas-aliases")
 
 
 @pytest.mark.covers("aurelius_atlas_mcp.auth.may_write", rules=["MCP-11"])

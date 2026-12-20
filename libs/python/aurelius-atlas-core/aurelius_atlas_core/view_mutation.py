@@ -72,6 +72,7 @@ from aurelius_atlas_core.stored_classification import StoredClassification
 from aurelius_atlas_core.stored_entity import StoredEntity
 from aurelius_atlas_core.stored_relationship import StoredRelationship
 from aurelius_atlas_core.stored_task import StoredTask
+from aurelius_atlas_core.type_alias_store import StoredTypeAlias
 from aurelius_atlas_core.view_derivation import read_ends, read_propagations, view_of
 
 PLACEHOLDER = "-1"
@@ -402,6 +403,7 @@ class ViewMutationDoor:
         notifier: EntityChangeNotifier | None = None,
         tasks: bool = False,
         unsafe_reparent: bool = False,
+        type_aliases: list[StoredTypeAlias] | None = None,
     ) -> None:
         self._store = store
         self._user = user
@@ -409,6 +411,7 @@ class ViewMutationDoor:
         self._notifier = notifier
         self._tasks = tasks
         self._unsafe_reparent = unsafe_reparent
+        self._type_aliases = type_aliases
 
     async def apply(self, body: object) -> EntityView:
         """Apply the view and answer the entity's live view: derived fresh, ``updateTime`` new (AVW-07).
@@ -496,7 +499,13 @@ class ViewMutationDoor:
             return ViewVersionConflictError(_bare_view(current.entity).model_copy(update={"stale": False}))
         ends = await read_ends(self._store, current.entity, stored_type)
         propagated = await read_propagations(self._store, current.entity)
-        view = view_of(current.entity, stored_type, ends=ends, propagated=propagated)
+        view = view_of(
+            current.entity,
+            stored_type,
+            ends=ends,
+            propagated=propagated,
+            type_aliases=self._type_aliases,
+        )
         return ViewVersionConflictError(view.model_copy(update={"stale": False}))
 
     async def _write_sets(
@@ -762,7 +771,13 @@ class ViewMutationDoor:
             raise AtlasError(AtlasErrorCode.INTERNAL_ERROR, f"the type {found.entity.type_name} of entity {guid}")
         ends = await read_ends(self._store, found.entity, entity_type)
         propagated = await read_propagations(self._store, found.entity)
-        return view_of(found.entity, entity_type, ends=ends, propagated=propagated).model_copy(update={"stale": False})
+        return view_of(
+            found.entity,
+            entity_type,
+            ends=ends,
+            propagated=propagated,
+            type_aliases=self._type_aliases,
+        ).model_copy(update={"stale": False})
 
 
 def _is_pair(

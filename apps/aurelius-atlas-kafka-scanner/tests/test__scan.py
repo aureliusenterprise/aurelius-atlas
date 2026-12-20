@@ -13,6 +13,7 @@ from aurelius_atlas_kafka_scanner.registry import SubjectSchema
 from aurelius_atlas_kafka_scanner.scan import dry_run_lines, run_scan, scan_line
 from aurelius_atlas_kafka_scanner.settings import ScannerSettings
 from aurelius_atlas_model.instance import AtlasEntitiesWithExtInfo, EntityMutationResponse
+from aurelius_atlas_server_client import TypeAlias
 
 AVRO_ORDER = '{"type": "record", "name": "Order", "fields": [{"name": "id", "type": "string"}]}'
 DEAD_BROKER = "the broker answered no metadata: localhost:29092"
@@ -94,6 +95,32 @@ class FakeCatalogue:
         self.calls.append(entities)
         return EntityMutationResponse()
 
+    async def find_or_create(self, type_name: str, alias: str) -> TypeAlias:
+        """Return a stable vocabulary GUID for each scanner level."""
+        guid = (
+            "00000000-0000-4000-8000-000000000001"
+            if type_name == "m4i_collection"
+            else "00000000-0000-4000-8000-000000000002"
+        )
+        return TypeAlias(guid=guid, type_name=type_name, alias=alias)
+
+
+class FakeAliases:
+    """The vocabulary door: stable GUIDs and a call list for dry-run checks."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, str]] = []
+
+    async def find_or_create(self, type_name: str, alias: str) -> TypeAlias:
+        """Return a stable vocabulary GUID for each scanner level."""
+        self.calls.append((type_name, alias))
+        guid = (
+            "00000000-0000-4000-8000-000000000001"
+            if type_name == "m4i_collection"
+            else "00000000-0000-4000-8000-000000000002"
+        )
+        return TypeAlias(guid=guid, type_name=type_name, alias=alias)
+
 
 def _avro_subject() -> SubjectSchema:
     return SubjectSchema(schema_type="AVRO", schema_str=AVRO_ORDER)
@@ -112,8 +139,8 @@ async def test_a_scan_reads_the_subject_and_writes_the_tree_once(settings: Setti
     assert [e.type_name for e in written] == ["m4i_system", "m4i_collection", "m4i_dataset", "m4i_field"]
     # KSA-01: the door receives the badge aliases on the two browsed levels, in the same request.
     aliases = {(e.type_name): (e.attributes or {}).get("typeAlias") for e in written}
-    assert aliases["m4i_collection"] == "Kafka Cluster"
-    assert aliases["m4i_dataset"] == "Kafka Topic"
+    assert aliases["m4i_collection"] == "00000000-0000-4000-8000-000000000001"
+    assert aliases["m4i_dataset"] == "00000000-0000-4000-8000-000000000002"
     assert report.topics_found == 1
     assert report.topics_written == 1
     assert report.topics_fieldless == 0
@@ -198,6 +225,21 @@ async def test_the_topic_filter_limits_the_scan_and_a_missing_name_is_a_notice(s
     report = await run_scan(cluster, registry, FakeCatalogue(), settings(), topic_filter=["orders", "gone*"])
     assert report.topics_written == 1
     assert any("gone*" in notice for notice in report.notices)
+
+
+@pytest.mark.covers("aurelius_atlas_kafka_scanner.scan.run_scan", rules=["TGA-01", "TGA-02"])
+async def test_a_real_scan_resolves_aliases_but_a_dry_run_does_not_call_the_vocabulary(settings: Settings) -> None:
+    """A real scan resolves both aliases; a dry run leaves the vocabulary untouched."""
+    aliases = FakeAliases()
+    catalogue = FakeCatalogue()
+    await run_scan(FakeCluster(["orders"]), FakeRegistry(), catalogue, settings(), aliases=aliases)
+    assert aliases.calls == [
+        ("m4i_collection", "Kafka Cluster"),
+        ("m4i_dataset", "Kafka Topic"),
+    ]
+    aliases.calls.clear()
+    await run_scan(FakeCluster(["orders"]), FakeRegistry(), catalogue, settings(), aliases=aliases, dry_run=True)
+    assert aliases.calls == []
 
 
 @pytest.mark.covers("aurelius_atlas_kafka_scanner.scan.run_scan", rules=["KSC-08"])

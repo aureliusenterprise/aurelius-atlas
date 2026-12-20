@@ -44,7 +44,9 @@ class RoleShape:
 
 ROLES: dict[Role, RoleShape] = {
     Role.ATLAS: RoleShape(
-        "Atlas", "Administrator", ("atlas-read", "atlas-write", "atlas-types", "atlas-admin", "atlas-classifications")
+        "Atlas",
+        "Administrator",
+        ("atlas-read", "atlas-write", "atlas-types", "atlas-admin", "atlas-classifications", "atlas-aliases"),
     ),
     Role.STEWARD: RoleShape("Data", "Steward", ("atlas-read", "atlas-write")),
     Role.SCIENTIST: RoleShape("Data", "Scientist", ("atlas-read",)),

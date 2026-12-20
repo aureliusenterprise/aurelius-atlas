@@ -25,7 +25,14 @@ R = "aurelius_atlas_server.request_context.RequestContextMiddleware"
 SESSION = "/api/atlas/admin/session"
 TENANT = "/api/atlas/test/tenant"
 TYPEDEFS = "/api/atlas/v2/types/typedefs"
-EVERY_GROUP = ["/atlas-read", "/atlas-write", "/atlas-types", "/atlas-admin"]
+EVERY_GROUP = [
+    "/atlas-read",
+    "/atlas-write",
+    "/atlas-types",
+    "/atlas-admin",
+    "/atlas-classifications",
+    "/atlas-aliases",
+]
 OPERATOR = {"roles": ["atlas-operator"]}
 DEFINITIONS: dict[str, Any] = {"entityDefs": [{"name": "t_tenant", "superTypes": [], "attributeDefs": []}]}
 

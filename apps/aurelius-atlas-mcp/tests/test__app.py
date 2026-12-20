@@ -14,7 +14,7 @@ import pytest
 
 @pytest.mark.covers("aurelius_atlas_mcp.app.create_app", rules=["MCP-01", "MCP-04"])
 async def test__mcp_answers_the_protocol(mcp_session: Any, token: Any) -> None:  # noqa: ANN401 - the session factory, the minter
-    """``POST /mcp`` speaks MCP: a client initialises and the twelve tools are advertised (MCP-01, MCP-04)."""
+    """``POST /mcp`` speaks MCP: a client initialises and the sixteen tools are advertised (MCP-01, MCP-04)."""
     async with mcp_session(token()) as session:
         tools = await session.list_tools()
     names = {tool.name for tool in tools.tools}
@@ -25,6 +25,10 @@ async def test__mcp_answers_the_protocol(mcp_session: Any, token: Any) -> None: 
         "search_glossary",
         "get_type",
         "list_types",
+        "list_type_aliases",
+        "create_type_alias",
+        "rename_type_alias",
+        "delete_type_alias",
         "save_entity",
         "add_classifications",
         "remove_classification",

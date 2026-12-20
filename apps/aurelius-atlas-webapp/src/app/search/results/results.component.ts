@@ -84,8 +84,8 @@ export class Results {
      * type its alias belongs to, which names the pair its tick filters (SDX-14).
      * @param event the emitted wire value, new state, and alias row's type
      */
-    protected onFacetToggled(event: { value: string; checked: boolean; aliasOfType?: string }): void {
-        this.search.toggleType(event.value, event.checked, event.aliasOfType);
+    protected onFacetToggled(event: { value: string; checked: boolean; aliasOfType?: string; guid?: string }): void {
+        this.search.toggleType(event.value, event.checked, event.aliasOfType, event.guid);
     }
 
     /**

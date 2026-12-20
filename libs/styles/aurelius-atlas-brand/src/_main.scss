@@ -180,6 +180,18 @@
 }
 
 /*
+ * The hero's boxed tabs follow the scheme (DD-1040): Bulma paints the active
+ * tab with the hero's invert (white) and the hero colour as ink, which ignores
+ * the page scheme — a white plate on the dark page, and teal ink on white in
+ * light mode. The hover plate already reads the scheme tokens, so the active
+ * tab takes the same background and strong ink.
+ */
+.hero.is-primary .tabs {
+    --bulma-tabs-boxed-link-active-background-color: var(--bulma-background);
+    --bulma-tabs-link-active-color: var(--bulma-text-strong);
+}
+
+/*
  * The legacy card corner (DD-374): Bulma 1 hard-codes --bulma-card-radius
  * on .card (0.75rem) instead of reading the ramp, so the radius pin above
  * never reached the cards; the demo's cards are $radius (4px).

@@ -119,14 +119,14 @@ Keycloak's console reaches Grafana the same way, and the webapp's menu at the pe
 
 ## Who manages classifications
 
-The tenant's Classifications overview, a window the Admin menu (left of the settings gear) opens over the
-current screen. It creates, renames, and deletes classifications. It limits each classification to the entity
-types that it can tag. A type can be dropped from that list only while no entity of that type carries the
-classification. Members of the tenant's group `atlas-classifications` can change classifications and no other
-kind of type. Members of `atlas-types` can change every kind. A person added with the role `atlas` is in both
-groups. To let someone else manage classifications, such
-as a steward, add them to the tenant's `atlas-classifications` group in Keycloak's admin console, under the
-tenant's organization. They see the page at their next sign-in.
+The tenant's Classifications tab, on the admin panel page that the Admin link in the account menu opens.
+It creates, renames, and deletes classifications. It limits each classification to the entity types that
+it can tag. A type can be dropped from that list only while no entity of that type carries the classification.
+Members of the tenant's group `atlas-classifications` can change classifications and no other kind of type.
+Members of `atlas-types` can change every kind. A person added with the role `atlas` is in both groups. To
+let someone else manage classifications, such as a steward, add them to the tenant's
+`atlas-classifications` group in Keycloak's admin console, under the tenant's organization. They see the
+page at their next sign-in.
 
 A tenant made before the group existed gets it with:
 
@@ -136,6 +136,16 @@ bash docker/bin/tenant.sh operators
 
 which keeps every tenant's organization in step. Its existing administrators are not added to the new group:
 they keep the page through `atlas-types`.
+
+## Who manages type aliases
+
+The tenant's Type aliases tab, on the admin panel page that the Admin link in the account menu opens.
+It lists the aliases the tenant curates by base type, adds an alias for a base type, renames one, and
+removes one. The entity editor's Type alias field offers the aliases for the entity's base type as
+suggestions. An entity's current alias stays valid even when it is not in the vocabulary. Members of the
+tenant's group `atlas-aliases` can manage the vocabulary. A person added with the role `atlas` is in the
+group. To let someone else manage aliases, add them to the tenant's `atlas-aliases` group in Keycloak's
+admin console, under the tenant's organization. They see the tab at their next sign-in.
 
 ## Remove a tenant
 

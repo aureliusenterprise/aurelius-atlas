@@ -116,7 +116,7 @@ async def test__a_provisioned_tenant_has_its_organization_groups_and_operators(
     acme = realm.org("acme")
     assert (acme.name, sorted(acme.groups)) == (
         "acme",
-        ["atlas-admin", "atlas-classifications", "atlas-read", "atlas-types", "atlas-write"],
+        ["atlas-admin", "atlas-aliases", "atlas-classifications", "atlas-read", "atlas-types", "atlas-write"],
     )
     assert set(acme.members) == {realm.ann}
     assert realm.groups_of("acme", realm.ann) == {"atlas-read"}
@@ -139,7 +139,14 @@ async def test__an_organization_made_by_hand_is_completed_and_its_own_operator_l
     del made.groups["atlas-types"]
     await command("provision", "acme")
     assert realm.keycloak.by_alias("acme") is made
-    assert sorted(made.groups) == ["atlas-admin", "atlas-classifications", "atlas-read", "atlas-types", "atlas-write"]
+    assert sorted(made.groups) == [
+        "atlas-admin",
+        "atlas-aliases",
+        "atlas-classifications",
+        "atlas-read",
+        "atlas-types",
+        "atlas-write",
+    ]
     assert realm.groups_of("acme", realm.ann) == {"atlas-write"}
     assert record(fake_es, "acme")["operatorMembers"] == []
 

@@ -5,6 +5,7 @@ from typing import Any
 import pytest
 from aurelius_atlas_mcp.globals import LIVENESS_PATH  # imports the package, so the module path resolves
 from aurelius_atlas_mcp.settings import (
+    DEFAULT_ALIAS_ROLE,
     DEFAULT_PORT,
     DEFAULT_SERVER_URL,
     DEFAULT_VALIDATE_ENTITY_URL,
@@ -54,6 +55,7 @@ def test__settings_default_to_the_dev_services() -> None:
     assert str(settings.validate_entity_base_url) == f"{DEFAULT_VALIDATE_ENTITY_URL}/"
     assert settings.write_role == DEFAULT_WRITE_ROLE
     assert settings.write_role_client == DEFAULT_WRITE_ROLE_CLIENT
+    assert settings.alias_role == DEFAULT_ALIAS_ROLE
     assert settings.auth_audience == "aurelius"
 
 

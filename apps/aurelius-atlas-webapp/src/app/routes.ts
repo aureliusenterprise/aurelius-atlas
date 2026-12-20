@@ -2,7 +2,12 @@ import { inject } from "@angular/core";
 import { ActivatedRouteSnapshot, RouterStateSnapshot, Routes, UrlMatchResult, UrlSegment } from "@angular/router";
 import { AuthGuardData, createAuthGuard } from "keycloak-angular";
 
-import { canManageClassificationsGuard } from "./atlas-roles";
+import {
+    adminHomeGuard,
+    canManageClassificationsGuard,
+    canManageTypeAliasesGuard,
+    canUseAdminGuard,
+} from "./atlas-roles";
 import { signInOnce } from "./keycloak-login";
 import { NO_TENANCY, SIGN_IN_SCOPE, TENANCY } from "./tenancy";
 
@@ -113,19 +118,33 @@ export const routes: Routes = [
                 path: "search",
                 loadChildren: () => import("./search/search.routes").then((m) => m.SEARCH_ROUTES),
             },
-            // The Classifications overview (CLD-03, CLD-05, CLD-14, CLD-22, DD-1009,
-            // DD-1012): a modal in its own `admin` aux outlet, opened over whatever
-            // screen is underneath, for the holders of `atlas-classifications` or
-            // `atlas-types`; anyone else lands on search. The old full-page path
-            // opens it over the search page, so a saved link keeps working.
+            // The admin panel (7.71): a primary page at `/admin` with URL-driven
+            // tabs. The shell is guarded by `canUseAdminGuard`; each tab carries
+            // its own guard. `/admin` redirects to the first tab the person may
+            // use. The old `/classifications` path redirects to the
+            // Classifications tab so saved links keep working.
             {
-                path: "classifications",
-                outlet: "admin",
-                canActivate: [canManageClassificationsGuard],
-                loadComponent: () =>
-                    import("./classifications/classifications-page.component").then((m) => m.ClassificationsPage),
+                path: "admin",
+                canActivate: [canUseAdminGuard],
+                loadComponent: () => import("./admin/admin-page.component").then((m) => m.AdminPage),
+                children: [
+                    { path: "", canActivate: [adminHomeGuard], children: [] },
+                    {
+                        path: "classifications",
+                        canActivate: [canManageClassificationsGuard],
+                        loadComponent: () =>
+                            import("./classifications/classifications-tab.component").then((m) => m.ClassificationsTab),
+                        data: { title: $localize`:@@admin.tab.classifications:Classifications` },
+                    },
+                    {
+                        path: "type-aliases",
+                        canActivate: [canManageTypeAliasesGuard],
+                        loadComponent: () => import("./admin/type-aliases-tab.component").then((m) => m.TypeAliasesTab),
+                        data: { title: $localize`:@@admin.tab.typeAliases:Type aliases` },
+                    },
+                ],
             },
-            { path: "classifications", redirectTo: "/search/browse(admin:classifications)", pathMatch: "full" },
+            { path: "classifications", redirectTo: "/admin/classifications", pathMatch: "full" },
             // The settings panel, in the `drawer` aux outlet (SPL-14, DD-166):
             // the gear navigates to `(drawer:settings)`, dismissal navigates
             // away, and the segment rides the URL — the language switch's
@@ -173,6 +192,44 @@ export const routes: Routes = [
                 outlet: "editor",
                 loadComponent: () => import("./search/editor/entity-editor.component").then((m) => m.EntityEditor),
                 data: { editorMode: "create" },
+            },
+            // The classification editor (7.71): the create and edit dialog in
+            // the `editor` aux outlet, reached from the Classifications tab.
+            // `classification/create` opens create mode; `classification/edit/<name>`
+            // opens edit mode for one classification.
+            {
+                path: "classification/create",
+                outlet: "editor",
+                canActivate: [canManageClassificationsGuard],
+                loadComponent: () =>
+                    import("./classifications/classification-editor.component").then((m) => m.ClassificationEditor),
+                data: { editorMode: "create" },
+            },
+            {
+                path: "classification/edit/:name",
+                outlet: "editor",
+                canActivate: [canManageClassificationsGuard],
+                loadComponent: () =>
+                    import("./classifications/classification-editor.component").then((m) => m.ClassificationEditor),
+                data: { editorMode: "edit" },
+            },
+            // The type alias editor (7.73, TAL-10): the create and edit dialog
+            // in the `editor` aux outlet, reached from the Type aliases tab.
+            // `type-alias/create` opens create mode; `type-alias/edit/<guid>`
+            // opens edit mode for one alias entry.
+            {
+                path: "type-alias/create",
+                outlet: "editor",
+                canActivate: [canManageTypeAliasesGuard],
+                loadComponent: () => import("./admin/type-alias-editor.component").then((m) => m.TypeAliasEditor),
+                data: { editorMode: "create" },
+            },
+            {
+                path: "type-alias/edit/:guid",
+                outlet: "editor",
+                canActivate: [canManageTypeAliasesGuard],
+                loadComponent: () => import("./admin/type-alias-editor.component").then((m) => m.TypeAliasEditor),
+                data: { editorMode: "edit" },
             },
             // The lineage quickview, the third route in the `drawer` outlet
             // (LDG-25, DD-415): the diagram's node click navigates to

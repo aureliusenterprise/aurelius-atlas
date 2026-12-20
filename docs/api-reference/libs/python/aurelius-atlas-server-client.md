@@ -23,4 +23,6 @@ workspace = true
 
 ::: aurelius_atlas_server_client.lineage
 
+::: aurelius_atlas_server_client.aurelius
+
 ::: aurelius_atlas_server_client.client

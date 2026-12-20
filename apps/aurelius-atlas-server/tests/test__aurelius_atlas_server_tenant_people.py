@@ -136,6 +136,7 @@ async def test__add_makes_the_tenant_and_its_administrator_alone(command: Comman
         "atlas-types",
         "atlas-admin",
         "atlas-classifications",
+        "atlas-aliases",
     }
     assert not any(u["username"] in {"acme_steward", "acme_scientist"} for u in keycloak.users.values())
     printed_password(lines, "acme_atlas")

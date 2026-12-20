@@ -46,7 +46,11 @@
             "failed": "De wijziging kon niet worden opgeslagen. Probeer het opnieuw.",
             "entityTypesInUse": "Entiteiten van een type dat deze lijst weglaat dragen deze classificatie. Behoud hun typen, of verwijder eerst de classificatie van die entiteiten.",
             "allEntityTypes": "Alle",
-            "appliesTo": "Van toepassing op"
+            "appliesTo": "Van toepassing op",
+            "searchPlaceholder": "Classificaties filteren...",
+            "search": "Filteren",
+            "clearFilter": "Filter wissen",
+            "noMatches": "Geen classificaties komen overeen met het filter."
         },
         "dialog": {
             "createTitle": "Nieuwe classificatie",
@@ -957,5 +961,41 @@
     "systems": "Systemen",
     "typename": "Typenaam",
     "updatedAt": "Bijgewerkt op",
-    "version": "Versie"
+    "version": "Versie",
+    "admin": {
+        "title": "Beheer",
+        "tab": {
+            "classifications": "Classificaties",
+            "typeAliases": "Type-aliassen"
+        },
+        "typeAliases": {
+            "title": "Type-aliassen",
+            "placeholder": "Voeg een alias toe...",
+            "add": "Alias toevoegen",
+            "loading": "Type-aliassen laden…",
+            "empty": "Er zijn nog geen type-aliassen.",
+            "unresolved": "De huidige alias staat niet in het vocabulaire.",
+            "alias": "Alias",
+            "actions": "Acties",
+            "remove": "Verwijderen",
+            "failed": "De alias kon niet worden opgeslagen. Probeer het opnieuw.",
+            "create": "Nieuwe type-alias",
+            "searchPlaceholder": "Type-aliassen filteren...",
+            "search": "Filteren",
+            "clearFilter": "Filter wissen",
+            "noMatches": "Geen type-aliassen komen overeen met het filter.",
+            "dialog": {
+                "createTitle": "Nieuwe type-alias",
+                "editTitle": "Type-alias bewerken",
+                "alias": "Alias",
+                "type": "Basistype",
+                "typeRequired": "Een basistype is verplicht.",
+                "required": "Een alias is verplicht.",
+                "tooLong": "De alias mag maximaal 200 tekens bevatten.",
+                "taken": "Een andere type-alias heeft deze naam al.",
+                "hint": "De vriendelijke naam die op het badge van een entiteit wordt getoond. Vergeleken zonder hoofdlettergevoeligheid."
+            }
+        },
+        "navigation": "Beheersecties"
+    }
 }

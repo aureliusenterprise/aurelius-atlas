@@ -26,7 +26,7 @@ from aurelius_atlas_kafka_scanner.scan import ScanDoor, ScanReport, run_scan
 from aurelius_atlas_kafka_scanner.settings import ScannerSettings
 from aurelius_atlas_model.audit import EntityAuditActionV2
 from aurelius_atlas_model.instance import AtlasEntitiesWithExtInfo, AtlasEntity, EntityMutationResponse
-from aurelius_atlas_server_client import AtlasClient
+from aurelius_atlas_server_client import AtlasClient, TypeAlias
 from conftest import Seeded
 
 ORDER_AVRO = json.dumps(
@@ -77,6 +77,10 @@ class _RecordingDoor(ScanDoor):
         self._cleanup.record(list(entities.entities or []), dict(response.guid_assignments or {}))
         return response
 
+    async def find_or_create(self, type_name: str, alias: str) -> TypeAlias:
+        """Resolve an alias through the scanner's own vocabulary client and record new entries."""
+        return await self._cleanup.find_or_create(type_name, alias)
+
 
 async def _found(writer: AtlasClient, type_name: str, qualified_name: str) -> AtlasEntity | None:
     """The stored entity by its unique qualified name, or None when nothing answers."""
@@ -125,6 +129,7 @@ async def _scan(
             registry,
             _RecordingDoor(scanner, cleanup),
             settings,
+            aliases=_RecordingDoor(scanner, cleanup),
             dry_run=dry_run,
         )
     finally:
@@ -211,11 +216,15 @@ async def test__the_scanners_own_token_writes_the_tree_and_the_audit_names_it(
     orders_entity = await _wait_for(writer, "m4i_dataset", orders_qn)
     await _wait_for(writer, "m4i_dataset", payments_qn)
 
-    # KSA-03: the stored entities answer the badge alias, so every screen reads Kafka where the
-    # metamodel says Collection and Dataset (MMS-09). The System holds none: the read answers it
-    # None among the declared attributes, so its badge stays System.
-    assert _attributes(collection)["typeAlias"] == "Kafka Cluster"
-    assert _attributes(orders_entity)["typeAlias"] == "Kafka Topic"
+    aliases = (await scanner.type_aliases.list()).aliases
+    collection_alias = next(
+        entry for entry in aliases if entry.type_name == "m4i_collection" and entry.alias == "Kafka Cluster"
+    )
+    dataset_alias = next(
+        entry for entry in aliases if entry.type_name == "m4i_dataset" and entry.alias == "Kafka Topic"
+    )
+    assert _attributes(collection)["typeAlias"] == collection_alias.guid
+    assert _attributes(orders_entity)["typeAlias"] == dataset_alias.guid
     assert _attributes(system).get("typeAlias") is None
 
     city_qn = join_qualified(orders_qn, "address", "city")

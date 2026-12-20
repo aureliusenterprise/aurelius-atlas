@@ -14,8 +14,10 @@ from aurelius_atlas_model.errors import AtlasError, AtlasErrorCode
 
 __all__ = ["ALIAS", "TENANT_ROLES", "Tenancy", "organizations", "tenant_of", "tenant_roles"]
 
-TENANT_ROLES = frozenset({"atlas-read", "atlas-write", "atlas-types", "atlas-admin", "atlas-classifications"})
-"""The five roles a tenant's groups grant (AUZ-02, CLD-14): the group ``/<role>`` of the organization grants
+TENANT_ROLES = frozenset(
+    {"atlas-read", "atlas-write", "atlas-types", "atlas-admin", "atlas-classifications", "atlas-aliases"}
+)
+"""The six roles a tenant's groups grant (AUZ-02, CLD-14, 7.72): the group ``/<role>`` of the organization grants
 ``<role>``."""
 
 READ_ROLE = "atlas-read"

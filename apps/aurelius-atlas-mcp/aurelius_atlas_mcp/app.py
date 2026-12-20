@@ -4,7 +4,7 @@ Everything is passed in: the settings (constructor, never ``os.environ`` — DD-
 tests the auth verifier and the relayed clients. The factory wires:
 
 - the two shared upstream pools — the catalogue (the clients) and the verdicts API;
-- :func:`aurelius_atlas_mcp.tools.register_tools` — the twelve tools;
+- :func:`aurelius_atlas_mcp.tools.register_tools` — the sixteen tools;
 - ``GET /liveness`` (200, open like every aux API's health path — 200 so the
   managed edge probe marks it healthy, DD-962);
 - :class:`aurelius_atlas_mcp.auth.BearerGate` wrapped around FastMCP's own streamable-HTTP
@@ -72,7 +72,13 @@ def create_app(
             await verdicts_http.aclose()
 
     mcp: FastMCP[Any] = FastMCP(NAME, lifespan=_lifespan)
-    register_tools(mcp, relayed, role_client=settings.write_role_client, write_role=settings.write_role)
+    register_tools(
+        mcp,
+        relayed,
+        role_client=settings.write_role_client,
+        write_role=settings.write_role,
+        alias_role=settings.alias_role,
+    )
 
     @mcp.custom_route(LIVENESS_PATH, methods=["GET"])
     async def _liveness(request: Request) -> Response:

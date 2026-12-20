@@ -229,7 +229,9 @@
                             [verdictsFor]="validationItems"
                             [nameRequired]="nameRequired"
                             [deleteLabel]="deleteLabel"
+                            [typeAliases]="typeAliases()"
                             (enumPicked)="enumPicked($event.field, $event.row)"
+                            (typeAliasPicked)="typeAliasPicked($event.field, $event.row)"
                             (multiDelete)="removeMultiRow($event.field, $event.index)"
                         ></aurelius-atlas-webapp-entity-fields>
                     }

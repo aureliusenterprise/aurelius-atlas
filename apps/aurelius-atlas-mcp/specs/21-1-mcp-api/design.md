@@ -63,7 +63,7 @@ with a worse schema. Prompts are canned message templates owned by the caller's 
 domain, not ours. Adding the kinds "because MCP has them" would be a contract we owe
 forever (ADR 072's consequence).
 
-Twelve tools, named in the spec (MCP-04), is the deliberate budget. Every one maps to a
+Sixteen tools, named in the spec (MCP-04), is the deliberate budget. Every one maps to a
 method the client library already answers, so none adds server behaviour (R4).
 
 Reads answer **compact shapes**: `search_entities` returns headers (guid, display name,

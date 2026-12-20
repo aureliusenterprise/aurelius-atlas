@@ -16,8 +16,10 @@ the result under a System and one Collection per schema. Each table becomes a
 Dataset whose columns are its Fields, with the dialect's own type names and the
 database's own comments. Each foreign-key column pair becomes a Process, so the
 catalogue can show which table refers to which. The job writes the whole tree in
-one bulk request as its own service identity. A re-scan updates the same
-entities in place.
+one bulk request as its own service identity. Collections and datasets carry the
+vocabulary GUID for `Database Schema` and `Database Table`; a real scan creates
+missing entries through the API. A dry run writes nothing. A re-scan updates the
+same entities in place.
 
 The [spec](specs/13-3-relational-database-scanner/spec.md) states the DBS-01..12
 rules. The standalone `atlas-db-scanner` Helm chart (`helm/`, 13.4) runs it as a

@@ -3,6 +3,7 @@ import { EntityViewCache } from "aurelius-atlas-data-access";
 
 import { LineageStore } from "../lineage/lineage.store";
 import { ClassificationNamesStore } from "../search/meta/classification-names.store";
+import { TypeAliasesStore } from "../search/meta/type-aliases.store";
 import { DashboardsService } from "./dashboards.service";
 
 /** What a member of the sign-out list must offer (CCH-03). */
@@ -38,6 +39,8 @@ export class SignOut {
         inject(LineageStore),
         // The tenant's classification names (CLD-12): the next person may sign in to another tenant.
         inject(ClassificationNamesStore),
+        // The tenant's curated type alias vocabulary (7.73): the next person may sign in to another tenant.
+        inject(TypeAliasesStore),
     ];
 
     /**

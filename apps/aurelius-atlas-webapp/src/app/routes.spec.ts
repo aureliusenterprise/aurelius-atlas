@@ -53,13 +53,41 @@ describe("routes", () => {
         await expect(loadComponent()).resolves.toBe(SettingsPanel);
     });
 
-    it("CLD-22: routes the Classifications overview into the admin aux outlet, the old path to it (DD-1012)", () => {
+    it("APN-01, APN-03: routes the admin panel as a primary page with URL-driven tabs, and the old path to it", async () => {
         const children = routes[0].children ?? [];
-        const overview = children.find((route) => route.path === "classifications" && route.outlet === "admin");
+        const admin = children.find((route) => route.path === "admin" && route.outlet === undefined);
         const old = children.find((route) => route.path === "classifications" && route.outlet === undefined);
 
-        expect(overview?.canActivate?.length).toBe(1);
-        expect(old?.redirectTo).toBe("/search/browse(admin:classifications)");
+        expect(admin?.canActivate?.length).toBe(1);
+        expect(admin?.children?.map((child) => child.path)).toEqual(["", "classifications", "type-aliases"]);
+        expect(admin?.children?.[0]?.canActivate?.length).toBe(1);
+        expect(old?.redirectTo).toBe("/admin/classifications");
+
+        const loadComponent = admin?.loadComponent as unknown as () => Promise<unknown>;
+        const { AdminPage } = await import("./admin/admin-page.component");
+        await expect(loadComponent()).resolves.toBe(AdminPage);
+    });
+
+    it("APN-05: routes the classification editor into the editor aux outlet", () => {
+        const editorRoutes = routes[0].children?.filter((route) => route.outlet === "editor") ?? [];
+        const create = editorRoutes.find((route) => route.path === "classification/create");
+        const edit = editorRoutes.find((route) => route.path === "classification/edit/:name");
+
+        expect(create?.data).toEqual({ editorMode: "create" });
+        expect(edit?.data).toEqual({ editorMode: "edit" });
+        expect(create?.canActivate?.length).toBe(1);
+        expect(edit?.canActivate?.length).toBe(1);
+    });
+
+    it("TAL-10: routes the type alias editor into the editor aux outlet", () => {
+        const editorRoutes = routes[0].children?.filter((route) => route.outlet === "editor") ?? [];
+        const create = editorRoutes.find((route) => route.path === "type-alias/create");
+        const edit = editorRoutes.find((route) => route.path === "type-alias/edit/:guid");
+
+        expect(create?.data).toEqual({ editorMode: "create" });
+        expect(edit?.data).toEqual({ editorMode: "edit" });
+        expect(create?.canActivate?.length).toBe(1);
+        expect(edit?.canActivate?.length).toBe(1);
     });
 
     it("routes the alerts panel into the drawer aux outlet (ALR-01)", async () => {

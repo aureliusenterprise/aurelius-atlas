@@ -19,6 +19,7 @@ from aurelius_atlas_core.stored_entity import (
     StoredEntity,
     StoredQualityTotals,
 )
+from aurelius_atlas_core.type_alias_store import StoredTypeAlias
 from aurelius_atlas_core.view_search import (
     FRAGMENT_MIN_LENGTH,
     ViewSearchEngine,
@@ -618,6 +619,48 @@ async def test__the_alias_facet_counts_each_type_and_alias_pair(m4i: TypeRegistr
     ]  # the type facet answer is unchanged (VSR-11)
     capped = await door.search({"facets": {"typeAlias": {"size": 2}}, "limit": 1})
     assert len(capped["facets"]["typeAlias"]) == 2
+
+
+@pytest.mark.covers(X, f"{V}._rewrite_alias_filters", f"{V}._fold_pairs", rules=["TGA-04", "TGA-06"])
+async def test__vocabulary_aliases_resolve_cards_facets_and_legacy_filters(m4i: TypeRegistry) -> None:
+    """Known GUIDs answer labels and stored identifiers; legacy text filters match both storage forms."""
+    guid = "00000000-0000-4000-8000-000000000001"
+    unknown = "00000000-0000-4000-8000-000000000099"
+    aliases = [StoredTypeAlias(guid=guid, type_name="m4i_dataset", alias="Kafka Topic", normalized="kafka topic")]
+    documents = ElasticsearchEntityDocuments(cast("AsyncElasticsearch", FakeClient()))
+    await documents.prepare()
+    await documents.write(
+        [
+            (
+                hold(
+                    m4i,
+                    "k-1",
+                    "m4i_dataset",
+                    typeAlias=guid,
+                ),
+                None,
+            ),
+            (hold(m4i, "k-2", "m4i_dataset", typeAlias="Kafka Topic"), None),
+            (hold(m4i, "x-1", "m4i_dataset", typeAlias=unknown), None),
+        ]
+    )
+    door = ViewSearchEngine(documents, m4i, type_aliases=aliases)
+
+    answer = await door.search({"facets": ["typeAlias"]})
+    assert {card["guid"]: card.get("typeAlias") for card in answer["cards"]} == {
+        "k-1": "Kafka Topic",
+        "k-2": "Kafka Topic",
+        "x-1": None,
+    }
+    assert answer["facets"]["typeAlias"] == [
+        {"value": "Kafka Topic", "count": 2, "typeName": "m4i_dataset", "guid": guid}
+    ]
+    assert await held(door, {"filters": {"typeAlias": guid}}) == ["k-1"]
+    assert await held(door, {"filters": {"typeAlias": "Kafka Topic"}}) == ["k-1", "k-2"]
+    assert await held(
+        door,
+        {"filters": {"all": [{"typeName": "m4i_dataset"}, {"typeAlias": "Kafka Topic"}]}},
+    ) == ["k-1", "k-2"]
 
 
 @pytest.mark.covers(X, f"{V}.alias_path", f"{V}.door_fields", rules=["VSR-12"])

@@ -23,7 +23,7 @@ from aurelius_atlas_db_scanner.scan import ScanDoor, ScanReport, run_scan
 from aurelius_atlas_db_scanner.settings import ENV_PREFIX, ScannerSettings
 from aurelius_atlas_model.audit import EntityAuditActionV2
 from aurelius_atlas_model.instance import AtlasEntitiesWithExtInfo, AtlasEntity, EntityMutationResponse
-from aurelius_atlas_server_client import AtlasClient
+from aurelius_atlas_server_client import AtlasClient, TypeAlias
 from conftest import Seeded
 
 SCRUB_CANARY = "sup3r-s3cret"
@@ -55,6 +55,10 @@ class _RecordingDoor(ScanDoor):
         response = await self._scanner.entity.create_or_update_bulk(entities)
         self._cleanup.record(list(entities.entities or []), dict(response.guid_assignments or {}))
         return response
+
+    async def find_or_create(self, type_name: str, alias: str) -> TypeAlias:
+        """Resolve an alias through the scanner's own vocabulary client and record new entries."""
+        return await self._cleanup.find_or_create(type_name, alias)
 
 
 async def _found(writer: AtlasClient, type_name: str, qualified_name: str) -> AtlasEntity | None:
@@ -88,7 +92,8 @@ async def _scan(
     so it opens with the block and closes on the way out.
     """
     with SqlDatabase(settings.dsn.get_secret_value(), connect_timeout_seconds=settings.connect_timeout_seconds) as door:
-        return await run_scan(door, _RecordingDoor(scanner, cleanup), settings)
+        door_client = _RecordingDoor(scanner, cleanup)
+        return await run_scan(door, door_client, settings, aliases=door_client)
 
 
 def _run_settings(scanner_settings: ScannerSettings, run: str) -> ScannerSettings:
@@ -144,10 +149,21 @@ async def test__the_scanners_own_token_writes_the_tree_and_the_audit_names_it(
 
     system = await _wait_for(writer, "m4i_system", _system_qn(run_token))
     assert _attributes(system)["name"] == f"zz{run_token} Database"
-    await _wait_for(writer, "m4i_collection", join_qualified(_system_qn(run_token), qualified_component(schema_a)))
+    collection = await _wait_for(
+        writer, "m4i_collection", join_qualified(_system_qn(run_token), qualified_component(schema_a))
+    )
     orders_qn = _dataset_qn(run_token, schema_a, "orders")
     orders = await _wait_for(writer, "m4i_dataset", orders_qn)
     assert _attributes(orders)["description"] == "One row per customer order"
+    aliases = (await scanner.type_aliases.list()).aliases
+    collection_alias = next(
+        entry for entry in aliases if entry.type_name == "m4i_collection" and entry.alias == "Database Schema"
+    )
+    dataset_alias = next(
+        entry for entry in aliases if entry.type_name == "m4i_dataset" and entry.alias == "Database Table"
+    )
+    assert _attributes(collection)["typeAlias"] == collection_alias.guid
+    assert _attributes(orders)["typeAlias"] == dataset_alias.guid
 
     shop_name = await _wait_for(writer, "m4i_field", join_qualified(orders_qn, "shop_name"))
     assert _attributes(shop_name)["fieldType"] == "TEXT"

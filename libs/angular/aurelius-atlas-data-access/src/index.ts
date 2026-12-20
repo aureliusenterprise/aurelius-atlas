@@ -22,6 +22,7 @@ export * from "./lib/aurelius/quality-rule.service";
 export * from "./lib/aurelius/rule-verdicts.service";
 export * from "./lib/aurelius/search-by-meaning.service";
 export * from "./lib/aurelius/tenancy.service";
+export * from "./lib/aurelius/type-aliases.service";
 export * from "./lib/aurelius/view-entity.service";
 export * from "./lib/aurelius/view-save.service";
 export * from "./lib/aurelius/view-search.service";
