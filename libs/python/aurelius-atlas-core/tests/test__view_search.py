@@ -23,6 +23,8 @@ from aurelius_atlas_core.type_alias_store import StoredTypeAlias
 from aurelius_atlas_core.view_search import (
     FRAGMENT_MIN_LENGTH,
     ViewSearchEngine,
+    _fold_pairs,
+    _rewrite_alias_filters,
     door_fields,
     fragment_paths,
     fragments,
@@ -661,6 +663,97 @@ async def test__vocabulary_aliases_resolve_cards_facets_and_legacy_filters(m4i: 
         door,
         {"filters": {"all": [{"typeName": "m4i_dataset"}, {"typeAlias": "Kafka Topic"}]}},
     ) == ["k-1", "k-2"]
+
+
+@pytest.mark.covers(f"{V}._rewrite_alias_filters", rules=["TGA-06"])
+def test__alias_filter_rewriting_preserves_values_and_type_hierarchy(m4i: TypeRegistry) -> None:
+    """Display aliases are type-scoped; stored GUIDs and non-string values remain unchanged."""
+    dataset_guid = "00000000-0000-4000-8000-000000000001"
+    collection_guid = "00000000-0000-4000-8000-000000000002"
+    unknown_guid = "00000000-0000-4000-8000-000000000099"
+    aliases = [
+        StoredTypeAlias(guid=dataset_guid, type_name="m4i_dataset", alias="Kafka Topic", normalized="kafka topic"),
+        StoredTypeAlias(
+            guid=collection_guid, type_name="m4i_collection", alias="Kafka Topic", normalized="kafka topic"
+        ),
+    ]
+
+    rewritten = _rewrite_alias_filters(
+        {
+            "filters": {
+                "all": [
+                    {
+                        "typeName": "m4i_dataset",
+                        "typeAlias": [
+                            " Kafka Topic ",
+                            dataset_guid,
+                            collection_guid,
+                            unknown_guid,
+                            42,
+                            None,
+                            "Kafka Topic",
+                        ],
+                    },
+                ]
+            }
+        },
+        aliases,
+        m4i,
+    )
+
+    assert rewritten == {
+        "filters": {
+            "all": [
+                {
+                    "typeName": "m4i_dataset",
+                    "typeAlias": [
+                        dataset_guid,
+                        " Kafka Topic ",
+                        collection_guid,
+                        unknown_guid,
+                        42,
+                        None,
+                        "Kafka Topic",
+                    ],
+                },
+            ]
+        }
+    }
+    assert _rewrite_alias_filters({"filters": {"typeAlias": "Kafka Topic"}}, [], m4i) == {
+        "filters": {"typeAlias": ["Kafka Topic"]}
+    }
+    # A list typeName is not a single-type filter; both same-text vocabulary entries remain applicable.
+    assert _rewrite_alias_filters(
+        {"filters": {"typeName": ["m4i_dataset"], "typeAlias": "Kafka Topic"}}, aliases, m4i
+    ) == {
+        "filters": {
+            "typeName": ["m4i_dataset"],
+            "typeAlias": [dataset_guid, collection_guid, "Kafka Topic"],
+        }
+    }
+    assert _rewrite_alias_filters(None, aliases, m4i) is None
+    assert _rewrite_alias_filters({"filters": {"typeAlias": "Kafka Topic"}}, None, m4i) == {
+        "filters": {"typeAlias": "Kafka Topic"}
+    }
+
+
+@pytest.mark.covers(f"{V}._fold_pairs", rules=["VSR-11", "TGA-04"])
+def test__alias_facet_rows_skip_unknown_guids_and_keep_legacy_text(m4i: TypeRegistry) -> None:
+    """A GUID facet requires its own vocabulary entry; an unknown GUID has no display row."""
+    guid = "00000000-0000-4000-8000-000000000001"
+    unknown = "00000000-0000-4000-8000-000000000099"
+    aliases = [StoredTypeAlias(guid=guid, type_name="m4i_dataset", alias="Kafka Topic", normalized="kafka topic")]
+    buckets = [
+        {"key": {"type": "m4i_dataset", "alias": guid}, "doc_count": 2},
+        {"key": {"type": "m4i_dataset", "alias": unknown}, "doc_count": 5},
+        {"key": {"type": "m4i_dataset", "alias": "Legacy Topic"}, "doc_count": 1},
+    ]
+
+    assert _fold_pairs(buckets, 10, aliases, m4i) == [
+        {"value": "Kafka Topic", "count": 2, "typeName": "m4i_dataset", "guid": guid},
+        {"value": "Legacy Topic", "count": 1, "typeName": "m4i_dataset"},
+    ]
+    assert _fold_pairs(buckets, 10, None, m4i) == [{"value": "Legacy Topic", "count": 1, "typeName": "m4i_dataset"}]
 
 
 @pytest.mark.covers(X, f"{V}.alias_path", f"{V}.door_fields", rules=["VSR-12"])

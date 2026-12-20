@@ -217,15 +217,16 @@ class RewindStore:
         classification_changes: Sequence[ClassificationChange] = (),
         task_changes: Sequence[TaskChange] = (),
         *,
-        notify: bool = True,  # noqa: ARG002 - a write through this wrapper always waits for flush
+        notify: bool = True,
     ) -> None:
         """Record what is about to change, then write through the real store without waking it (DD-590, WRS-08).
 
         The wake the real store would give is held back (``_quiet``); ``flush`` gives it once the apply succeeds,
         and a rolled-back apply drops it (DD-777). A new task among the changes is remembered so the task
-        listeners are woken too (DD-080). ``notify`` is accepted for the contract and has no effect: a write
-        through this wrapper always waits for ``flush``.
+        listeners are woken too (DD-080). The protocol's ``notify`` argument is discarded: a write through this
+        wrapper always waits for ``flush``.
         """
+        del notify
         await self._record_entities([change.entity.guid for change in changes])
         await self._record_linked(
             LinkedKind.RELATIONSHIP, [change.relationship.guid for change in relationship_changes]

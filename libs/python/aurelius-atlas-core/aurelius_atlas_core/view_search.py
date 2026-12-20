@@ -559,6 +559,70 @@ _PAIRS = "$typeAliases#0"
 that facet is (VSR-11)."""
 
 
+def _applicable_types(registry: TypeRegistry | None, type_name: str) -> set[str]:
+    """The types an alias may name, including the registry's supertypes when it knows them."""
+    entity_type = registry.entity_type(type_name) if registry is not None else None
+    return set(entity_type.type_and_all_super_types) if entity_type is not None else {type_name}
+
+
+def _text_aliases(
+    stored: str, applicable: set[str], type_aliases: Sequence[StoredTypeAlias] | None
+) -> list[StoredTypeAlias]:
+    """The vocabulary entries matching one legacy display alias in an applicable type."""
+    if type_aliases is None:
+        return []
+    normalized = stored.strip().casefold()
+    return [
+        entry
+        for entry in type_aliases
+        if entry.alias.strip().casefold() == normalized and entry.type_name in applicable
+    ]
+
+
+def _guid_aliases(
+    stored: str, applicable: set[str], type_aliases: Sequence[StoredTypeAlias] | None
+) -> list[StoredTypeAlias]:
+    """The vocabulary entries with one stored GUID in an applicable type."""
+    if type_aliases is None:
+        return []
+    return [entry for entry in type_aliases if entry.guid == stored and entry.type_name in applicable]
+
+
+def _pair_row(
+    bucket: Mapping[str, Any],
+    type_aliases: Sequence[StoredTypeAlias] | None,
+    registry: TypeRegistry | None,
+) -> tuple[tuple[str, str], dict[str, Any]] | None:
+    """Resolve one aggregation bucket to its display row and merge identity.
+
+    Text aliases keep their text identity unless exactly one vocabulary entry applies. A stored GUID must
+    resolve to an entry in the same type hierarchy; an unknown GUID has no facet row.
+    """
+    stored = plain(bucket["key"]["alias"])
+    if stored in (None, ""):
+        return None
+    type_name = str(bucket["key"]["type"])
+    row: dict[str, Any] = {"value": stored, "count": int(bucket["doc_count"]), "typeName": type_name}
+    identity = f"text:{stored.casefold()}"
+    applicable = _applicable_types(registry, type_name)
+    try:
+        UUID(stored)
+    except ValueError:
+        candidates = _text_aliases(stored, applicable, type_aliases)
+        if len(candidates) == 1:
+            row["value"] = candidates[0].alias
+            row["guid"] = candidates[0].guid
+            identity = candidates[0].guid
+    else:
+        matching = _guid_aliases(stored, applicable, type_aliases)
+        if not matching:
+            return None
+        row["value"] = matching[0].alias
+        row["guid"] = stored
+        identity = stored
+    return (type_name, identity), row
+
+
 def _fold_pairs(
     buckets: Sequence[Mapping[str, Any]],
     size: int,
@@ -572,49 +636,15 @@ def _fold_pairs(
     """
     by_pair: dict[tuple[str, str], dict[str, Any]] = {}
     for bucket in buckets:
-        stored = plain(bucket["key"]["alias"])
-        if stored in (None, ""):
+        resolved = _pair_row(bucket, type_aliases, registry)
+        if resolved is None:
             continue
-        row: dict[str, Any] = {
-            "value": stored,
-            "count": int(bucket["doc_count"]),
-            "typeName": str(bucket["key"]["type"]),
-        }
-        identity = f"text:{stored.casefold()}"
-        entity_type = registry.entity_type(str(bucket["key"]["type"])) if registry is not None else None
-        applicable = (
-            set(entity_type.type_and_all_super_types) if entity_type is not None else {str(bucket["key"]["type"])}
-        )
-        try:
-            UUID(stored)
-        except ValueError:
-            if type_aliases is not None:
-                candidates = [
-                    entry
-                    for entry in type_aliases
-                    if entry.alias.strip().casefold() == stored.strip().casefold() and entry.type_name in applicable
-                ]
-                if len(candidates) == 1:
-                    row["value"] = candidates[0].alias
-                    row["guid"] = candidates[0].guid
-                    identity = candidates[0].guid
-        else:
-            matching = (
-                [entry for entry in type_aliases if entry.guid == stored and entry.type_name in applicable]
-                if type_aliases is not None
-                else []
-            )
-            if not matching:
-                continue
-            row["value"] = matching[0].alias
-            row["guid"] = stored
-            identity = stored
-        key = (str(row["typeName"]), identity)
+        key, row = resolved
         existing = by_pair.get(key)
         if existing is None:
             by_pair[key] = row
-            continue
-        existing["count"] += row["count"]
+        else:
+            existing["count"] += row["count"]
     rows = list(by_pair.values())
     rows.sort(key=lambda row: (-row["count"], str(row["value"]), str(row["typeName"])))
     return rows[:size]
@@ -651,7 +681,61 @@ def _service_types(registry: TypeRegistry, buckets: Sequence[Mapping[str, Any]])
     ]
 
 
-def _rewrite_alias_filters(  # noqa: C901 - the recursive filter rewrite is the door's own grammar
+def _alias_alternatives(
+    value: str,
+    type_name: str | None,
+    normalized: Mapping[str, Sequence[StoredTypeAlias]],
+    registry: TypeRegistry,
+) -> list[str]:
+    """Keep every matching vocabulary GUID beside the legacy text, restricted to its type hierarchy."""
+    candidates = list(normalized.get(value.strip().casefold(), ()))
+    if type_name is not None:
+        applicable = _applicable_types(registry, type_name)
+        candidates = [entry for entry in candidates if entry.type_name in applicable]
+    if not candidates:
+        return [value]
+    return list(dict.fromkeys([*(entry.guid for entry in candidates), value]))
+
+
+def _rewrite_alias_value(
+    value: object,
+    type_name: str | None,
+    normalized: Mapping[str, Sequence[StoredTypeAlias]],
+    registry: TypeRegistry,
+) -> list[object]:
+    """Rewrite one scalar or list of alias values, retaining non-string values unchanged."""
+    values = value if isinstance(value, list) else [value]
+    rewritten: list[object] = []
+    for item in values:
+        if isinstance(item, str):
+            rewritten.extend(_alias_alternatives(item, type_name, normalized, registry))
+        else:
+            rewritten.append(item)
+    return list(dict.fromkeys(rewritten))
+
+
+def _rewrite_filter_node(
+    node: object,
+    inherited_type: str | None,
+    normalized: Mapping[str, Sequence[StoredTypeAlias]],
+    registry: TypeRegistry,
+) -> object:
+    """Recursively rewrite alias filters while carrying the enclosing type through ``all``."""
+    if not isinstance(node, dict):
+        return node
+    result = dict(node)
+    own_type = result.get("typeName") if isinstance(result.get("typeName"), str) else inherited_type
+    for key in ("all", "any", "none"):
+        if isinstance(result.get(key), list):
+            child_type = own_type if key == "all" else inherited_type
+            result[key] = [_rewrite_filter_node(item, child_type, normalized, registry) for item in result[key]]
+    alias = result.get(TYPE_ALIAS)
+    if isinstance(alias, (str, list)):
+        result[TYPE_ALIAS] = _rewrite_alias_value(alias, own_type, normalized, registry)
+    return result
+
+
+def _rewrite_alias_filters(
     body: object, type_aliases: Sequence[StoredTypeAlias] | None, registry: TypeRegistry
 ) -> object:
     """Translate legacy display alias text to stored GUIDs, leaving GUID filters unchanged."""
@@ -660,42 +744,8 @@ def _rewrite_alias_filters(  # noqa: C901 - the recursive filter rewrite is the 
     normalized: dict[str, list[StoredTypeAlias]] = {}
     for entry in type_aliases:
         normalized.setdefault(entry.alias.strip().casefold(), []).append(entry)
-
-    def alternatives(value: str, type_name: str | None) -> list[str]:
-        """Keep every matching vocabulary GUID beside the legacy text."""
-        candidates = normalized.get(value.strip().casefold(), [])
-        if type_name is not None:
-            entity_type = registry.entity_type(type_name)
-            candidates = [
-                entry
-                for entry in candidates
-                if entry.type_name == type_name
-                or (entity_type is not None and entry.type_name in entity_type.type_and_all_super_types)
-            ]
-        if not candidates:
-            return [value]
-        return list(dict.fromkeys([*(entry.guid for entry in candidates), value]))
-
-    def rewrite(node: object, inherited_type: str | None = None) -> object:
-        if not isinstance(node, dict):
-            return node
-        result = dict(node)
-        own_type = result.get("typeName") if isinstance(result.get("typeName"), str) else inherited_type
-        for key in ("all", "any", "none"):
-            if isinstance(result.get(key), list):
-                result[key] = [rewrite(item, own_type if key == "all" else inherited_type) for item in result[key]]
-        alias = result.get(TYPE_ALIAS)
-        if isinstance(alias, str):
-            result[TYPE_ALIAS] = alternatives(alias, own_type)
-        elif isinstance(alias, list):
-            values = []
-            for value in alias:
-                values.extend(alternatives(value, own_type) if isinstance(value, str) else [value])
-            result[TYPE_ALIAS] = list(dict.fromkeys(values))
-        return result
-
     rewritten = dict(body)
-    rewritten["filters"] = rewrite(body.get("filters"))
+    rewritten["filters"] = _rewrite_filter_node(body.get("filters"), None, normalized, registry)
     return rewritten
 
 
