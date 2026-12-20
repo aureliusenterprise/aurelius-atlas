@@ -25,6 +25,8 @@ def _open_admin_type_aliases(page: Page) -> None:
     expect(page).to_have_url(re.compile(r"/en-US/admin/type-aliases$"))
 
 
+# impact=major, likelihood=medium (the only end-to-end proof of alias writes and
+# the editor picker; the route and store are covered by component tests)
 @pytest.mark.high
 @pytest.mark.covers(rules=["TAL-07", "TAL-08", "TAL-09"])
 def test__an_admin_manages_type_aliases_and_the_editor_offers_them(
@@ -90,6 +92,7 @@ def test__an_admin_manages_type_aliases_and_the_editor_offers_them(
                 )
 
 
+# impact=major, likelihood=low (the gate shares the write gate's reading)
 @pytest.mark.high
 @pytest.mark.covers(rules=["TAL-07"])
 def test__a_reader_gets_no_type_aliases_tab(reader_authenticated: Page, root_url: str) -> None:
