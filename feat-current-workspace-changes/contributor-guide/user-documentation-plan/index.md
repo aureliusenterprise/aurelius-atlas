@@ -192,7 +192,7 @@ Sample `sample_data`, identity `demo_steward`.
 
 The editor drawer, and what the reader's rights allow.
 
-- What you may change, in one short table. Four roles exist (`atlas-read`, `atlas-write`, `atlas-types`, `atlas-admin`) and only the first two have a webapp screen. This is where an absent pencil is explained.
+- What you may change, in one short table. Six roles exist (`atlas-read`, `atlas-write`, `atlas-types`, `atlas-admin`, `atlas-classifications`, `atlas-aliases`) and only the first two have a webapp screen. This is where an absent pencil is explained.
 - Create a record: pick a type, fill the required fields, save
 - Edit a record
 - Tag a record, and what propagation means for the records below it

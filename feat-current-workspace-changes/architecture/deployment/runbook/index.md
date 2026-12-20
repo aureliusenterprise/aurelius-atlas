@@ -216,7 +216,7 @@ The browser hosts have moved twice. A release before increment 10.15 named them 
 
 ### Admin accounts
 
-The realm asset carries no users (CHT-80), so you create the first humans through the admin API. Three doors read three separate parts of the token: the `admin` role of the `grafana` client opens Grafana (CHT-136), the `realm-admin` role of the `realm-management` client opens the Keycloak console, and the four `atlas-*` client roles of the `aurelius-atlas-server` client open the Atlas API (AUZ-02). An admin grant opens only its own door, so the sequence below gives each account all of them, plus a temporary password with a forced change at first login, plus membership in the `aurelius` organization's read group. Server tenancy is off by default, so the organization membership stages the data and changes no access yet. Switching it on ([ADR 063](<https://aureliusenterprise.github.io/feat-current-workspace-changes/architecture/adr/063-each-tenant-is-an-organization-with-its-own-store/index.md>)) makes every read and write consult what these groups and roles already hold.
+The realm asset carries no users (CHT-80), so you create the first humans through the admin API. Three doors read three separate parts of the token: the `admin` role of the `grafana` client opens Grafana (CHT-136), the `realm-admin` role of the `realm-management` client opens the Keycloak console, and the `atlas-*` client roles of the `aurelius-atlas-server` client open the Atlas API (AUZ-02, 7.72). An admin grant opens only its own door, so the sequence below gives each account all of them, plus a temporary password with a forced change at first login, plus membership in the `aurelius` organization's read group. Server tenancy is off by default, so the organization membership stages the data and changes no access yet. Switching it on ([ADR 063](<https://aureliusenterprise.github.io/feat-current-workspace-changes/architecture/adr/063-each-tenant-is-an-organization-with-its-own-store/index.md>)) makes every read and write consult what these groups and roles already hold.
 
 ```
 KC=https://localhost:8444   # after: kubectl port-forward svc/atlas-keycloak 8444:8443
@@ -243,12 +243,12 @@ curl -sk -X POST "$KC/admin/realms/aurelius-atlas/users" -H "Authorization: Bear
   \"requiredActions\": [\"UPDATE_PASSWORD\"],
     \"credentials\": [{\"type\": \"password\", \"value\": \"$PASS\", \"temporary\": true}],
   \"clientRoles\": {\"grafana\": [\"admin\"],
-    \"aurelius-atlas-server\": [\"atlas-read\", \"atlas-write\", \"atlas-types\", \"atlas-admin\", \"atlas-classifications\"]}
+    \"aurelius-atlas-server\": [\"atlas-read\", \"atlas-write\", \"atlas-types\", \"atlas-admin\", \"atlas-classifications\", \"atlas-aliases\"]}
 }"
 echo "$USER $PASS" >>/tmp/admin-accounts.txt
 ```
 
-The console door needs one more call, because `realm-admin` is a client role of the internal `realm-management` client: fetch that client's id and `POST` the role object to `/users/<id>/role-mappings/clients/<rm-id>`. A user of that role signs in once with the temporary password, sets a real one, and reaches Grafana as Admin, the Keycloak console as administrator, and the Atlas API with its full four-role set. The `atlas-*` roles are client roles of `aurelius-atlas-server` today, and the organization's four groups carry the same names for the tenancy-on posture (TEN-02), so a tenancy switch re-reads what each account already holds. A realm user that holds no `grafana` client role shows the denial case: the strict mapping refuses it at the callback (CHT-136).
+The console door needs one more call, because `realm-admin` is a client role of the internal `realm-management` client: fetch that client's id and `POST` the role object to `/users/<id>/role-mappings/clients/<rm-id>`. A user of that role signs in once with the temporary password, sets a real one, and reaches Grafana as Admin, the Keycloak console as administrator, and the Atlas API with its full six-role set. The `atlas-*` roles are client roles of `aurelius-atlas-server` today, and the organization's six groups carry the same names for the tenancy-on posture (TEN-02), so a tenancy switch re-reads what each account already holds. A realm user that holds no `grafana` client role shows the denial case: the strict mapping refuses it at the callback (CHT-136).
 
 Finish with the organization, once per realm. The calls mirror what the server's provisioning module does when tenancy is on (`realm_tenants.py`, ADR 063), so enabling tenancy finds the tenant already staged:
 
@@ -257,7 +257,7 @@ ORG_ID=$(curl -sk -X POST "$KC/admin/realms/aurelius-atlas/organizations" \
     -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
     -d '{"name": "aurelius", "alias": "aurelius", "enabled": true}' \
     | cut -d/ -f9)
-for GROUP in atlas-read atlas-write atlas-types atlas-admin atlas-classifications; do
+for GROUP in atlas-read atlas-write atlas-types atlas-admin atlas-classifications atlas-aliases; do
     curl -sk -X POST "$KC/admin/realms/aurelius-atlas/organizations/$ORG_ID/groups" \
         -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
         -d "{\"name\": \"$GROUP\"}"
