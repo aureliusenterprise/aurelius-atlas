@@ -75,8 +75,7 @@ def test__an_admin_manages_type_aliases_and_the_editor_offers_them(
         dialog = page.locator("dialog.aurelius-modal", has=page.locator("#type-alias-name"))
         del_button = dialog.locator("button.aurelius-type-alias-delete")
         del_button.dispatch_event("pointerdown")
-        page.wait_for_timeout(3500)
-        del_button.dispatch_event("pointerup")
+        expect(dialog).to_be_hidden()
         expect(page.locator(f'td[data-type-alias="{alias} Renamed"]')).to_have_count(0)
     finally:
         _delete_entity(page, root_url, user_token, guid)

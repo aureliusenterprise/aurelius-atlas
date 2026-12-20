@@ -95,7 +95,7 @@ def _dialog(page: Page) -> Locator:
 
 def _row(page: Page, internal: str) -> Locator:
     """The page's row of one classification (CLD-05)."""
-    return page.locator(f'tr[data-classification="{internal}"]')
+    return page.locator(f'tr:has(td[data-classification="{internal}"])')
 
 
 def _wait_count(page: Page, root_url: str, internal: str, count: str, *, timeout: float = 30) -> None:
@@ -205,8 +205,7 @@ def test__an_admin_creates_renames_and_deletes_a_classification(  # noqa: PLR091
         del_button = dialog.locator("button.aurelius-classification-delete")
         expect(del_button).to_be_enabled()
         del_button.dispatch_event("pointerdown")
-        page.wait_for_timeout(3500)
-        del_button.dispatch_event("pointerup")
+        expect(dialog).to_be_hidden()
         expect(_row(page, internal)).to_have_count(0)
     finally:
         _untag(page, root_url, user_token, guid, internal)
