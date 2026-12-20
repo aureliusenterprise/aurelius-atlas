@@ -126,8 +126,8 @@ The one shot provisions the realm's two tenants, leaving one already there as it
 nothing. The script names no secret and opens the profile for its own run. To provision by hand, turn tenancy
 on and run `docker compose` with `--profile tenancy` or `run --rm tenants`.
 
-| Organization | What the one shot makes                         | Catalogue                             |
-| ------------ | ----------------------------------------------- | ------------------------------------- |
+| Organization | What the one shot makes                        | Catalogue                             |
+| ------------ | ---------------------------------------------- | ------------------------------------- |
 | `demo`       | the organization and its six `/atlas-*` groups | the sample, `TENANT_SAMPLE`           |
 | `acme`       | the organization and its six `/atlas-*` groups | empty                                 |
 | `operators`  | already in the realm file, with its six groups | the stack's catalogue without tenancy |

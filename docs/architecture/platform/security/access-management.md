@@ -22,7 +22,7 @@ holds a role is decided in the identity provider only. What a role grants is fix
 | `atlas-types`           | Creating, updating and deleting type definitions, and reading them                                           |
 | `atlas-admin`           | Purge, export, import and the admin audits                                                                   |
 | `atlas-classifications` | Creating, renaming and deleting classification definitions, no other kind, and reading types (7.66, DV-213)  |
-| `atlas-aliases`         | Reading and managing the tenant's curated type-alias vocabulary (7.72, TAL-06)                             |
+| `atlas-aliases`         | Reading and managing the tenant's curated type-alias vocabulary (7.72, TAL-06)                               |
 
 A person usually holds several roles. A data steward needs `atlas-read` and `atlas-write`. A modeller
 also needs `atlas-types`. Someone who only looks after the classifications needs

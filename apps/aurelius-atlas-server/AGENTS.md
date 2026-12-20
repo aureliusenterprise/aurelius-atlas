@@ -93,8 +93,8 @@ provision|trust|list|remove`, reading the server's settings: a tenant's indices,
 - `aurelius_atlas_server/routes/tenancy.py` — `GET /api/aurelius/v1/tenancy`, open: whether tenancy is on and
   the operator organization and role, which the webapp reads before it signs in (TNW-01, DD-636)
 - `aurelius_atlas_server/authorization.py` — the six roles of the server's client that grant Atlas and
-  Aurelius privileges, `authorizer` and `verify_access` (6.2, DD-300, 7.72). Every core store a route builds must be given
-  `authorizer=authorizer(request)`: a store without one checks nothing (DD-301)
+  Aurelius privileges, `authorizer` and `verify_access` (6.2, DD-300, 7.72). Every core store a route
+  builds must be given `authorizer=authorizer(request)`: a store without one checks nothing (DD-301)
 - `aurelius_atlas_server/routes/` — one router module per Atlas resource class (`admin.py` ← `AdminResource`);
   `app_search.py` is the original webapp's App Search API, answered by core's `AppSearchEngine` over
   `app.state.entity_documents` in App Search's shapes, refusals included, for each engine of core's `ENGINES`
