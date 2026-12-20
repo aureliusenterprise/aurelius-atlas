@@ -51,7 +51,7 @@ def _limit_types(page: Page, internal: str, shown: str) -> Locator:
     Returns:
         The dialog, open on a refusal and hidden after a save.
     """
-    _row(page, internal).get_by_role("button", name="Edit").click()
+    _row(page, internal).locator("button.aurelius-classification-link").click()
     dialog = _dialog(page)
     field = dialog.locator(".aurelius-classification-entity-types")
     field.locator("input[role=combobox]").fill(shown)
