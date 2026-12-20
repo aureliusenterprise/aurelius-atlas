@@ -1,6 +1,6 @@
 """The tenant's curated type alias vocabulary on the fake Elasticsearch client (TAL-01 to TAL-06)."""
 
-from typing import cast
+from typing import Any, cast
 
 import pytest
 from aurelius_atlas_core.type_alias_store import (
@@ -114,7 +114,7 @@ async def test__create_maps_elasticsearch_conflicts_but_reraises_other_errors(
     await aliases.prepare()
     original = client.index
 
-    async def conflict(**kwargs: object) -> dict[str, object]:
+    async def conflict(**kwargs: Any) -> dict[str, object]:  # noqa: ANN401 - Elasticsearch client arguments
         await original(**kwargs)
         error = ApiError("already exists", already_exists().meta, {"error": "already exists"})
         raise error
@@ -124,7 +124,7 @@ async def test__create_maps_elasticsearch_conflicts_but_reraises_other_errors(
         await aliases.create("dataset", "Kafka Topic")
     assert conflict_error.value.code is AtlasErrorCode.TYPE_ALIAS_ALREADY_EXISTS
 
-    async def unrelated(**kwargs: object) -> dict[str, object]:
+    async def unrelated(**kwargs: Any) -> dict[str, object]:  # noqa: ANN401 - Elasticsearch client arguments
         del kwargs
         message = "bad mapping"
         raise ApiError(message, already_exists().meta, {"error": {"type": "mapper_parsing_exception"}})
@@ -172,7 +172,7 @@ async def test__rename_maps_conflicts_and_reraises_other_errors(
     await create(aliases, "dataset", "Postgres Table")
     original = client.index
 
-    async def conflict(**kwargs: object) -> dict[str, object]:
+    async def conflict(**kwargs: Any) -> dict[str, object]:  # noqa: ANN401 - Elasticsearch client arguments
         if (
             kwargs.get("op_type") == "create"
             and str(kwargs.get("document", {}).get("alias")).casefold() == "postgres table"
@@ -187,7 +187,7 @@ async def test__rename_maps_conflicts_and_reraises_other_errors(
     assert duplicate.value.code is AtlasErrorCode.TYPE_ALIAS_ALREADY_EXISTS
     assert [entry.alias for entry in await aliases.list()] == ["Kafka Topic", "Postgres Table"]
 
-    async def unrelated(**kwargs: object) -> dict[str, object]:
+    async def unrelated(**kwargs: Any) -> dict[str, object]:  # noqa: ANN401 - Elasticsearch client arguments
         del kwargs
         message = "bad mapping"
         raise ApiError(message, already_exists().meta, {"error": {"type": "mapper_parsing_exception"}})
@@ -197,7 +197,7 @@ async def test__rename_maps_conflicts_and_reraises_other_errors(
         await aliases.rename(kafka.guid, "Kafka Stream")
     assert [entry.alias for entry in await aliases.list()] == ["Kafka Topic", "Postgres Table"]
 
-    async def api_conflict(**kwargs: object) -> dict[str, object]:
+    async def api_conflict(**kwargs: Any) -> dict[str, object]:  # noqa: ANN401 - Elasticsearch client arguments
         if (
             kwargs.get("op_type") == "create"
             and str(kwargs.get("document", {}).get("alias")).casefold() == "postgres table"
