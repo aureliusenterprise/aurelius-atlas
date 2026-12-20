@@ -80,6 +80,11 @@
     "aliases": []
   },
   {
+    "version": "feat-current-workspace-changes",
+    "title": "feat-current-workspace-changes",
+    "aliases": []
+  },
+  {
     "version": "feat-cluster-validation-10-5",
     "title": "feat-cluster-validation-10-5",
     "aliases": []
