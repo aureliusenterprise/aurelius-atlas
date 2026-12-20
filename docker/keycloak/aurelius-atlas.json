@@ -26,7 +26,14 @@
         "aurelius-atlas-server": [
             {
                 "client": "aurelius",
-                "roles": ["atlas-read", "atlas-write", "atlas-types", "atlas-admin", "atlas-classifications"]
+                "roles": [
+                    "atlas-read",
+                    "atlas-write",
+                    "atlas-types",
+                    "atlas-admin",
+                    "atlas-classifications",
+                    "atlas-aliases"
+                ]
             }
         ]
     },
@@ -749,7 +756,7 @@
             "clientAuthenticatorType": "client-secret",
             "clientId": "aurelius-atlas-admin",
             "defaultClientScopes": ["basic", "profile", "roles", "organization"],
-            "description": "The platform's own admin service identity (DD-666): a client-credentials token carrying the four server-client roles drives import, export, purge and audits without a human sign-in. The stack's sample import signs in through it.",
+            "description": "The platform's own admin service identity (DD-666): a client-credentials token carrying all six server-client roles drives import, export, purge and audits without a human sign-in. The stack's sample import signs in through it.",
             "directAccessGrantsEnabled": false,
             "enabled": true,
             "fullScopeAllowed": true,
@@ -1030,6 +1037,10 @@
                 {
                     "id": "f00e0000-0000-4000-8000-000000000005",
                     "name": "atlas-classifications"
+                },
+                {
+                    "id": "f00e0000-0000-4000-8000-000000000006",
+                    "name": "atlas-aliases"
                 }
             ],
             "id": "f00e0000-0000-4000-a000-000000000001",
@@ -1134,6 +1145,10 @@
                     "name": "atlas-classifications"
                 },
                 {
+                    "description": "Aurelius: manage the tenant's curated type alias vocabulary (7.72, TAL-06)",
+                    "name": "atlas-aliases"
+                },
+                {
                     "description": "Import, export, purge and the admin audits",
                     "name": "atlas-admin"
                 }
@@ -1210,7 +1225,8 @@
                     "atlas-write",
                     "atlas-types",
                     "atlas-admin",
-                    "atlas-classifications"
+                    "atlas-classifications",
+                    "atlas-aliases"
                 ]
             },
             "enabled": true,

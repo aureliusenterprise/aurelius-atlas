@@ -1582,7 +1582,7 @@
             "clientId": "aurelius-atlas-db-scanner",
             "consentRequired": false,
             "defaultClientScopes": ["basic", "profile", "roles", "organization"],
-            "description": "The relational database scanner's own service identity (13.3, DD-506): its client-credentials token, accepted by azp (AUT-02), names the job in every catalogue write. Its service account holds atlas-read, atlas-write and atlas-aliases on aurelius-atlas-server.",
+            "description": "The relational database scanner's own service identity (13.3, DD-506): its client-credentials token, accepted by azp (AUT-02), names the job in every catalogue write. Its account holds atlas-read, atlas-write and atlas-aliases on aurelius-atlas-server.",
             "directAccessGrantsEnabled": false,
             "enabled": true,
             "frontchannelLogout": true,
@@ -1621,7 +1621,7 @@
             "clientId": "aurelius-atlas-kafka-scanner",
             "consentRequired": false,
             "defaultClientScopes": ["basic", "profile", "roles", "organization"],
-            "description": "The Kafka cluster scanner's own service identity (13.1, DD-469): its client-credentials token, accepted by azp (AUT-02), names the job in every catalogue write. Its service account holds atlas-read, atlas-write and atlas-aliases on aurelius-atlas-server.",
+            "description": "The Kafka cluster scanner's own service identity (13.1, DD-469): its client-credentials token, accepted by azp (AUT-02), names the job in every catalogue write. Its account holds atlas-read, atlas-write and atlas-aliases on aurelius-atlas-server.",
             "directAccessGrantsEnabled": false,
             "enabled": true,
             "frontchannelLogout": true,
@@ -2049,7 +2049,7 @@
             "clientId": "aurelius-atlas-admin",
             "consentRequired": false,
             "defaultClientScopes": ["basic", "profile", "roles", "organization"],
-            "description": "The platform's own admin service identity (DD-666): a client-credentials token carrying the four server-client roles drives import, export, purge and audits without a human sign-in.",
+            "description": "The platform's own admin service identity (DD-666): a client-credentials token carrying all six server-client roles drives import, export, purge and audits without a human sign-in.",
             "directAccessGrantsEnabled": false,
             "enabled": true,
             "frontchannelLogout": true,
@@ -2360,7 +2360,8 @@
                         "d00e0000-0000-4000-8000-000000000002",
                         "d00e0000-0000-4000-8000-000000000003",
                         "d00e0000-0000-4000-8000-000000000004",
-                        "d00e0000-0000-4000-8000-000000000005"
+                        "d00e0000-0000-4000-8000-000000000005",
+                        "d00e0000-0000-4000-8000-000000000006"
                     ],
                     "username": "service-account-aurelius-atlas-admin"
                 }

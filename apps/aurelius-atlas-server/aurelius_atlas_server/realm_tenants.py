@@ -1,6 +1,6 @@
 """The tenants' side of the realm, through Keycloak's admin API (TRM-02 to TRM-09, DD-600 to DD-602).
 
-A tenant's organization, its five role groups, the operators trust makes members of it, and the rights of its
+A tenant's organization, its six role groups, the operators trust makes members of it, and the rights of its
 administrators. The calls and their answers are Keycloak 26.7's, checked against a running Keycloak.
 """
 

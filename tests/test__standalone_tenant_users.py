@@ -20,6 +20,7 @@ GROUPS = {
     "atlas-types": "g-types",
     "atlas-admin": "g-admin",
     "atlas-classifications": "g-classifications",
+    "atlas-aliases": "g-aliases",
 }
 
 
@@ -124,7 +125,7 @@ def group_puts(admin: Admin, user: str) -> list[str]:
 
 @pytest.mark.covers(rules=["TRM-02", "TRM-06", "TAD-13"])
 async def test__a_tenant_s_three_users_are_made_members_in_their_role_groups() -> None:
-    """Each user is made with its own password, joins the tenant alone, in its groups: atlas all four, the
+    """Each user is made with its own password, joins the tenant alone, in its groups: atlas all six, the
     steward read and write, the scientist read (DD-700).
     """  # noqa: D205 - one sentence
     realm = realm_with()
@@ -136,7 +137,14 @@ async def test__a_tenant_s_three_users_are_made_members_in_their_role_groups() -
     assert posted["demo_steward"]["credentials"] == [{"type": "password", "value": "s", "temporary": False}]
     assert posted["demo_atlas"]["email"] == "demo.atlas@example.com"
     assert realm.member_ids == {"id-demo_atlas", "id-demo_steward", "id-demo_scientist"}
-    assert group_puts(realm.admin, "id-demo_atlas") == ["g-read", "g-write", "g-types", "g-admin", "g-classifications"]
+    assert group_puts(realm.admin, "id-demo_atlas") == [
+        "g-read",
+        "g-write",
+        "g-types",
+        "g-admin",
+        "g-classifications",
+        "g-aliases",
+    ]
     assert group_puts(realm.admin, "id-demo_steward") == ["g-read", "g-write"]
     assert group_puts(realm.admin, "id-demo_scientist") == ["g-read"]
 
@@ -151,7 +159,14 @@ async def test__a_user_already_there_keeps_its_password_and_a_user_without_one_i
 
     assert made == ["demo_atlas"]
     assert not [call for call in realm.admin.calls if call[0] == "POST"]
-    assert group_puts(realm.admin, "id-old") == ["g-read", "g-write", "g-types", "g-admin", "g-classifications"]
+    assert group_puts(realm.admin, "id-old") == [
+        "g-read",
+        "g-write",
+        "g-types",
+        "g-admin",
+        "g-classifications",
+        "g-aliases",
+    ]
 
 
 class RefusingAdmin(Admin):

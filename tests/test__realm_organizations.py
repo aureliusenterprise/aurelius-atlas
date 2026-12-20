@@ -16,7 +16,7 @@ from conftest import ES_CHART, WORKSPACE, container, helm_render, pod_spec
 DEV_REALM = WORKSPACE / "infra/keycloak/import/master.json"
 PROD_REALM = WORKSPACE / "infra/keycloak/helm/files/aurelius-atlas.json"
 DEMO_REALM = WORKSPACE / "docker/keycloak/aurelius-atlas.json"
-ROLES = ["atlas-read", "atlas-write", "atlas-types", "atlas-admin", "atlas-classifications"]
+ROLES = ["atlas-read", "atlas-write", "atlas-types", "atlas-admin", "atlas-classifications", "atlas-aliases"]
 MAPPER = "oidc-organization-group-membership-mapper"
 SERVICE_CLIENTS = (
     "aurelius-atlas-db-scanner",
@@ -47,7 +47,7 @@ def organization(realm_: dict[str, Any], alias: str) -> dict[str, Any]:
 
 
 def memberships(realm_: dict[str, Any], alias: str) -> dict[str, list[str]]:
-    """Each member of the organization with the names of its groups there, in the four roles' order."""
+    """Each member of the organization with the names of its groups there, in role order."""
     org = organization(realm_, alias)
     names = {group["id"]: group["name"] for group in org["groups"]}
     return {
@@ -57,7 +57,7 @@ def memberships(realm_: dict[str, Any], alias: str) -> dict[str, list[str]]:
 
 
 def server_roles(user: dict[str, Any]) -> list[str]:
-    """The four roles the user holds as the server client's roles."""
+    """The roles the user holds as the server client's roles."""
     held = user.get("clientRoles", {}).get("aurelius-atlas-server", [])
     return [role for role in ROLES if role in held]
 
@@ -65,7 +65,7 @@ def server_roles(user: dict[str, Any]) -> list[str]:
 @pytest.mark.covers(rules=["RLM-01", "RLM-02"])
 @pytest.mark.parametrize("path", [DEV_REALM, PROD_REALM, DEMO_REALM], ids=["dev", "chart", "demo"])
 def test__each_realm_has_the_operator_organization_its_groups_and_the_mapper(path: Any) -> None:  # noqa: ANN401
-    """Organizations on, the operator role, ``operators`` with the four top-level groups, and the server's and the
+    """Organizations on, the operator role, ``operators`` with the six top-level groups, and the server's and the
     webapp's clients writing the organization's groups when the organization scope is asked for.
     """  # noqa: D205 - one sentence
     loaded = realm(path)
@@ -115,7 +115,7 @@ def test__in_the_dev_realm_people_and_service_accounts_act_in_the_operator_organ
 
 @pytest.mark.covers(rules=["RLM-06", "RLM-07"])
 def test__the_stack_realm_seeds_the_operator_and_no_tenant() -> None:
-    """The stack's realm has ``operators`` with its four groups and the platform operator as its one member, who
+    """The stack's realm has ``operators`` with its six groups and the platform operator as its one member, who
     reads it (DD-700). The tenants' organizations and people are not seeded: the one shot of the profile tenancy
     provisions them, as it provisions any tenant a visitor adds.
     """  # noqa: D205 - one sentence

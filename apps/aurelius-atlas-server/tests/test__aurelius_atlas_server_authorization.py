@@ -48,7 +48,7 @@ def refusal(response: httpx.Response) -> tuple[int, str, str]:
 
 @pytest.mark.covers(f"{A}.privileges", rules=["AUZ-01", "AUZ-02"])
 def test__each_role_grants_its_privileges_only() -> None:
-    """The four roles' privileges; an unknown role, no role or no user grant none."""
+    """Each role's privileges; an unknown role, no role or no user grant none."""
     reader = privileges(User("r", roles=frozenset({"atlas-read", "another-role"})))
     assert reader == {
         AtlasPrivilege.TYPE_READ,

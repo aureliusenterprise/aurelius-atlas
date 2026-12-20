@@ -27,7 +27,7 @@ The command refuses an alias that breaks either rule, before it does anything.
 bash docker/bin/tenant.sh add globex
 ```
 
-This makes the tenant `globex`: its indices and models, its organization with the five role groups, and the
+This makes the tenant `globex`: its indices and models, its organization with the six role groups, and the
 operators as read members. It makes the user `globex_atlas`, with every role in globex and globex's administrator.
 The command ends with a summary:
 
@@ -67,7 +67,7 @@ bash docker/bin/tenant.sh user globex add jane --role steward --email jane@globe
 
 | Role        | What the person may do in the tenant |
 | ----------- | ------------------------------------ |
-| `atlas`     | everything, the five role groups     |
+| `atlas`     | everything, the six role groups      |
 | `steward`   | read and write the catalogue         |
 | `scientist` | read the catalogue, the default      |
 

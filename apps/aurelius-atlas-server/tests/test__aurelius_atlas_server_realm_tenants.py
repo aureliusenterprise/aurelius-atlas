@@ -109,7 +109,7 @@ async def test__a_provisioned_tenant_has_its_organization_groups_and_operators(
     realm: Realm,
     fake_es: FakeClient,
 ) -> None:
-    """The organization with the four groups; Ann, the operator, in atlas-read alone; the service account and
+    """The organization with the six groups; Ann, the operator, in atlas-read alone; the service account and
     Ted, who hold no operator role, left out; the record lists Ann; a second run changes nothing.
     """  # noqa: D205 - one sentence
     lines = await command("provision", "acme")

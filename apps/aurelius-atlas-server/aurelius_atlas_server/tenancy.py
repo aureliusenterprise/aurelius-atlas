@@ -76,7 +76,7 @@ def tenant_of(claims: Mapping[str, Any], tenancy: Tenancy, user: str) -> tuple[s
 
 
 def tenant_roles(claims: Mapping[str, Any], tenancy: Tenancy, tenant: str, entry: object) -> frozenset[str]:
-    """The user's roles in the tenant: its own top-level groups among the five roles (TEN-05), capped at read for
+    """The user's roles in the tenant: its own top-level groups among the six roles (TEN-05), capped at read for
     an operator outside the operator organization (TEN-06).
     """  # noqa: D205 - one sentence
     groups = entry.get("groups") if isinstance(entry, dict) else None

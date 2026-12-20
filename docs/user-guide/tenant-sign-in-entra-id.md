@@ -201,7 +201,7 @@ On AKS, set `KEYCLOAK_IDP_EGRESS=true` in `helm/environments/aks.env` and run
 
 ## Let Entra ID give the roles
 
-A person's rights in the catalogue come from the tenant's five role groups, as for every other member. With a
+A person's rights in the catalogue come from the tenant's six role groups, as for every other member. With a
 brokered sign-in, the company decides them in Entra ID: the application carries one app role per role group,
 the company assigns them to its people, and Keycloak puts each person in the matching groups at every sign-in.
 
@@ -211,6 +211,7 @@ the company assigns them to its people, and Keycloak puts each person in the mat
 | `atlas-write`           | create and change entities                    |
 | `atlas-types`           | create and change the type definitions        |
 | `atlas-classifications` | create, rename and delete the classifications |
+| `atlas-aliases`         | manage the curated type-alias vocabulary      |
 | `atlas-admin`           | administer the tenant                         |
 
 The steward role of `tenant.sh` is `atlas-read` and `atlas-write`. The scientist role is `atlas-read`.
@@ -219,7 +220,7 @@ The steward role of `tenant.sh` is `atlas-read` and `atlas-write`. The scientist
 
 In the Entra admin center, open the app registration's **App roles** and create one role per row above:
 **Allowed member types** **Users/Groups**, **Value** the role group's name, such as `atlas-read`. Or with the
-Azure CLI, from a JSON file that lists the five roles:
+Azure CLI, from a JSON file that lists the six roles:
 
 ```bash
 az ad app update --id "$APP" --app-roles @app-roles.json
@@ -275,7 +276,7 @@ organization, and sees no catalogue.
 
 ### Give a person more than one role
 
-An assignment carries one role, so the five roles above give a person several rights only through several
+An assignment carries one role, so the six roles above give a person several rights only through several
 assignments. There are two ways to handle it.
 
 **Assign the person once per role.** Run **Add user/group** again for the same person with the next role, or
@@ -292,7 +293,7 @@ same claim value. Each person then has exactly one assignment. For example:
 | Reader               | `atlas-reader`       | `atlas-read`                                                        |
 | Steward              | `atlas-steward`      | `atlas-read`, `atlas-write`                                         |
 | Data modeller        | `atlas-modeller`     | `atlas-read`, `atlas-write`, `atlas-types`, `atlas-classifications` |
-| Tenant administrator | `atlas-tenant-admin` | all five                                                            |
+| Tenant administrator | `atlas-tenant-admin` | all six                                                             |
 
 Reader and Steward match the scientist and steward roles of `tenant.sh`. Here, Tenant administrator means the
 `atlas-admin` group, with all rights in the tenant's catalogue. It is different from the tenant administrator
@@ -304,9 +305,9 @@ The mappers for the bundles are the ones in
 the group, such as `entra-role-atlas-steward-write`, with the bundle's value as the claim value. The table
 above takes 11 mappers.
 
-To move from the five roles to bundles, add the bundles, move each person's assignments to a bundle, then
-disable the five roles and remove them: Entra ID removes a role only once it is disabled and no longer
-assigned. Delete the five mappers in Keycloak after.
+To move from the six roles to bundles, add the bundles, move each person's assignments to a bundle, then
+disable the six roles and remove them: Entra ID removes a role only once it is disabled and no longer
+assigned. Delete the six mappers in Keycloak after.
 
 ### Give everyone read access
 

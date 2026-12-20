@@ -119,7 +119,7 @@ def printed_password(lines: list[str], username: str) -> str:
 
 @pytest.mark.covers(f"{P}.add", f"{P}._summary", f"{T}.ensure_person", rules=["TAD-01", "TAD-03", "TAD-04", "TAD-08"])
 async def test__add_makes_the_tenant_and_its_administrator_alone(command: Command, keycloak: FakeKeycloak) -> None:
-    """``add acme``: the tenant provisioned, ``acme_atlas`` made in acme alone with all four groups, acme's
+    """``add acme``: the tenant provisioned, ``acme_atlas`` made in acme alone with all six groups, acme's
     administrator, and the summary naming it with its password.
     """  # noqa: D205 - one sentence
     lines = await command("add", "acme")

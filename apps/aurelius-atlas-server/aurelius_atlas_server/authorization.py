@@ -1,4 +1,4 @@
-"""Authorization: Atlas's privileges, granted by five roles of the server's client (AUZ-01 to AUZ-03, DD-300).
+"""Authorization: privileges granted by six roles of the server's client (AUZ-01 to AUZ-03, DD-300).
 
 What a user may do is decided in one place (ADR 038): the identity provider holds who has which role, and this
 module what each role grants. The stores check a request as Atlas's do, through the request's authorizer; a
