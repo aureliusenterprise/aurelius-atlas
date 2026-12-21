@@ -463,6 +463,8 @@ def test__a_wrong_secret_fails_the_run_naming_the_bootstrap_list(
         cluster.close()
 
 
+# impact=minor, likelihood=low (mock-only cleanup ownership check; no shared services)
+@pytest.mark.low
 @pytest.mark.covers("conftest.Seeded.find_or_create", "conftest.Seeded.purge", rules=["TGA-02"])
 async def test__seeded_owns_only_aliases_it_created_and_tolerates_an_already_removed_entry() -> None:
     """Existing and conflicted aliases stay unowned; only this call's create is purged."""
