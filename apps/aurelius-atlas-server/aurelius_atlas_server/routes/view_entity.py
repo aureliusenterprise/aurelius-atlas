@@ -9,6 +9,7 @@ its conflicts beside the stored view (DD-591).
 """
 
 from aurelius_atlas_core.app_search_quality import FIELD_TYPE
+from aurelius_atlas_core.type_alias_store import StoredTypeAlias
 from aurelius_atlas_core.view_derivation import read_ends, read_propagations, view_of
 from aurelius_atlas_core.view_mutation import ViewMutationDoor, ViewVersionConflictError
 from aurelius_atlas_model.errors import validate_guid
@@ -33,18 +34,21 @@ VIEW_BODY = request_body(EntityView, required=False, description="The entity's d
 
 
 @VIEW_ENTITY.get("/entity/guid/{guid}", responses=VIEW_RESULT)
-async def read(guid: str, store: Store, authorized: Authorizer) -> AtlasJSONResponse:
+async def read(guid: str, store: Store, found: StoreSet, authorized: Authorizer) -> AtlasJSONResponse:
     """The live view of one entity: one read, derived fresh (AVR-10)."""
     if not is_access_allowed(authorized, AtlasPrivilege.ENTITY_READ):
         raise AtlasError(AtlasErrorCode.VIEW_FORBIDDEN, authorized.user)
     validate_guid("guid", guid)
-    view = await _live_view(store, guid)
+    type_aliases = (
+        await found.type_aliases.cached() if is_access_allowed(authorized, AtlasPrivilege.TYPE_ALIAS_READ) else None
+    )
+    view = await _live_view(store, guid, type_aliases)
     if view is None:
         raise AtlasError(AtlasErrorCode.INSTANCE_GUID_NOT_FOUND, guid)
     return AtlasJSONResponse(view.to_json())
 
 
-async def _live_view(store: Store, guid: str) -> EntityView | None:
+async def _live_view(store: Store, guid: str, type_aliases: list[StoredTypeAlias] | None = None) -> EntityView | None:
     """The entity's live view as stored now, none without the entity (AVR-10)."""
     found = await store.get(guid)
     if found is None:
@@ -66,6 +70,7 @@ async def _live_view(store: Store, guid: str) -> EntityView | None:
         propagated=propagated,
         verdicts=verdicts,
         rule_scores=rule_scores,
+        type_aliases=type_aliases,
     )
 
 
@@ -83,6 +88,9 @@ async def write(  # noqa: PLR0913, PLR0917 - FastAPI dependencies
     needed = AtlasPrivilege.ENTITY_CREATE if creating else AtlasPrivilege.ENTITY_UPDATE
     if not is_access_allowed(authorized, needed):
         raise AtlasError(AtlasErrorCode.VIEW_FORBIDDEN_WRITE, authorized.user)
+    type_aliases = (
+        await found.type_aliases.cached() if is_access_allowed(authorized, AtlasPrivilege.TYPE_ALIAS_READ) else None
+    )
     door = ViewMutationDoor(
         store,
         user=acting_user(request),
@@ -90,6 +98,7 @@ async def write(  # noqa: PLR0913, PLR0917 - FastAPI dependencies
         notifier=notifier(store, found),
         tasks=tasks_enabled(settings),
         unsafe_reparent=read_query(EntityWriteParams, request).unsafe_reparent,
+        type_aliases=type_aliases,
     )
     try:
         view = await door.apply({} if body is None else body)
@@ -97,7 +106,7 @@ async def write(  # noqa: PLR0913, PLR0917 - FastAPI dependencies
         return _conflict(conflict)
     # The breadcrumb and the other derived fields of the answer, derived from this write first (ASU-08, DD-679).
     if await derive_written(settings.app_search_answer_seconds) and view.guid is not None:
-        view = await _live_view(store, view.guid) or view
+        view = await _live_view(store, view.guid, type_aliases) or view
     return AtlasJSONResponse(view.to_json())
 
 

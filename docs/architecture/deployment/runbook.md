@@ -380,8 +380,8 @@ The realm asset carries no users (CHT-80), so you create the first humans
 through the admin API. Three doors read three separate parts of the token:
 the `admin` role of the `grafana` client opens Grafana (CHT-136), the
 `realm-admin` role of the `realm-management` client opens the Keycloak
-console, and the four `atlas-*` client roles of the `aurelius-atlas-server`
-client open the Atlas API (AUZ-02). An admin grant opens only its own
+console, and the `atlas-*` client roles of the `aurelius-atlas-server`
+client open the Atlas API (AUZ-02, 7.72). An admin grant opens only its own
 door, so the sequence
 below gives each account all of them, plus a temporary password with a
 forced change at first login, plus membership in the `aurelius`
@@ -421,7 +421,7 @@ curl -sk -X POST "$KC/admin/realms/aurelius-atlas/users" -H "Authorization: Bear
   \"requiredActions\": [\"UPDATE_PASSWORD\"],
     \"credentials\": [{\"type\": \"password\", \"value\": \"$PASS\", \"temporary\": true}],
   \"clientRoles\": {\"grafana\": [\"admin\"],
-    \"aurelius-atlas-server\": [\"atlas-read\", \"atlas-write\", \"atlas-types\", \"atlas-admin\", \"atlas-classifications\"]}
+    \"aurelius-atlas-server\": [\"atlas-read\", \"atlas-write\", \"atlas-types\", \"atlas-admin\", \"atlas-classifications\", \"atlas-aliases\"]}
 }"
 echo "$USER $PASS" >>/tmp/admin-accounts.txt
 ```
@@ -431,8 +431,8 @@ role of the internal `realm-management` client: fetch that client's id and
 `POST` the role object to `/users/<id>/role-mappings/clients/<rm-id>`. A
 user of that role signs in once with the temporary password, sets a real
 one, and reaches Grafana as Admin, the Keycloak console as administrator,
-and the Atlas API with its full four-role set. The `atlas-*` roles are client roles of
-`aurelius-atlas-server` today, and the organization's four groups carry
+and the Atlas API with its full six-role set. The `atlas-*` roles are client roles of
+`aurelius-atlas-server` today, and the organization's six groups carry
 the same names for the tenancy-on posture (TEN-02), so a tenancy switch
 re-reads what each account already holds. A realm user that holds no
 `grafana` client role shows the denial case: the strict mapping refuses it
@@ -447,7 +447,7 @@ ORG_ID=$(curl -sk -X POST "$KC/admin/realms/aurelius-atlas/organizations" \
     -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
     -d '{"name": "aurelius", "alias": "aurelius", "enabled": true}' \
     | cut -d/ -f9)
-for GROUP in atlas-read atlas-write atlas-types atlas-admin atlas-classifications; do
+for GROUP in atlas-read atlas-write atlas-types atlas-admin atlas-classifications atlas-aliases; do
     curl -sk -X POST "$KC/admin/realms/aurelius-atlas/organizations/$ORG_ID/groups" \
         -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
         -d "{\"name\": \"$GROUP\"}"

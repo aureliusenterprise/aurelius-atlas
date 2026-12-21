@@ -58,6 +58,23 @@ async def test__a_bytes_body_is_read_with_decimal_floats() -> None:
     assert str((await fake.get(index="docs", id="d"))["_source"]["a"]) == "1.10"
 
 
+async def test__update_merges_a_document_and_upserts_when_requested() -> None:
+    """``update`` merges an existing document and creates a missing one only with ``doc_as_upsert``."""
+    fake = FakeClient()
+    await fake.indices.create(index="docs-000001", aliases={"docs": {}})
+    await fake.index(index="docs", id="a", document={"a": 1, "b": 2})
+
+    updated = await fake.update(index="docs", id="a", doc={"b": 3})
+    created = await fake.update(index="docs", id="b", doc={"x": 1}, doc_as_upsert=True)
+
+    assert updated["result"] == "updated"
+    assert created["result"] == "created"
+    assert (await fake.get(index="docs", id="a"))["_source"] == {"a": 1, "b": 3}
+    assert (await fake.get(index="docs", id="b"))["_source"] == {"x": 1}
+    with pytest.raises(NotFoundError):
+        await fake.update(index="docs", id="missing", doc={"x": 1})
+
+
 async def test__mget_answers_each_id_found_or_not() -> None:
     """``_mget``: one entry per id, in order."""
     fake = FakeClient()

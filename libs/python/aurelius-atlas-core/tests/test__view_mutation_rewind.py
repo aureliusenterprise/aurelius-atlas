@@ -54,6 +54,22 @@ async def test__a_write_wakes_the_listeners_only_when_the_wrapper_is_flushed() -
     assert rewind.task_listeners == real.task_listeners
 
 
+@pytest.mark.covers(f"{R}.write", f"{R}.flush", rules=["WRS-08"])
+@pytest.mark.parametrize("notify", [True, False])
+async def test__the_wrapper_holds_back_both_notification_arguments(*, notify: bool) -> None:
+    """The protocol's notification argument never bypasses the wrapper's flush boundary."""
+    real = store()
+    heard: list[str] = []
+    real.write_listeners.append(lambda: heard.append("write"))
+    rewind = RewindStore(real)
+
+    await rewind.write([EntityChange(new(rewind, qualifiedName="t"))], notify=notify)
+    assert heard == []
+
+    rewind.flush()
+    assert heard == ["write"]
+
+
 @pytest.mark.covers(f"{R}.write", f"{R}.undo", f"{R}.flush", rules=["WRS-08"])
 async def test__a_rolled_back_write_wakes_no_worker() -> None:
     """A write the apply rolls back wakes neither the write worker nor the task worker, and the undo's own

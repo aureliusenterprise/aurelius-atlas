@@ -34,6 +34,65 @@
     margin-bottom: 0;
 }
 
+/* Below the card's own width the grid collapses to one column, as the
+   entity editor's grid does (EDT-40): a zoomed reader or a phone keeps the
+   stack. */
+@media screen and (width < 40rem) {
+    .aurelius-classification-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 .aurelius-classification-foot {
     flex-grow: 1;
+}
+
+/* The disabled Delete's reason sits beside the button, in danger ink. */
+.aurelius-classification-delete-reason {
+    align-self: center;
+    font-size: 0.875rem;
+}
+
+/*
+ * The Delete button's hold donut (CLD-10, EDT-19's shape): the button is
+ * solid danger, and while the hold runs the label clears and a donut draws
+ * clockwise over the hold's seconds.
+ */
+.aurelius-classification-delete .aurelius-hold-donut {
+    display: none;
+    height: 1em;
+    left: calc(50% - 0.5em);
+    position: absolute;
+    top: calc(50% - 0.5em);
+    transform: rotate(-90deg);
+    width: 1em;
+}
+
+.aurelius-classification-delete .aurelius-hold-donut circle {
+    fill: none;
+    stroke: var(--bulma-loading-color);
+    stroke-dasharray: 1;
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+}
+
+.aurelius-classification-delete[data-aurelius-hold="holding"] {
+    color: transparent;
+}
+
+.aurelius-classification-delete[data-aurelius-hold="holding"] .aurelius-hold-donut {
+    display: block;
+}
+
+@keyframes aurelius-classification-hold-draw {
+    from {
+        stroke-dashoffset: 1;
+    }
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+.aurelius-classification-delete[data-aurelius-hold="holding"] .aurelius-hold-donut circle {
+    animation: aurelius-classification-hold-draw var(--aurelius-hold-duration, 3s) linear forwards;
 }

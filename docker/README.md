@@ -17,7 +17,7 @@ server verifies, served behind the proxy at `/auth` (DD-363). At every start it 
 `aurelius-atlas` from `keycloak/aurelius-atlas.json` (DD-673). The realm has the same posture as the
 deployment's realm of the same name: the service identities the system needs, with each client
 secret a placeholder filled from `infra/keycloak/.env`, and the `operators` organization with its
-four role groups. Its one person is the platform operator `operator`, who reads `operators` and holds
+six role groups. Its one person is the platform operator `operator`, who reads `operators` and holds
 the operator role, with the password `DEMO_USER_OPERATOR_PASSWORD` (DD-700). A tenant's users are not
 in the realm file: the one shot `tenants` makes them when it provisions their tenant (see Tenants).
 For any other person, you add one yourself, in Keycloak's admin console (see Start).
@@ -87,8 +87,8 @@ docker/bin/import-sample.sh sample_data.zip
 
 The script names no secret: it passes the same three env-files every start command names (DD-669). Once the
 server is ready, the one shot signs in as the client `aurelius-atlas-admin` by the client-credentials grant
-(DD-673: the realm holds no user, so the import uses a service identity, whose service account holds the
-server's four roles), and posts the ZIP to `admin/import`, through the proxy. When no file has the name it
+(DD-673: the realm holds no user, so the import uses a service identity, whose service account holds all
+six server roles), and posts the ZIP to `admin/import`, through the proxy. When no file has the name it
 names, the one shot logs why and exits, and the server runs as without it. To run it yourself, name the
 profile and `SAMPLE_ZIP` on `docker compose run`.
 
@@ -126,11 +126,11 @@ The one shot provisions the realm's two tenants, leaving one already there as it
 nothing. The script names no secret and opens the profile for its own run. To provision by hand, turn tenancy
 on and run `docker compose` with `--profile tenancy` or `run --rm tenants`.
 
-| Organization | What the one shot makes                         | Catalogue                             |
-| ------------ | ----------------------------------------------- | ------------------------------------- |
-| `demo`       | the organization and its four `/atlas-*` groups | the sample, `TENANT_SAMPLE`           |
-| `acme`       | the organization and its four `/atlas-*` groups | empty                                 |
-| `operators`  | already in the realm file, with its four groups | the stack's catalogue without tenancy |
+| Organization | What the one shot makes                        | Catalogue                             |
+| ------------ | ---------------------------------------------- | ------------------------------------- |
+| `demo`       | the organization and its six `/atlas-*` groups | the sample, `TENANT_SAMPLE`           |
+| `acme`       | the organization and its six `/atlas-*` groups | empty                                 |
+| `operators`  | already in the realm file, with its six groups | the stack's catalogue without tenancy |
 
 The one shot makes each tenant's users when it provisions the tenant, not the realm file (DD-700):
 `<tenant>_atlas` with every role and the tenant's administrator, `<tenant>_steward` who reads and writes,

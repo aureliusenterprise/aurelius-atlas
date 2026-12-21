@@ -67,6 +67,7 @@ async def test__a_holder_changes_classifications_and_no_other_kind(
     """  # noqa: D205 - one sentence
     holder = as_roles(issuer, "cara", *CLASSIFIER)
     steward = as_roles(issuer, "sam", "atlas-read", "atlas-write")
+    typer = as_roles(issuer, "typer", "atlas-read", "atlas-types")
     refused = await client.post(f"{TYPES}/typedefs", json=CLASSIFICATION, headers=steward)
     assert (refused.status_code, refused.json()["errorMessage"]) == (
         403,
@@ -86,6 +87,9 @@ async def test__a_holder_changes_classifications_and_no_other_kind(
     mixed = {**CLASSIFICATION, **ENTITY}
     assert (await client.request("DELETE", f"{TYPES}/typedefs", json=mixed, headers=holder)).status_code == 403
     assert (await client.delete(f"{TYPES}/typedef/name/c_role", headers=steward)).status_code == 403
+    # atlas-types changes every other kind but not classification definitions (CLD-14).
+    assert (await client.post(f"{TYPES}/typedefs", json=CLASSIFICATION, headers=typer)).status_code == 403
+    assert (await client.delete(f"{TYPES}/typedef/name/c_role", headers=typer)).status_code == 403
     assert (await client.delete(f"{TYPES}/typedef/name/c_role", headers=holder)).status_code == 204
 
 

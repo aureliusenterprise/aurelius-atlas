@@ -69,7 +69,13 @@ describe("FacetList", () => {
         fixture = TestBed.createComponent(FacetList);
         fixture.componentRef.setInput("title", "Type");
         fixture.componentRef.setInput("items", [
-            { value: "Kafka Topic", label: "Kafka Topic (Dataset)", count: 2, aliasOfType: "m4i_dataset" },
+            {
+                value: "Kafka Topic",
+                label: "Kafka Topic (Dataset)",
+                count: 2,
+                aliasOfType: "m4i_dataset",
+                guid: "alias-guid",
+            },
         ]);
         fixture.componentRef.setInput("selectable", true);
         fixture.detectChanges();
@@ -78,7 +84,9 @@ describe("FacetList", () => {
         fixture.componentRef.instance.toggled.subscribe((event) => emitted.push(event));
         (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>("input[type='checkbox']")!.click();
 
-        expect(emitted).toEqual([{ value: "Kafka Topic", checked: true, aliasOfType: "m4i_dataset" }]);
+        expect(emitted).toEqual([
+            { value: "Kafka Topic", checked: true, aliasOfType: "m4i_dataset", guid: "alias-guid" },
+        ]);
     });
 
     it("renders two rows that share one value as two separate ticks (SDX-13, DD-973)", async () => {

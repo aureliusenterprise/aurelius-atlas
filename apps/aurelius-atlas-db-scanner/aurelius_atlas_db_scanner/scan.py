@@ -15,22 +15,36 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from aurelius_atlas_model.instance import AtlasEntitiesWithExtInfo, AtlasEntity, EntityMutationResponse
+from aurelius_atlas_server_client import TypeAlias
 
 from aurelius_atlas_db_scanner.database import DatabaseDoor, TableReflectionError, compile_patterns, matches_any
-from aurelius_atlas_db_scanner.graph import Graph, build_graph, entity_line, table_display_name
+from aurelius_atlas_db_scanner.graph import (
+    COLLECTION_ALIAS,
+    COLLECTION_TYPE,
+    DATASET_ALIAS,
+    DATASET_TYPE,
+    Graph,
+    build_graph,
+    entity_line,
+    table_display_name,
+)
 from aurelius_atlas_db_scanner.reflect import TableInfo
 from aurelius_atlas_db_scanner.settings import ScannerSettings
 
 
 class ScanDoor(Protocol):
-    """The catalogue door the scan writes through: one bulk request per run (DBS-09, DBS-10).
-
-    ``AtlasClient.entity`` answers it — the same call the webapp suite's seed idiom makes; a
-    test hands a fake and reads the entities back from it.
-    """
+    """The catalogue door the scan writes through: one bulk request per run (DBS-09, DBS-10)."""
 
     async def create_or_update_bulk(self, entities: AtlasEntitiesWithExtInfo) -> EntityMutationResponse:
         """``POST /entity/bulk``: the whole tree, one request (DBS-09, KSC-07)."""
+        ...
+
+
+class TypeAliasDoor(Protocol):
+    """The vocabulary door used to resolve or create the scanner's aliases."""
+
+    async def find_or_create(self, type_name: str, alias: str) -> TypeAlias:
+        """Return the vocabulary entry, creating it when necessary."""
         ...
 
 
@@ -62,6 +76,7 @@ async def run_scan(  # noqa: PLR0913 - the two doors; the settings; and the run'
     client: ScanDoor,
     settings: ScannerSettings,
     *,
+    aliases: TypeAliasDoor | None = None,
     schema_filter: list[str] | None = None,
     table_filter: list[str] | None = None,
     dry_run: bool = False,
@@ -76,6 +91,7 @@ async def run_scan(  # noqa: PLR0913 - the two doors; the settings; and the run'
     Args:
         door: The database door; already open. Its schemas and tables open the walk.
         client: The catalogue door the one bulk write goes through (DBS-09, DBS-10).
+        aliases: The vocabulary door used to resolve or create the scanner's aliases. Dry runs do not call it.
         settings: The scan's configuration; its patterns, System, and nameless-schema name steer it.
         schema_filter: ``--schema`` names; when given, only these patterns limit the schemas (DBS-11).
         table_filter: ``--table`` names; when given, only these patterns limit the tables (DBS-11).
@@ -85,6 +101,7 @@ async def run_scan(  # noqa: PLR0913 - the two doors; the settings; and the run'
         The :class:`ScanReport`: the tree, the notices, the counts.
 
     Raises:
+        ValueError: a real scan has no explicit vocabulary door (DD-1055).
         DatabaseUnreachableError: re-raised by the caller's open — the walk itself never connects.
         Exception: a refused write — the store said no, which the scan cannot answer (DBS-02).
     """
@@ -101,11 +118,22 @@ async def run_scan(  # noqa: PLR0913 - the two doors; the settings; and the run'
     _notice_missing_tables(tables, table_filter, report)
     report.tables_written = len(tables)
 
+    collection_alias = dataset_alias = None
+    if not dry_run:
+        if aliases is None:
+            msg = "a vocabulary door is required for a real scan"
+            raise ValueError(msg)
+        if schemas:
+            collection_alias = await aliases.find_or_create(COLLECTION_TYPE, COLLECTION_ALIAS)
+        if tables:
+            dataset_alias = await aliases.find_or_create(DATASET_TYPE, DATASET_ALIAS)
     graph: Graph = build_graph(
         system_name=settings.system_name,
         schema_name=settings.schema_name,
         schemas=schemas,
         tables=tables,
+        collection_alias_guid=None if collection_alias is None else collection_alias.guid,
+        dataset_alias_guid=None if dataset_alias is None else dataset_alias.guid,
     )
     report.notices.extend(graph.notices)
     report.entities = graph.entities

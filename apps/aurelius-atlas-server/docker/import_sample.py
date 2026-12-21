@@ -43,7 +43,7 @@ def _wait_ready(url: str, context: ssl.SSLContext) -> None:
 
 def _token(context: ssl.SSLContext) -> str:
     """The admin service identity's access token, by the client-credentials grant (DD-666): the realm holds
-    no human user, and this client's service account holds the server's four roles.
+    no human user, and this client's service account holds all six server roles.
     """  # noqa: D205 - one sentence
     form = urllib.parse.urlencode(
         {

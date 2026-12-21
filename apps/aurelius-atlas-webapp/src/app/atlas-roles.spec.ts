@@ -2,7 +2,16 @@ import { TestBed } from "@angular/core/testing";
 import { provideRouter, Router, UrlTree } from "@angular/router";
 import Keycloak from "keycloak-js";
 
-import { canManageClassifications, canManageClassificationsGuard, holdsAtlasRole, holdsInTenant } from "./atlas-roles";
+import {
+    adminHomeGuard,
+    canManageClassifications,
+    canManageClassificationsGuard,
+    canManageTypeAliases,
+    canManageTypeAliasesGuard,
+    canUseAdmin,
+    holdsAtlasRole,
+    holdsInTenant,
+} from "./atlas-roles";
 import { type Tenancy, TENANCY } from "./tenancy";
 import { provideFakeAppConfig } from "../testing/config";
 
@@ -33,12 +42,18 @@ function configure(keycloak: object, tenancy: Tenancy = { enabled: false }): voi
 
 describe("holdsAtlasRole (CLD-03)", () => {
     it("CLD-03: with tenancy off, asks the configured client for the role", () => {
-        const hasResourceRole = vi.fn((role: string) => role === "atlas-types");
+        const hasResourceRole = vi.fn((role: string) => role === "atlas-classifications");
         configure({ hasResourceRole });
 
         expect(TestBed.runInInjectionContext(() => canManageClassifications())()).toBe(true);
         expect(TestBed.runInInjectionContext(() => holdsAtlasRole("atlas-write"))()).toBe(false);
-        expect(hasResourceRole).toHaveBeenCalledWith("atlas-types", "atlas-server");
+        expect(hasResourceRole).toHaveBeenCalledWith("atlas-classifications", "atlas-server");
+    });
+
+    it("CLD-14: atlas-types alone does not let a person manage classifications", () => {
+        configure({ hasResourceRole: (role: string) => role === "atlas-types" });
+
+        expect(TestBed.runInInjectionContext(() => canManageClassifications())()).toBe(false);
     });
 
     it("CLD-14: atlas-classifications alone lets a person manage classifications", () => {
@@ -91,10 +106,19 @@ describe("canManageClassificationsGuard (CLD-03, CLD-14, DD-1009)", () => {
             ),
         );
 
-    it("CLD-03: lets a holder of either role through", () => {
-        configure({ hasResourceRole: () => true });
+    it("CLD-03: lets a holder of atlas-classifications through", () => {
+        configure({ hasResourceRole: (role: string) => role === "atlas-classifications" });
 
         expect(run()).toBe(true);
+    });
+
+    it("CLD-14: sends a holder of atlas-types alone to the search page", () => {
+        configure({ hasResourceRole: (role: string) => role === "atlas-types" });
+
+        const answer = run();
+
+        expect(answer).toBeInstanceOf(UrlTree);
+        expect(TestBed.inject(Router).serializeUrl(answer as UrlTree)).toBe("/search/browse");
     });
 
     it("CLD-03: sends anyone else to the search page", () => {
@@ -103,6 +127,66 @@ describe("canManageClassificationsGuard (CLD-03, CLD-14, DD-1009)", () => {
         const answer = run();
 
         expect(answer).toBeInstanceOf(UrlTree);
+        expect(TestBed.inject(Router).serializeUrl(answer as UrlTree)).toBe("/search/browse");
+    });
+});
+
+describe("the type alias role (7.73, TAL-06)", () => {
+    it("TAL-06: atlas-aliases alone lets a person manage type aliases and use the admin panel", () => {
+        configure({ hasResourceRole: (role: string) => role === "atlas-aliases" });
+
+        expect(TestBed.runInInjectionContext(() => canManageTypeAliases())()).toBe(true);
+        expect(TestBed.runInInjectionContext(() => canUseAdmin())()).toBe(true);
+    });
+
+    it("TAL-06: with tenancy on, the tenant's /atlas-aliases group does too", () => {
+        configure({ tokenParsed: token("acme", ["/atlas-read", "/atlas-aliases"]) }, TENANCY_ON);
+
+        expect(TestBed.runInInjectionContext(() => canManageTypeAliases())()).toBe(true);
+    });
+
+    it("TAL-06: the Type aliases guard sends anyone else to the search page", () => {
+        configure({ hasResourceRole: () => false });
+
+        const answer = TestBed.runInInjectionContext(() =>
+            canManageTypeAliasesGuard(
+                {} as Parameters<typeof canManageTypeAliasesGuard>[0],
+                {} as Parameters<typeof canManageTypeAliasesGuard>[1],
+            ),
+        );
+
+        expect(answer).toBeInstanceOf(UrlTree);
+        expect(TestBed.inject(Router).serializeUrl(answer as UrlTree)).toBe("/search/browse");
+    });
+});
+
+describe("adminHomeGuard (7.71, APN-03)", () => {
+    const run = () =>
+        TestBed.runInInjectionContext(() =>
+            adminHomeGuard({} as Parameters<typeof adminHomeGuard>[0], {} as Parameters<typeof adminHomeGuard>[1]),
+        );
+
+    it("APN-03: sends a classification manager to the Classifications tab", () => {
+        configure({ hasResourceRole: (role: string) => role === "atlas-classifications" });
+
+        const answer = run();
+
+        expect(TestBed.inject(Router).serializeUrl(answer as UrlTree)).toBe("/admin/classifications");
+    });
+
+    it("APN-03: sends an alias manager to the Type aliases tab", () => {
+        configure({ hasResourceRole: (role: string) => role === "atlas-aliases" });
+
+        const answer = run();
+
+        expect(TestBed.inject(Router).serializeUrl(answer as UrlTree)).toBe("/admin/type-aliases");
+    });
+
+    it("APN-03: sends anyone else to the search page", () => {
+        configure({ hasResourceRole: () => false });
+
+        const answer = run();
+
         expect(TestBed.inject(Router).serializeUrl(answer as UrlTree)).toBe("/search/browse");
     });
 });

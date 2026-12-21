@@ -251,6 +251,32 @@ describe("Results screen (SRH-02, SRH-04..07)", () => {
         expect(menus[1].querySelector("input[type=checkbox]")).toBeFalsy();
     });
 
+    it("forwards an alias facet's stored GUID when the row is ticked (TGA-06)", () => {
+        const harness = arrive("data", {
+            ...page(1, 1),
+            facets: {
+                typeAlias: [
+                    {
+                        value: "Kafka Topic",
+                        count: 1,
+                        typeName: "m4i_dataset",
+                        guid: "alias-guid",
+                    },
+                ],
+            },
+        });
+
+        const box = harness.compiled.querySelector<HTMLInputElement>("input[type=checkbox]")!;
+        box.click();
+        harness.fixture.detectChanges();
+
+        const request = harness.httpMock.expectOne(DOOR);
+        expect(request.request.body.filters).toEqual({
+            any: [{ all: [{ typeAlias: ["alias-guid", "Kafka Topic"] }, { typeName: "m4i_dataset" }] }],
+        });
+        request.flush(page(0, 0));
+    });
+
     it("ticking a type re-runs the search narrowed to it (SDX-04, UIC-34)", () => {
         const harness = arrive("data", facetPage());
 

@@ -52,10 +52,13 @@ function typeFacet(entries: [string, number][]): Record<string, FacetEntry[]> {
 }
 
 /** The type and alias facets, the alias rows as the door answers them (VSR-11): `[alias, typeName, count]`. */
-function aliasFacet(types: [string, number][], aliases: [string, string, number][]): Record<string, FacetEntry[]> {
+function aliasFacet(
+    types: [string, number][],
+    aliases: [string, string, number, string?][],
+): Record<string, FacetEntry[]> {
     return {
         ...typeFacet(types),
-        typeAlias: aliases.map(([value, typeName, count]) => ({ value, count, typeName })),
+        typeAlias: aliases.map(([value, typeName, count, guid]) => ({ value, count, typeName, guid })),
     };
 }
 
@@ -456,7 +459,7 @@ describe("SearchStore (SRH-02..06, SDX-01..07, VSR-03..09)", () => {
         ]);
 
         // The two rows tick apart: each names its own pair (SDX-14).
-        store.toggleType("Kafka Topic", true, "m4i_collection");
+        store.toggleType("Kafka Topic", true, "m4i_collection", "collection-guid");
         httpMock.expectOne(DOOR).flush(page(0, 1, 1));
         expect(store.facets()[0].items[3].checked).toBe(true);
         expect(store.facets()[0].items[2].checked).toBe(false);
@@ -491,15 +494,15 @@ describe("SearchStore (SRH-02..06, SDX-01..07, VSR-03..09)", () => {
         store.run("data");
         httpMock
             .expectOne(DOOR)
-            .flush(page(0, 3, 5, aliasFacet([["m4i_dataset", 5]], [["Kafka Topic", "m4i_dataset", 3]])));
+            .flush(page(0, 3, 5, aliasFacet([["m4i_dataset", 5]], [["Kafka Topic", "m4i_dataset", 3, "alias-guid"]])));
 
-        store.toggleType("Kafka Topic", true, "m4i_dataset");
+        store.toggleType("Kafka Topic", true, "m4i_dataset", "alias-guid");
         const request = httpMock.expectOne(DOOR);
         expect(request.request.body).toMatchObject({
             query: "data",
             offset: 0,
             filters: {
-                any: [{ all: [{ typeAlias: "Kafka Topic" }, { typeName: "m4i_dataset" }] }],
+                any: [{ all: [{ typeAlias: ["alias-guid", "Kafka Topic"] }, { typeName: "m4i_dataset" }] }],
             },
         });
         request.flush(page(0, 3, 3, aliasFacet([["m4i_dataset", 3]], [["Kafka Topic", "m4i_dataset", 3]])));
@@ -513,19 +516,67 @@ describe("SearchStore (SRH-02..06, SDX-01..07, VSR-03..09)", () => {
                 any: [
                     { typeName: ["m4i_data_domain"] },
                     { superTypeNames: ["m4i_data_domain"] },
-                    { all: [{ typeAlias: "Kafka Topic" }, { typeName: "m4i_dataset" }] },
+                    { all: [{ typeAlias: ["alias-guid", "Kafka Topic"] }, { typeName: "m4i_dataset" }] },
                 ],
             },
         });
         both.flush(page(0, 0, 0));
 
         // Unticking the alias leaves only the type legs (SDX-14).
-        store.toggleType("Kafka Topic", false, "m4i_dataset");
+        store.toggleType("Kafka Topic", false, "m4i_dataset", "alias-guid");
         const typed = httpMock.expectOne(DOOR);
         expect(typed.request.body).toMatchObject({
             filters: { any: [{ typeName: ["m4i_data_domain"] }, { superTypeNames: ["m4i_data_domain"] }] },
         });
         typed.flush(page(0, 0, 0));
+    });
+
+    it("matches alias facet rows whose GUID differs only in case (DD-1047)", () => {
+        const { store, httpMock } = setup();
+        const lower = "00000000-0000-4000-8000-00000000000a";
+        const upper = lower.toUpperCase();
+
+        store.run("data");
+        httpMock
+            .expectOne(DOOR)
+            .flush(page(0, 3, 5, aliasFacet([["m4i_dataset", 5]], [["Kafka Topic", "m4i_dataset", 3, lower]])));
+
+        // The row arrives with the lower-case GUID; the tick carries the upper-case one.
+        store.toggleType("Kafka Topic", true, "m4i_dataset", upper);
+        const request = httpMock.expectOne(DOOR);
+        expect(request.request.body).toMatchObject({
+            filters: {
+                any: [{ all: [{ typeAlias: [upper, "Kafka Topic"] }, { typeName: "m4i_dataset" }] }],
+            },
+        });
+        request.flush(page(0, 3, 3, aliasFacet([["m4i_dataset", 3]], [["Kafka Topic", "m4i_dataset", 3, upper]])));
+
+        // The narrowed answer carries the upper-case GUID; the row stays checked.
+        expect(store.facets()[0].items[1].checked).toBe(true);
+
+        // Unticking with the lower-case GUID removes the same pair.
+        store.toggleType("Kafka Topic", false, "m4i_dataset", lower);
+        const typed = httpMock.expectOne(DOOR);
+        expect(typed.request.body).not.toHaveProperty("filters");
+        typed.flush(page(0, 0, 0));
+    });
+
+    it("keeps an unknown UUID-shaped alias facet row as legacy text (DD-1049)", () => {
+        const { store, httpMock } = setup();
+        const legacy = "00000000-0000-4000-8000-00000000000A";
+
+        store.run("data");
+        httpMock.expectOne(DOOR).flush(page(0, 1, 1, aliasFacet([["m4i_dataset", 1]], [[legacy, "m4i_dataset", 1]])));
+
+        expect(store.facets()[0].items.some((row) => row.value === legacy && row.aliasOfType === "m4i_dataset")).toBe(
+            true,
+        );
+        store.toggleType(legacy, true, "m4i_dataset");
+        const request = httpMock.expectOne(DOOR);
+        expect(request.request.body.filters).toEqual({
+            any: [{ all: [{ typeAlias: legacy }, { typeName: "m4i_dataset" }] }],
+        });
+        request.flush(page(0, 0, 0));
     });
 
     it("a hero submit clears the alias ticks too (SDX-06)", () => {

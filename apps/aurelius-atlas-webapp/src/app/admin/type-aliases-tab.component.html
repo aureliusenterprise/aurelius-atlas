@@ -1,0 +1,52 @@
+<!--
+  The Type aliases tab (7.73, TAL-02..TAL-05, TAL-10): the tenant's curated
+  alias vocabulary as page content. The search field filters the table as the
+  person types; the table sorts by base type and alias. New type alias and the
+  alias link navigate the `editor` aux outlet to the routed type alias editor;
+  Delete lives in the editor.
+-->
+<div class="box aurelius-type-aliases">
+    <div class="level aurelius-type-aliases-toolbar">
+        <div class="level-left">
+            <h2 class="title is-3" i18n="@@admin.typeAliases.title">Type aliases</h2>
+        </div>
+        <div class="level-right aurelius-type-aliases-controls">
+            <aurelius-atlas-ui-search-field
+                class="aurelius-type-aliases-search"
+                [(query)]="query"
+                [placeholder]="searchPlaceholder"
+                [submitLabel]="searchLabel"
+                [clearLabel]="clearLabel"
+                [withSubmitButton]="false"
+            ></aurelius-atlas-ui-search-field>
+            <button type="button" class="button is-primary" (click)="openCreate()" i18n="@@admin.typeAliases.create">
+                New type alias
+            </button>
+        </div>
+    </div>
+
+    @if (!store.loaded()) {
+        <p class="has-text-grey" i18n="@@admin.typeAliases.loading">Loading type aliases…</p>
+    } @else if (store.aliases().length === 0) {
+        <p class="has-text-grey" i18n="@@admin.typeAliases.empty">There are no type aliases yet.</p>
+    } @else if (tableRows().length === 0) {
+        <p class="has-text-grey">{{ noMatches }}</p>
+    } @else {
+        <aurelius-atlas-ui-sortable-table [rows]="tableRows()" [rowsSelectable]="false" [pageSize]="1000">
+            <ng-template aurelius-atlas-ui-table-column [sortBy]="'typeDisplay'">
+                <span i18n="@@admin.typeAliases.dialog.type">Base type</span>
+            </ng-template>
+            <ng-template aurelius-atlas-ui-table-column [sortBy]="'alias'">
+                <span i18n="@@admin.typeAliases.alias">Alias</span>
+            </ng-template>
+            <ng-template aurelius-atlas-ui-table-row let-row>
+                <td [attr.data-type-alias-type]="row.typeName">{{ row.typeDisplay }}</td>
+                <td [attr.data-type-alias]="row.alias">
+                    <button type="button" class="aurelius-type-alias-link" (click)="openEdit(row.guid)">
+                        {{ row.alias }}
+                    </button>
+                </td>
+            </ng-template>
+        </aurelius-atlas-ui-sortable-table>
+    }
+</div>

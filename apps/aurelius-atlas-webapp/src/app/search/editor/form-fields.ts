@@ -9,7 +9,7 @@ import {
 } from "aurelius-atlas-data-access";
 
 /** The input one editor field renders. */
-export type EditorFieldKind = "text" | "markdown" | "number" | "boolean" | "date" | "enum" | "multi";
+export type EditorFieldKind = "text" | "markdown" | "number" | "boolean" | "date" | "enum" | "multi" | "typeAlias";
 
 /** One model slot: the value a field of any kind holds (DD-354). The drawer
  * owns the model and the field renderer reads it, so the type sits here with
@@ -18,6 +18,9 @@ export type EditorValue = string | number | boolean | string[] | null;
 
 /** An enum option row (EDT-03's enum kind — the Select's `displayField`). */
 export type EnumRow = { value: string };
+
+/** A type alias option row: its vocabulary GUID and display label. */
+export type TypeAliasRow = { value: string; label: string };
 
 /** One form control: its name, the input to render, and its label/state. */
 export type EditorField = {
@@ -168,6 +171,9 @@ function kindOf(def: AtlasAttributeDef, enumNames: ReadonlySet<string>): EditorF
         return typeName === "array<string>" ? "multi" : null;
     }
     if (typeName === "string") {
+        if (def.name === "typeAlias") {
+            return "typeAlias";
+        }
         // The one prose key rides the markdown field (EDT-20, DD-352); every
         // other string stays a plain text input (EDT-03).
         return DESCRIPTION_KEYS.includes(def.name as (typeof DESCRIPTION_KEYS)[number]) ? "markdown" : "text";

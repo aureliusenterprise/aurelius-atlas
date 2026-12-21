@@ -1,6 +1,6 @@
 """The tenants' side of the realm, through Keycloak's admin API (TRM-02 to TRM-09, DD-600 to DD-602).
 
-A tenant's organization, its five role groups, the operators trust makes members of it, and the rights of its
+A tenant's organization, its six role groups, the operators trust makes members of it, and the rights of its
 administrators. The calls and their answers are Keycloak 26.7's, checked against a running Keycloak.
 """
 
@@ -28,9 +28,10 @@ __all__ = [
     "permission_names",
 ]
 
-ROLE_GROUPS = ("atlas-read", "atlas-write", "atlas-types", "atlas-admin", "atlas-classifications")
-"""An organization's five top-level role groups, in the order they are made (DD-564, CLD-15); a tenant made
-before 7.66 gets the fifth when the command next keeps it in step, ``operators`` for every tenant at once."""
+ROLE_GROUPS = ("atlas-read", "atlas-write", "atlas-types", "atlas-admin", "atlas-classifications", "atlas-aliases")
+"""An organization's six top-level role groups, in the order they are made (DD-564, CLD-15, 7.72); a tenant made
+before 7.66 gets the fifth and one made before 7.72 the sixth when the command next keeps it in step,
+``operators`` for every tenant at once."""
 
 PAGE = 100
 """How many organizations or members one admin call lists."""

@@ -154,7 +154,7 @@ dropping it from the list.
 
 The command keeps the realm in step as the client
 `aurelius-atlas-provisioning` (DD-600). It manages the tenant's organization,
-its four role groups, the operators as read members of each tenant that
+its six role groups, the operators as read members of each tenant that
 trusts them, and the rights of each tenant's administrators over its role
 groups (DD-602).
 

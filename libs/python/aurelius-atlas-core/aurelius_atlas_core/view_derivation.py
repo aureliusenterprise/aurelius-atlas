@@ -11,6 +11,7 @@ stored (AVS-08), and a related end keeps the name its document gave it, none whe
 
 from collections.abc import Mapping, Sequence
 from typing import Any
+from uuid import UUID
 
 from aurelius_atlas_model.instance import RelationshipStatus
 from aurelius_atlas_model.views import (
@@ -37,6 +38,7 @@ from aurelius_atlas_core.stored_entity import (
     StoredQualityResult,
     StoredQualityTotals,
 )
+from aurelius_atlas_core.type_alias_store import StoredTypeAlias, canonical_guid
 
 QUALITY_DIMENSIONS = ("accuracy", "completeness", "timeliness", "uniqueness", "validity", "overall")
 """The quality entries a card carries, in this order (AVS-01, LAS-12)."""
@@ -67,11 +69,16 @@ def view_of(  # noqa: PLR0913 - the door's joined reads; each a keyword
     propagated: Propagations | None = None,
     verdicts: Sequence[StoredVerdict] | None = None,
     rule_scores: Sequence[StoredQualityResult] | None = None,
+    type_aliases: Sequence[StoredTypeAlias] | None = None,
 ) -> EntityView:
     """The view of one stored entity: its fields, its document's derived fields, and its sections (AVS-01, AVS-04).
 
     ``entity_type`` names the attributes (the store keeps values by qualified name, AVS-04) and the business
-    attributes; both are what a read of the type costs the door, not a join per entity. ``ends`` carries the
+    attributes; both are what a read of the type costs the door, not a join per entity. ``type_aliases`` resolves
+    stored GUIDs for the entity's type hierarchy; when supplied, an unknown UUID-shaped value remains readable
+    as legacy text, while a known vocabulary GUID outside the hierarchy answers no display alias rather than
+    legacy text. Without it, UUID-shaped values answer no display alias and other legacy text remains unchanged.
+    ``ends`` carries the
     entities of relationship attributes the door read, by attribute name; without them the sections hold the
     document's stored pairs only (AVS-08). ``propagated`` carries the propagated classifications and their
     source entities the door read; without them the view answers none (VDR-05, DD-835). ``verdicts`` carries
@@ -89,7 +96,7 @@ def view_of(  # noqa: PLR0913 - the door's joined reads; each a keyword
         "name": _text(stored.attributes, entity_type, "name"),
         "qualified_name": _text(stored.attributes, entity_type, "qualifiedName"),
         "display_text": _display_text(stored, entity_type),
-        "type_alias": _text(stored.attributes, entity_type, "typeAlias") or None,
+        "type_alias": _type_alias(stored.attributes, entity_type, type_aliases),
         "definition": _card_definition(stored, entity_type),
         "status": stored.state,
         "create_time": stored.create_time,
@@ -112,6 +119,34 @@ def view_of(  # noqa: PLR0913 - the door's joined reads; each a keyword
         "rule_scores": _rule_scores(rule_scores),
     }
     return EntityView.model_validate(fields)
+
+
+def _type_alias(
+    attributes: dict[str, Any], entity_type: EntityType, aliases: Sequence[StoredTypeAlias] | None
+) -> str | None:
+    """Resolve a stored value to a vocabulary label, keeping legacy text readable (TGA-04, DD-1049)."""
+    value = _text(attributes, entity_type, "typeAlias")
+    if not value:
+        return None
+    try:
+        UUID(value)
+    except ValueError:
+        return value
+    if aliases is None:
+        return None
+    applicable = set(entity_type.type_and_all_super_types)
+    guid = canonical_guid(value)
+    resolved = next(
+        (entry.alias for entry in aliases if canonical_guid(entry.guid) == guid and entry.type_name in applicable),
+        None,
+    )
+    if resolved is not None:
+        return resolved
+    # A GUID known to the vocabulary but outside this type hierarchy is an inapplicable vocabulary GUID,
+    # not legacy text.
+    if any(canonical_guid(entry.guid) == guid for entry in aliases):
+        return None
+    return value
 
 
 def _text(attributes: dict[str, Any], entity_type: EntityType, name: str) -> str | None:

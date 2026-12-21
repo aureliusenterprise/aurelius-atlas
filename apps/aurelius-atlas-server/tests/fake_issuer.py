@@ -24,7 +24,7 @@ CLIENT_ID = "aurelius-atlas-server"
 CLIENT_SECRET = "test-client-secret"  # noqa: S105 - the fake provider's own
 WEBAPP = "aurelius"
 KID = "test-key"
-ATLAS_ROLES = ("atlas-read", "atlas-write", "atlas-types", "atlas-admin")
+ATLAS_ROLES = ("atlas-read", "atlas-write", "atlas-types", "atlas-admin", "atlas-classifications", "atlas-aliases")
 """Every role of the server's client (AUZ-02): a token holds them all unless a test says otherwise."""
 TOKEN_ENDPOINT = f"{ISSUER}/protocol/openid-connect/token"
 AUTHORIZATION_ENDPOINT = f"{ISSUER}/protocol/openid-connect/auth"

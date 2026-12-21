@@ -12,6 +12,7 @@ from pathlib import Path
 import httpx2 as httpx
 import pytest
 from aurelius_atlas_core.app_search_document import StoredVerdict
+from aurelius_atlas_core.authorization import AtlasPrivilege, Granted
 from aurelius_atlas_core.entity_store import EntityChange, EntityStore
 from aurelius_atlas_core.relationship_store import RelationshipStore
 from aurelius_atlas_core.stored_entity import StoredEntity, StoredQualityResult
@@ -21,9 +22,12 @@ from aurelius_atlas_core.testing.entity_samples import (
     catalogue_typed,
     sample_entity,
 )
+from aurelius_atlas_core.type_alias_store import StoredTypeAlias, TypeAliasStore
 from aurelius_atlas_model.instance import AtlasObjectId, AtlasRelationship
 from aurelius_atlas_server import ServerSettings, create_app
+from aurelius_atlas_server.authorization import authorizer
 from aurelius_atlas_server.routes import view_entity
+from aurelius_atlas_server.tenant_stores import INDEX_PREFIX
 from aurelius_atlas_store_es.testing.fake import FakeClient
 from base_models import base_models
 from fake_issuer import FakeIssuer
@@ -126,6 +130,180 @@ async def test__the_search_door_answers_cards_facets_and_a_total(seeded: httpx.A
         {"value": "m4i_s_database", "count": 1},
         {"value": "m4i_s_table", "count": 1},
     ]
+
+
+@pytest.mark.covers(f"{S}.search", f"{R}.read", rules=["TGA-04"])
+async def test__the_view_doors_resolve_a_vocabulary_guid(
+    seeded: httpx.AsyncClient,
+    app: FastAPI,
+) -> None:
+    """A known GUID answers its label while the stored attribute keeps the GUID."""
+    store: EntityStore = app.state.entity_store
+    created_type = await seeded.post(
+        "/api/atlas/v2/types/typedefs",
+        json={
+            "entityDefs": [
+                {
+                    "name": "m4i_alias_table",
+                    "attributeDefs": [
+                        {"name": "qualifiedName", "typeName": "string", "isUnique": True},
+                        {"name": "name", "typeName": "string"},
+                        {"name": "typeAlias", "typeName": "string"},
+                    ],
+                }
+            ]
+        },
+    )
+    assert created_type.status_code == 200, created_type.text
+    aliases = app.state.tenant_stores[INDEX_PREFIX].type_aliases
+    created = await aliases.create("m4i_alias_table", "Order table")
+    guid = created.guid
+    entity_guid = "55555555-5555-4555-8555-555555555555"
+    entity = sample_entity(
+        store.registry,
+        "m4i_alias_table",
+        entity_guid,
+        {"qualifiedName": "alias@cl", "name": "aliased-order", "typeAlias": guid},
+    )
+    await store.write([EntityChange(entity)])
+
+    view = (await seeded.get(f"{VIEW}/{entity_guid}")).json()
+    assert view["typeAlias"] == "Order table"
+    assert view["attributes"]["typeAlias"] == guid
+    cards = (await seeded.post(SEARCH, json={"query": "aliased-order"})).json()["cards"]
+    aliased = next(card for card in cards if card["guid"] == entity_guid)
+    assert aliased["typeAlias"] == "Order table"
+
+
+@pytest.mark.covers(f"{S}.search", f"{R}.read", rules=["TGA-04"])
+async def test__the_view_doors_keep_unknown_uuid_shaped_legacy_alias(
+    seeded: httpx.AsyncClient,
+    app: FastAPI,
+) -> None:
+    """An unknown UUID-shaped value remains readable as legacy display text (DD-1049)."""
+    store: EntityStore = app.state.entity_store
+    created_type = await seeded.post(
+        "/api/atlas/v2/types/typedefs",
+        json={
+            "entityDefs": [
+                {
+                    "name": "m4i_alias_table",
+                    "attributeDefs": [
+                        {"name": "qualifiedName", "typeName": "string", "isUnique": True},
+                        {"name": "name", "typeName": "string"},
+                        {"name": "typeAlias", "typeName": "string"},
+                    ],
+                }
+            ]
+        },
+    )
+    assert created_type.status_code == 200, created_type.text
+    legacy = "00000000-0000-4000-8000-00000000000A"
+    entity_guid = "55555555-5555-4555-8555-555555555556"
+    entity = sample_entity(
+        store.registry,
+        "m4i_alias_table",
+        entity_guid,
+        {"qualifiedName": "legacy-alias@cl", "name": "legacy-alias", "typeAlias": legacy},
+    )
+    await store.write([EntityChange(entity)])
+
+    view = (await seeded.get(f"{VIEW}/{entity_guid}")).json()
+    assert view["typeAlias"] == legacy
+    assert view["attributes"]["typeAlias"] == legacy
+    cards = (await seeded.post(SEARCH, json={"query": "legacy-alias", "facets": ["typeAlias"]})).json()
+    card = next(card for card in cards["cards"] if card["guid"] == entity_guid)
+    assert card["typeAlias"] == legacy
+    assert cards["facets"]["typeAlias"] == [{"value": legacy, "count": 1, "typeName": "m4i_alias_table"}]
+
+
+@pytest.mark.covers(f"{S}.search", f"{R}.read", f"{R}.write", rules=["TAL-06"])
+async def test__view_doors_without_type_alias_read_pass_no_vocabulary(
+    seeded: httpx.AsyncClient,
+    app: FastAPI,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Entity access without ``TYPE_ALIAS_READ`` never reads the vocabulary and passes none (TAL-06)."""
+    granted = Granted(
+        "entity-writer",
+        frozenset({AtlasPrivilege.ENTITY_READ, AtlasPrivilege.ENTITY_CREATE, AtlasPrivilege.ENTITY_UPDATE}),
+    )
+    monkeypatch.setitem(app.dependency_overrides, authorizer, lambda: granted)
+
+    async def forbidden_cached_read(self: TypeAliasStore) -> list[StoredTypeAlias]:
+        del self
+        msg = "the vocabulary cache must not be read without TYPE_ALIAS_READ"
+        raise AssertionError(msg)
+
+    monkeypatch.setattr(TypeAliasStore, "cached", forbidden_cached_read)
+
+    view = await seeded.get(f"{VIEW}/{TABLE}")
+    assert view.status_code == 200, view.text
+    assert "typeAlias" not in view.json()
+
+    cards = await seeded.post(SEARCH, json={"query": "orders"})
+    assert cards.status_code == 200, cards.text
+    assert all("typeAlias" not in card for card in cards.json()["cards"])
+
+    created = await seeded.post(
+        DOOR,
+        json={"typeName": "m4i_s_database", "attributes": {"qualifiedName": "db@without-alias-read"}},
+    )
+    assert created.status_code == 200, created.text
+
+
+@pytest.mark.covers(f"{S}.search", f"{R}.read", rules=["TGA-04", "TAL-06"])
+async def test__view_doors_without_type_alias_read_do_not_show_raw_uuid_shaped_alias(
+    seeded: httpx.AsyncClient, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Without ``TYPE_ALIAS_READ`` a UUID-shaped stored alias is not shown as raw legacy text (DD-1049, TAL-06)."""
+    store: EntityStore = app.state.entity_store
+    created_type = await seeded.post(
+        "/api/atlas/v2/types/typedefs",
+        json={
+            "entityDefs": [
+                {
+                    "name": "m4i_alias_table",
+                    "attributeDefs": [
+                        {"name": "qualifiedName", "typeName": "string", "isUnique": True},
+                        {"name": "name", "typeName": "string"},
+                        {"name": "typeAlias", "typeName": "string"},
+                    ],
+                }
+            ]
+        },
+    )
+    assert created_type.status_code == 200, created_type.text
+    legacy = "00000000-0000-4000-8000-00000000000A"
+    entity_guid = "55555555-5555-4555-8555-555555555557"
+    entity = sample_entity(
+        store.registry,
+        "m4i_alias_table",
+        entity_guid,
+        {"qualifiedName": "uuid-alias@cl", "name": "uuid-alias", "typeAlias": legacy},
+    )
+    await store.write([EntityChange(entity)])
+
+    granted = Granted("entity-reader", frozenset({AtlasPrivilege.ENTITY_READ}))
+    monkeypatch.setitem(app.dependency_overrides, authorizer, lambda: granted)
+
+    async def forbidden_cached_read(self: TypeAliasStore) -> list[StoredTypeAlias]:
+        del self
+        msg = "the vocabulary cache must not be read without TYPE_ALIAS_READ"
+        raise AssertionError(msg)
+
+    monkeypatch.setattr(TypeAliasStore, "cached", forbidden_cached_read)
+
+    view = await seeded.get(f"{VIEW}/{entity_guid}")
+    assert view.status_code == 200, view.text
+    assert "typeAlias" not in view.json()
+    assert view.json()["attributes"]["typeAlias"] == legacy
+
+    cards = await seeded.post(SEARCH, json={"query": "uuid-alias", "facets": ["typeAlias"]})
+    assert cards.status_code == 200, cards.text
+    card = next(card for card in cards.json()["cards"] if card["guid"] == entity_guid)
+    assert "typeAlias" not in card
+    assert cards.json()["facets"]["typeAlias"] == []
 
 
 @pytest.mark.covers(f"{S}.search", rules=["AVR-02", "AVR-13"])

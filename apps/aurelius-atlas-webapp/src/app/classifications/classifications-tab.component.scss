@@ -1,0 +1,58 @@
+// The Classifications tab's table (7.71): the internal name is a link that
+// opens the editor.
+.aurelius-classification-link {
+    background: none;
+    border: 0;
+    color: hsl(var(--bulma-link-h), var(--bulma-link-s), var(--bulma-link-l));
+    cursor: pointer;
+    font: inherit;
+    padding: 0;
+    text-align: left;
+
+    &:hover {
+        text-decoration: underline;
+    }
+
+    &:focus-visible {
+        outline: 2px solid hsl(var(--bulma-link-h), var(--bulma-link-s), var(--bulma-link-l));
+        outline-offset: 2px;
+    }
+}
+
+// A type name never breaks inside itself; the list wraps between names.
+.aurelius-classification-type {
+    white-space: nowrap;
+}
+
+.aurelius-classifications-toolbar {
+    margin-bottom: 1rem;
+}
+
+// The search field and the create button sit side by side on wide screens
+// and share the full width on small screens (7.71).
+.aurelius-classifications-controls {
+    align-items: stretch;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+
+    .aurelius-classifications-search {
+        flex: 1 1 16rem;
+        min-width: 0;
+    }
+
+    .button {
+        flex: 0 0 auto;
+    }
+}
+
+@media screen and (max-width: 768px) {
+    .aurelius-classifications-controls {
+        width: 100%;
+
+        .aurelius-classifications-search,
+        .button {
+            flex: 1 1 100%;
+        }
+    }
+}

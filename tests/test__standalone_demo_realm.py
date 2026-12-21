@@ -43,7 +43,7 @@ def _client(realm: dict[str, Any], client_id: str) -> dict[str, Any]:
 
 @pytest.mark.covers(rules=["DMO-01", "SPC-02"])
 def test__the_realm_holds_the_server_client_and_its_roles(realm: dict[str, Any]) -> None:
-    """The realm is the Helm realm's name; the server's client holds the server's four roles, and the public
+    """The realm is the Helm realm's name; the server's client holds its six roles, and the public
     client's tokens carry them (DMO-01). The browser URIs name the host the stack serves, written out (SPC-02).
     """  # noqa: D205 - one sentence
     assert realm["realm"] == "aurelius-atlas"

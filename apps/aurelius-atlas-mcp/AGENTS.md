@@ -1,7 +1,7 @@
 # aurelius-atlas-mcp
 
 The MCP front door of the catalogue (increments 21.1–21.3, ADR 072): a FastMCP
-service over Streamable HTTP that answers twelve catalogue tools. This file
+service over Streamable HTTP that answers sixteen catalogue tools. This file
 covers wiring specific to this app; workspace-wide rules, including the
 conversion workflow, live in the root `AGENTS.md`.
 
@@ -26,7 +26,7 @@ auth=None, clients=None)` builds the issuer verifier, the two upstream pools,
   `AtlasClients` holds the two seeded clients; `relay()`/`upstream_tool_error()`
   map upstream errors to MCP tool errors that name the status (MCP-14).
 - `aurelius_atlas_mcp/tools.py` — `register_tools(mcp, clients, role_client,
-write_role)`: the twelve tools (MCP-04..MCP-13). Each builds a
+write_role, alias_role)`: the sixteen tools (MCP-04..MCP-13, MCP-39). Each builds a
   per-request client through `clients.atlas.with_token(bearer_token)` so the
   caller's own token travels upstream (MCP-03, DD-890), and projects answers
   compactly (DD-889).
@@ -56,7 +56,7 @@ write_role)`: the twelve tools (MCP-04..MCP-13). Each builds a
   infra and leaves it running (DD-223).
 - `sonar-project.properties` — key `aureliusenterprise_aurelius-atlas-mcp`
   (DD-897). `tests/` and `e2e/` are the tests paths.
-- `tests/` — the unit suite (36 tests, offline): a fake RSA issuer,
+- `tests/` — the unit suite (42 tests, offline): a fake RSA issuer,
   `FakeUpstream`/`call_tool` in `fake_upstream.py`, and a real MCP client
   session driven through an `ASGITransport` over the gated app (DD-892).
 
@@ -98,7 +98,9 @@ acting.
   `resource_access.<write_role_client>.roles` (default
   `aurelius-atlas-server`, the catalogue client — MCP-28, DD-898: Keycloak
   namespaces client roles per client, so the audience's entry never carries
-  it). A write tool must refuse before any upstream request (MCP-11).
+  it). A write tool must refuse before any upstream request (MCP-11). Type alias
+  writes use `may_manage_type_aliases` with `alias_role` (default
+  `atlas-aliases`, MCP-39).
 - There is deliberately **no** service identity, OTLP ingest identity, client
   secret, or circuit breaker in this app (ADR 072, DV-208, DD-890). Do not add
   a mint here; upstreams see only the caller's bearer token.

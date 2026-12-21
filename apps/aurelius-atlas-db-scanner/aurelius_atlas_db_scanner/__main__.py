@@ -103,6 +103,7 @@ async def _scan(settings: ScannerSettings) -> int:
                 door,
                 client.entity,
                 settings,
+                aliases=client.type_aliases,
                 schema_filter=settings.schema,
                 table_filter=settings.table,
                 dry_run=settings.dry_run,

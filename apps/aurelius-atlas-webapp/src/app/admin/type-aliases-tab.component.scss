@@ -1,0 +1,53 @@
+// The Type aliases tab (7.73): the toolbar, its controls, and the alias link.
+.aurelius-type-aliases-toolbar {
+    margin-bottom: 1rem;
+}
+
+// The search field and the create button sit side by side on wide screens
+// and share the full width on small screens.
+.aurelius-type-aliases-controls {
+    align-items: stretch;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+
+    .aurelius-type-aliases-search {
+        flex: 1 1 16rem;
+        min-width: 0;
+    }
+
+    .button {
+        flex: 0 0 auto;
+    }
+}
+
+@media screen and (max-width: 768px) {
+    .aurelius-type-aliases-controls {
+        width: 100%;
+
+        .aurelius-type-aliases-search,
+        .button {
+            flex: 1 1 100%;
+        }
+    }
+}
+
+// The alias is a link that opens the editor.
+.aurelius-type-alias-link {
+    background: none;
+    border: 0;
+    color: hsl(var(--bulma-link-h), var(--bulma-link-s), var(--bulma-link-l));
+    cursor: pointer;
+    font: inherit;
+    padding: 0;
+    text-align: left;
+
+    &:hover {
+        text-decoration: underline;
+    }
+
+    &:focus-visible {
+        outline: 2px solid hsl(var(--bulma-link-h), var(--bulma-link-s), var(--bulma-link-l));
+        outline-offset: 2px;
+    }
+}

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, model, output, signal } from "@angular/core";
-import { Modal } from "aurelius-atlas-ui";
+import { Holdable, Modal } from "aurelius-atlas-ui";
 
 import { ClassificationCombobox } from "../search/editor/classification-combobox.component";
 import { SOURCE_LOCALE } from "../search/meta/classification-names.store";
@@ -32,14 +32,14 @@ export interface ClassificationDraft {
  * it, so the dialog owns no server state.
  */
 @Component({
-    imports: [ClassificationCombobox, Modal],
+    imports: [ClassificationCombobox, Holdable, Modal],
     selector: "aurelius-atlas-webapp-classification-dialog",
     templateUrl: "./classification-dialog.component.html",
     styleUrl: "./classification-dialog.component.scss",
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClassificationDialog {
-    /** Whether the dialog shows; the X, Cancel, Escape, and a save close it. */
+    /** Whether the dialog shows; the X, Escape, and a save close it. */
     readonly active = model(false);
 
     /** Create a new classification, or rename an existing one (CLD-06). */
@@ -72,14 +72,29 @@ export class ClassificationDialog {
     /** Whether the page's save is under way: Save then waits. */
     readonly pending = input(false);
 
+    /** Whether the Delete button shows (CLD-10): edit mode only. */
+    readonly deleteShown = input(false);
+
+    /** How many entities carry the classification: Delete is disabled while above zero (CLD-10). */
+    readonly entityCount = input(0);
+
     /** The checked draft, when the person saves. */
     readonly saved = output<ClassificationDraft>();
+
+    /** The dialog was dismissed without saving (X, Escape). */
+    readonly cancelled = output<void>();
+
+    /** The person held Delete to confirm (CLD-10). */
+    readonly deleted = output<void>();
 
     /** The locale every other language falls back to, the one field that is required (CLD-07). */
     protected readonly sourceLocale = SOURCE_LOCALE;
 
     /** The names as typed, by locale. */
     protected readonly names = signal<Record<string, string>>({});
+
+    /** The fields the person has touched (typed in or left), so errors wait for them. */
+    protected readonly touched = signal<ReadonlySet<string>>(new Set());
 
     /** The entity types chosen, in the order chosen (CLD-18). */
     protected readonly chosenTypes = signal<readonly string[]>([]);
@@ -136,6 +151,28 @@ export class ClassificationDialog {
     /** The close control's accessible name. */
     protected readonly closeLabel = $localize`:@@classifications.dialog.close:Close`;
 
+    /** The Delete button's label (CLD-10). */
+    protected readonly deleteLabel = $localize`:@@classifications.admin.delete:Delete`;
+
+    /** The Delete button's hold, in seconds (CLD-10, EDT-19's shape). */
+    protected readonly deleteHoldSeconds: number = 3;
+
+    /** The Delete button's hold instruction (CLD-10, EDT-19's shape). */
+    protected readonly deleteTooltip =
+        this.deleteHoldSeconds === 1
+            ? $localize`:@@holdable.tooltip.single:Hold for ${this.deleteHoldSeconds}:seconds: second`
+            : $localize`:@@holdable.tooltip.plural:Hold for ${this.deleteHoldSeconds}:seconds: seconds`;
+
+    /** Whether Delete is disabled: entities carry the classification (CLD-10). */
+    protected readonly deleteDisabled = computed(() => this.entityCount() > 0 || this.pending());
+
+    /** The title of the disabled Delete (CLD-10): how many entities carry it. */
+    protected readonly deleteDisabledTitle = computed(() =>
+        this.entityCount() > 0
+            ? $localize`:@@classifications.admin.inUseCount:Carried by ${this.entityCount()}:count: entities`
+            : null,
+    );
+
     constructor() {
         // Each opening starts from the caller's names (CLD-09) and forgets an
         // edited internal name, so a cancelled draft never leaks into the next.
@@ -148,6 +185,7 @@ export class ClassificationDialog {
                 this.names.set({ ...this.initialNames() });
                 this.chosenTypes.set([...this.initialEntityTypes()]);
                 this.typedInternal.set(undefined);
+                this.touched.set(new Set());
             }
             previousActive = active;
         });
@@ -169,6 +207,25 @@ export class ClassificationDialog {
     }
 
     /**
+     * Whether a name field shows its problem: only after the person touched
+     * it, so a fresh dialog is clean (7.71).
+     * @param locale the field's locale
+     * @returns whether the field shows its problem
+     */
+    protected showsNameProblem(locale: string): boolean {
+        return this.touched().has(locale) && this.problems()[locale] !== undefined;
+    }
+
+    /**
+     * Whether the internal name field shows its problem: only after the
+     * person touched it, so a fresh dialog is clean (7.71).
+     * @returns whether the field shows its problem
+     */
+    protected showsInternalProblem(): boolean {
+        return this.touched().has("internal") && this.internalProblem() !== undefined;
+    }
+
+    /**
      * Take a name field's typed value.
      * @param locale the field's locale
      * @param event the input event
@@ -176,6 +233,7 @@ export class ClassificationDialog {
     protected setName(locale: string, event: Event): void {
         const value = (event.target as HTMLInputElement).value;
         this.names.update((names) => ({ ...names, [locale]: value }));
+        this.touched.update((touched) => new Set(touched).add(locale));
     }
 
     /**
@@ -185,6 +243,7 @@ export class ClassificationDialog {
      */
     protected setInternal(event: Event): void {
         this.typedInternal.set((event.target as HTMLInputElement).value.trim());
+        this.touched.update((touched) => new Set(touched).add("internal"));
     }
 
     /**
@@ -213,8 +272,19 @@ export class ClassificationDialog {
         this.saved.emit({ name: this.internal(), names: { ...this.names() }, entityTypes: [...this.chosenTypes()] });
     }
 
-    /** Close without saving. */
-    protected cancel(): void {
+    /**
+     * The Delete hold completed (CLD-10): hand the delete to the editor.
+     * @param confirmed whether the hold completed
+     */
+    protected deleteHeld(confirmed: boolean): void {
+        if (confirmed && !this.deleteDisabled()) {
+            this.deleted.emit();
+        }
+    }
+
+    /** The modal's X or Escape closed it: tell the editor to clear the outlet. */
+    protected onCancelRequested(): void {
         this.active.set(false);
+        this.cancelled.emit();
     }
 }

@@ -14,6 +14,7 @@ import json
 import secrets
 import time
 from collections.abc import AsyncIterator, Iterator
+from http import HTTPStatus
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
@@ -24,7 +25,7 @@ import pytest
 import pytest_asyncio
 from aurelius_atlas_db_scanner.__main__ import build_client
 from aurelius_atlas_db_scanner.settings import ENV_PREFIX, ScannerSettings
-from aurelius_atlas_server_client import AtlasClient, DeleteType
+from aurelius_atlas_server_client import AtlasClient, AtlasClientError, DeleteType, TypeAlias
 from psycopg import sql
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -193,7 +194,8 @@ def _scanner_claims(settings: Settings, keycloak: DockerCompose) -> dict[str, An
         stale_hint_on_refusal=True,
     )
     claims = _claims(str(answer["access_token"]))
-    if "atlas-write" not in str(claims.get("resource_access")):
+    roles = claims.get("resource_access", {}).get("aurelius-atlas-server", {}).get("roles", [])
+    if "atlas-write" not in roles or "atlas-aliases" not in roles:
         msg = SCANNER_MINT_HINT
         raise RuntimeError(msg)
     return claims
@@ -381,9 +383,47 @@ class Seeded:
     datasets, fields, processes, so reversing it tears the processes and fields down first.
     """
 
-    def __init__(self, client: AtlasClient) -> None:
+    def __init__(self, client: AtlasClient, aliases: AtlasClient | None = None) -> None:
         self._client = client
+        self._aliases = aliases or client
         self._guids: list[str] = []
+        self.alias_guids: set[str] = set()
+
+    async def find_or_create(self, type_name: str, alias: str) -> TypeAlias:
+        """Return an existing alias, or create and remember only this call's entry."""
+        normalized_type_name = type_name.strip()
+        normalized_alias = alias.strip().casefold()
+        listed = await self._aliases.type_aliases.list()
+        existing = next(
+            (
+                entry
+                for entry in listed.aliases
+                if entry.type_name == normalized_type_name and entry.alias.strip().casefold() == normalized_alias
+            ),
+            None,
+        )
+        if existing is not None:
+            return existing
+        try:
+            created = await self._aliases.type_aliases.create(type_name, alias)
+        except AtlasClientError as error:
+            if error.status_code != HTTPStatus.CONFLICT:
+                raise
+            listed = await self._aliases.type_aliases.list()
+            existing = next(
+                (
+                    entry
+                    for entry in listed.aliases
+                    if entry.type_name == normalized_type_name and entry.alias.strip().casefold() == normalized_alias
+                ),
+                None,
+            )
+            if existing is None:
+                raise
+            return existing
+        found = created.aliases[0]
+        self.alias_guids.add(found.guid)
+        return found
 
     def record(self, entities: list[Any], assigned: dict[str, str]) -> None:
         """Remember one written batch: every entity's real guid, build order kept."""
@@ -396,15 +436,21 @@ class Seeded:
         """Hard-delete every remembered entity, reversed (leaves first)."""
         if self._guids:
             await self._client.entity.delete_by_guids(list(reversed(self._guids)), delete_type=DeleteType.HARD)
+        for guid in self.alias_guids:
+            try:
+                await self._aliases.type_aliases.delete(guid)
+            except AtlasClientError as error:
+                if error.status_code != HTTPStatus.NOT_FOUND:
+                    raise
 
 
 @pytest_asyncio.fixture(loop_scope="function")
-async def cleanup(writer: AtlasClient) -> AsyncIterator[Seeded]:
+async def cleanup(writer: AtlasClient, scanner: AtlasClient) -> AsyncIterator[Seeded]:
     """What a test scanned onto the store; hard-deleted at its end (never left, never restarted).
 
     The names are zz-token-namespaced and self-cleaned, so the shared dev store keeps nothing
     between tests (DD-223).
     """
-    seeded = Seeded(writer)
+    seeded = Seeded(writer, scanner)
     yield seeded
     await seeded.purge()

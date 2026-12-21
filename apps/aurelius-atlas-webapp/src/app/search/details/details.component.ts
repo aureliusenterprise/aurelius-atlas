@@ -268,7 +268,7 @@ export class Details {
     protected readonly propertyCount = computed(() => this.properties().length);
 
     /**
-     * The badge's alias (DET-26, DD-371): `attributes.typeAlias` as a
+     * The badge's alias (DET-26, DD-371): the view's resolved `typeAlias` as a
      * non-empty string, for the header badge — the cards carry their own
      * alias from the store's card view.
      */

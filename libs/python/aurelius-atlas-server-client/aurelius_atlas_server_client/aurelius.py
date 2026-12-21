@@ -1,13 +1,13 @@
 """The Aurelius-native shapes of ``/api/aurelius/v1``, as the client's contract (CAV-01..CAV-04, DD-562).
 
 The shapes of the Aurelius-only endpoints — the semantic search's body, the rule
-vocabulary, one check kind, the rule validation's verdict, and the view search
-door's request and answer — are the server app's (``aurelius_atlas_server/models.py``),
-never Apache Atlas's, so the client cannot import them (DD-562). This module repeats
-them the way ``lineage.py`` repeats the lineage body (CL-12): the client and the
-server state the same wire shape, each in its own library, and each answer still
-arrives as a model. The view search's cards are the model library's ``EntityCard``
-models, reused whole (DD-309).
+vocabulary, one check kind, the rule validation's verdict, the type alias vocabulary,
+and the view search door's request and answer — are the server app's
+(``aurelius_atlas_server/models.py``), never Apache Atlas's, so the client cannot
+import them (DD-562). This module repeats them the way ``lineage.py`` repeats the
+lineage body (CL-12): the client and the server state the same wire shape, each in
+its own library, and each answer still arrives as a model. The view search's cards
+are the model library's ``EntityCard`` models, reused whole (DD-309).
 
 ``SemanticSearchParameters`` extends the model library's ``QuickSearchParameters``
 exactly as the server's does: quick search's parameters plus the ``mode``.
@@ -30,6 +30,33 @@ class SemanticSearchParameters(QuickSearchParameters):
     """
 
     mode: str = "semantic"
+
+
+class TypeAlias(AtlasModel):
+    """One alias in the context of its base entity type (7.72, TAL-02)."""
+
+    guid: str
+    type_name: str
+    alias: str
+
+
+class TypeAliasAnswer(AtlasModel):
+    """The tenant's curated type alias vocabulary (7.72, TAL-02)."""
+
+    aliases: list[TypeAlias] = Field(default_factory=list)
+
+
+class TypeAliasRequest(AtlasModel):
+    """The body of a type alias create (7.72, TAL-03)."""
+
+    type_name: str = ""
+    alias: str = ""
+
+
+class TypeAliasRenameRequest(AtlasModel):
+    """The body of a type alias rename (7.73, TAL-10)."""
+
+    alias: str = ""
 
 
 class QualityKind(AtlasModel):

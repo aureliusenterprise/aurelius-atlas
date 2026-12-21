@@ -47,6 +47,9 @@ async def search(
     # refusals answer VIEW_REFUSED through the error handler (AVR-13).
     weight = settings.hybrid_vector_weight if mode == "hybrid" else 1.0
     # The store fills each card's propagated tags with one batched read of the page (VDR-12, DD-836).
-    return await ViewSearchEngine(found.documents, found.registry, found.entity_store).search(
-        {} if body is None else body, vector=vector, weight=weight
+    type_aliases = (
+        await found.type_aliases.cached() if is_access_allowed(authorized, AtlasPrivilege.TYPE_ALIAS_READ) else None
     )
+    return await ViewSearchEngine(
+        found.documents, found.registry, found.entity_store, type_aliases=type_aliases
+    ).search({} if body is None else body, vector=vector, weight=weight)

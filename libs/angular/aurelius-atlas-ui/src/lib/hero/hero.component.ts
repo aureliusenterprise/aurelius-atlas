@@ -51,4 +51,10 @@ export class Hero {
      * caller localises it, like the tab labels themselves (DD-136).
      */
     readonly navigationLabel = input<string>();
+
+    /**
+     * The foot strip's ARIA role. A page whose foot holds tabs passes
+     * `tablist`; a plain navigation strip leaves it unset.
+     */
+    readonly navigationRole = input<"tablist" | undefined>(undefined);
 }

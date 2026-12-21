@@ -22,8 +22,8 @@ project; workspace-wide rules live in the root `AGENTS.md`.
   dev asset has had it since 6.1a/DD-250, so it lands in **both** assets and
   its `${ATLAS_SERVER_CLIENT_SECRET}` env is not realm-gated (unlike
   grafana's); the umbrella's `<release>-server-client` feeds it (CHT-109).
-  6.2c gives it the four `atlas-*` roles and their scope mapping into
-  `aurelius`, equal to the dev asset's (DD-300); no one holds them until an
+  6.2c gives it the `atlas-*` roles and their scope mapping into
+  `aurelius`, equal to the dev asset's (DD-300, 7.72); no one holds them until an
   operator grants them, so a fresh cluster refuses every Atlas request.
 - `themes/aurelius/` — the Aurelius login and account theme (9.5e, SKT-01..05),
   the **single authored source**: the standalone stack mounts it, and the
@@ -157,8 +157,8 @@ nx up aurelius-atlas-infra-keycloak      # decrypt + build + observability, wait
   `adminEventsExpiration` attribute, RET-06) are stated on the Data Archiving
   page; change both together. An existing realm keeps its own (import skips it).
 - Tenancy (15.5a, ADR 063): every realm turns organizations on and carries the
-  realm role `atlas-operator` and the organization `operators` with its four
-  groups `atlas-read`/`-write`/`-types`/`-admin` at fixed ids, distinct per
+  realm role `atlas-operator` and the organization `operators` with its six
+  role groups at fixed ids, distinct per
   realm (RLM-01). A member's organization groups are listed under the member,
   by group id; a group can't list its members on import. The server's and
   the webapp's clients carry the Organization Group Membership mapper with
@@ -176,13 +176,15 @@ nx up aurelius-atlas-infra-keycloak      # decrypt + build + observability, wait
   `<release>-provisioning-client`.
 - The platform admin client `aurelius-atlas-admin` (DD-666) is in every
   realm, the same in dev and the chart: a confidential service account
-  holding the four roles of the server's client, so a client-credentials
-  token drives import/export/purge/audits with no human sign-in and no
-  Keycloak change. In the dev realm its account is a member of `operators`
-  in the four matching groups (RLM-04), which tenants-on needs. Its secret
+  holding all six roles of the server's client, so a client-credentials
+  token drives import/export/purge/audits and alias administration with no
+  human sign-in and no Keycloak change. In the dev realm its account is a
+  member of `operators` in the six matching groups (RLM-04), which
+  tenants-on needs. Its secret
   is `ATLAS_ADMIN_CLIENT_SECRET` in `.env.enc`; the chart's is
-  `<release>-admin-client`. The scanner clients (12.2/12.7/13.1/13.3)
-  carry read/write only; never widen one past what its job does.
+  `<release>-admin-client`. The database and Kafka scanners also hold
+  `atlas-aliases` so they can resolve or create their vocabulary entries.
+  Never widen another scanner past what its job does.
 
 ## Helm chart
 

@@ -72,6 +72,7 @@ from aurelius_atlas_core.stored_classification import StoredClassification
 from aurelius_atlas_core.stored_entity import StoredEntity
 from aurelius_atlas_core.stored_relationship import StoredRelationship
 from aurelius_atlas_core.stored_task import StoredTask
+from aurelius_atlas_core.type_alias_store import StoredTypeAlias
 from aurelius_atlas_core.view_derivation import read_ends, read_propagations, view_of
 
 PLACEHOLDER = "-1"
@@ -216,15 +217,16 @@ class RewindStore:
         classification_changes: Sequence[ClassificationChange] = (),
         task_changes: Sequence[TaskChange] = (),
         *,
-        notify: bool = True,  # noqa: ARG002 - a write through this wrapper always waits for flush
+        notify: bool = True,
     ) -> None:
         """Record what is about to change, then write through the real store without waking it (DD-590, WRS-08).
 
         The wake the real store would give is held back (``_quiet``); ``flush`` gives it once the apply succeeds,
         and a rolled-back apply drops it (DD-777). A new task among the changes is remembered so the task
-        listeners are woken too (DD-080). ``notify`` is accepted for the contract and has no effect: a write
-        through this wrapper always waits for ``flush``.
+        listeners are woken too (DD-080). The protocol's ``notify`` argument is discarded: a write through this
+        wrapper always waits for ``flush``.
         """
+        del notify
         await self._record_entities([change.entity.guid for change in changes])
         await self._record_linked(
             LinkedKind.RELATIONSHIP, [change.relationship.guid for change in relationship_changes]
@@ -402,6 +404,7 @@ class ViewMutationDoor:
         notifier: EntityChangeNotifier | None = None,
         tasks: bool = False,
         unsafe_reparent: bool = False,
+        type_aliases: list[StoredTypeAlias] | None = None,
     ) -> None:
         self._store = store
         self._user = user
@@ -409,6 +412,7 @@ class ViewMutationDoor:
         self._notifier = notifier
         self._tasks = tasks
         self._unsafe_reparent = unsafe_reparent
+        self._type_aliases = type_aliases
 
     async def apply(self, body: object) -> EntityView:
         """Apply the view and answer the entity's live view: derived fresh, ``updateTime`` new (AVW-07).
@@ -496,7 +500,13 @@ class ViewMutationDoor:
             return ViewVersionConflictError(_bare_view(current.entity).model_copy(update={"stale": False}))
         ends = await read_ends(self._store, current.entity, stored_type)
         propagated = await read_propagations(self._store, current.entity)
-        view = view_of(current.entity, stored_type, ends=ends, propagated=propagated)
+        view = view_of(
+            current.entity,
+            stored_type,
+            ends=ends,
+            propagated=propagated,
+            type_aliases=self._type_aliases,
+        )
         return ViewVersionConflictError(view.model_copy(update={"stale": False}))
 
     async def _write_sets(
@@ -762,7 +772,13 @@ class ViewMutationDoor:
             raise AtlasError(AtlasErrorCode.INTERNAL_ERROR, f"the type {found.entity.type_name} of entity {guid}")
         ends = await read_ends(self._store, found.entity, entity_type)
         propagated = await read_propagations(self._store, found.entity)
-        return view_of(found.entity, entity_type, ends=ends, propagated=propagated).model_copy(update={"stale": False})
+        return view_of(
+            found.entity,
+            entity_type,
+            ends=ends,
+            propagated=propagated,
+            type_aliases=self._type_aliases,
+        ).model_copy(update={"stale": False})
 
 
 def _is_pair(

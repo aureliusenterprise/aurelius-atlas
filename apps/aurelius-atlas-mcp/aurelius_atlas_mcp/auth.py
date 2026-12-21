@@ -150,3 +150,14 @@ def may_write(claims: dict, role_client: str, write_role: str) -> bool:
     if not write_role:
         return True
     return write_role in token_roles(claims, role_client)
+
+
+def may_manage_type_aliases(claims: dict, role_client: str, alias_role: str) -> bool:
+    """Whether the caller may manage the tenant's type alias vocabulary (7.72, TAL-06).
+
+    The server gates every alias route on ``atlas-aliases``, not ``atlas-write``. An
+    empty role disables the gate, the same development-only posture as ``may_write``.
+    """
+    if not alias_role:
+        return True
+    return alias_role in token_roles(claims, role_client)

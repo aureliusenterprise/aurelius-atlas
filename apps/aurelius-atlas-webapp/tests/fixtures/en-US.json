@@ -46,7 +46,11 @@
             "failed": "The change could not be saved. Please try again.",
             "entityTypesInUse": "Entities of a type this list leaves out carry this classification. Keep their types, or remove the classification from them first.",
             "allEntityTypes": "All",
-            "appliesTo": "Applies to"
+            "appliesTo": "Applies to",
+            "searchPlaceholder": "Filter classifications...",
+            "search": "Filter",
+            "clearFilter": "Clear filter",
+            "noMatches": "No classifications match the filter."
         },
         "dialog": {
             "createTitle": "New classification",
@@ -957,5 +961,41 @@
     "systems": "Systems",
     "typename": "Type Name",
     "updatedAt": "Updated at",
-    "version": "Version"
+    "version": "Version",
+    "admin": {
+        "title": "Admin",
+        "tab": {
+            "classifications": "Classifications",
+            "typeAliases": "Type aliases"
+        },
+        "typeAliases": {
+            "title": "Type aliases",
+            "placeholder": "Add an alias...",
+            "add": "Add alias",
+            "loading": "Loading type aliases…",
+            "empty": "There are no type aliases yet.",
+            "unresolved": "The current alias is not in the vocabulary.",
+            "alias": "Alias",
+            "actions": "Actions",
+            "remove": "Remove",
+            "failed": "The alias could not be saved. Please try again.",
+            "create": "New type alias",
+            "searchPlaceholder": "Filter type aliases...",
+            "search": "Filter",
+            "clearFilter": "Clear filter",
+            "noMatches": "No type aliases match the filter.",
+            "dialog": {
+                "createTitle": "New type alias",
+                "editTitle": "Edit type alias",
+                "alias": "Alias",
+                "type": "Base type",
+                "typeRequired": "A base type is required.",
+                "required": "An alias is required.",
+                "tooLong": "The alias must be at most 200 characters.",
+                "taken": "Another type alias already has this name.",
+                "hint": "The friendly name shown on an entity's badge. Compared ignoring case."
+            }
+        },
+        "navigation": "Admin sections"
+    }
 }

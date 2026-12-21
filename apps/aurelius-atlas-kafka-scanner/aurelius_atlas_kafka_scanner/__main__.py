@@ -133,6 +133,7 @@ async def _scan(settings: ScannerSettings) -> int:
             registry,
             client.entity,
             settings,
+            aliases=client.type_aliases,
             topic_filter=settings.topic,
             dry_run=settings.dry_run,
         )

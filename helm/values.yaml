@@ -279,7 +279,7 @@ secrets:
         # The platform admin service client's secret (DD-666) → Secret
         # <release>-admin-client, key client-secret. Read by the realm import
         # (${ATLAS_ADMIN_CLIENT_SECRET}); its client-credentials token carries
-        # the four server roles and drives the admin operations without a
+        # all six server roles and drives the admin operations without a
         # human sign-in. Read it from the Secret to call the API as the
         # platform.
         clientSecret: ""

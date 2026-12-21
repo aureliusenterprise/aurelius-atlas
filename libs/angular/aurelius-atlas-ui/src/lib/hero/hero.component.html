@@ -33,7 +33,11 @@
         </div>
     </div>
     <div class="hero-foot">
-        <nav class="tabs is-boxed is-fullwidth navigation" [attr.aria-label]="navigationLabel() ?? null">
+        <nav
+            class="tabs is-boxed is-fullwidth navigation"
+            [attr.role]="navigationRole() ?? null"
+            [attr.aria-label]="navigationLabel() ?? null"
+        >
             <div class="container">
                 <ul>
                     <ng-content select="[navigation]"></ng-content>

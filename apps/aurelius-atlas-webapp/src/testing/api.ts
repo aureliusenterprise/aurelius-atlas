@@ -52,6 +52,9 @@ export const ATLAS_SEARCH_URL = "/api/atlas/v2/search/basic";
 /** The view-family search door (VSR-01, ADR 064). */
 export const SEARCH_URL = "/api/aurelius/v1/search";
 
+/** The tenant's curated type alias vocabulary (TAL-02). */
+export const TYPE_ALIASES_URL = "/api/aurelius/v1/type-aliases";
+
 /** The server's tenancy answer (TNW-01). */
 export const TENANCY_URL = "/api/aurelius/v1/tenancy";
 

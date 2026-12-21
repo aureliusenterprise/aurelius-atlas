@@ -1,0 +1,88 @@
+<!--
+  The Classifications tab (7.71): the tenant's classifications as page content.
+  One row per classification, sorted by its shown name, with its stored name
+  per language, the types it applies to, and its entity count. The search
+  field filters the table by internal name and localized names. The internal
+  name is a link that opens the routed classification editor; Delete lives in
+  the editor, as it does for entities.
+-->
+<div class="box aurelius-classifications">
+    @if (store.error(); as message) {
+        <div class="notification is-danger is-light" role="alert">
+            <button
+                type="button"
+                class="delete"
+                aria-label="Dismiss"
+                i18n-aria-label="@@classifications.admin.dismiss"
+                (click)="store.dismissError()"
+            ></button>
+            {{ message }}
+        </div>
+    }
+
+    <div class="level aurelius-classifications-toolbar">
+        <div class="level-left">
+            <h2 class="title is-3" i18n="@@classifications.admin.title">Classifications</h2>
+        </div>
+        <div class="level-right aurelius-classifications-controls">
+            <aurelius-atlas-ui-search-field
+                class="aurelius-classifications-search"
+                [(query)]="query"
+                [placeholder]="searchPlaceholder"
+                [submitLabel]="searchLabel"
+                [clearLabel]="clearLabel"
+                [withSubmitButton]="false"
+            ></aurelius-atlas-ui-search-field>
+            <button
+                type="button"
+                class="button is-primary"
+                (click)="openCreate()"
+                i18n="@@classifications.admin.create"
+            >
+                New classification
+            </button>
+        </div>
+    </div>
+
+    @if (!store.loaded()) {
+        <p class="has-text-grey" i18n="@@classifications.admin.loading">Loading classifications…</p>
+    } @else if (store.rows().length === 0) {
+        <p class="has-text-grey" i18n="@@classifications.admin.empty">There are no classifications yet.</p>
+    } @else if (tableRows().length === 0) {
+        <p class="has-text-grey">{{ noMatches }}</p>
+    } @else {
+        <aurelius-atlas-ui-sortable-table [rows]="tableRows()" [rowsSelectable]="false" [pageSize]="1000">
+            <ng-template aurelius-atlas-ui-table-column [sortBy]="'name'" [isNarrow]="true">
+                <span i18n="@@classifications.admin.internalName">Internal name</span>
+            </ng-template>
+            @for (locale of store.locales; track locale) {
+                <ng-template aurelius-atlas-ui-table-column [sortBy]="localeSortKey(locale)">
+                    <span [attr.lang]="locale">{{ languageName(locale) }}</span>
+                </ng-template>
+            }
+            <ng-template aurelius-atlas-ui-table-column>
+                <span i18n="@@classifications.admin.appliesTo">Applies to</span>
+            </ng-template>
+            <ng-template aurelius-atlas-ui-table-column [sortBy]="'count'">
+                <span i18n="@@classifications.admin.entities">Entities</span>
+            </ng-template>
+            <ng-template aurelius-atlas-ui-table-row let-row>
+                <td class="is-family-monospace" [attr.data-classification]="row.name">
+                    <button type="button" class="aurelius-classification-link" (click)="openRename(row)">
+                        {{ row.name }}
+                    </button>
+                </td>
+                @for (locale of store.locales; track locale) {
+                    <td [attr.lang]="locale">{{ row.names[locale] ?? "" }}</td>
+                }
+                <td class="aurelius-classification-applies-to">
+                    @for (name of appliesTo(row); track name; let last = $last) {
+                        <span class="aurelius-classification-type">{{ name }}{{ last ? "" : "," }}</span
+                        >{{ last ? "" : " " }}
+                    }
+                </td>
+                <td class="has-text-right aurelius-classification-count">{{ row.count }}</td>
+            </ng-template>
+        </aurelius-atlas-ui-sortable-table>
+    }
+</div>

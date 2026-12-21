@@ -32,7 +32,14 @@ from fake_issuer import FakeIssuer
 from fastapi import FastAPI
 
 S = "aurelius_atlas_server.tenant_stores"
-EVERY_GROUP = ["/atlas-read", "/atlas-write", "/atlas-types", "/atlas-admin"]
+EVERY_GROUP = [
+    "/atlas-read",
+    "/atlas-write",
+    "/atlas-types",
+    "/atlas-admin",
+    "/atlas-classifications",
+    "/atlas-aliases",
+]
 TYPEDEFS = "/api/atlas/v2/types/typedefs"
 TYPEDEF = "/api/atlas/v2/types/typedef/name"
 ENTITY = "/api/atlas/v2/entity"

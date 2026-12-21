@@ -6,16 +6,17 @@ Streamable HTTP instead of learning the raw REST surface
 ([ADR 072](../../docs/architecture/adr/072-the-catalogue-answers-agents-through-mcp.md),
 increment [21.1](specs/21-1-mcp-api/spec.md)).
 
-The app holds no catalogue logic of its own. Twelve thin tools forward to the
+The app holds no catalogue logic of its own. Sixteen thin tools forward to the
 Atlas server and the validate-entity API through the client libraries:
 `search_entities`, `get_entity`, `get_lineage`, `search_glossary`, `get_type`,
-`list_types`, `save_entity`, `add_classifications`, `remove_classification`,
-`delete_entity`, `validate_entity`, and `server_status` (MCP-04). Every call
-carries the **caller's own** bearer token — the app never signs with a service
-identity — so the catalogue sees the person behind the agent (MCP-03,
-[DV-208](../../docs/architecture/conversion/deviations.md)). A missing or bad
-token is refused before any tool runs (MCP-02), and a write tool refuses unless
-the token carries the `atlas-write` role (MCP-11).
+`list_types`, `list_type_aliases`, `create_type_alias`, `rename_type_alias`,
+`delete_type_alias`, `save_entity`, `add_classifications`,
+`remove_classification`, `delete_entity`, `validate_entity`, and `server_status`
+(MCP-04). Every call carries the **caller's own** bearer token — the app never
+signs with a service identity — so the catalogue sees the person behind the agent
+(MCP-03, [DV-208](../../docs/architecture/conversion/deviations.md)). A missing or
+bad token is refused before any tool runs (MCP-02). Entity write tools require
+`atlas-write` (MCP-11); type alias write tools require `atlas-aliases` (MCP-39).
 
 ## Surface
 

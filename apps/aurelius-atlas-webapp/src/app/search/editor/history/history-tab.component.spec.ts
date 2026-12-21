@@ -37,7 +37,9 @@ import {
     stateAuditEvent,
 } from "../../../../testing/editor-testing";
 
-describe("EntityEditor history tab (HST-01..HST-09)", () => {
+// Non-isolated tests share a worker: the class-order sweep can block this
+// file past Vitest's 5s default on CI.
+describe("EntityEditor history tab (HST-01..HST-09)", { timeout: 15_000 }, () => {
     it("the edit drawer carries the Entity/History tab pair, create does not (HST-01)", () => {
         const { fixture, compiled, httpMock } = setup();
         arrive(fixture, httpMock);

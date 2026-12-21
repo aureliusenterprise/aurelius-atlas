@@ -16,7 +16,9 @@ import json
 import re
 import time
 from collections.abc import Awaitable, Callable
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, cast
+from unittest.mock import AsyncMock
 
 import pytest
 from aurelius_atlas_kafka_scanner.cluster import BrokerUnreachableError, KafkaCluster
@@ -26,7 +28,7 @@ from aurelius_atlas_kafka_scanner.scan import ScanDoor, ScanReport, run_scan
 from aurelius_atlas_kafka_scanner.settings import ScannerSettings
 from aurelius_atlas_model.audit import EntityAuditActionV2
 from aurelius_atlas_model.instance import AtlasEntitiesWithExtInfo, AtlasEntity, EntityMutationResponse
-from aurelius_atlas_server_client import AtlasClient
+from aurelius_atlas_server_client import AtlasClient, AtlasClientError, TypeAlias, TypeAliasAnswer
 from conftest import Seeded
 
 ORDER_AVRO = json.dumps(
@@ -59,6 +61,13 @@ def _attributes(entity: AtlasEntity) -> dict[str, Any]:
     return dict(entity.attributes or {})
 
 
+def _seeded(aliases: SimpleNamespace) -> tuple[Seeded, AsyncMock]:
+    """Build cleanup with fake vocabulary and entity doors, without a server."""
+    delete_entities = AsyncMock()
+    client = SimpleNamespace(type_aliases=aliases, entity=SimpleNamespace(delete_by_guids=delete_entities))
+    return Seeded(cast("AtlasClient", client)), delete_entities
+
+
 class _RecordingDoor(ScanDoor):
     """The scanner's write door, with what it wrote handed to cleanup (DD-223's self-clean).
 
@@ -76,6 +85,10 @@ class _RecordingDoor(ScanDoor):
         response = await self._scanner.entity.create_or_update_bulk(entities)
         self._cleanup.record(list(entities.entities or []), dict(response.guid_assignments or {}))
         return response
+
+    async def find_or_create(self, type_name: str, alias: str) -> TypeAlias:
+        """Resolve an alias through the scanner's own vocabulary client and record new entries."""
+        return await self._cleanup.find_or_create(type_name, alias)
 
 
 async def _found(writer: AtlasClient, type_name: str, qualified_name: str) -> AtlasEntity | None:
@@ -125,6 +138,7 @@ async def _scan(
             registry,
             _RecordingDoor(scanner, cleanup),
             settings,
+            aliases=None if dry_run else _RecordingDoor(scanner, cleanup),
             dry_run=dry_run,
         )
     finally:
@@ -211,11 +225,15 @@ async def test__the_scanners_own_token_writes_the_tree_and_the_audit_names_it(
     orders_entity = await _wait_for(writer, "m4i_dataset", orders_qn)
     await _wait_for(writer, "m4i_dataset", payments_qn)
 
-    # KSA-03: the stored entities answer the badge alias, so every screen reads Kafka where the
-    # metamodel says Collection and Dataset (MMS-09). The System holds none: the read answers it
-    # None among the declared attributes, so its badge stays System.
-    assert _attributes(collection)["typeAlias"] == "Kafka Cluster"
-    assert _attributes(orders_entity)["typeAlias"] == "Kafka Topic"
+    aliases = (await scanner.type_aliases.list()).aliases
+    collection_alias = next(
+        entry for entry in aliases if entry.type_name == "m4i_collection" and entry.alias == "Kafka Cluster"
+    )
+    dataset_alias = next(
+        entry for entry in aliases if entry.type_name == "m4i_dataset" and entry.alias == "Kafka Topic"
+    )
+    assert _attributes(collection)["typeAlias"] == collection_alias.guid
+    assert _attributes(orders_entity)["typeAlias"] == dataset_alias.guid
     assert _attributes(system).get("typeAlias") is None
 
     city_qn = join_qualified(orders_qn, "address", "city")
@@ -443,3 +461,41 @@ def test__a_wrong_secret_fails_the_run_naming_the_bootstrap_list(
             cluster.external_topics()
     finally:
         cluster.close()
+
+
+# impact=minor, likelihood=low (mock-only cleanup ownership check; no shared services)
+@pytest.mark.low
+@pytest.mark.covers("conftest.Seeded.find_or_create", "conftest.Seeded.purge", rules=["TGA-02"])
+async def test__seeded_owns_only_aliases_it_created_and_tolerates_an_already_removed_entry() -> None:
+    """Existing and conflicted aliases stay unowned; only this call's create is purged."""
+    existing = TypeAlias(guid="existing", type_name="m4i_dataset", alias="Kafka Topic")
+    created = TypeAlias(guid="created", type_name="m4i_collection", alias="Kafka Cluster")
+    aliases = SimpleNamespace(
+        list=AsyncMock(
+            side_effect=[
+                TypeAliasAnswer(aliases=[existing]),
+                TypeAliasAnswer(aliases=[]),
+                TypeAliasAnswer(aliases=[]),
+                TypeAliasAnswer(aliases=[existing]),
+            ]
+        ),
+        create=AsyncMock(
+            side_effect=[
+                TypeAliasAnswer(aliases=[created]),
+                AtlasClientError(409, None),
+            ]
+        ),
+        delete=AsyncMock(side_effect=[AtlasClientError(404, None)]),
+    )
+    seeded, delete_entities = _seeded(aliases)
+
+    assert await seeded.find_or_create("m4i_dataset", " kafka topic ") == existing
+    assert seeded.alias_guids == set()
+    assert await seeded.find_or_create("m4i_collection", "Kafka Cluster") == created
+    assert seeded.alias_guids == {"created"}
+    assert await seeded.find_or_create("m4i_dataset", "Kafka Topic") == existing
+    assert seeded.alias_guids == {"created"}
+
+    await seeded.purge()
+    aliases.delete.assert_awaited_once_with("created")
+    delete_entities.assert_not_awaited()

@@ -17,6 +17,7 @@ import { nameDisplay } from "./meta/type-display";
 import { TYPE_ICONS } from "./meta/type-icons";
 import { type AlertNotice } from "./shared/alert-on-failure";
 import { ReadIntoSignals } from "./shared/read-into-signals";
+import { sameTypeAliasGuid } from "./shared/type-alias";
 
 /** The door's type-facet key (VSR-06) — the one facet the screen filters on (DD-426). */
 const TYPE_FACET = "typeName";
@@ -64,22 +65,31 @@ type TypeRow = {
     readonly count: number;
 };
 
-/** An alias facet pair with its last-seen count (SDX-12's seen row): the door's `{value, count, typeName}`. */
+/** An alias facet pair with its last-seen count (SDX-12's seen row): the door's `{value, count, typeName, guid?}`. */
 type AliasRow = {
     readonly alias: string;
+    readonly guid?: string;
     readonly typeName: string;
     readonly count: number;
 };
 
-/** A ticked alias row: the pair it filters (SDX-14) — the alias and the type whose entities carry it. */
+/** A ticked alias row: the pair it filters (SDX-14) — the display value and the type whose entities carry it. */
 type AliasPair = {
     readonly alias: string;
+    readonly guid?: string;
     readonly typeName: string;
 };
 
-/** The pair's key in the seen set: an alias is never merged across types (SDX-13, DD-973). */
-function pairKey(alias: string, typeName: string): string {
-    return `${typeName}\u0000${alias}`;
+function sameAlias(
+    left: { alias: string; typeName: string; guid?: string },
+    right: { alias: string; typeName: string; guid?: string },
+): boolean {
+    return (
+        left.typeName === right.typeName &&
+        (left.guid !== undefined && right.guid !== undefined
+            ? sameTypeAliasGuid(left.guid, right.guid)
+            : left.alias === right.alias)
+    );
 }
 
 /**
@@ -217,7 +227,7 @@ export class SearchStore {
         // without a type facet still shows them (SDX-11's title rule does not hide them).
         if (rows.length > 0 || typeAsked || aliases.length > 0) {
             const selected = this.typeSelection();
-            const ticked = new Set(this.aliasSelection().map((pair) => pairKey(pair.alias, pair.typeName)));
+            const selectedAliases = this.aliasSelection();
             views.push({
                 key: TYPE_FACET,
                 title: FACET_TITLES[TYPE_FACET],
@@ -237,8 +247,9 @@ export class SearchStore {
                         value: row.alias,
                         label: `${row.alias} (${nameDisplay(row.typeName) ?? row.typeName})`,
                         count: row.count,
-                        checked: ticked.has(pairKey(row.alias, row.typeName)),
+                        checked: selectedAliases.some((pair) => sameAlias(pair, row)),
                         aliasOfType: row.typeName,
+                        guid: row.guid,
                     })),
                 ],
             });
@@ -357,15 +368,16 @@ export class SearchStore {
      * @param checked the checkbox's new state
      * @param aliasOfType the type an alias row belongs to, absent on a type row
      */
-    toggleType(value: string, checked: boolean, aliasOfType?: string): void {
+    toggleType(value: string, checked: boolean, aliasOfType?: string, guid?: string): void {
         if (aliasOfType === undefined) {
             const selected = this.typeSelection();
             const left = selected.filter((name) => name !== value);
             this.typeSelection.set(checked ? [...left, value] : left);
         } else {
             const pairs = this.aliasSelection();
-            const wanted = { alias: value, typeName: aliasOfType };
-            const left = pairs.filter((pair) => !(pair.alias === value && pair.typeName === aliasOfType));
+            const current = pairs.find((pair) => sameAlias(pair, { alias: value, guid, typeName: aliasOfType }));
+            const wanted = { alias: value, guid: guid ?? current?.guid, typeName: aliasOfType };
+            const left = pairs.filter((pair) => pair !== current);
             this.aliasSelection.set(checked ? [...left, wanted] : left);
         }
         this.restart(false);
@@ -435,7 +447,17 @@ export class SearchStore {
         for (const pair of aliases) {
             // An alias tick is its own leg of the `any`: the entity's type must be the pair's type and
             // its alias the pair's alias, so a tick answers exactly that pair and no other (SDX-14).
-            legs.push({ all: [{ typeAlias: pair.alias }, { typeName: pair.typeName }] });
+            legs.push({
+                all: [
+                    {
+                        typeAlias:
+                            pair.guid !== undefined && !sameTypeAliasGuid(pair.guid, pair.alias)
+                                ? [pair.guid, pair.alias]
+                                : pair.alias,
+                    },
+                    { typeName: pair.typeName },
+                ],
+            });
         }
         return {
             query: this.queryText(),
@@ -551,16 +573,15 @@ export class SearchStore {
                 typeof entry.typeName === "string" &&
                 Object.hasOwn(TYPE_ICONS, entry.typeName),
         );
-        const freshPairs = new Set(freshAliases.map((entry) => pairKey(`${entry.value}`, `${entry.typeName}`)));
-        const keptAliases = this.aliasRows().filter((row) => !freshPairs.has(pairKey(row.alias, row.typeName)));
-        this.aliasRows.set([
-            ...freshAliases.map((entry) => ({
-                alias: `${entry.value}`,
-                typeName: `${entry.typeName}`,
-                count: entry.count,
-            })),
-            ...keptAliases,
-        ]);
+        const previousAliases = this.aliasRows();
+        const freshRows = freshAliases.map((entry) => ({
+            alias: `${entry.value}`,
+            guid: entry.guid,
+            typeName: `${entry.typeName}`,
+            count: entry.count,
+        }));
+        const keptAliases = previousAliases.filter((row) => !freshRows.some((fresh) => sameAlias(fresh, row)));
+        this.aliasRows.set([...freshRows, ...keptAliases]);
         this.facetKeys.set(Object.keys(facets));
         this.otherFacets.set(
             Object.entries(facets)

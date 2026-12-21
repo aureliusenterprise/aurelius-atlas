@@ -107,6 +107,146 @@
         <target>Term verwijderd</target>
         <note priority="1" from="description">Aurelius dictionary key: TERM_DELETE</note>
       </trans-unit>
+      <trans-unit id="admin.navigation" datatype="html">
+        <source>Admin sections</source>
+        <target>Beheersecties</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.navigation</note>
+      </trans-unit>
+      <trans-unit id="admin.tab.classifications" datatype="html">
+        <source>Classifications</source>
+        <target>Classificaties</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.tab.classifications</note>
+      </trans-unit>
+      <trans-unit id="admin.tab.typeAliases" datatype="html">
+        <source>Type aliases</source>
+        <target>Type-aliassen</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.tab.typeAliases</note>
+      </trans-unit>
+      <trans-unit id="admin.title" datatype="html">
+        <source>Admin</source>
+        <target>Beheer</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.title</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.actions" datatype="html">
+        <source>Actions</source>
+        <target>Acties</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.actions</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.add" datatype="html">
+        <source>Add alias</source>
+        <target>Alias toevoegen</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.add</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.alias" datatype="html">
+        <source>Alias</source>
+        <target>Alias</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.alias</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.clearFilter" datatype="html">
+        <source>Clear filter</source>
+        <target>Filter wissen</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.clearFilter</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.create" datatype="html">
+        <source>New type alias</source>
+        <target>Nieuwe type-alias</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.create</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.dialog.alias" datatype="html">
+        <source>Alias</source>
+        <target>Alias</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.dialog.alias</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.dialog.createTitle" datatype="html">
+        <source>New type alias</source>
+        <target>Nieuwe type-alias</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.dialog.createTitle</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.dialog.editTitle" datatype="html">
+        <source>Edit type alias</source>
+        <target>Type-alias bewerken</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.dialog.editTitle</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.dialog.hint" datatype="html">
+        <source>The friendly name shown on an entity's badge. Compared ignoring case.</source>
+        <target>De vriendelijke naam die op het badge van een entiteit wordt getoond. Vergeleken zonder hoofdlettergevoeligheid.</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.dialog.hint</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.dialog.required" datatype="html">
+        <source>An alias is required.</source>
+        <target>Een alias is verplicht.</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.dialog.required</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.dialog.taken" datatype="html">
+        <source>Another type alias already has this name.</source>
+        <target>Een andere type-alias heeft deze naam al.</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.dialog.taken</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.dialog.tooLong" datatype="html">
+        <source>The alias must be at most 200 characters.</source>
+        <target>De alias mag maximaal 200 tekens bevatten.</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.dialog.tooLong</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.dialog.type" datatype="html">
+        <source>Base type</source>
+        <target>Basistype</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.dialog.type</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.dialog.typeRequired" datatype="html">
+        <source>A base type is required.</source>
+        <target>Een basistype is verplicht.</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.dialog.typeRequired</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.empty" datatype="html">
+        <source>There are no type aliases yet.</source>
+        <target>Er zijn nog geen type-aliassen.</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.empty</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.failed" datatype="html">
+        <source>The alias could not be saved. Please try again.</source>
+        <target>De alias kon niet worden opgeslagen. Probeer het opnieuw.</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.failed</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.loading" datatype="html">
+        <source>Loading type aliases…</source>
+        <target>Type-aliassen laden…</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.loading</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.noMatches" datatype="html">
+        <source>No type aliases match the filter.</source>
+        <target>Geen type-aliassen komen overeen met het filter.</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.noMatches</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.placeholder" datatype="html">
+        <source>Add an alias...</source>
+        <target>Voeg een alias toe...</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.placeholder</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.remove" datatype="html">
+        <source>Remove</source>
+        <target>Verwijderen</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.remove</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.search" datatype="html">
+        <source>Filter</source>
+        <target>Filteren</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.search</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.searchPlaceholder" datatype="html">
+        <source>Filter type aliases...</source>
+        <target>Type-aliassen filteren...</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.searchPlaceholder</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.title" datatype="html">
+        <source>Type aliases</source>
+        <target>Type-aliassen</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.title</note>
+      </trans-unit>
+      <trans-unit id="admin.typeAliases.unresolved" datatype="html">
+        <source>The current alias is not in the vocabulary.</source>
+        <target>De huidige alias staat niet in het vocabulaire.</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.unresolved</note>
+      </trans-unit>
       <trans-unit id="attributeType" datatype="html">
         <source>Attribute Type</source>
         <target>Attribuuttype</target>
@@ -156,6 +296,11 @@
         <source>Applies to</source>
         <target>Van toepassing op</target>
         <note priority="1" from="description">Aurelius dictionary key: classifications.admin.appliesTo</note>
+      </trans-unit>
+      <trans-unit id="classifications.admin.clearFilter" datatype="html">
+        <source>Clear filter</source>
+        <target>Filter wissen</target>
+        <note priority="1" from="description">Aurelius dictionary key: classifications.admin.clearFilter</note>
       </trans-unit>
       <trans-unit id="classifications.admin.create" datatype="html">
         <source>New classification</source>
@@ -222,10 +367,25 @@
         <target>Classificaties laden…</target>
         <note priority="1" from="description">Aurelius dictionary key: classifications.admin.loading</note>
       </trans-unit>
+      <trans-unit id="classifications.admin.noMatches" datatype="html">
+        <source>No classifications match the filter.</source>
+        <target>Geen classificaties komen overeen met het filter.</target>
+        <note priority="1" from="description">Aurelius dictionary key: classifications.admin.noMatches</note>
+      </trans-unit>
       <trans-unit id="classifications.admin.rename" datatype="html">
         <source>Edit</source>
         <target>Bewerken</target>
         <note priority="1" from="description">Aurelius dictionary key: classifications.admin.rename</note>
+      </trans-unit>
+      <trans-unit id="classifications.admin.search" datatype="html">
+        <source>Filter</source>
+        <target>Filteren</target>
+        <note priority="1" from="description">Aurelius dictionary key: classifications.admin.search</note>
+      </trans-unit>
+      <trans-unit id="classifications.admin.searchPlaceholder" datatype="html">
+        <source>Filter classifications...</source>
+        <target>Classificaties filteren...</target>
+        <note priority="1" from="description">Aurelius dictionary key: classifications.admin.searchPlaceholder</note>
       </trans-unit>
       <trans-unit id="classifications.admin.title" datatype="html">
         <source>Classifications</source>

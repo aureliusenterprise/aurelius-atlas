@@ -1,0 +1,30 @@
+<!--
+  The admin panel page (7.71): a primary page with URL-driven tabs. The hero
+  carries the title and the tab strip in its foot; the tab list is filtered by
+  the person's roles, and the active tab comes from the URL. Each tab renders
+  in the page's router outlet.
+-->
+<aurelius-atlas-ui-hero [title]="title" [navigationLabel]="navigationLabel" navigationRole="tablist">
+    <ng-container navigation>
+        @for (tab of tabs(); track tab.id) {
+            <li routerLinkActive="is-active" #rla="routerLinkActive">
+                <a
+                    [routerLink]="['/admin', tab.id]"
+                    role="tab"
+                    [attr.aria-selected]="rla.isActive"
+                    [attr.aria-controls]="'admin-' + tab.id + '-pane'"
+                >
+                    {{ tab.label }}
+                </a>
+            </li>
+        }
+    </ng-container>
+</aurelius-atlas-ui-hero>
+
+<section class="section aurelius-admin-content">
+    <div class="container">
+        <div class="aurelius-admin-pane" [attr.id]="'admin-' + activeTab() + '-pane'" role="tabpanel">
+            <router-outlet />
+        </div>
+    </div>
+</section>

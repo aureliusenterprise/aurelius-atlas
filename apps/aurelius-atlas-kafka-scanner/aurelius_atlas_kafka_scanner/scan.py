@@ -15,10 +15,19 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from aurelius_atlas_model.instance import AtlasEntitiesWithExtInfo, AtlasEntity, EntityMutationResponse
+from aurelius_atlas_server_client import TypeAlias
 
 from aurelius_atlas_kafka_scanner.cluster import ClusterDoor, compile_patterns, matches_any
 from aurelius_atlas_kafka_scanner.fields import FieldSpec, parse_avro, parse_json_schema, parse_payload, schema_id_of
-from aurelius_atlas_kafka_scanner.graph import TopicTree, build_graph, entity_line
+from aurelius_atlas_kafka_scanner.graph import (
+    COLLECTION_ALIAS,
+    COLLECTION_TYPE,
+    DATASET_ALIAS,
+    DATASET_TYPE,
+    TopicTree,
+    build_graph,
+    entity_line,
+)
 from aurelius_atlas_kafka_scanner.registry import RegistryDoor, SubjectSchema
 from aurelius_atlas_kafka_scanner.settings import ScannerSettings
 
@@ -30,14 +39,18 @@ USABLE_SCHEMA_TYPES = frozenset({"AVRO", "JSON"})
 
 
 class ScanDoor(Protocol):
-    """The catalogue door the scan writes through: one bulk request per run (KSC-07, KSC-09).
-
-    ``AtlasClient.entity`` answers it — the same call the webapp suite's seed idiom makes; a test
-    hands a fake and reads the entities back from it.
-    """
+    """The catalogue door the scan writes through: one bulk request per run (KSC-07, KSC-09)."""
 
     async def create_or_update_bulk(self, entities: AtlasEntitiesWithExtInfo) -> EntityMutationResponse:
         """``POST /entity/bulk``: the whole tree, one request (KSC-07)."""
+        ...
+
+
+class TypeAliasDoor(Protocol):
+    """The vocabulary door used to resolve or create the scanner's aliases."""
+
+    async def find_or_create(self, type_name: str, alias: str) -> TypeAlias:
+        """Return the vocabulary entry, creating it when necessary."""
         ...
 
 
@@ -67,6 +80,7 @@ async def run_scan(  # noqa: PLR0913 - the three doors and the settings are the 
     client: ScanDoor,
     settings: ScannerSettings,
     *,
+    aliases: TypeAliasDoor | None = None,
     topic_filter: list[str] | None = None,
     dry_run: bool = False,
 ) -> ScanReport:
@@ -76,6 +90,7 @@ async def run_scan(  # noqa: PLR0913 - the three doors and the settings are the 
         cluster: The broker door; its topics and cluster id open the scan (KSC-02, KSC-03).
         registry: The Schema Registry door, ``None``-answering when the settings name none (KSC-04).
         client: The catalogue door the one bulk write goes through (KSC-07, KSC-09).
+        aliases: The vocabulary door used to resolve or create the scanner's aliases. Dry runs do not call it.
         settings: The scan's configuration; its ``topics`` and ``system_name`` steer the walk.
         topic_filter: ``--topic`` names; when given, only these patterns are scanned (KSC-08).
         dry_run: Read everything, write nothing; the report still holds the full tree (KSC-08).
@@ -84,6 +99,7 @@ async def run_scan(  # noqa: PLR0913 - the three doors and the settings are the 
         The :class:`ScanReport`: the tree, the notices, the counts.
 
     Raises:
+        ValueError: a real scan has no explicit vocabulary door (DD-1055).
         BrokerUnreachable: the broker answered no metadata — a run-level failure (KSC-01, KSC-02).
         Exception: a refused write — the store said no, which the scan cannot answer (KSC-01).
     """
@@ -105,10 +121,22 @@ async def run_scan(  # noqa: PLR0913 - the three doors and the settings are the 
         trees.append(TopicTree(topic, fields))
         report.topics_written += 1
 
+    collection_alias = dataset_alias = None
+    if not dry_run:
+        if aliases is None:
+            msg = "a vocabulary door is required for a real scan"
+            raise ValueError(msg)
+        # build_graph always emits the System and Collection even with no topics (KSC-03), so
+        # the Collection's vocabulary alias is required either way; Datasets exist only with topics.
+        collection_alias = await aliases.find_or_create(COLLECTION_TYPE, COLLECTION_ALIAS)
+        if topics:
+            dataset_alias = await aliases.find_or_create(DATASET_TYPE, DATASET_ALIAS)
     report.entities = build_graph(
         system_name=settings.system_name,
         cluster_id=cluster.cluster_id(),
         trees=trees,
+        collection_alias_guid=None if collection_alias is None else collection_alias.guid,
+        dataset_alias_guid=None if dataset_alias is None else dataset_alias.guid,
     )
     if not dry_run and report.entities:
         await client.create_or_update_bulk(AtlasEntitiesWithExtInfo(entities=report.entities))

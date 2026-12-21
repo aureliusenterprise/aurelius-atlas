@@ -16,6 +16,33 @@ from aurelius_atlas_model.views import RuleVerdict
 from pydantic import Field
 
 
+class TypeAlias(AtlasModel):
+    """One alias in the context of its base entity type (7.72, TAL-02)."""
+
+    guid: str
+    type_name: str
+    alias: str
+
+
+class TypeAliasAnswer(AtlasModel):
+    """The tenant's curated type alias vocabulary (7.72, TAL-02)."""
+
+    aliases: list[TypeAlias] = Field(default_factory=list)
+
+
+class TypeAliasRequest(AtlasModel):
+    """The body of a type alias create (7.72, TAL-03)."""
+
+    type_name: str = ""
+    alias: str = ""
+
+
+class TypeAliasRenameRequest(AtlasModel):
+    """The body of a type alias rename (7.73, TAL-10)."""
+
+    alias: str = ""
+
+
 class QualityKind(AtlasModel):
     """One check kind of the rule vocabulary (QRE-01): its dimension, parameters and reason line."""
 
