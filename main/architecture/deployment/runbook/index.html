@@ -8163,8 +8163,8 @@ maintenance window.</p>
 through the admin API. Three doors read three separate parts of the token:
 the <code>admin</code> role of the <code>grafana</code> client opens Grafana (CHT-136), the
 <code>realm-admin</code> role of the <code>realm-management</code> client opens the Keycloak
-console, and the four <code>atlas-*</code> client roles of the <code>aurelius-atlas-server</code>
-client open the Atlas API (AUZ-02). An admin grant opens only its own
+console, and the <code>atlas-*</code> client roles of the <code>aurelius-atlas-server</code>
+client open the Atlas API (AUZ-02, 7.72). An admin grant opens only its own
 door, so the sequence
 below gives each account all of them, plus a temporary password with a
 forced change at first login, plus membership in the <code>aurelius</code>
@@ -8200,7 +8200,7 @@ curl<span class="w"> </span>-sk<span class="w"> </span>-X<span class="w"> </span
 <span class="s2">  \"requiredActions\": [\"UPDATE_PASSWORD\"],</span>
 <span class="s2">    \"credentials\": [{\"type\": \"password\", \"value\": \"</span><span class="nv">$PASS</span><span class="s2">\", \"temporary\": true}],</span>
 <span class="s2">  \"clientRoles\": {\"grafana\": [\"admin\"],</span>
-<span class="s2">    \"aurelius-atlas-server\": [\"atlas-read\", \"atlas-write\", \"atlas-types\", \"atlas-admin\", \"atlas-classifications\"]}</span>
+<span class="s2">    \"aurelius-atlas-server\": [\"atlas-read\", \"atlas-write\", \"atlas-types\", \"atlas-admin\", \"atlas-classifications\", \"atlas-aliases\"]}</span>
 <span class="s2">}"</span>
 <span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$USER</span><span class="s2"> </span><span class="nv">$PASS</span><span class="s2">"</span><span class="w"> </span>&gt;&gt;/tmp/admin-accounts.txt
 </code></pre></div>
@@ -8209,8 +8209,8 @@ role of the internal <code>realm-management</code> client: fetch that client's i
 <code>POST</code> the role object to <code>/users/&lt;id&gt;/role-mappings/clients/&lt;rm-id&gt;</code>. A
 user of that role signs in once with the temporary password, sets a real
 one, and reaches Grafana as Admin, the Keycloak console as administrator,
-and the Atlas API with its full four-role set. The <code>atlas-*</code> roles are client roles of
-<code>aurelius-atlas-server</code> today, and the organization's four groups carry
+and the Atlas API with its full six-role set. The <code>atlas-*</code> roles are client roles of
+<code>aurelius-atlas-server</code> today, and the organization's six groups carry
 the same names for the tenancy-on posture (TEN-02), so a tenancy switch
 re-reads what each account already holds. A realm user that holds no
 <code>grafana</code> client role shows the denial case: the strict mapping refuses it
@@ -8222,7 +8222,7 @@ ADR 063), so enabling tenancy finds the tenant already staged:</p>
 <span class="w">    </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$TOKEN</span><span class="s2">"</span><span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>-d<span class="w"> </span><span class="s1">'{"name": "aurelius", "alias": "aurelius", "enabled": true}'</span><span class="w"> </span><span class="se">\</span>
 <span class="w">    </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-d/<span class="w"> </span>-f9<span class="k">)</span>
-<span class="k">for</span><span class="w"> </span>GROUP<span class="w"> </span><span class="k">in</span><span class="w"> </span>atlas-read<span class="w"> </span>atlas-write<span class="w"> </span>atlas-types<span class="w"> </span>atlas-admin<span class="w"> </span>atlas-classifications<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="k">for</span><span class="w"> </span>GROUP<span class="w"> </span><span class="k">in</span><span class="w"> </span>atlas-read<span class="w"> </span>atlas-write<span class="w"> </span>atlas-types<span class="w"> </span>atlas-admin<span class="w"> </span>atlas-classifications<span class="w"> </span>atlas-aliases<span class="p">;</span><span class="w"> </span><span class="k">do</span>
 <span class="w">    </span>curl<span class="w"> </span>-sk<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">"</span><span class="nv">$KC</span><span class="s2">/admin/realms/aurelius-atlas/organizations/</span><span class="nv">$ORG_ID</span><span class="s2">/groups"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">        </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$TOKEN</span><span class="s2">"</span><span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
 <span class="w">        </span>-d<span class="w"> </span><span class="s2">"{\"name\": \"</span><span class="nv">$GROUP</span><span class="s2">\"}"</span>

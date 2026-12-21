@@ -1725,6 +1725,7 @@ ROUTERS = (
     VIEW_RULE,
     VIEW_TYPES,
     TENANCY,
+    TYPE_ALIASES,
 )
 ```
 

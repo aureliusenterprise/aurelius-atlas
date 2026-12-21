@@ -7857,6 +7857,69 @@
                 "format": "date-time",
                 "type": "string"
             },
+            "TypeAlias": {
+                "description": "One alias in the context of its base entity type (7.72, TAL-02).",
+                "properties": {
+                    "alias": {
+                        "title": "Alias",
+                        "type": "string"
+                    },
+                    "guid": {
+                        "title": "Guid",
+                        "type": "string"
+                    },
+                    "typeName": {
+                        "title": "Typename",
+                        "type": "string"
+                    }
+                },
+                "required": ["guid", "typeName", "alias"],
+                "title": "TypeAlias",
+                "type": "object"
+            },
+            "TypeAliasAnswer": {
+                "description": "The tenant's curated type alias vocabulary (7.72, TAL-02).",
+                "properties": {
+                    "aliases": {
+                        "items": {
+                            "$ref": "#/components/schemas/TypeAlias"
+                        },
+                        "title": "Aliases",
+                        "type": "array"
+                    }
+                },
+                "title": "TypeAliasAnswer",
+                "type": "object"
+            },
+            "TypeAliasRenameRequest": {
+                "description": "The body of a type alias rename (7.73, TAL-10).",
+                "properties": {
+                    "alias": {
+                        "default": "",
+                        "title": "Alias",
+                        "type": "string"
+                    }
+                },
+                "title": "TypeAliasRenameRequest",
+                "type": "object"
+            },
+            "TypeAliasRequest": {
+                "description": "The body of a type alias create (7.72, TAL-03).",
+                "properties": {
+                    "alias": {
+                        "default": "",
+                        "title": "Alias",
+                        "type": "string"
+                    },
+                    "typeName": {
+                        "default": "",
+                        "title": "Typename",
+                        "type": "string"
+                    }
+                },
+                "title": "TypeAliasRequest",
+                "type": "object"
+            },
             "TypeCategory": {
                 "description": "The kinds of Atlas types (``org.apache.atlas.model.TypeCategory``).",
                 "enum": [
@@ -13877,6 +13940,148 @@
                 },
                 "summary": "Dashboards",
                 "tags": ["Tenancy"]
+            }
+        },
+        "/api/aurelius/v1/type-aliases": {
+            "get": {
+                "description": "The tenant's curated type aliases, sorted (TAL-02, TAL-06).",
+                "operationId": "list_type_aliases_api_aurelius_v1_type_aliases_get",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            },
+                            "application/json; charset=UTF-8": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TypeAliasAnswer"
+                                }
+                            }
+                        },
+                        "description": "The tenant's curated type alias vocabulary (TAL-02)."
+                    }
+                },
+                "summary": "List Type Aliases",
+                "tags": ["Type aliases"]
+            },
+            "post": {
+                "description": "Add one alias to the tenant's vocabulary (TAL-03, TAL-04, TAL-06).\n\nRaises:\n    AtlasError: ``BAD_REQUEST`` for a blank or over-long alias; ``TYPE_ALIAS_ALREADY_EXISTS`` for a\n        duplicate; ``UNAUTHORIZED_ACCESS`` without ``TYPE_ALIAS_CREATE``.",
+                "operationId": "create_type_alias_api_aurelius_v1_type_aliases_post",
+                "requestBody": {
+                    "content": {
+                        "application/json; charset=UTF-8": {
+                            "description": "The alias to add.",
+                            "schema": {
+                                "$ref": "#/components/schemas/TypeAliasRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            },
+                            "application/json; charset=UTF-8": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TypeAliasAnswer"
+                                }
+                            }
+                        },
+                        "description": "The alias added to the vocabulary (TAL-03)."
+                    }
+                },
+                "summary": "Create Type Alias",
+                "tags": ["Type aliases"]
+            }
+        },
+        "/api/aurelius/v1/type-aliases/{guid}": {
+            "delete": {
+                "description": "Remove one alias from the tenant's vocabulary (TAL-05, TAL-06).\n\nRaises:\n    AtlasError: ``TYPE_ALIAS_NOT_FOUND`` when the alias is not stored; ``UNAUTHORIZED_ACCESS``\n        without ``TYPE_ALIAS_DELETE``.",
+                "operationId": "delete_type_alias_api_aurelius_v1_type_aliases__guid__delete",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "guid",
+                        "required": true,
+                        "schema": {
+                            "title": "Guid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "The alias is removed (TAL-05)."
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        },
+                        "description": "Validation Error"
+                    }
+                },
+                "summary": "Delete Type Alias",
+                "tags": ["Type aliases"]
+            },
+            "put": {
+                "description": "Rename one alias in the tenant's vocabulary (7.73, TAL-10, TAL-06).\n\nRaises:\n    AtlasError: ``BAD_REQUEST`` for a blank or over-long new alias;\n        ``TYPE_ALIAS_NOT_FOUND`` when the old alias is not stored;\n        ``TYPE_ALIAS_ALREADY_EXISTS`` when the new alias is already stored;\n        ``UNAUTHORIZED_ACCESS`` without ``TYPE_ALIAS_UPDATE``.",
+                "operationId": "rename_type_alias_api_aurelius_v1_type_aliases__guid__put",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "guid",
+                        "required": true,
+                        "schema": {
+                            "title": "Guid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json; charset=UTF-8": {
+                            "description": "The new alias text.",
+                            "schema": {
+                                "$ref": "#/components/schemas/TypeAliasRenameRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            },
+                            "application/json; charset=UTF-8": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TypeAliasAnswer"
+                                }
+                            }
+                        },
+                        "description": "The alias renamed in the vocabulary (TAL-10)."
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        },
+                        "description": "Validation Error"
+                    }
+                },
+                "summary": "Rename Type Alias",
+                "tags": ["Type aliases"]
             }
         },
         "/api/aurelius/v1/types/for-type/{name}": {

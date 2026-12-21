@@ -7828,7 +7828,7 @@ server verifies, served behind the proxy at <code>/auth</code> (DD-363). At ever
 <code>aurelius-atlas</code> from <code>keycloak/aurelius-atlas.json</code> (DD-673). The realm has the same posture as the
 deployment's realm of the same name: the service identities the system needs, with each client
 secret a placeholder filled from <code>infra/keycloak/.env</code>, and the <code>operators</code> organization with its
-four role groups. Its one person is the platform operator <code>operator</code>, who reads <code>operators</code> and holds
+six role groups. Its one person is the platform operator <code>operator</code>, who reads <code>operators</code> and holds
 the operator role, with the password <code>DEMO_USER_OPERATOR_PASSWORD</code> (DD-700). A tenant's users are not
 in the realm file: the one shot <code>tenants</code> makes them when it provisions their tenant (see Tenants).
 For any other person, you add one yourself, in Keycloak's admin console (see Start).</p>
@@ -7885,8 +7885,8 @@ an Apache Atlas export ZIP in <code>data/atlas-sample/</code> at the repository 
 </code></pre></div>
 <p>The script names no secret: it passes the same three env-files every start command names (DD-669). Once the
 server is ready, the one shot signs in as the client <code>aurelius-atlas-admin</code> by the client-credentials grant
-(DD-673: the realm holds no user, so the import uses a service identity, whose service account holds the
-server's four roles), and posts the ZIP to <code>admin/import</code>, through the proxy. When no file has the name it
+(DD-673: the realm holds no user, so the import uses a service identity, whose service account holds all
+six server roles), and posts the ZIP to <code>admin/import</code>, through the proxy. When no file has the name it
 names, the one shot logs why and exits, and the server runs as without it. To run it yourself, name the
 profile and <code>SAMPLE_ZIP</code> on <code>docker compose run</code>.</p>
 <p>The server creates the m4i types of the samples at start-up (ADR 058), so an import creates none. The log ends
@@ -7955,17 +7955,17 @@ on and run <code>docker compose</code> with <code>--profile tenancy</code> or <c
 <tbody>
 <tr>
 <td><code>demo</code></td>
-<td>the organization and its four <code>/atlas-*</code> groups</td>
+<td>the organization and its six <code>/atlas-*</code> groups</td>
 <td>the sample, <code>TENANT_SAMPLE</code></td>
 </tr>
 <tr>
 <td><code>acme</code></td>
-<td>the organization and its four <code>/atlas-*</code> groups</td>
+<td>the organization and its six <code>/atlas-*</code> groups</td>
 <td>empty</td>
 </tr>
 <tr>
 <td><code>operators</code></td>
-<td>already in the realm file, with its four groups</td>
+<td>already in the realm file, with its six groups</td>
 <td>the stack's catalogue without tenancy</td>
 </tr>
 </tbody>

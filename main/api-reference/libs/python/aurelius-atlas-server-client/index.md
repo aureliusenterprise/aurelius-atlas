@@ -395,6 +395,15 @@ The body of `GET /api/atlas/admin/version`.
 }
 ```
 
+Config:
+
+- `alias_generator`: `to_camel`
+- `validate_by_alias`: `True`
+- `validate_by_name`: `True`
+- `validate_assignment`: `True`
+- `extra`: `ignore`
+- `coerce_numbers_to_str`: `True`
+
 Fields:
 
 - `version` (`str`)
@@ -824,13 +833,1750 @@ to_entity_id: UUID
 
 The guid of the target entity.
 
+## aurelius\_atlas\_server\_client.aurelius
+
+The Aurelius-native shapes of `/api/aurelius/v1`, as the client's contract (CAV-01..CAV-04, DD-562).
+
+The shapes of the Aurelius-only endpoints — the semantic search's body, the rule vocabulary, one check kind, the rule validation's verdict, the type alias vocabulary, and the view search door's request and answer — are the server app's (`aurelius_atlas_server/models.py`), never Apache Atlas's, so the client cannot import them (DD-562). This module repeats them the way `lineage.py` repeats the lineage body (CL-12): the client and the server state the same wire shape, each in its own library, and each answer still arrives as a model. The view search's cards are the model library's `EntityCard` models, reused whole (DD-309).
+
+`SemanticSearchParameters` extends the model library's `QuickSearchParameters` exactly as the server's does: quick search's parameters plus the `mode`.
+
+Classes:
+
+- **`QualityKind`** –
+
+  One check kind of the rule vocabulary (QRE-01, CAV-04): its dimension, parameters and reason line.
+- **`QualityRuleCheck`** –
+
+  The verdict of `POST /quality/rules/validate` (QRE-02/03, DD-476, CAV-04).
+- **`QualityVocabulary`** –
+
+  The vocabulary `GET /quality/kinds` answers (QRE-01, DD-475, CAV-04).
+- **`SemanticSearchParameters`** –
+
+  Quick search's parameters and the `mode` of a search by meaning (SBM-01, SBM-04, CAV-02).
+- **`TypeAlias`** –
+
+  One alias in the context of its base entity type (7.72, TAL-02).
+- **`TypeAliasAnswer`** –
+
+  The tenant's curated type alias vocabulary (7.72, TAL-02).
+- **`TypeAliasRenameRequest`** –
+
+  The body of a type alias rename (7.73, TAL-10).
+- **`TypeAliasRequest`** –
+
+  The body of a type alias create (7.72, TAL-03).
+- **`ViewSearchAnswer`** –
+
+  The answer of `POST /api/aurelius/v1/search` (AVR-08, CLV-04).
+- **`ViewSearchRequest`** –
+
+  The request of `POST /api/aurelius/v1/search` (AVR-02, DD-584, CLV-04).
+
+### QualityKind
+
+Bases: `AtlasModel`
+
+One check kind of the rule vocabulary (QRE-01, CAV-04): its dimension, parameters and reason line.
+
+**Show JSON schema:**
+
+```
+{
+  "description": "One check kind of the rule vocabulary (QRE-01, CAV-04): its dimension, parameters and reason line.",
+  "properties": {
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "dimension": {
+      "title": "Dimension",
+      "type": "string"
+    },
+    "required": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Required",
+      "type": "array"
+    },
+    "optional": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Optional",
+      "type": "array"
+    },
+    "reason": {
+      "default": "",
+      "title": "Reason",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "dimension"
+  ],
+  "title": "QualityKind",
+  "type": "object"
+}
+```
+
+Fields:
+
+- `name` (`str`)
+- `dimension` (`str`)
+- `required` (`list[str]`)
+- `optional` (`list[str]`)
+- `reason` (`str`)
+
+#### dimension
+
+```
+dimension: str
+```
+
+#### model\_config
+
+```
+model_config = ConfigDict(
+    alias_generator=to_camel,
+    validate_by_alias=True,
+    validate_by_name=True,
+    validate_assignment=True,
+    extra="ignore",
+    coerce_numbers_to_str=True,
+)
+```
+
+#### name
+
+```
+name: str
+```
+
+#### optional
+
+```
+optional: list[str]
+```
+
+#### reason
+
+```
+reason: str = ''
+```
+
+#### required
+
+```
+required: list[str]
+```
+
+#### to\_json
+
+```
+to_json() -> dict[str, Any]
+```
+
+The JSON Atlas writes for this model: Java names, null fields left out, empty ones kept (TDM-02).
+
+Untyped values keep their Python types (`Decimal`, `datetime`) for `codec.dumps` (VAL-01, DD-039).
+
+### QualityRuleCheck
+
+Bases: `AtlasModel`
+
+The verdict of `POST /quality/rules/validate` (QRE-02/03, DD-476, CAV-04).
+
+A rule the vocabulary reads names its kind and dimension; one it cannot read carries the engine's own reason. Both answer 200 (CAV-04): an unreadable rule is the product of the endpoint, not a rejected request.
+
+**Show JSON schema:**
+
+```
+{
+  "description": "The verdict of ``POST /quality/rules/validate`` (QRE-02/03, DD-476, CAV-04).\n\nA rule the vocabulary reads names its kind and dimension; one it cannot read\ncarries the engine's own reason. Both answer 200 (CAV-04): an unreadable rule\nis the product of the endpoint, not a rejected request.",
+  "properties": {
+    "valid": {
+      "default": false,
+      "title": "Valid",
+      "type": "boolean"
+    },
+    "kind": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Kind"
+    },
+    "dimension": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Dimension"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason"
+    }
+  },
+  "title": "QualityRuleCheck",
+  "type": "object"
+}
+```
+
+Fields:
+
+- `valid` (`bool`)
+- `kind` (`str | None`)
+- `dimension` (`str | None`)
+- `reason` (`str | None`)
+
+#### dimension
+
+```
+dimension: str | None = None
+```
+
+#### kind
+
+```
+kind: str | None = None
+```
+
+#### model\_config
+
+```
+model_config = ConfigDict(
+    alias_generator=to_camel,
+    validate_by_alias=True,
+    validate_by_name=True,
+    validate_assignment=True,
+    extra="ignore",
+    coerce_numbers_to_str=True,
+)
+```
+
+#### reason
+
+```
+reason: str | None = None
+```
+
+#### valid
+
+```
+valid: bool = False
+```
+
+#### to\_json
+
+```
+to_json() -> dict[str, Any]
+```
+
+The JSON Atlas writes for this model: Java names, null fields left out, empty ones kept (TDM-02).
+
+Untyped values keep their Python types (`Decimal`, `datetime`) for `codec.dumps` (VAL-01, DD-039).
+
+### QualityVocabulary
+
+Bases: `AtlasModel`
+
+The vocabulary `GET /quality/kinds` answers (QRE-01, DD-475, CAV-04).
+
+**Show JSON schema:**
+
+```
+{
+  "$defs": {
+    "QualityKind": {
+      "description": "One check kind of the rule vocabulary (QRE-01, CAV-04): its dimension, parameters and reason line.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "dimension": {
+          "title": "Dimension",
+          "type": "string"
+        },
+        "required": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required",
+          "type": "array"
+        },
+        "optional": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Optional",
+          "type": "array"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "dimension"
+      ],
+      "title": "QualityKind",
+      "type": "object"
+    }
+  },
+  "description": "The vocabulary ``GET /quality/kinds`` answers (QRE-01, DD-475, CAV-04).",
+  "properties": {
+    "kinds": {
+      "items": {
+        "$ref": "#/$defs/QualityKind"
+      },
+      "title": "Kinds",
+      "type": "array"
+    },
+    "castableTypes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Castabletypes",
+      "type": "array"
+    },
+    "thresholdMin": {
+      "default": 0.0,
+      "title": "Thresholdmin",
+      "type": "number"
+    },
+    "thresholdMax": {
+      "default": 1.0,
+      "title": "Thresholdmax",
+      "type": "number"
+    }
+  },
+  "title": "QualityVocabulary",
+  "type": "object"
+}
+```
+
+Fields:
+
+- `kinds` (`list[QualityKind]`)
+- `castable_types` (`list[str]`)
+- `threshold_min` (`float`)
+- `threshold_max` (`float`)
+
+#### castable\_types
+
+```
+castable_types: list[str]
+```
+
+#### kinds
+
+```
+kinds: list[QualityKind]
+```
+
+#### model\_config
+
+```
+model_config = ConfigDict(
+    alias_generator=to_camel,
+    validate_by_alias=True,
+    validate_by_name=True,
+    validate_assignment=True,
+    extra="ignore",
+    coerce_numbers_to_str=True,
+)
+```
+
+#### threshold\_max
+
+```
+threshold_max: float = 1.0
+```
+
+#### threshold\_min
+
+```
+threshold_min: float = 0.0
+```
+
+#### to\_json
+
+```
+to_json() -> dict[str, Any]
+```
+
+The JSON Atlas writes for this model: Java names, null fields left out, empty ones kept (TDM-02).
+
+Untyped values keep their Python types (`Decimal`, `datetime`) for `codec.dumps` (VAL-01, DD-039).
+
+### SemanticSearchParameters
+
+Bases: `QuickSearchParameters`
+
+Quick search's parameters and the `mode` of a search by meaning (SBM-01, SBM-04, CAV-02).
+
+`mode` is `semantic` (default) or `hybrid`. The client sends what it was given: the mode and the empty query are the server's `BAD_REQUEST`s (CL-12), checked by no method of the client.
+
+**Show JSON schema:**
+
+```
+{
+  "$defs": {
+    "Condition": {
+      "description": "``FilterCriteria.Condition``.",
+      "enum": [
+        "AND",
+        "OR"
+      ],
+      "title": "Condition",
+      "type": "string"
+    },
+    "FilterCriteria": {
+      "description": "``FilterCriteria``: a condition over criteria, or an attribute, an operator and a value.",
+      "properties": {
+        "attributeName": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attributename"
+        },
+        "operator": {
+          "$ref": "#/$defs/OperatorField",
+          "default": null
+        },
+        "attributeValue": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attributevalue"
+        },
+        "condition": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Condition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "criterion": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/FilterCriteria"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Criterion"
+        }
+      },
+      "title": "FilterCriteria",
+      "type": "object"
+    },
+    "JavaBool": {
+      "type": "boolean"
+    },
+    "JavaInt": {
+      "type": "integer"
+    },
+    "Operator": {
+      "description": "``SearchParameters.Operator``: written as its first symbol, read by any (``fromString``).",
+      "enum": [
+        "LT",
+        "GT",
+        "LTE",
+        "GTE",
+        "EQ",
+        "NEQ",
+        "IN",
+        "LIKE",
+        "STARTS_WITH",
+        "ENDS_WITH",
+        "CONTAINS",
+        "NOT_CONTAINS",
+        "CONTAINS_ANY",
+        "CONTAINS_ALL",
+        "IS_NULL",
+        "NOT_NULL",
+        "TIME_RANGE",
+        "NOT_EMPTY"
+      ],
+      "title": "Operator",
+      "type": "string"
+    },
+    "OperatorField": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Operator"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "OptionalNameSet": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "SortOrder": {
+      "description": "``org.apache.atlas.SortOrder``.",
+      "enum": [
+        "ASCENDING",
+        "DESCENDING"
+      ],
+      "title": "SortOrder",
+      "type": "string"
+    }
+  },
+  "description": "Quick search's parameters and the ``mode`` of a search by meaning (SBM-01, SBM-04, CAV-02).\n\n``mode`` is ``semantic`` (default) or ``hybrid``. The client sends what it\nwas given: the mode and the empty query are the server's ``BAD_REQUEST``s\n(CL-12), checked by no method of the client.",
+  "properties": {
+    "query": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Query"
+    },
+    "typeName": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Typename"
+    },
+    "entityFilters": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FilterCriteria"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "includeSubTypes": {
+      "$ref": "#/$defs/JavaBool",
+      "default": false
+    },
+    "excludeDeletedEntities": {
+      "$ref": "#/$defs/JavaBool",
+      "default": false
+    },
+    "offset": {
+      "$ref": "#/$defs/JavaInt",
+      "default": 0
+    },
+    "limit": {
+      "$ref": "#/$defs/JavaInt",
+      "default": 0
+    },
+    "attributes": {
+      "$ref": "#/$defs/OptionalNameSet",
+      "default": null
+    },
+    "sortBy": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sortby"
+    },
+    "sortOrder": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SortOrder"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "excludeHeaderAttributes": {
+      "$ref": "#/$defs/JavaBool",
+      "default": false
+    },
+    "mode": {
+      "default": "semantic",
+      "title": "Mode",
+      "type": "string"
+    }
+  },
+  "title": "SemanticSearchParameters",
+  "type": "object"
+}
+```
+
+Fields:
+
+- `query` (`str | None`)
+- `type_name` (`str | None`)
+- `entity_filters` (`FilterCriteria | None`)
+- `include_sub_types` (`JavaBool`)
+- `exclude_deleted_entities` (`JavaBool`)
+- `offset` (`JavaInt`)
+- `limit` (`JavaInt`)
+- `attributes` (`OptionalNameSet`)
+- `sort_by` (`str | None`)
+- `sort_order` (`SortOrder | None`)
+- `exclude_header_attributes` (`JavaBool`)
+- `mode` (`str`)
+
+#### attributes
+
+```
+attributes: OptionalNameSet = None
+```
+
+#### entity\_filters
+
+```
+entity_filters: FilterCriteria | None = None
+```
+
+#### exclude\_deleted\_entities
+
+```
+exclude_deleted_entities: JavaBool = False
+```
+
+#### exclude\_header\_attributes
+
+```
+exclude_header_attributes: JavaBool = False
+```
+
+#### include\_sub\_types
+
+```
+include_sub_types: JavaBool = False
+```
+
+#### limit
+
+```
+limit: JavaInt = 0
+```
+
+#### mode
+
+```
+mode: str = 'semantic'
+```
+
+#### model\_config
+
+```
+model_config = ConfigDict(
+    alias_generator=to_camel,
+    validate_by_alias=True,
+    validate_by_name=True,
+    validate_assignment=True,
+    extra="ignore",
+    coerce_numbers_to_str=True,
+)
+```
+
+#### offset
+
+```
+offset: JavaInt = 0
+```
+
+#### query
+
+```
+query: str | None = None
+```
+
+#### sort\_by
+
+```
+sort_by: str | None = None
+```
+
+#### sort\_order
+
+```
+sort_order: SortOrder | None = None
+```
+
+#### type\_name
+
+```
+type_name: str | None = None
+```
+
+#### search\_parameters
+
+```
+search_parameters() -> SearchParameters
+```
+
+`createSearchParameters`: the basic search a quick search is (QSR-02).
+
+#### to\_json
+
+```
+to_json() -> dict[str, Any]
+```
+
+The JSON Atlas writes for this model: Java names, null fields left out, empty ones kept (TDM-02).
+
+Untyped values keep their Python types (`Decimal`, `datetime`) for `codec.dumps` (VAL-01, DD-039).
+
+### TypeAlias
+
+Bases: `AtlasModel`
+
+One alias in the context of its base entity type (7.72, TAL-02).
+
+**Show JSON schema:**
+
+```
+{
+  "description": "One alias in the context of its base entity type (7.72, TAL-02).",
+  "properties": {
+    "guid": {
+      "title": "Guid",
+      "type": "string"
+    },
+    "typeName": {
+      "title": "Typename",
+      "type": "string"
+    },
+    "alias": {
+      "title": "Alias",
+      "type": "string"
+    }
+  },
+  "required": [
+    "guid",
+    "typeName",
+    "alias"
+  ],
+  "title": "TypeAlias",
+  "type": "object"
+}
+```
+
+Fields:
+
+- `guid` (`str`)
+- `type_name` (`str`)
+- `alias` (`str`)
+
+#### alias
+
+```
+alias: str
+```
+
+#### guid
+
+```
+guid: str
+```
+
+#### model\_config
+
+```
+model_config = ConfigDict(
+    alias_generator=to_camel,
+    validate_by_alias=True,
+    validate_by_name=True,
+    validate_assignment=True,
+    extra="ignore",
+    coerce_numbers_to_str=True,
+)
+```
+
+#### type\_name
+
+```
+type_name: str
+```
+
+#### to\_json
+
+```
+to_json() -> dict[str, Any]
+```
+
+The JSON Atlas writes for this model: Java names, null fields left out, empty ones kept (TDM-02).
+
+Untyped values keep their Python types (`Decimal`, `datetime`) for `codec.dumps` (VAL-01, DD-039).
+
+### TypeAliasAnswer
+
+Bases: `AtlasModel`
+
+The tenant's curated type alias vocabulary (7.72, TAL-02).
+
+**Show JSON schema:**
+
+```
+{
+  "$defs": {
+    "TypeAlias": {
+      "description": "One alias in the context of its base entity type (7.72, TAL-02).",
+      "properties": {
+        "guid": {
+          "title": "Guid",
+          "type": "string"
+        },
+        "typeName": {
+          "title": "Typename",
+          "type": "string"
+        },
+        "alias": {
+          "title": "Alias",
+          "type": "string"
+        }
+      },
+      "required": [
+        "guid",
+        "typeName",
+        "alias"
+      ],
+      "title": "TypeAlias",
+      "type": "object"
+    }
+  },
+  "description": "The tenant's curated type alias vocabulary (7.72, TAL-02).",
+  "properties": {
+    "aliases": {
+      "items": {
+        "$ref": "#/$defs/TypeAlias"
+      },
+      "title": "Aliases",
+      "type": "array"
+    }
+  },
+  "title": "TypeAliasAnswer",
+  "type": "object"
+}
+```
+
+Fields:
+
+- `aliases` (`list[TypeAlias]`)
+
+#### aliases
+
+```
+aliases: list[TypeAlias]
+```
+
+#### model\_config
+
+```
+model_config = ConfigDict(
+    alias_generator=to_camel,
+    validate_by_alias=True,
+    validate_by_name=True,
+    validate_assignment=True,
+    extra="ignore",
+    coerce_numbers_to_str=True,
+)
+```
+
+#### to\_json
+
+```
+to_json() -> dict[str, Any]
+```
+
+The JSON Atlas writes for this model: Java names, null fields left out, empty ones kept (TDM-02).
+
+Untyped values keep their Python types (`Decimal`, `datetime`) for `codec.dumps` (VAL-01, DD-039).
+
+### TypeAliasRenameRequest
+
+Bases: `AtlasModel`
+
+The body of a type alias rename (7.73, TAL-10).
+
+**Show JSON schema:**
+
+```
+{
+  "description": "The body of a type alias rename (7.73, TAL-10).",
+  "properties": {
+    "alias": {
+      "default": "",
+      "title": "Alias",
+      "type": "string"
+    }
+  },
+  "title": "TypeAliasRenameRequest",
+  "type": "object"
+}
+```
+
+Fields:
+
+- `alias` (`str`)
+
+#### alias
+
+```
+alias: str = ''
+```
+
+#### model\_config
+
+```
+model_config = ConfigDict(
+    alias_generator=to_camel,
+    validate_by_alias=True,
+    validate_by_name=True,
+    validate_assignment=True,
+    extra="ignore",
+    coerce_numbers_to_str=True,
+)
+```
+
+#### to\_json
+
+```
+to_json() -> dict[str, Any]
+```
+
+The JSON Atlas writes for this model: Java names, null fields left out, empty ones kept (TDM-02).
+
+Untyped values keep their Python types (`Decimal`, `datetime`) for `codec.dumps` (VAL-01, DD-039).
+
+### TypeAliasRequest
+
+Bases: `AtlasModel`
+
+The body of a type alias create (7.72, TAL-03).
+
+**Show JSON schema:**
+
+```
+{
+  "description": "The body of a type alias create (7.72, TAL-03).",
+  "properties": {
+    "typeName": {
+      "default": "",
+      "title": "Typename",
+      "type": "string"
+    },
+    "alias": {
+      "default": "",
+      "title": "Alias",
+      "type": "string"
+    }
+  },
+  "title": "TypeAliasRequest",
+  "type": "object"
+}
+```
+
+Fields:
+
+- `type_name` (`str`)
+- `alias` (`str`)
+
+#### alias
+
+```
+alias: str = ''
+```
+
+#### model\_config
+
+```
+model_config = ConfigDict(
+    alias_generator=to_camel,
+    validate_by_alias=True,
+    validate_by_name=True,
+    validate_assignment=True,
+    extra="ignore",
+    coerce_numbers_to_str=True,
+)
+```
+
+#### type\_name
+
+```
+type_name: str = ''
+```
+
+#### to\_json
+
+```
+to_json() -> dict[str, Any]
+```
+
+The JSON Atlas writes for this model: Java names, null fields left out, empty ones kept (TDM-02).
+
+Untyped values keep their Python types (`Decimal`, `datetime`) for `codec.dumps` (VAL-01, DD-039).
+
+### ViewSearchAnswer
+
+Bases: `AtlasModel`
+
+The answer of `POST /api/aurelius/v1/search` (AVR-08, CLV-04).
+
+`cards` holds the 16.1 cards of the page's hits, parsed into the model library's `EntityCard` models (DD-309); `facets` holds each asked field's `{value, count}` entries; `total` counts every hit.
+
+**Show JSON schema:**
+
+```
+{
+  "$defs": {
+    "CardBreadcrumb": {
+      "description": "One crumb of a card's trail: the entity named, by GUID, name and type, as its document names it (AVS-01).",
+      "properties": {
+        "guid": {
+          "title": "Guid",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "typeName": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Typename"
+        }
+      },
+      "required": [
+        "guid"
+      ],
+      "title": "CardBreadcrumb",
+      "type": "object"
+    },
+    "CardQuality": {
+      "description": "One quality dimension's roll-up on a card: its score, the scores counted, their total, and the rules (AVS-01).\n\n``dimension`` names the dimension or ``overall``; ``rule_guids`` lists the rules behind a field's totals\n(LAS-12). The refused per-rule verdicts ride the card itself, in ``verdicts`` (AVS-11, DD-838).",
+      "properties": {
+        "dimension": {
+          "title": "Dimension",
+          "type": "string"
+        },
+        "score": {
+          "default": 0.0,
+          "title": "Score",
+          "type": "number"
+        },
+        "count": {
+          "default": 0.0,
+          "title": "Count",
+          "type": "number"
+        },
+        "total": {
+          "default": 0.0,
+          "title": "Total",
+          "type": "number"
+        },
+        "ruleGuids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Ruleguids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "dimension"
+      ],
+      "title": "CardQuality",
+      "type": "object"
+    },
+    "CardVerdict": {
+      "description": "One non-compliant governance verdict on a card: the rule it refuses, named, and the message (AVS-11, DD-838).\n\n``rule`` is the rule's GUID and ``name`` its name; ``message`` is the verdict's ``noncompliant_message``\n(ASG-03). These are the rows the card's governance mark counts and lists (VCF-19); the compliant verdicts\nstay in their index (ASG-03, DD-839).",
+      "properties": {
+        "rule": {
+          "title": "Rule",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule",
+        "name",
+        "message"
+      ],
+      "title": "CardVerdict",
+      "type": "object"
+    },
+    "ClassificationSource": {
+      "description": "One classification the entity carries by propagation, and the entities it came from (AVS-04).\n\n``typeName`` names the classification; ``entities`` holds the entities the instance is attached to, each with\nthe name the store answered. A source the store no longer has answers an empty list: the tag stays the\nentity's to show, only its origin is unknown.",
+      "properties": {
+        "typeName": {
+          "title": "Typename",
+          "type": "string"
+        },
+        "entities": {
+          "items": {
+            "$ref": "#/$defs/RelationEntity"
+          },
+          "title": "Entities",
+          "type": "array"
+        }
+      },
+      "required": [
+        "typeName"
+      ],
+      "title": "ClassificationSource",
+      "type": "object"
+    },
+    "EntityCard": {
+      "description": "One catalogue entity as a search result, a chip and a badge need it (AVS-01, ADR 064).\n\nThe derived fields \u2014 ``breadcrumb``, ``relations``, ``quality``, ``governed``, ``stale`` \u2014 come from the\nentity's stored App Search document; an entity without one has them empty and ``governed`` absent (AVS-02).\n``displayText`` is the name, or the qualified name when there is no name (AVS-03, DD-582). ``typeAlias``\nis the entity's ``typeAlias`` attribute as a non-empty string, or none (AVS-01, MMS-09): the type name a\nbadge shows in place of ``typeName``. ``definition`` is the description text: the entity's ``description``\nattribute (DD-614, narrowed by 18.8/SPA-05 when the m4i dictionary retired its own ``definition``).\n``stale`` is the stored document's mark and\n``updateTime`` the entity's: the shape's whole freshness claim (AVS-06, DD-583).\n``propagatedClassifications`` names the classifications propagation brought with the entities each came\nfrom: every door that reads them fills it, and a door that answers none leaves it empty (VDR-12, DD-836).\n``verdicts`` holds the refused governance verdicts the door joined from the verdicts index, in rule-name\norder and capped (AVS-11, VDR-13, DD-838); ``governed`` stays the store's judged mark (ASG-06).",
+      "properties": {
+        "guid": {
+          "title": "Guid",
+          "type": "string"
+        },
+        "typeName": {
+          "title": "Typename",
+          "type": "string"
+        },
+        "superTypeNames": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Supertypenames",
+          "type": "array"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "qualifiedName": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Qualifiedname"
+        },
+        "displayText": {
+          "default": "",
+          "title": "Displaytext",
+          "type": "string"
+        },
+        "typeAlias": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Typealias"
+        },
+        "definition": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Definition"
+        },
+        "status": {
+          "$ref": "#/$defs/EntityStatus",
+          "default": "ACTIVE"
+        },
+        "createTime": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "updateTime": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "createdBy": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Createdby"
+        },
+        "updatedBy": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Updatedby"
+        },
+        "classificationNames": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Classificationnames",
+          "type": "array"
+        },
+        "labels": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Labels",
+          "type": "array"
+        },
+        "breadcrumb": {
+          "items": {
+            "$ref": "#/$defs/CardBreadcrumb"
+          },
+          "title": "Breadcrumb",
+          "type": "array"
+        },
+        "relations": {
+          "items": {
+            "$ref": "#/$defs/EntityRelation"
+          },
+          "title": "Relations",
+          "type": "array"
+        },
+        "quality": {
+          "items": {
+            "$ref": "#/$defs/CardQuality"
+          },
+          "title": "Quality",
+          "type": "array"
+        },
+        "verdicts": {
+          "items": {
+            "$ref": "#/$defs/CardVerdict"
+          },
+          "title": "Verdicts",
+          "type": "array"
+        },
+        "governed": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Governed"
+        },
+        "stale": {
+          "default": false,
+          "title": "Stale",
+          "type": "boolean"
+        },
+        "hasParent": {
+          "default": false,
+          "title": "Hasparent",
+          "type": "boolean"
+        },
+        "propagatedClassifications": {
+          "items": {
+            "$ref": "#/$defs/ClassificationSource"
+          },
+          "title": "Propagatedclassifications",
+          "type": "array"
+        }
+      },
+      "required": [
+        "guid",
+        "typeName"
+      ],
+      "title": "EntityCard",
+      "type": "object"
+    },
+    "EntityRelation": {
+      "description": "The entities related under one attribute name: a stored pair or the entity's own end (AVS-02, AVS-04).",
+      "properties": {
+        "attribute": {
+          "title": "Attribute",
+          "type": "string"
+        },
+        "entities": {
+          "items": {
+            "$ref": "#/$defs/RelationEntity"
+          },
+          "title": "Entities",
+          "type": "array"
+        }
+      },
+      "required": [
+        "attribute"
+      ],
+      "title": "EntityRelation",
+      "type": "object"
+    },
+    "EntityStatus": {
+      "description": "Whether an entity is active, soft-deleted or purged (``AtlasEntity.Status``).",
+      "enum": [
+        "ACTIVE",
+        "DELETED",
+        "PURGED"
+      ],
+      "title": "EntityStatus",
+      "type": "string"
+    },
+    "RelationEntity": {
+      "description": "One related entity: its GUID and name, and its type and state where the reader read them (AVS-02, AVS-04).\n\n``breadcrumb`` holds the trail its document stored, top down, so a propagation source's row can show where\nthe source sits, as a card's own trail does (VDR-12, DD-836). Only a related entity read with a document\nthat has parents carries it: a section's end or a source with no trail answers none, so no answer gains a\nkey it did not hold before (AVS-05).",
+      "properties": {
+        "guid": {
+          "title": "Guid",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "typeName": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Typename"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EntityStatus"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "breadcrumb": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/CardBreadcrumb"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Breadcrumb"
+        }
+      },
+      "required": [
+        "guid"
+      ],
+      "title": "RelationEntity",
+      "type": "object"
+    },
+    "Timestamp": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "description": "The answer of ``POST /api/aurelius/v1/search`` (AVR-08, CLV-04).\n\n``cards`` holds the 16.1 cards of the page's hits, parsed into the model\nlibrary's ``EntityCard`` models (DD-309); ``facets`` holds each asked field's\n``{value, count}`` entries; ``total`` counts every hit.",
+  "properties": {
+    "cards": {
+      "items": {
+        "$ref": "#/$defs/EntityCard"
+      },
+      "title": "Cards",
+      "type": "array"
+    },
+    "facets": {
+      "additionalProperties": true,
+      "title": "Facets",
+      "type": "object"
+    },
+    "total": {
+      "default": 0,
+      "title": "Total",
+      "type": "integer"
+    }
+  },
+  "title": "ViewSearchAnswer",
+  "type": "object"
+}
+```
+
+Fields:
+
+- `cards` (`list[EntityCard]`)
+- `facets` (`dict[str, Any]`)
+- `total` (`int`)
+
+#### cards
+
+```
+cards: list[EntityCard]
+```
+
+#### facets
+
+```
+facets: dict[str, Any]
+```
+
+#### model\_config
+
+```
+model_config = ConfigDict(
+    alias_generator=to_camel,
+    validate_by_alias=True,
+    validate_by_name=True,
+    validate_assignment=True,
+    extra="ignore",
+    coerce_numbers_to_str=True,
+)
+```
+
+#### total
+
+```
+total: int = 0
+```
+
+#### to\_json
+
+```
+to_json() -> dict[str, Any]
+```
+
+The JSON Atlas writes for this model: Java names, null fields left out, empty ones kept (TDM-02).
+
+Untyped values keep their Python types (`Decimal`, `datetime`) for `codec.dumps` (VAL-01, DD-039).
+
+### ViewSearchRequest
+
+Bases: `AtlasModel`
+
+The request of `POST /api/aurelius/v1/search` (AVR-02, DD-584, CLV-04).
+
+The view search door's own shape, mirroring the server's model of it: flat `limit`/`offset` paging, `filters` by field name or `all`/`any`/`none`, `facets` a list of field names or an object of them with sizes, `sort` one field or a list of them. The door reads the raw body and answers any unknown key itself (AVR-13), so this model documents the shape rather than enforcing it — as the server's own model states, and as `SemanticSearchParameters` sends no mode check (CL-12), this client sends no filter or facet check either.
+
+**Show JSON schema:**
+
+```
+{
+  "description": "The request of ``POST /api/aurelius/v1/search`` (AVR-02, DD-584, CLV-04).\n\nThe view search door's own shape, mirroring the server's model of it: flat\n``limit``/``offset`` paging, ``filters`` by field name or ``all``/``any``/``none``,\n``facets`` a list of field names or an object of them with sizes, ``sort`` one\nfield or a list of them. The door reads the raw body and answers any unknown\nkey itself (AVR-13), so this model documents the shape rather than enforcing\nit \u2014 as the server's own model states, and as ``SemanticSearchParameters``\nsends no mode check (CL-12), this client sends no filter or facet check either.",
+  "properties": {
+    "query": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Query"
+    },
+    "mode": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mode"
+    },
+    "filters": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Filters"
+    },
+    "facets": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Facets"
+    },
+    "sort": {
+      "default": null,
+      "title": "Sort"
+    },
+    "limit": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Limit"
+    },
+    "offset": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Offset"
+    }
+  },
+  "title": "ViewSearchRequest",
+  "type": "object"
+}
+```
+
+Fields:
+
+- `query` (`str | None`)
+- `mode` (`str | None`)
+- `filters` (`dict[str, Any] | None`)
+- `facets` (`list[str] | dict[str, Any] | None`)
+- `sort` (`Any`)
+- `limit` (`int | None`)
+- `offset` (`int | None`)
+
+#### facets
+
+```
+facets: list[str] | dict[str, Any] | None = None
+```
+
+#### filters
+
+```
+filters: dict[str, Any] | None = None
+```
+
+#### limit
+
+```
+limit: int | None = None
+```
+
+#### mode
+
+```
+mode: str | None = None
+```
+
+`keyword` (default), `semantic` or `hybrid` (ASV-01).
+
+#### model\_config
+
+```
+model_config = ConfigDict(
+    alias_generator=to_camel,
+    validate_by_alias=True,
+    validate_by_name=True,
+    validate_assignment=True,
+    extra="ignore",
+    coerce_numbers_to_str=True,
+)
+```
+
+#### offset
+
+```
+offset: int | None = None
+```
+
+#### query
+
+```
+query: str | None = None
+```
+
+#### sort
+
+```
+sort: Any = None
+```
+
+#### to\_json
+
+```
+to_json() -> dict[str, Any]
+```
+
+The JSON Atlas writes for this model: Java names, null fields left out, empty ones kept (TDM-02).
+
+Untyped values keep their Python types (`Decimal`, `datetime`) for `codec.dumps` (VAL-01, DD-039).
+
 ## aurelius\_atlas\_server\_client.client
 
 The async client for the Atlas metadata API (CL-01..CL-05, CL-11; DD-203, DD-204, DD-205).
 
 One client per server: constructed from an externally built `httpx.AsyncClient` and a token source, reading no environment variables (CL-01) — the app builds the httpx client from its own settings (TLS, timeout) and passes it in. The request paths are relative, appended to that client's base URL, so a URL with a trailing slash — the `str()` of a pydantic `HttpUrl` — works as given (CL-01); the builder closes the pool, the API client never touches its lifecycle. Because the client arrives from outside, tests hand over one built on a `MockTransport` and no socket opens (CL-02, the DD-200 seam made async). Every request carries `authorization: Bearer <token>` from the token source (CL-03); a non-2xx answer raises :class:`AtlasClientError` with the status and the server's `{errorCode, errorMessage}` when the body parses (CL-04); an unreachable upstream propagates as `httpx`'s own error — mapping it to an HTTP status is the app's job (LM-07's DV-80), not the client's (CL-05).
 
-The paths mirror the server's routes verbatim: `routes/admin.py` under `/api/atlas/admin` (the 8.4 reads plus the 8.11 writes, CLW-01..CLW-07), `routes/types.py` under `/api/atlas/v2/types`, the entity routes of `routes/entity.py` under `/api/atlas/v2/entity` (CLE-01..CLE-12, 8.9), the glossary routes of `routes/glossary.py` under `/api/atlas/v2/glossary` (CLG-01..CLG-09, 8.10), the relationship routes of `routes/relationship.py` under `/api/atlas/v2/relationship` (CLR-01..CLR-04, 8.11), the discovery routes of `routes/discovery.py` under `/api/atlas/v2/search` (the seven 8.4 searches, CL-13, plus the DSL search and the saved searches, CSD-01..CSD-06, 8.12), the lineage feed of `routes/lineage.py` under `/api/atlas/v2/lineage` (CL-60..CL-63, 8.8), the Aurelius-native routes of `routes/quality.py` and `routes/search_by_meaning.py` under `/api/aurelius/v1` (CAV-01..CAV-04, 8.24), the view doors of `routes/view_search.py` and `routes/view_entity.py` under `/api/aurelius/v1` (CLV-01..CLV-04, 20.1), and the ten admin routes of 6.3 and 6.4 that joined `routes/admin.py` after 8.11 (CLW-08..CLW-12, 8.24).
+The paths mirror the server's routes verbatim: `routes/admin.py` under `/api/atlas/admin` (the 8.4 reads plus the 8.11 writes, CLW-01..CLW-07), `routes/types.py` under `/api/atlas/v2/types`, the entity routes of `routes/entity.py` under `/api/atlas/v2/entity` (CLE-01..CLE-12, 8.9), the glossary routes of `routes/glossary.py` under `/api/atlas/v2/glossary` (CLG-01..CLG-09, 8.10), the relationship routes of `routes/relationship.py` under `/api/atlas/v2/relationship` (CLR-01..CLR-04, 8.11), the discovery routes of `routes/discovery.py` under `/api/atlas/v2/search` (the seven 8.4 searches, CL-13, plus the DSL search and the saved searches, CSD-01..CSD-06, 8.12), the lineage feed of `routes/lineage.py` under `/api/atlas/v2/lineage` (CL-60..CL-63, 8.8), the Aurelius-native routes of `routes/quality.py` and `routes/search_by_meaning.py` under `/api/aurelius/v1` (CAV-01..CAV-04, 8.24), the type alias vocabulary of `routes/type_aliases.py` under `/api/aurelius/v1` (TAL-02..TAL-06, TAL-10, 7.72), the view doors of `routes/view_search.py` and `routes/view_entity.py` under `/api/aurelius/v1` (CLV-01..CLV-04, 20.1), and the ten admin routes of 6.3 and 6.4 that joined `routes/admin.py` after 8.11 (CLW-08..CLW-12, 8.24).
 
 Type Aliases:
 
@@ -870,6 +2616,9 @@ Classes:
 - **`SearchApi`** –
 
   The discovery resource of an :class:`AtlasClient` (CL-13): `client.search`.
+- **`TypeAliasesApi`** –
+
+  The tenant's curated type alias vocabulary (7.72, TAL-02..TAL-06, TAL-10): `client.type_aliases`.
 - **`TypesApi`** –
 
   The typedef resource of an :class:`AtlasClient` (CL-11): `client.types`.
@@ -1356,6 +3105,7 @@ Attributes:
 - **`lineage`** –
 - **`relationship`** –
 - **`search`** –
+- **`type_aliases`** –
 - **`types`** –
 - **`view`** –
 
@@ -1399,6 +3149,12 @@ relationship = RelationshipApi(api)
 
 ```
 search = SearchApi(api)
+```
+
+#### type\_aliases
+
+```
+type_aliases = TypeAliasesApi(api)
 ```
 
 #### types
@@ -2749,6 +4505,74 @@ update_saved_search(saved_search: AtlasUserSavedSearch) -> AtlasUserSavedSearch
 ```
 
 `PUT /api/atlas/v2/search/saved`: the acting user's search of the body's GUID (SVS-03, CSD-02).
+
+### TypeAliasesApi
+
+```
+TypeAliasesApi(api: _Api)
+```
+
+The tenant's curated type alias vocabulary (7.72, TAL-02..TAL-06, TAL-10): `client.type_aliases`.
+
+The paths mirror `routes/type_aliases.py` under `/api/aurelius/v1/type-aliases`. The bodies are this library's own models (DD-562), the `lineage.py` precedent (CL-12); the server answers the same camelCase wire shapes.
+
+Methods:
+
+- **`create`** –
+
+  `POST /type-aliases`: add one alias to the vocabulary (TAL-03, TAL-04).
+- **`delete`** –
+
+  `DELETE /type-aliases/{guid}`: remove one alias (TAL-05). Answers 204.
+- **`find_or_create`** –
+
+  Return the named alias's GUID, creating it when the vocabulary lacks it.
+- **`list`** –
+
+  `GET /type-aliases`: the tenant's aliases, sorted (TAL-02).
+- **`rename`** –
+
+  `PUT /type-aliases/{guid}`: rename one alias without changing its base type (TAL-10).
+
+#### create
+
+```
+create(type_name: str, alias: str) -> TypeAliasAnswer
+```
+
+`POST /type-aliases`: add one alias to the vocabulary (TAL-03, TAL-04).
+
+#### delete
+
+```
+delete(guid: str) -> None
+```
+
+`DELETE /type-aliases/{guid}`: remove one alias (TAL-05). Answers 204.
+
+#### find\_or\_create
+
+```
+find_or_create(type_name: str, alias: str) -> TypeAlias
+```
+
+Return the named alias's GUID, creating it when the vocabulary lacks it.
+
+#### list
+
+```
+list() -> TypeAliasAnswer
+```
+
+`GET /type-aliases`: the tenant's aliases, sorted (TAL-02).
+
+#### rename
+
+```
+rename(guid: str, alias: str) -> TypeAliasAnswer
+```
+
+`PUT /type-aliases/{guid}`: rename one alias without changing its base type (TAL-10).
 
 ### TypesApi
 

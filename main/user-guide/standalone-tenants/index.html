@@ -743,6 +743,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#who-manages-type-aliases" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Who manages type aliases
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#remove-a-tenant" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -7639,6 +7650,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#who-manages-type-aliases" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Who manages type aliases
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#remove-a-tenant" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -7805,7 +7827,7 @@ tenant is <code>globex</code>. Replace it with yours throughout.</p>
 <h2 id="add-the-tenant">Add the tenant<a class="headerlink" href="#add-the-tenant" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>bash<span class="w"> </span>docker/bin/tenant.sh<span class="w"> </span>add<span class="w"> </span>globex
 </code></pre></div>
-<p>This makes the tenant <code>globex</code>: its indices and models, its organization with the five role groups, and the
+<p>This makes the tenant <code>globex</code>: its indices and models, its organization with the six role groups, and the
 operators as read members. It makes the user <code>globex_atlas</code>, with every role in globex and globex's administrator.
 The command ends with a summary:</p>
 <div class="highlight"><pre><span></span><code>Tenant globex: no sample
@@ -7853,7 +7875,7 @@ the missing users. A user that exists keeps their password, so none is printed f
 <tbody>
 <tr>
 <td><code>atlas</code></td>
-<td>everything, the five role groups</td>
+<td>everything, the six role groups</td>
 </tr>
 <tr>
 <td><code>steward</code></td>
@@ -7897,19 +7919,27 @@ with the stack's own telemetry.</p>
 <p>It also deletes the Grafana users who are no tenant's Viewer any more and are not operators. A role changed in
 Keycloak's console reaches Grafana the same way, and the webapp's menu at the person's next sign-in.</p>
 <h2 id="who-manages-classifications">Who manages classifications<a class="headerlink" href="#who-manages-classifications" title="Permanent link">&para;</a></h2>
-<p>The tenant's Classifications overview, a window the Admin menu (left of the settings gear) opens over the
-current screen. It creates, renames, and deletes classifications. It limits each classification to the entity
-types that it can tag. A type can be dropped from that list only while no entity of that type carries the
-classification. Members of the tenant's group <code>atlas-classifications</code> can change classifications and no other
-kind of type. Members of <code>atlas-types</code> can change every kind. A person added with the role <code>atlas</code> is in both
-groups. To let someone else manage classifications, such
-as a steward, add them to the tenant's <code>atlas-classifications</code> group in Keycloak's admin console, under the
-tenant's organization. They see the page at their next sign-in.</p>
+<p>The tenant's Classifications tab, on the admin panel page that the Admin link in the account menu opens.
+It creates, renames, and deletes classifications. It limits each classification to the entity types that
+it can tag. A type can be dropped from that list only while no entity of that type carries the classification.
+Members of the tenant's group <code>atlas-classifications</code> can change classifications and no other kind of type.
+Members of <code>atlas-types</code> can change every kind except classification definitions. A person added with the
+role <code>atlas</code> is in both groups. To let someone else manage classifications, such as a steward, add them to
+the tenant's <code>atlas-classifications</code> group in Keycloak's admin console, under the tenant's organization. They
+see the page at their next sign-in.</p>
 <p>A tenant made before the group existed gets it with:</p>
 <div class="highlight"><pre><span></span><code>bash<span class="w"> </span>docker/bin/tenant.sh<span class="w"> </span>operators
 </code></pre></div>
 <p>which keeps every tenant's organization in step. Its existing administrators are not added to the new group:
-they keep the page through <code>atlas-types</code>.</p>
+they keep the page through <code>atlas-classifications</code>.</p>
+<h2 id="who-manages-type-aliases">Who manages type aliases<a class="headerlink" href="#who-manages-type-aliases" title="Permanent link">&para;</a></h2>
+<p>The tenant's Type aliases tab, on the admin panel page that the Admin link in the account menu opens.
+It lists the aliases the tenant curates by base type, adds an alias for a base type, renames one, and
+removes one. The entity editor's Type alias field offers the aliases for the entity's base type as
+suggestions. An entity's current alias stays valid even when it is not in the vocabulary. Members of the
+tenant's group <code>atlas-aliases</code> can manage the vocabulary. A person added with the role <code>atlas</code> is in the
+group. To let someone else manage aliases, add them to the tenant's <code>atlas-aliases</code> group in Keycloak's
+admin console, under the tenant's organization. They see the tab at their next sign-in.</p>
 <h2 id="remove-a-tenant">Remove a tenant<a class="headerlink" href="#remove-a-tenant" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>bash<span class="w"> </span>docker/bin/tenant.sh<span class="w"> </span>remove<span class="w"> </span>globex
 </code></pre></div>

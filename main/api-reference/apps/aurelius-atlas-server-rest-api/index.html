@@ -1944,6 +1944,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#type-aliases" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Type aliases
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7854,6 +7865,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#type-aliases" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Type aliases
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8937,6 +8959,38 @@ define the behaviour, and the Java method names point to the Apache Atlas 2.4.0 
 <td>GET</td>
 <td><code>/api/aurelius/v1/tenancy/dashboards</code></td>
 <td>The signed-in user's link to their tenant's catalogue dashboard, for its stewards, administrators and the operators its trust made members (TDL-06, TDL-07).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="type-aliases">Type aliases<a class="headerlink" href="#type-aliases" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/api/aurelius/v1/type-aliases</code></td>
+<td>The tenant's curated type aliases, sorted (TAL-02, TAL-06).</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/aurelius/v1/type-aliases</code></td>
+<td>Add one alias to the tenant's vocabulary (TAL-03, TAL-04, TAL-06).</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/api/aurelius/v1/type-aliases/{guid}</code></td>
+<td>Rename one alias in the tenant's vocabulary (7.73, TAL-10, TAL-06).</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/aurelius/v1/type-aliases/{guid}</code></td>
+<td>Remove one alias from the tenant's vocabulary (TAL-05, TAL-06).</td>
 </tr>
 </tbody>
 </table>

@@ -8220,7 +8220,7 @@ cloud metadata server still denied (DD-1028). Turn it on in the release's values
 <p>On AKS, set <code>KEYCLOAK_IDP_EGRESS=true</code> in <code>helm/environments/aks.env</code> and run
 <code>helm/bin/deploy-aks.sh apply</code>. Then run the check above again: it prints <code>reachable</code>.</p>
 <h2 id="let-entra-id-give-the-roles">Let Entra ID give the roles<a class="headerlink" href="#let-entra-id-give-the-roles" title="Permanent link">&para;</a></h2>
-<p>A person's rights in the catalogue come from the tenant's five role groups, as for every other member. With a
+<p>A person's rights in the catalogue come from the tenant's six role groups, as for every other member. With a
 brokered sign-in, the company decides them in Entra ID: the application carries one app role per role group,
 the company assigns them to its people, and Keycloak puts each person in the matching groups at every sign-in.</p>
 <table>
@@ -8241,11 +8241,15 @@ the company assigns them to its people, and Keycloak puts each person in the mat
 </tr>
 <tr>
 <td><code>atlas-types</code></td>
-<td>create and change the type definitions</td>
+<td>create and change type definitions except classification definitions</td>
 </tr>
 <tr>
 <td><code>atlas-classifications</code></td>
 <td>create, rename and delete the classifications</td>
+</tr>
+<tr>
+<td><code>atlas-aliases</code></td>
+<td>manage the curated type-alias vocabulary</td>
 </tr>
 <tr>
 <td><code>atlas-admin</code></td>
@@ -8257,7 +8261,7 @@ the company assigns them to its people, and Keycloak puts each person in the mat
 <h3 id="add-the-app-roles-to-the-application">Add the app roles to the application<a class="headerlink" href="#add-the-app-roles-to-the-application" title="Permanent link">&para;</a></h3>
 <p>In the Entra admin center, open the app registration's <strong>App roles</strong> and create one role per row above:
 <strong>Allowed member types</strong> <strong>Users/Groups</strong>, <strong>Value</strong> the role group's name, such as <code>atlas-read</code>. Or with the
-Azure CLI, from a JSON file that lists the five roles:</p>
+Azure CLI, from a JSON file that lists the six roles:</p>
 <div class="highlight"><pre><span></span><code>az<span class="w"> </span>ad<span class="w"> </span>app<span class="w"> </span>update<span class="w"> </span>--id<span class="w"> </span><span class="s2">"</span><span class="nv">$APP</span><span class="s2">"</span><span class="w"> </span>--app-roles<span class="w"> </span>@app-roles.json
 </code></pre></div>
 <p>Each entry of <code>app-roles.json</code> has <code>allowedMemberTypes</code> <code>["User"]</code>, a <code>displayName</code>, a <code>description</code>,
@@ -8320,7 +8324,7 @@ az<span class="w"> </span>rest<span class="w"> </span>--method<span class="w"> <
 <p>The change reaches Aurelius Atlas at the person's next sign-in. A person with no role signs in, joins the
 organization, and sees no catalogue.</p>
 <h3 id="give-a-person-more-than-one-role">Give a person more than one role<a class="headerlink" href="#give-a-person-more-than-one-role" title="Permanent link">&para;</a></h3>
-<p>An assignment carries one role, so the five roles above give a person several rights only through several
+<p>An assignment carries one role, so the six roles above give a person several rights only through several
 assignments. There are two ways to handle it.</p>
 <p><strong>Assign the person once per role.</strong> Run <strong>Add user/group</strong> again for the same person with the next role, or
 the Graph call once per role. Keycloak adds a group for every role in the token, so nothing changes on its
@@ -8356,7 +8360,7 @@ same claim value. Each person then has exactly one assignment. For example:</p>
 <tr>
 <td>Tenant administrator</td>
 <td><code>atlas-tenant-admin</code></td>
-<td>all five</td>
+<td>all six</td>
 </tr>
 </tbody>
 </table>
@@ -8368,9 +8372,9 @@ of Keycloak's console that <code>tenant.sh admin</code> names. Choose the bundle
 <a href="#map-each-role-to-its-group-in-keycloak">Map each role to its group in Keycloak</a>, named after the bundle and
 the group, such as <code>entra-role-atlas-steward-write</code>, with the bundle's value as the claim value. The table
 above takes 11 mappers.</p>
-<p>To move from the five roles to bundles, add the bundles, move each person's assignments to a bundle, then
-disable the five roles and remove them: Entra ID removes a role only once it is disabled and no longer
-assigned. Delete the five mappers in Keycloak after.</p>
+<p>To move from the six roles to bundles, add the bundles, move each person's assignments to a bundle, then
+disable the six roles and remove them: Entra ID removes a role only once it is disabled and no longer
+assigned. Delete the six mappers in Keycloak after.</p>
 <h3 id="give-everyone-read-access">Give everyone read access<a class="headerlink" href="#give-everyone-read-access" title="Permanent link">&para;</a></h3>
 <p>To let every person the company admits read the catalogue without an app role, Keycloak's administrator adds a
 mapper that puts each of them in <code>atlas-read</code>, under <strong>Identity providers → acme-entra → Mappers → Add

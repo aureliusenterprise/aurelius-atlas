@@ -8752,6 +8752,27 @@ checks a PR must pass:</p>
 <td>in review</td>
 </tr>
 <tr>
+<td>7.71</td>
+<td>The admin panel page</td>
+<td><code>/admin</code> is a primary page with URL-driven tabs; the Classifications tab replaces the modal overview, and the classification editor opens in the <code>editor</code> aux outlet (APN-01..06, DD-1031..1034)</td>
+<td>–</td>
+<td>in progress</td>
+</tr>
+<tr>
+<td>7.72</td>
+<td>The tenant's curated type alias vocabulary</td>
+<td>A per-tenant <code>type-aliases</code> index, <code>/api/aurelius/v1/type-aliases</code> routes with GUID-based entries scoped to a base entity type, and the role <code>atlas-aliases</code> (TAL-01..06, TAL-10, DD-1035..1037, DD-1047..1048, DV-218)</td>
+<td>–</td>
+<td>in progress</td>
+</tr>
+<tr>
+<td>7.73</td>
+<td>The Type aliases tab and the editor picker</td>
+<td>The admin panel's Type aliases tab, the root <code>TypeAliasesStore</code>, and the editor's Type alias field offering the vocabulary for the entity's base type (TAL-07..11, DD-1038..1039, DD-1041, DD-1052..1053)</td>
+<td>–</td>
+<td>in review</td>
+</tr>
+<tr>
 <td>8.0</td>
 <td>Auxiliary API foundation</td>
 <td>Shared foundation for the ADR 055 data surface: <code>aurelius-atlas-otel</code> + <code>aurelius-atlas-auth</code> libs, per-service ingest clients (AUX-01..05, DD-108)</td>
@@ -8932,6 +8953,13 @@ checks a PR must pass:</p>
 <td><code>AdminService</code> completed (AAC-08..11): the same ten admin routes land on the Angular side — the metrics reads, the audit details, the server catalogue, the replication audit, the admin-audit pair — closing the CLW pair DD-217 opened; the Aurelius-native routes were already twin-covered by <code>SearchByMeaningService</code> and <code>QualityRuleService</code></td>
 <td>Aurelius <code>libs/atlas/api</code> <code>AdminClient</code> (Angular)</td>
 <td>in review</td>
+</tr>
+<tr>
+<td>8.26</td>
+<td>Client type alias routes</td>
+<td><code>AtlasClient.type_aliases</code> added (CLT-01..04, DD-1042): list, create, rename and delete the tenant's curated type alias vocabulary under <code>/api/aurelius/v1/type-aliases</code>, with the client-owned alias models in <code>aurelius.py</code></td>
+<td>Aurelius <code>libs/atlas/api</code> <code>TypeAliasesService</code> (Angular)</td>
+<td>in progress</td>
 </tr>
 <tr>
 <td>9.1</td>
@@ -9725,6 +9753,13 @@ checks a PR must pass:</p>
 <td>in progress</td>
 </tr>
 <tr>
+<td>21.6</td>
+<td>MCP type alias tools</td>
+<td>The MCP front door gains <code>list_type_aliases</code>, <code>create_type_alias</code>, <code>rename_type_alias</code> and <code>delete_type_alias</code> (MCP-39, DD-1043), forwarding the caller's token to the server's type alias routes; alias writes require the dedicated <code>atlas-aliases</code> role</td>
+<td>none (Aurelius-native surface)</td>
+<td>in progress</td>
+</tr>
+<tr>
 <td>22.1</td>
 <td>The layout dispatch retries a failed typedef read</td>
 <td>A typedef read the server answers as having no definition (<code>ATLAS-400-00-024</code>, <code>ATLAS-404-00-001</code>) is kept in DET-15's cache like any other answer, and a read that failed for any other reason is dropped so the next walk asks again. The re-resolve guard forgets the entity whose walk ended on a dropped read, so the layout repaints on the next arrival. No alert and no retry timer (TYP-01..04, DD-904..906)</td>
@@ -9779,6 +9814,13 @@ checks a PR must pass:</p>
 <td>A class under <code>src</code> declares its members in one order (ORD-01, DD-935): static fields, static methods, the instance fields with the <code>inject()</code> doors first and then public before protected, the constructor, then accessors and methods public to private. The doors lead the field band because a field initializer reads the fields above it (ORD-04) — the plugin's own default order puts public fields first and was measured at 23 such breaks. Nothing sorts alphabetically. The webapp's ESLint config holds it as <code>error</code> (<code>@typescript-eslint/member-ordering</code>, scoped to classes by <code>default: "never"</code>, ORD-03), and <code>src/app/class-order.spec.ts</code> runs the same rule over the tree (ORD-02).</td>
 <td>none: a class member order is Aurelius code (the front end state plan, the class-hygiene pass after 22.7)</td>
 <td>in review</td>
+</tr>
+<tr>
+<td>23.2</td>
+<td>Store type aliases as vocabulary GUIDs</td>
+<td>Scanners resolve or create the tenant vocabulary entries and store their GUIDs in <code>typeAlias</code>. The view doors resolve GUIDs to labels, alias facets carry both label and GUID, and the editor saves the selected GUID (TGA-01..06, DD-1044..1046, DD-1049..1051, DD-1054..1056, DV-219)</td>
+<td>none (Aurelius-native surface)</td>
+<td>in progress</td>
 </tr>
 </tbody>
 </table>
