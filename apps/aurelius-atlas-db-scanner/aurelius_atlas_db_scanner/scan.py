@@ -12,7 +12,7 @@ write is its contract with the store (DBS-09) and the client is thin on purpose 
 """
 
 from dataclasses import dataclass, field
-from typing import Protocol, cast
+from typing import Protocol
 
 from aurelius_atlas_model.instance import AtlasEntitiesWithExtInfo, AtlasEntity, EntityMutationResponse
 from aurelius_atlas_server_client import TypeAlias
@@ -101,6 +101,7 @@ async def run_scan(  # noqa: PLR0913 - the two doors; the settings; and the run'
         The :class:`ScanReport`: the tree, the notices, the counts.
 
     Raises:
+        ValueError: a real scan has no explicit vocabulary door (DD-1055).
         DatabaseUnreachableError: re-raised by the caller's open — the walk itself never connects.
         Exception: a refused write — the store said no, which the scan cannot answer (DBS-02).
     """
@@ -119,12 +120,13 @@ async def run_scan(  # noqa: PLR0913 - the two doors; the settings; and the run'
 
     collection_alias = dataset_alias = None
     if not dry_run:
-        alias_door = aliases if aliases is not None else cast("TypeAliasDoor", client)
-        if not hasattr(alias_door, "find_or_create"):
+        if aliases is None:
             msg = "a vocabulary door is required for a real scan"
             raise ValueError(msg)
-        collection_alias = await alias_door.find_or_create(COLLECTION_TYPE, COLLECTION_ALIAS)
-        dataset_alias = await alias_door.find_or_create(DATASET_TYPE, DATASET_ALIAS)
+        if schemas:
+            collection_alias = await aliases.find_or_create(COLLECTION_TYPE, COLLECTION_ALIAS)
+        if tables:
+            dataset_alias = await aliases.find_or_create(DATASET_TYPE, DATASET_ALIAS)
     graph: Graph = build_graph(
         system_name=settings.system_name,
         schema_name=settings.schema_name,

@@ -13,7 +13,9 @@ end (DD-223); nothing here restarts the store.
 
 import asyncio
 import time
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, cast
+from unittest.mock import AsyncMock
 
 import pytest
 from aurelius_atlas_db_scanner.__main__ import EXIT_FAILURE, run
@@ -23,7 +25,7 @@ from aurelius_atlas_db_scanner.scan import ScanDoor, ScanReport, run_scan
 from aurelius_atlas_db_scanner.settings import ENV_PREFIX, ScannerSettings
 from aurelius_atlas_model.audit import EntityAuditActionV2
 from aurelius_atlas_model.instance import AtlasEntitiesWithExtInfo, AtlasEntity, EntityMutationResponse
-from aurelius_atlas_server_client import AtlasClient, TypeAlias
+from aurelius_atlas_server_client import AtlasClient, AtlasClientError, TypeAlias, TypeAliasAnswer
 from conftest import Seeded
 
 SCRUB_CANARY = "sup3r-s3cret"
@@ -36,6 +38,13 @@ DEAD_DSN = f"postgresql+psycopg://atlas:{SCRUB_CANARY}@127.0.0.1:1/scan-dead"
 def _attributes(entity: AtlasEntity) -> dict[str, Any]:
     """The wire attributes of a read-back entity (the model's map is optional)."""
     return dict(entity.attributes or {})
+
+
+def _seeded(aliases: SimpleNamespace) -> tuple[Seeded, AsyncMock]:
+    """Build cleanup with fake vocabulary and entity doors, without a server."""
+    delete_entities = AsyncMock()
+    client = SimpleNamespace(type_aliases=aliases, entity=SimpleNamespace(delete_by_guids=delete_entities))
+    return Seeded(cast("AtlasClient", client)), delete_entities
 
 
 class _RecordingDoor(ScanDoor):
@@ -249,3 +258,39 @@ def test__a_refused_connect_exits_one_naming_host_not_password(
     assert code == EXIT_FAILURE
     assert "127.0.0.1:1" in caplog.text
     assert SCRUB_CANARY not in caplog.text
+
+
+@pytest.mark.covers("conftest.Seeded.find_or_create", "conftest.Seeded.purge", rules=["TGA-02"])
+async def test__seeded_owns_only_aliases_it_created_and_tolerates_an_already_removed_entry() -> None:
+    """Existing and conflicted aliases stay unowned; only this call's create is purged."""
+    existing = TypeAlias(guid="existing", type_name="m4i_dataset", alias="Database Table")
+    created = TypeAlias(guid="created", type_name="m4i_collection", alias="Database Schema")
+    aliases = SimpleNamespace(
+        list=AsyncMock(
+            side_effect=[
+                TypeAliasAnswer(aliases=[existing]),
+                TypeAliasAnswer(aliases=[]),
+                TypeAliasAnswer(aliases=[]),
+                TypeAliasAnswer(aliases=[existing]),
+            ]
+        ),
+        create=AsyncMock(
+            side_effect=[
+                TypeAliasAnswer(aliases=[created]),
+                AtlasClientError(409, None),
+            ]
+        ),
+        delete=AsyncMock(side_effect=[AtlasClientError(404, None)]),
+    )
+    seeded, delete_entities = _seeded(aliases)
+
+    assert await seeded.find_or_create("m4i_dataset", " database table ") == existing
+    assert seeded.alias_guids == set()
+    assert await seeded.find_or_create("m4i_collection", "Database Schema") == created
+    assert seeded.alias_guids == {"created"}
+    assert await seeded.find_or_create("m4i_dataset", "Database Table") == existing
+    assert seeded.alias_guids == {"created"}
+
+    await seeded.purge()
+    aliases.delete.assert_awaited_once_with("created")
+    delete_entities.assert_not_awaited()

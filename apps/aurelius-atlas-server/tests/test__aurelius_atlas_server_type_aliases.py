@@ -132,6 +132,27 @@ async def test__a_holder_renames_an_alias(
     assert (missing.status_code, missing.json()["errorCode"]) == (404, "AURELIUS-404-00-003")
 
 
+@pytest.mark.covers(f"{R}.rename_type_alias", f"{R}.delete_type_alias", rules=["TAL-05", "TAL-10"])
+async def test__an_uppercase_path_guid_resolves_the_stored_entry(
+    client: httpx.AsyncClient,
+    issuer: FakeIssuer,
+    entity_types: None,  # noqa: ARG001 - fixture setup
+) -> None:
+    """PUT and DELETE address the stored entry by GUID case-insensitively (DD-1047)."""
+    holder = as_roles(issuer, "cara", *ALIAS_ROLES)
+    kafka = await client.post(ALIASES, json={"typeName": "t_dataset", "alias": "Kafka Topic"}, headers=holder)
+    guid = kafka.json()["aliases"][0]["guid"]
+
+    renamed = await client.put(f"{ALIASES}/{guid.upper()}", json={"alias": "Kafka Stream"}, headers=holder)
+    assert renamed.status_code == 200
+    assert renamed.json()["aliases"][0]["guid"] == guid
+    assert renamed.json()["aliases"][0]["alias"] == "Kafka Stream"
+
+    removed = await client.delete(f"{ALIASES}/{guid.upper()}", headers=holder)
+    assert removed.status_code == 204
+    assert (await client.get(ALIASES, headers=holder)).json() == {"aliases": []}
+
+
 @pytest.mark.covers(f"{R}.create_type_alias", rules=["TAL-03"])
 async def test__a_blank_alias_is_refused(
     client: httpx.AsyncClient,
@@ -160,6 +181,35 @@ async def test__a_reader_can_list_but_a_steward_without_the_role_cannot_write(
     steward = as_roles(issuer, "sam", "atlas-read", "atlas-write")
     assert (await client.get(ALIASES, headers=steward)).status_code == 200
     assert (await client.post(ALIASES, json={"alias": "Kafka Topic"}, headers=steward)).status_code == 403
+
+
+@pytest.mark.covers(
+    f"{R}.list_type_aliases",
+    f"{R}.create_type_alias",
+    f"{R}.rename_type_alias",
+    f"{R}.delete_type_alias",
+    rules=["TAL-06"],
+)
+async def test__a_refusal_names_the_complete_type_alias_action(client: httpx.AsyncClient, issuer: FakeIssuer) -> None:
+    """Each route's refusal names one formatted action, without a trailing-space join."""
+    nobody = as_roles(issuer, "nobody")
+    guid = str(uuid4())
+    for response, action in (
+        (await client.get(ALIASES, headers=nobody), "read type aliases"),
+        (
+            await client.post(ALIASES, json={"typeName": "t_dataset", "alias": "Kafka Topic"}, headers=nobody),
+            "create type alias Kafka Topic",
+        ),
+        (
+            await client.put(f"{ALIASES}/{guid}", json={"alias": "Kafka Stream"}, headers=nobody),
+            f"rename type alias {guid}",
+        ),
+        (await client.delete(f"{ALIASES}/{guid}", headers=nobody), f"delete type alias {guid}"),
+    ):
+        assert (response.status_code, response.json()["errorMessage"]) == (
+            403,
+            f"nobody is not authorized to perform {action}",
+        )
 
 
 @pytest.mark.covers(f"{R}.list_type_aliases", f"{R}.create_type_alias", rules=["TAL-01", "TAL-06"])

@@ -6,7 +6,7 @@ import { faXmark } from "@fortawesome/free-solid-svg-icons";
 import { MarkdownEditor, Select } from "aurelius-atlas-ui";
 import { type GovernanceVerdict } from "aurelius-atlas-data-access";
 
-import { isTypeAliasGuid } from "../shared/type-alias";
+import { sameTypeAliasGuid, sameTypeAliasLabel } from "../shared/type-alias";
 import {
     type EditorField,
     type EnumRow,
@@ -348,10 +348,12 @@ export class EntityFields {
             const current = String(this.values()[field.name] ?? "");
             const aliases = this.typeAliases();
             const rows = aliases.map((entry) => ({ value: entry.guid, label: entry.alias }));
-            if (current !== "" && !aliases.some((entry) => entry.guid === current)) {
+            const currentIsGuid = aliases.some((entry) => sameTypeAliasGuid(entry.guid, current));
+            const currentLabelMatches = aliases.some((entry) => sameTypeAliasLabel(entry.alias, current));
+            if (current !== "" && !currentIsGuid && !currentLabelMatches) {
                 rows.push({
                     value: current,
-                    label: isTypeAliasGuid(current) ? this.typeAliasUnresolvedLabel : current,
+                    label: current,
                 });
             }
             rowsByField.set(field.name, rows);
@@ -361,9 +363,6 @@ export class EntityFields {
 
     /** The type alias field's empty message. */
     protected readonly typeAliasEmptyMessage = $localize`:@@admin.typeAliases.empty:There are no type aliases yet.`;
-
-    /** The label for a stored GUID that is absent from the vocabulary. */
-    protected readonly typeAliasUnresolvedLabel = $localize`:@@admin.typeAliases.unresolved:The current alias is not in the vocabulary.`;
 
     /** The banner line's verdict icons live in {@link GovernanceLines}. */
     protected readonly faXmark = faXmark;
@@ -425,6 +424,17 @@ export class EntityFields {
     /** The selected alias row for one field. */
     protected typeAliasSelected(field: EditorField): TypeAliasRow | null {
         const current = String(this.values()[field.name] ?? "");
-        return current === "" ? null : (this.typeAliasRows(field).find((row) => row.value === current) ?? null);
+        if (current === "") {
+            return null;
+        }
+        const rows = this.typeAliasRows(field);
+        const selected = rows.find((row) => sameTypeAliasGuid(row.value, current));
+        if (selected) {
+            return selected;
+        }
+        // A legacy value can share a vocabulary label. Keep that row selected
+        // without emitting a pick, so an unrelated save retains the stored
+        // legacy value (DD-1054).
+        return rows.find((row) => sameTypeAliasLabel(row.label, current)) ?? null;
     }
 }

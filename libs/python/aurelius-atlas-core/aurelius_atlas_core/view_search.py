@@ -41,7 +41,7 @@ from aurelius_atlas_core.search_aggregator import ASSET_ENTITY_TYPE, OWNER_ATTRI
 from aurelius_atlas_core.search_fields import KEYWORD, field_name, kind_of
 from aurelius_atlas_core.search_query import FACET_SIZE, MAX_NEAREST, VectorQuery
 from aurelius_atlas_core.stored_entity import StoredEntity
-from aurelius_atlas_core.type_alias_store import StoredTypeAlias
+from aurelius_atlas_core.type_alias_store import StoredTypeAlias, canonical_guid
 from aurelius_atlas_core.view_derivation import (
     QUALITY_DIMENSIONS,
     Propagations,
@@ -585,7 +585,8 @@ def _guid_aliases(
     """The vocabulary entries with one stored GUID in an applicable type."""
     if type_aliases is None:
         return []
-    return [entry for entry in type_aliases if entry.guid == stored and entry.type_name in applicable]
+    guid = canonical_guid(stored)
+    return [entry for entry in type_aliases if canonical_guid(entry.guid) == guid and entry.type_name in applicable]
 
 
 def _pair_row(
@@ -595,15 +596,17 @@ def _pair_row(
 ) -> tuple[tuple[str, str], dict[str, Any]] | None:
     """Resolve one aggregation bucket to its display row and merge identity.
 
-    Text aliases keep their text identity unless exactly one vocabulary entry applies. A stored GUID must
-    resolve to an entry in the same type hierarchy; an unknown GUID has no facet row.
+    Text aliases keep their exact stored identity unless exactly one vocabulary entry applies, so legacy
+    spellings differing only by case remain separate rows. A stored GUID must resolve to an entry in the
+    same type hierarchy; when a vocabulary is supplied, an unknown UUID-shaped value remains a legacy text
+    row, while without a vocabulary UUID-shaped values are left out.
     """
     stored = plain(bucket["key"]["alias"])
     if stored in (None, ""):
         return None
     type_name = str(bucket["key"]["type"])
     row: dict[str, Any] = {"value": stored, "count": int(bucket["doc_count"]), "typeName": type_name}
-    identity = f"text:{stored.casefold()}"
+    identity = f"text:{stored}"
     applicable = _applicable_types(registry, type_name)
     try:
         UUID(stored)
@@ -615,11 +618,22 @@ def _pair_row(
             identity = candidates[0].guid
     else:
         matching = _guid_aliases(stored, applicable, type_aliases)
-        if not matching:
+        if matching:
+            row["value"] = matching[0].alias
+            row["guid"] = matching[0].guid
+            identity = canonical_guid(stored)
+        elif type_aliases is None:
+            # Without a vocabulary a UUID-shaped value cannot be told apart from a known GUID.
             return None
-        row["value"] = matching[0].alias
-        row["guid"] = stored
-        identity = stored
+        elif any(canonical_guid(entry.guid) == canonical_guid(stored) for entry in type_aliases):
+            # A GUID known to the vocabulary but outside this type hierarchy is not legacy text.
+            return None
+        else:
+            candidates = _text_aliases(stored, applicable, type_aliases)
+            if len(candidates) == 1:
+                row["value"] = candidates[0].alias
+                row["guid"] = candidates[0].guid
+                identity = candidates[0].guid
     return (type_name, identity), row
 
 
@@ -687,14 +701,43 @@ def _alias_alternatives(
     normalized: Mapping[str, Sequence[StoredTypeAlias]],
     registry: TypeRegistry,
 ) -> list[str]:
-    """Keep every matching vocabulary GUID beside the legacy text, restricted to its type hierarchy."""
+    """Keep matching vocabulary GUIDs beside legacy text, restricted to its type hierarchy.
+
+    A UUID-shaped value is a GUID only when it resolves to a vocabulary entry. An unknown UUID-shaped
+    value stays legacy text, while a known GUID also keeps its canonical lower-case form (DD-1047, DD-1049).
+    A known GUID outside the applicable hierarchy keeps those forms and still expands applicable
+    alias-label candidates.
+    """
     candidates = list(normalized.get(value.strip().casefold(), ()))
-    if type_name is not None:
-        applicable = _applicable_types(registry, type_name)
+    applicable = _applicable_types(registry, type_name) if type_name is not None else None
+    if applicable is not None:
         candidates = [entry for entry in candidates if entry.type_name in applicable]
-    if not candidates:
-        return [value]
-    return list(dict.fromkeys([*(entry.guid for entry in candidates), value]))
+    try:
+        UUID(value)
+    except ValueError:
+        if not candidates:
+            return [value]
+        return list(dict.fromkeys([*(entry.guid for entry in candidates), value]))
+    guid = canonical_guid(value)
+    matching = [entry for entries in normalized.values() for entry in entries if canonical_guid(entry.guid) == guid]
+    applicable_matching = [entry for entry in matching if applicable is None or entry.type_name in applicable]
+    if applicable_matching:
+        return list(
+            dict.fromkeys(
+                [
+                    guid,
+                    value,
+                    *(entry.guid for entry in applicable_matching),
+                    *(entry.guid for entry in candidates),
+                ]
+            )
+        )
+    if matching:
+        # A known GUID keeps its canonical and stored forms; applicable alias-label candidates still expand.
+        return list(dict.fromkeys([guid, value, *(entry.guid for entry in candidates)]))
+    if candidates:
+        return list(dict.fromkeys([*(entry.guid for entry in candidates), value]))
+    return [value]
 
 
 def _rewrite_alias_value(
@@ -714,21 +757,42 @@ def _rewrite_alias_value(
     return list(dict.fromkeys(rewritten))
 
 
+def _filter_type(node: object) -> str | None:
+    """The single type named directly by a filter node, if it has one."""
+    if not isinstance(node, dict):
+        return None
+    value = node.get("typeName")
+    if isinstance(value, str):
+        return value
+    if isinstance(value, list) and len(value) == 1 and isinstance(value[0], str):
+        return value[0]
+    return None
+
+
 def _rewrite_filter_node(
     node: object,
     inherited_type: str | None,
     normalized: Mapping[str, Sequence[StoredTypeAlias]],
     registry: TypeRegistry,
 ) -> object:
-    """Recursively rewrite alias filters while carrying the enclosing type through ``all``."""
+    """Recursively rewrite alias filters while carrying the enclosing type through ``all``, ``any`` and ``none``.
+
+    A single type in a sibling ``all`` branch also scopes the other branches when no enclosing type is known.
+    """
     if not isinstance(node, dict):
         return node
     result = dict(node)
-    own_type = result.get("typeName") if isinstance(result.get("typeName"), str) else inherited_type
+    own_type = _filter_type(result)
+    if own_type is None:
+        own_type = inherited_type
+    all_nodes = result.get("all")
+    if isinstance(all_nodes, list):
+        sibling_types = {type_name for item in all_nodes if (type_name := _filter_type(item)) is not None}
+        if own_type is None and len(sibling_types) == 1:
+            own_type = next(iter(sibling_types))
     for key in ("all", "any", "none"):
         if isinstance(result.get(key), list):
-            child_type = own_type if key == "all" else inherited_type
-            result[key] = [_rewrite_filter_node(item, child_type, normalized, registry) for item in result[key]]
+            result[key] = [_rewrite_filter_node(item, own_type, normalized, registry) for item in result[key]]
     alias = result.get(TYPE_ALIAS)
     if isinstance(alias, (str, list)):
         result[TYPE_ALIAS] = _rewrite_alias_value(alias, own_type, normalized, registry)

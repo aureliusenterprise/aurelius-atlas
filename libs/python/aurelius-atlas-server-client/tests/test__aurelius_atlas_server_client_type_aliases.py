@@ -116,3 +116,38 @@ async def test__a_duplicate_alias_raises_the_server_error(recorder: Recorder) ->
     assert raised.value.status_code == 409
     assert raised.value.info is not None
     assert raised.value.info.error_code == "AURELIUS-409-00-003"
+
+
+@pytest.mark.covers("aurelius_atlas_server_client.client.TypeAliasesApi.find_or_create", rules=["TGA-02"])
+async def test__find_or_create_trims_type_name_and_alias_before_matching(recorder: Recorder) -> None:
+    """Surrounding whitespace does not hide an existing vocabulary entry (TGA-02)."""
+    recorder.answer(200, {"aliases": [ENTRY]})
+
+    existing = await _client(recorder).type_aliases.find_or_create(" m4i_dataset ", " kafka topic ")
+
+    assert existing.guid == G_ONE
+    assert [request.method for request in recorder.requests] == ["GET"]
+
+
+@pytest.mark.covers(
+    "aurelius_atlas_server_client.client.TypeAliasesApi.rename",
+    "aurelius_atlas_server_client.client.TypeAliasesApi.delete",
+    rules=["CLT-03", "CLT-04"],
+)
+async def test__rename_and_delete_encode_the_guid_path_segment(recorder: Recorder) -> None:
+    """A GUID is one encoded path segment, including reserved characters (TAL-10, TAL-05)."""
+    guid = "a/b c?d#e"
+    encoded_guid = "a%2Fb%20c%3Fd%23e"
+    recorder.answer(200, {"aliases": [{**ENTRY, "alias": "Kafka Stream"}]})
+    recorder.answer(204)
+
+    client = _client(recorder)
+    await client.type_aliases.rename(guid, "Kafka Stream")
+    await client.type_aliases.delete(guid)
+
+    renamed = recorder.sent(0)
+    deleted = recorder.sent(1)
+    assert renamed.method == "PUT"
+    assert renamed.url.raw_path == f"{ROOT}/{encoded_guid}".encode()
+    assert deleted.method == "DELETE"
+    assert deleted.url.raw_path == f"{ROOT}/{encoded_guid}".encode()

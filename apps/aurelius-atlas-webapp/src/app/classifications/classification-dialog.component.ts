@@ -39,7 +39,7 @@ export interface ClassificationDraft {
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClassificationDialog {
-    /** Whether the dialog shows; the X, Cancel, Escape, and a save close it. */
+    /** Whether the dialog shows; the X, Escape, and a save close it. */
     readonly active = model(false);
 
     /** Create a new classification, or rename an existing one (CLD-06). */
@@ -81,7 +81,7 @@ export class ClassificationDialog {
     /** The checked draft, when the person saves. */
     readonly saved = output<ClassificationDraft>();
 
-    /** The dialog was dismissed without saving (X, Cancel, Escape). */
+    /** The dialog was dismissed without saving (X, Escape). */
     readonly cancelled = output<void>();
 
     /** The person held Delete to confirm (CLD-10). */

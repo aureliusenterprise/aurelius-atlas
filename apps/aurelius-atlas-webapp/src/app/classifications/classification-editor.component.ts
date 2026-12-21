@@ -21,24 +21,26 @@ import { takenNames } from "./classification-write";
     imports: [ClassificationDialog],
     selector: "aurelius-atlas-webapp-classification-editor",
     template: `
-        <aurelius-atlas-webapp-classification-dialog
-            [(active)]="active"
-            [mode]="dialogMode()"
-            [locales]="store.locales"
-            [initialNames]="initialNames()"
-            [internalName]="name()"
-            [taken]="taken()"
-            [typeNames]="store.typeNames()"
-            [entityTypes]="store.entityTypes()"
-            [initialEntityTypes]="initialEntityTypes()"
-            [error]="store.error()"
-            [pending]="store.busy()"
-            [deleteShown]="!isCreate"
-            [entityCount]="entityCount()"
-            (saved)="onSaved($event)"
-            (deleted)="onDeleted()"
-            (cancelled)="close()"
-        />
+        @if (isCreate || loaded()) {
+            <aurelius-atlas-webapp-classification-dialog
+                [(active)]="active"
+                [mode]="dialogMode()"
+                [locales]="store.locales"
+                [initialNames]="initialNames()"
+                [internalName]="name()"
+                [taken]="taken()"
+                [typeNames]="store.typeNames()"
+                [entityTypes]="store.entityTypes()"
+                [initialEntityTypes]="initialEntityTypes()"
+                [error]="store.error()"
+                [pending]="store.busy()"
+                [deleteShown]="!isCreate"
+                [entityCount]="entityCount()"
+                (saved)="onSaved($event)"
+                (deleted)="onDeleted()"
+                (cancelled)="close()"
+            />
+        }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     providers: [ClassificationEditorStore],
@@ -54,6 +56,9 @@ export class ClassificationEditor {
 
     /** Whether the dialog shows; closing it leaves the editor outlet. */
     protected readonly active = signal(true);
+
+    /** Whether the names have answered, so edit mode opens with its definition. */
+    protected readonly loaded = this.names.loaded;
 
     /** The route's `:name` (edit mode) — the classification being renamed. */
     protected readonly name = toSignal(this.route.paramMap.pipe(map((params) => params.get("name") ?? "")), {
@@ -106,6 +111,7 @@ export class ClassificationEditor {
     });
 
     constructor() {
+        this.names.ensureLoaded();
         this.store.load();
     }
 

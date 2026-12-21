@@ -73,8 +73,12 @@ class FakeCatalogue:
         self.requests.append(entities)
         return EntityMutationResponse()
 
+
+class CatalogueWithAliasFallback(FakeCatalogue):
+    """A catalogue door that also looks like a vocabulary door: the removed fallback."""
+
     async def find_or_create(self, type_name: str, alias: str) -> TypeAlias:
-        """Return a stable vocabulary GUID for each scanner level."""
+        """Answer like the old implicit vocabulary fallback."""
         guid = (
             "00000000-0000-4000-8000-000000000001"
             if type_name == "m4i_collection"
@@ -114,7 +118,7 @@ async def test_a_completed_scan_walks_the_database_and_writes_once(settings: Set
     """DBS-02/DBS-09: the walk ends with one bulk request holding the whole tree, and counts to print."""
     database = FakeDatabase(["sales"], {"sales": ["orders", "line"]})
     catalogue = FakeCatalogue()
-    report = await run_scan(database, catalogue, settings())
+    report = await run_scan(database, catalogue, settings(), aliases=FakeAliases())
     assert len(catalogue.requests) == 1
     entities = catalogue.requests[0].entities or []
     assert len(entities) == 7  # system, collection, two datasets, two fields, one foreign-key process
@@ -132,7 +136,7 @@ async def test_a_failing_table_lands_as_a_fieldless_dataset_with_a_notice(settin
     """DBS-05: a reflection that fails is a notice and a bare dataset — and the run still completes."""
     database = FakeDatabase([None], {None: ["orders", "broken"]}, fail=["broken"])
     catalogue = FakeCatalogue()
-    report = await run_scan(database, catalogue, settings())
+    report = await run_scan(database, catalogue, settings(), aliases=FakeAliases())
     assert report.notices == [
         "broken: the reflection failed (the inspector choked on this one) — no columns registered"
     ]
@@ -151,7 +155,7 @@ async def test_a_table_that_answers_no_columns_lands_fieldless_with_a_notice(set
         def reflect(self, schema: str | None, table: str) -> TableInfo:
             return TableInfo(schema=schema, name=table)
 
-    report = await run_scan(Bare([None], {None: ["empty"]}), FakeCatalogue(), settings())
+    report = await run_scan(Bare([None], {None: ["empty"]}), FakeCatalogue(), settings(), aliases=FakeAliases())
     assert report.notices == ["empty: the table answers no columns — registered without fields"]
     assert report.tables_fieldless == 1
 
@@ -178,6 +182,42 @@ async def test_a_real_scan_resolves_database_aliases_and_a_dry_run_skips_them(se
     assert aliases.calls == []
 
 
+@pytest.mark.covers("aurelius_atlas_db_scanner.scan.run_scan", rules=["TGA-01", "TGA-02", "TGA-03"])
+async def test_an_empty_scan_makes_no_vocabulary_calls(settings: Settings) -> None:
+    """With no schemas the tree has neither a Collection nor a Dataset to badge."""
+    aliases = FakeAliases()
+    catalogue = FakeCatalogue()
+    report = await run_scan(FakeDatabase([], {}), catalogue, settings(), aliases=aliases)
+
+    assert aliases.calls == []
+    assert [entity.type_name for entity in report.entities] == ["m4i_system"]
+    assert len(catalogue.requests) == 1
+
+
+@pytest.mark.covers("aurelius_atlas_db_scanner.scan.run_scan", rules=["TGA-01", "TGA-02", "TGA-03"])
+async def test_a_schema_without_tables_resolves_only_the_collection_alias(settings: Settings) -> None:
+    """A schema still gets its Collection, but no Dataset alias is needed without tables."""
+    aliases = FakeAliases()
+    catalogue = FakeCatalogue()
+    report = await run_scan(FakeDatabase(["sales"], {"sales": []}), catalogue, settings(), aliases=aliases)
+
+    assert aliases.calls == [("m4i_collection", "Database Schema")]
+    assert [entity.type_name for entity in report.entities] == ["m4i_system", "m4i_collection"]
+    collection = _by_qualified(report.entities, "test-database--sales", "m4i_collection")
+    assert (collection.attributes or {})["typeAlias"] == "00000000-0000-4000-8000-000000000001"
+    assert len(catalogue.requests) == 1
+
+
+@pytest.mark.covers("aurelius_atlas_db_scanner.scan.run_scan", rules=["TGA-02"])
+async def test_a_real_scan_requires_a_vocabulary_door_but_a_dry_run_does_not(settings: Settings) -> None:
+    """A real scan names its vocabulary door explicitly; a dry run needs no vocabulary at all."""
+    with pytest.raises(ValueError, match="vocabulary door is required for a real scan"):
+        await run_scan(FakeDatabase(["sales"], {"sales": ["orders"]}), CatalogueWithAliasFallback(), settings())
+
+    report = await run_scan(FakeDatabase(["sales"], {"sales": ["orders"]}), FakeCatalogue(), settings(), dry_run=True)
+    assert report.entities
+
+
 @pytest.mark.covers("aurelius_atlas_db_scanner.scan.run_scan", rules=["DBS-11"])
 async def test_a_dry_run_builds_the_tree_and_writes_nothing(settings: Settings) -> None:
     """DBS-11: the dry run reads everything, writes nothing, and the report still holds the full tree."""
@@ -199,7 +239,9 @@ async def test_the_cli_filters_beat_the_settings_patterns(settings: Settings) ->
     """DBS-11: --schema/--table limit this run; the settings' own patterns stand aside."""
     job = settings(schemas="ops", tables="nothing")
     database = FakeDatabase(["sales", "ops"], {"sales": ["orders"], "ops": ["audits"]})
-    report = await run_scan(database, FakeCatalogue(), job, schema_filter=["sales"], table_filter=["orders"])
+    report = await run_scan(
+        database, FakeCatalogue(), job, aliases=FakeAliases(), schema_filter=["sales"], table_filter=["orders"]
+    )
     assert (report.schemas_found, report.tables_found) == (1, 1)
     assert report.notices == []
 
@@ -212,6 +254,7 @@ async def test_a_named_schema_or_table_the_database_lacks_is_a_notice_not_a_fail
         database,
         FakeCatalogue(),
         settings(),
+        aliases=FakeAliases(),
         schema_filter=["sales", "ghost"],
         table_filter=["orders", "phantom"],
     )

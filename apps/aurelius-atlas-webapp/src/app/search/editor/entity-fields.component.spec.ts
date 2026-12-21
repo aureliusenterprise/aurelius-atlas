@@ -248,6 +248,220 @@ describe("EntityEditor field controls (EDT-03, EDT-20)", () => {
         expect(compiled.querySelectorAll('[data-field="tags"] button[aria-label="Delete"]')).toHaveLength(rows.length);
     });
 
+    it("matches an uppercase stored GUID to the vocabulary entry (DD-1047)", async () => {
+        const { fixture, compiled, httpMock } = setup();
+        vi.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
+        const guid = "00000000-0000-4000-8000-00000000000a";
+        const chain = chainFor(
+            {
+                ...TYPEDEFS,
+                entityDefs: TYPEDEFS.entityDefs!.map((def) =>
+                    def.name === "Asset"
+                        ? {
+                              ...def,
+                              attributeDefs: [
+                                  ...def.attributeDefs!,
+                                  { name: "typeAlias", typeName: "string", isOptional: true },
+                              ],
+                          }
+                        : def,
+                ),
+            },
+            "DataSet",
+        );
+        const view = {
+            ...ANSWER,
+            attributes: { ...ANSWER.attributes, typeAlias: guid.toUpperCase() },
+        };
+        arrive(fixture, httpMock, view, chain);
+        httpMock.expectOne(TYPE_ALIASES_URL).flush({
+            aliases: [{ guid, typeName: "DataSet", alias: "Variant Set" }],
+        });
+        fixture.detectChanges();
+
+        const select = compiled.querySelector<HTMLSelectElement>('[data-field="typeAlias"] select')!;
+        const labels = [...select.options].map((option) => option.textContent);
+        // The vocabulary label is offered, and the uppercase stored GUID is not
+        // shown as a second row beside it.
+        expect(labels).toContain("Variant Set");
+        expect(labels).not.toContain(guid.toUpperCase());
+    });
+
+    it("keeps an unknown UUID-shaped legacy alias as the current dropdown value (DD-1049)", async () => {
+        const { fixture, compiled, httpMock } = setup();
+        vi.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
+        const legacy = "00000000-0000-4000-8000-00000000000A";
+        const chain = chainFor(
+            {
+                ...TYPEDEFS,
+                entityDefs: TYPEDEFS.entityDefs!.map((def) =>
+                    def.name === "Asset"
+                        ? {
+                              ...def,
+                              attributeDefs: [
+                                  ...def.attributeDefs!,
+                                  { name: "typeAlias", typeName: "string", isOptional: true },
+                              ],
+                          }
+                        : def,
+                ),
+            },
+            "DataSet",
+        );
+        arrive(
+            fixture,
+            httpMock,
+            {
+                ...ANSWER,
+                attributes: { ...ANSWER.attributes, typeAlias: legacy },
+            },
+            chain,
+        );
+        httpMock.expectOne(TYPE_ALIASES_URL).flush({
+            aliases: [{ guid: "00000000-0000-4000-8000-000000000001", typeName: "DataSet", alias: "Variant Set" }],
+        });
+        fixture.detectChanges();
+
+        const select = compiled.querySelector<HTMLSelectElement>('[data-field="typeAlias"] select')!;
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        const labels = [...select.options].map((option) => option.textContent);
+        expect(labels).toContain(legacy);
+        expect(labels).not.toContain("The current alias is not in the vocabulary.");
+        const option = [...select.options].find((candidate) => candidate.textContent === legacy)!;
+        expect(select.value).toBe(option.value);
+
+        compiled.querySelector<HTMLButtonElement>("button.aurelius-editor-save")!.click();
+        fixture.detectChanges();
+        const post = httpMock.expectOne(VIEW_POST_URL);
+        expect((post.request.body as ViewSaveRequest).attributes["typeAlias"]).toBe(legacy);
+        post.flush(savedView());
+        fixture.detectChanges();
+        await fixture.whenStable();
+    });
+
+    it("DD-1054: a legacy value matching a vocabulary label has one option and survives an unrelated edit", async () => {
+        const { fixture, compiled, httpMock } = setup();
+        vi.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
+        const guid = "00000000-0000-4000-8000-000000000001";
+        const legacy = "Variant Set";
+        const chain = chainFor(
+            {
+                ...TYPEDEFS,
+                entityDefs: TYPEDEFS.entityDefs!.map((def) =>
+                    def.name === "Asset"
+                        ? {
+                              ...def,
+                              attributeDefs: [
+                                  ...def.attributeDefs!,
+                                  { name: "typeAlias", typeName: "string", isOptional: true },
+                              ],
+                          }
+                        : def,
+                ),
+            },
+            "DataSet",
+        );
+        arrive(
+            fixture,
+            httpMock,
+            {
+                ...ANSWER,
+                attributes: { ...ANSWER.attributes, typeAlias: legacy },
+            },
+            chain,
+        );
+        httpMock.expectOne(TYPE_ALIASES_URL).flush({
+            aliases: [{ guid, typeName: "DataSet", alias: legacy }],
+        });
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const select = compiled.querySelector<HTMLSelectElement>('[data-field="typeAlias"] select')!;
+        const labels = [...select.options].map((option) => option.textContent);
+        expect(labels.filter((label) => label === legacy)).toHaveLength(1);
+        const option = [...select.options].find((candidate) => candidate.textContent === legacy)!;
+        expect(select.value).toBe(option.value);
+
+        const name = compiled.querySelector<HTMLInputElement>("#editor-name")!;
+        name.value = "renamed_variants";
+        name.dispatchEvent(new Event("input"));
+        fixture.detectChanges();
+        compiled.querySelector<HTMLButtonElement>("button.aurelius-editor-save")!.click();
+        fixture.detectChanges();
+
+        const post = httpMock.expectOne(VIEW_POST_URL);
+        const body = post.request.body as ViewSaveRequest;
+        expect(body.attributes["typeAlias"]).toBe(legacy);
+        expect(body.attributes["name"]).toBe("renamed_variants");
+        post.flush(savedView());
+        fixture.detectChanges();
+        await fixture.whenStable();
+    });
+
+    it("DD-1054: a case-insensitive legacy value matching a vocabulary label selects it once and survives an edit", async () => {
+        const { fixture, compiled, httpMock } = setup();
+        vi.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
+        const guid = "00000000-0000-4000-8000-000000000001";
+        const legacy = "variant set";
+        const chain = chainFor(
+            {
+                ...TYPEDEFS,
+                entityDefs: TYPEDEFS.entityDefs!.map((def) =>
+                    def.name === "Asset"
+                        ? {
+                              ...def,
+                              attributeDefs: [
+                                  ...def.attributeDefs!,
+                                  { name: "typeAlias", typeName: "string", isOptional: true },
+                              ],
+                          }
+                        : def,
+                ),
+            },
+            "DataSet",
+        );
+        arrive(
+            fixture,
+            httpMock,
+            {
+                ...ANSWER,
+                attributes: { ...ANSWER.attributes, typeAlias: legacy },
+            },
+            chain,
+        );
+        httpMock.expectOne(TYPE_ALIASES_URL).flush({
+            aliases: [{ guid, typeName: "DataSet", alias: "Variant Set" }],
+        });
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const select = compiled.querySelector<HTMLSelectElement>('[data-field="typeAlias"] select')!;
+        const labels = [...select.options].map((option) => option.textContent);
+        expect(labels.filter((label) => label === "Variant Set")).toHaveLength(1);
+        expect(labels).not.toContain(legacy);
+        const option = [...select.options].find((candidate) => candidate.textContent === "Variant Set")!;
+        expect(select.value).toBe(option.value);
+
+        const name = compiled.querySelector<HTMLInputElement>("#editor-name")!;
+        name.value = "renamed_variants";
+        name.dispatchEvent(new Event("input"));
+        fixture.detectChanges();
+        compiled.querySelector<HTMLButtonElement>("button.aurelius-editor-save")!.click();
+        fixture.detectChanges();
+
+        const post = httpMock.expectOne(VIEW_POST_URL);
+        const body = post.request.body as ViewSaveRequest;
+        expect(body.attributes["typeAlias"]).toBe(legacy);
+        expect(body.attributes["name"]).toBe("renamed_variants");
+        post.flush(savedView());
+        fixture.detectChanges();
+        await fixture.whenStable();
+    });
+
     it("saves the selected vocabulary GUID rather than its display label (TGA-05)", async () => {
         const { fixture, compiled, httpMock } = setup();
         vi.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);

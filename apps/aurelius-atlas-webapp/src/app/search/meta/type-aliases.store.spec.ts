@@ -64,6 +64,21 @@ describe("TypeAliasesStore (7.73)", () => {
         expect(store.aliases()).toEqual([{ ...entry, alias: "Kafka Stream" }]);
     });
 
+    it("DD-1052: a failed write rethrows and does not refresh the list", async () => {
+        const { store, httpMock } = setup();
+        store.ensureLoaded();
+        httpMock.expectOne(URL).flush({ aliases: [] });
+
+        const created = store.create("m4i_dataset", "Kafka Topic");
+        httpMock
+            .expectOne(URL)
+            .flush({ errorMessage: "Alias already exists" }, { status: 409, statusText: "Conflict" });
+
+        await expect(created).rejects.toMatchObject({ status: 409 });
+        httpMock.expectNone(URL);
+        expect(store.aliases()).toEqual([]);
+    });
+
     it("TAL-08: clear empties the store and drops an in-flight read", () => {
         const { store, httpMock } = setup();
         store.ensureLoaded();

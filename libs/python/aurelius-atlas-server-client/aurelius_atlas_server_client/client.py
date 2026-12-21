@@ -38,6 +38,7 @@ import json
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
+from urllib.parse import quote
 from uuid import UUID
 
 import httpx2 as httpx
@@ -1612,12 +1613,14 @@ class TypeAliasesApi:
 
     async def find_or_create(self, type_name: str, alias: str) -> TypeAlias:
         """Return the named alias's GUID, creating it when the vocabulary lacks it."""
+        normalized_type_name = type_name.strip()
+        normalized_alias = alias.strip().casefold()
         listed = await self.list()
         existing = next(
             (
                 entry
                 for entry in listed.aliases
-                if entry.type_name == type_name and entry.alias.strip().casefold() == alias.strip().casefold()
+                if entry.type_name == normalized_type_name and entry.alias.strip().casefold() == normalized_alias
             ),
             None,
         )
@@ -1633,7 +1636,7 @@ class TypeAliasesApi:
                 (
                     entry
                     for entry in listed.aliases
-                    if entry.type_name == type_name and entry.alias.strip().casefold() == alias.strip().casefold()
+                    if entry.type_name == normalized_type_name and entry.alias.strip().casefold() == normalized_alias
                 ),
                 None,
             )
@@ -1646,12 +1649,12 @@ class TypeAliasesApi:
         """``PUT /type-aliases/{guid}``: rename one alias without changing its base type (TAL-10)."""
         body = TypeAliasRenameRequest(alias=alias)
         return TypeAliasAnswer.model_validate(
-            await self._api.json("PUT", f"{AURELIUS_ROOT}/type-aliases/{guid}", body=body.to_json())
+            await self._api.json("PUT", f"{AURELIUS_ROOT}/type-aliases/{quote(guid, safe='')}", body=body.to_json())
         )
 
     async def delete(self, guid: str) -> None:
         """``DELETE /type-aliases/{guid}``: remove one alias (TAL-05). Answers 204."""
-        await self._api.request("DELETE", f"{AURELIUS_ROOT}/type-aliases/{guid}")
+        await self._api.request("DELETE", f"{AURELIUS_ROOT}/type-aliases/{quote(guid, safe='')}")
 
 
 class ViewApi:

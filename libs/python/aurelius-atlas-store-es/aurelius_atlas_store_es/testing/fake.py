@@ -395,6 +395,33 @@ class FakeClient:
         documents[id] = (document, seq_no)
         return {"_id": id, "_seq_no": seq_no, "_primary_term": self.primary_term, "result": "created"}
 
+    async def update(  # NOSONAR - async in the client
+        self,
+        *,
+        index: str,
+        id: str,  # noqa: A002 - Elasticsearch's name
+        doc: dict[str, Any] | None = None,
+        doc_as_upsert: bool = False,
+        refresh: bool | str | None = None,
+        **_options: object,
+    ) -> dict[str, Any]:
+        """Merge ``doc`` into one document, creating it when ``doc_as_upsert`` is set."""
+        self._record_write_refresh(index, refresh=refresh)
+        documents = self._index_of(index)
+        current = documents.get(id)
+        if current is None and not doc_as_upsert:
+            raise _not_found()
+        document = {**(current[0] if current is not None else {}), **(doc or {})}
+        self.seq_no += 1
+        seq_no = self.seq_no
+        documents[id] = (document, seq_no)
+        return {
+            "_id": id,
+            "_seq_no": seq_no,
+            "_primary_term": self.primary_term,
+            "result": "updated" if current is not None else "created",
+        }
+
     async def mget(self, *, index: str, ids: list[str]) -> dict[str, Any]:
         """Answer like ``_mget``: one entry per id, ``found`` or not."""
         docs = []

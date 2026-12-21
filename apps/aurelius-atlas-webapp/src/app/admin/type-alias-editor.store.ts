@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from "@angular/core";
 
 import { TypeAliasesStore } from "../search/meta/type-aliases.store";
+import { failureMessage } from "./type-alias-form";
 
 /**
  * The routed type alias editor's state (7.73, TAL-10): the outcome of the
@@ -60,13 +61,12 @@ export class TypeAliasEditorStore {
         this.failure.set(undefined);
         try {
             const ok = await call();
-            if (!ok) {
-                this.failure.set(
-                    $localize`:@@admin.typeAliases.failed:The alias could not be saved. Please try again.`,
-                );
-            }
 
             return ok;
+        } catch (error: unknown) {
+            this.failure.set(failureMessage(error));
+
+            return false;
         } finally {
             this.saving.set(false);
         }

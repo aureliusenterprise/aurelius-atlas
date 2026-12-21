@@ -67,7 +67,7 @@ async def create_type_alias(body: Body, store: StoreSet, authorized: Authorizer)
         AtlasError: ``BAD_REQUEST`` for a blank or over-long alias; ``TYPE_ALIAS_ALREADY_EXISTS`` for a
             duplicate; ``UNAUTHORIZED_ACCESS`` without ``TYPE_ALIAS_CREATE``.
     """
-    verify_access(authorized, AtlasPrivilege.TYPE_ALIAS_CREATE, "create type alias ", body.alias)
+    verify_access(authorized, AtlasPrivilege.TYPE_ALIAS_CREATE, f"create type alias {body.alias}")
     alias = await store.type_aliases.create(body.type_name, body.alias)
     return AtlasJSONResponse(content=TypeAliasAnswer(aliases=[_answer(alias)]).to_json())
 
@@ -87,7 +87,7 @@ async def rename_type_alias(guid: str, body: RenameBody, store: StoreSet, author
             ``UNAUTHORIZED_ACCESS`` without ``TYPE_ALIAS_UPDATE``.
     """
     validate_guid("guid", guid)
-    verify_access(authorized, AtlasPrivilege.TYPE_ALIAS_UPDATE, "rename type alias ", guid)
+    verify_access(authorized, AtlasPrivilege.TYPE_ALIAS_UPDATE, f"rename type alias {guid}")
     renamed = await store.type_aliases.rename(guid, body.alias)
     return AtlasJSONResponse(content=TypeAliasAnswer(aliases=[_answer(renamed)]).to_json())
 
@@ -101,7 +101,7 @@ async def delete_type_alias(guid: str, store: StoreSet, authorized: Authorizer) 
             without ``TYPE_ALIAS_DELETE``.
     """
     validate_guid("guid", guid)
-    verify_access(authorized, AtlasPrivilege.TYPE_ALIAS_DELETE, "delete type alias ", guid)
+    verify_access(authorized, AtlasPrivilege.TYPE_ALIAS_DELETE, f"delete type alias {guid}")
     await store.type_aliases.delete(guid)
 
 

@@ -92,6 +92,21 @@ describe("TypeAliasDialog (7.73)", () => {
         expect(element.textContent).toContain("Another type alias already has this name.");
     });
 
+    it("7.73: counts Unicode code points at the alias length limit (DD-1052)", () => {
+        const { type, selectType, save, element } = render({ typeNames: ["m4i_dataset"] });
+
+        selectType("Dataset");
+        type("a".repeat(199) + "😀");
+
+        expect(save()?.disabled).toBe(false);
+        expect(element.textContent).not.toContain("The alias must be at most 200 characters.");
+
+        type("a".repeat(200) + "😀");
+
+        expect(save()?.disabled).toBe(true);
+        expect(element.textContent).toContain("The alias must be at most 200 characters.");
+    });
+
     it("7.73: Save hands back the base type and trimmed alias", () => {
         const { type, selectType, save, drafts } = render({ typeNames: ["m4i_dataset"] });
 

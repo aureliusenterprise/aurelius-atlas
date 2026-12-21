@@ -40,7 +40,7 @@ async def read(guid: str, store: Store, found: StoreSet, authorized: Authorizer)
         raise AtlasError(AtlasErrorCode.VIEW_FORBIDDEN, authorized.user)
     validate_guid("guid", guid)
     type_aliases = (
-        await found.type_aliases.list() if is_access_allowed(authorized, AtlasPrivilege.TYPE_ALIAS_READ) else []
+        await found.type_aliases.cached() if is_access_allowed(authorized, AtlasPrivilege.TYPE_ALIAS_READ) else None
     )
     view = await _live_view(store, guid, type_aliases)
     if view is None:
@@ -89,7 +89,7 @@ async def write(  # noqa: PLR0913, PLR0917 - FastAPI dependencies
     if not is_access_allowed(authorized, needed):
         raise AtlasError(AtlasErrorCode.VIEW_FORBIDDEN_WRITE, authorized.user)
     type_aliases = (
-        await found.type_aliases.list() if is_access_allowed(authorized, AtlasPrivilege.TYPE_ALIAS_READ) else []
+        await found.type_aliases.cached() if is_access_allowed(authorized, AtlasPrivilege.TYPE_ALIAS_READ) else None
     )
     door = ViewMutationDoor(
         store,

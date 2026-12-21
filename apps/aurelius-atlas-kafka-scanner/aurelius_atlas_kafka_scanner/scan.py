@@ -12,7 +12,7 @@ is its contract with the store (KSC-07) and the client is thin on purpose (KSC-0
 """
 
 from dataclasses import dataclass, field
-from typing import Protocol, cast
+from typing import Protocol
 
 from aurelius_atlas_model.instance import AtlasEntitiesWithExtInfo, AtlasEntity, EntityMutationResponse
 from aurelius_atlas_server_client import TypeAlias
@@ -99,6 +99,7 @@ async def run_scan(  # noqa: PLR0913 - the three doors and the settings are the 
         The :class:`ScanReport`: the tree, the notices, the counts.
 
     Raises:
+        ValueError: a real scan has no explicit vocabulary door (DD-1055).
         BrokerUnreachable: the broker answered no metadata — a run-level failure (KSC-01, KSC-02).
         Exception: a refused write — the store said no, which the scan cannot answer (KSC-01).
     """
@@ -122,12 +123,14 @@ async def run_scan(  # noqa: PLR0913 - the three doors and the settings are the 
 
     collection_alias = dataset_alias = None
     if not dry_run:
-        alias_door = aliases if aliases is not None else cast("TypeAliasDoor", client)
-        if not hasattr(alias_door, "find_or_create"):
+        if aliases is None:
             msg = "a vocabulary door is required for a real scan"
             raise ValueError(msg)
-        collection_alias = await alias_door.find_or_create(COLLECTION_TYPE, COLLECTION_ALIAS)
-        dataset_alias = await alias_door.find_or_create(DATASET_TYPE, DATASET_ALIAS)
+        # build_graph always emits the System and Collection even with no topics (KSC-03), so
+        # the Collection's vocabulary alias is required either way; Datasets exist only with topics.
+        collection_alias = await aliases.find_or_create(COLLECTION_TYPE, COLLECTION_ALIAS)
+        if topics:
+            dataset_alias = await aliases.find_or_create(DATASET_TYPE, DATASET_ALIAS)
     report.entities = build_graph(
         system_name=settings.system_name,
         cluster_id=cluster.cluster_id(),

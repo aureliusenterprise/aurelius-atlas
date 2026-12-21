@@ -15,6 +15,7 @@ import json
 import secrets
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from http import HTTPStatus
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
@@ -25,7 +26,7 @@ import pytest_asyncio
 from aurelius_atlas_kafka_scanner.__main__ import build_client
 from aurelius_atlas_kafka_scanner.settings import ENV_PREFIX, ScannerSettings
 from aurelius_atlas_model.instance import AtlasEntity
-from aurelius_atlas_server_client import AtlasClient, DeleteType, TypeAlias
+from aurelius_atlas_server_client import AtlasClient, AtlasClientError, DeleteType, TypeAlias
 from kafka import KafkaProducer
 from kafka.admin import KafkaAdminClient, NewTopic
 from pydantic import SecretStr
@@ -440,16 +441,39 @@ class Seeded:
         self.alias_guids: set[str] = set()
 
     async def find_or_create(self, type_name: str, alias: str) -> TypeAlias:
-        """Remember vocabulary entries created by a scan and resolve all others."""
-        before = {
-            (entry.type_name, entry.alias.strip().casefold())
-            for entry in (await self._aliases.type_aliases.list()).aliases
-        }
-        found = await self._aliases.type_aliases.find_or_create(type_name, alias)
-        after = (await self._aliases.type_aliases.list()).aliases
-        self.alias_guids.update(
-            {entry.guid for entry in after if (entry.type_name, entry.alias.strip().casefold()) not in before}
+        """Return an existing alias, or create and remember only this call's entry."""
+        normalized_type_name = type_name.strip()
+        normalized_alias = alias.strip().casefold()
+        listed = await self._aliases.type_aliases.list()
+        existing = next(
+            (
+                entry
+                for entry in listed.aliases
+                if entry.type_name == normalized_type_name and entry.alias.strip().casefold() == normalized_alias
+            ),
+            None,
         )
+        if existing is not None:
+            return existing
+        try:
+            created = await self._aliases.type_aliases.create(type_name, alias)
+        except AtlasClientError as error:
+            if error.status_code != HTTPStatus.CONFLICT:
+                raise
+            listed = await self._aliases.type_aliases.list()
+            existing = next(
+                (
+                    entry
+                    for entry in listed.aliases
+                    if entry.type_name == normalized_type_name and entry.alias.strip().casefold() == normalized_alias
+                ),
+                None,
+            )
+            if existing is None:
+                raise
+            return existing
+        found = created.aliases[0]
+        self.alias_guids.add(found.guid)
         return found
 
     def record(self, entities: list[AtlasEntity], assigned: dict[str, str]) -> None:
@@ -464,7 +488,11 @@ class Seeded:
         if self._guids:
             await self._client.entity.delete_by_guids(list(reversed(self._guids)), delete_type=DeleteType.HARD)
         for guid in self.alias_guids:
-            await self._aliases.type_aliases.delete(guid)
+            try:
+                await self._aliases.type_aliases.delete(guid)
+            except AtlasClientError as error:
+                if error.status_code != HTTPStatus.NOT_FOUND:
+                    raise
 
 
 @pytest_asyncio.fixture(loop_scope="function")

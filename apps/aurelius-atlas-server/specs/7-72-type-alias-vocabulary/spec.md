@@ -3,8 +3,10 @@
 - **Status:** in progress
 - **Pull request:** –
 - **Records:** DD-1035 (the vocabulary is a per-tenant index), DD-1036 (the roles `atlas-read` and
-  `atlas-aliases` gate the vocabulary), DD-1037 (aliases are compared case-insensitively). Relies on ADR 063
-  (each tenant has its own store set), MMS-09 (the `typeAlias` attribute), and AUZ-02 (the role privilege map).
+  `atlas-aliases` gate the vocabulary), DD-1037 (aliases are compared case-insensitively), DD-1047
+  (vocabulary GUIDs are compared in canonical lower-case form), DD-1048 (rename rolls back the new key and
+  GUID lookup reports duplicate GUIDs). Relies on ADR 063 (each tenant has its own store set), MMS-09 (the
+  `typeAlias` attribute), and AUZ-02 (the role privilege map).
 
 ## Scope
 
@@ -31,9 +33,9 @@ This increment does not deliver:
 | TAL-02 | `GET /api/aurelius/v1/type-aliases` answers `{aliases: [{guid, typeName, alias}, ...]}` sorted by base type and stored text. A tenant with no aliases answers an empty list.                                                                                                                                                                                                                                                                                            |
 | TAL-03 | `POST /api/aurelius/v1/type-aliases` takes `{typeName: "...", alias: "..."}`. The base type must be a registered entity type; an unknown type answers 404 `ATLAS-404-00-001`. The alias is trimmed; a blank alias or one longer than 200 characters is refused with 400. A duplicate in the same base type, compared case-insensitively, is refused with 409 `AURELIUS-409-00-003`. A successful create answers `{aliases: [{guid, typeName, alias}]}`.                 |
 | TAL-04 | An alias is stored as one document keyed by its base type and lower-cased alias, so two aliases that differ only in case cannot both exist in one base type. The stored text keeps the case the admin typed. The entry has a UUID.                                                                                                                                                                                                                                      |
-| TAL-05 | `DELETE /api/aurelius/v1/type-aliases/{guid}` removes the entry and answers 204. A GUID that is not stored answers 404 `AURELIUS-404-00-003`.                                                                                                                                                                                                                                                                                                                           |
+| TAL-05 | `DELETE /api/aurelius/v1/type-aliases/{guid}` removes the entry and answers 204. A malformed GUID is refused with 400 `ATLAS-400-00-021` (DV-161). An unknown UUID answers 404 `AURELIUS-404-00-003`.                                                                                                                                                                                                                                                                   |
 | TAL-06 | The role `atlas-read` grants `TYPE_ALIAS_READ`. The role `atlas-aliases` grants `TYPE_ALIAS_READ`, `TYPE_ALIAS_CREATE`, `TYPE_ALIAS_UPDATE`, and `TYPE_ALIAS_DELETE`. With tenancy off these are client roles of the Atlas client; with tenancy on they are tenant groups `/atlas-read` and `/atlas-aliases`. Every route checks its privilege and answers 403 `UNAUTHORIZED_ACCESS` without it. Tenant administrators get both groups; stewards and scientists do not. |
-| TAL-10 | `PUT /api/aurelius/v1/type-aliases/{guid}` takes `{alias: "..."}` and renames the entry without changing its base type. A blank or over-long alias is refused with 400; an unknown GUID answers 404 `AURELIUS-404-00-003`; a duplicate in the same base type answers 409 `AURELIUS-409-00-003`.                                                                                                                                                                         |
+| TAL-10 | `PUT /api/aurelius/v1/type-aliases/{guid}` takes `{alias: "..."}` and renames the entry without changing its base type. A blank or over-long alias is refused with 400; a malformed GUID is refused with 400 `ATLAS-400-00-021` (DV-161); an unknown UUID answers 404 `AURELIUS-404-00-003`; a duplicate in the same base type answers 409 `AURELIUS-409-00-003`.                                                                                                       |
 
 ## Java origin
 

@@ -4,9 +4,11 @@
 - **Pull request:** –
 - **Records:** DD-1038 (the Type aliases tab reads the root store), DD-1039 (the editor's Type alias
   field offers the vocabulary and keeps the current alias), DD-1041 (the editor's Type alias field is
-  a dropdown), TAL-11 (the routed alias editor). Relies on 7.72 (the server vocabulary and the role
-  `atlas-aliases`), APN-01 and APN-02 (the admin page and its role-filtered tabs), and EDT-03 (the
-  editor's field kinds).
+  a dropdown), DD-1052 (the server decides alias uniqueness and the webapp surfaces its refusal),
+  DD-1053 (the routed alias editor shows a not-found state when the route GUID is absent), TAL-11
+  (the routed alias editor). Relies on 7.72 (the server vocabulary and the role `atlas-aliases`),
+  APN-01 and APN-02 (the admin page and its role-filtered tabs), and EDT-03 (the editor's field
+  kinds).
 
 ## Scope
 

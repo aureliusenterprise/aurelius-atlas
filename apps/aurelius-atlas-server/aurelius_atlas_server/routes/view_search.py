@@ -48,7 +48,7 @@ async def search(
     weight = settings.hybrid_vector_weight if mode == "hybrid" else 1.0
     # The store fills each card's propagated tags with one batched read of the page (VDR-12, DD-836).
     type_aliases = (
-        await found.type_aliases.list() if is_access_allowed(authorized, AtlasPrivilege.TYPE_ALIAS_READ) else []
+        await found.type_aliases.cached() if is_access_allowed(authorized, AtlasPrivilege.TYPE_ALIAS_READ) else None
     )
     return await ViewSearchEngine(
         found.documents, found.registry, found.entity_store, type_aliases=type_aliases

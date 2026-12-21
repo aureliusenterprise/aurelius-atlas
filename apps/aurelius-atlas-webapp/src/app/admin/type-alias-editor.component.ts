@@ -7,6 +7,7 @@ import { TypeDefsService } from "aurelius-atlas-data-access";
 
 import { TypeAliasesStore } from "../search/meta/type-aliases.store";
 import { nameDisplay } from "../search/meta/type-display";
+import { sameTypeAliasGuid } from "../search/shared/type-alias";
 import { TYPE_ICONS } from "../search/meta/type-icons";
 import { TypeAliasDialog, type TypeAliasDraft } from "./type-alias-dialog.component";
 import { TypeAliasEditorStore } from "./type-alias-editor.store";
@@ -24,20 +25,29 @@ import { normalizeAlias } from "./type-alias-form";
     selector: "aurelius-atlas-webapp-type-alias-editor",
     template: `
         @if (loaded()) {
-            <aurelius-atlas-webapp-type-alias-dialog
-                [(active)]="active"
-                [mode]="dialogMode()"
-                [initialAlias]="initialAlias()"
-                [initialTypeName]="initialTypeName()"
-                [typeNames]="typeNames()"
-                [takenFor]="takenFor.bind(this)"
-                [error]="store.error()"
-                [pending]="store.busy()"
-                [deleteShown]="!isCreate"
-                (saved)="onSaved($event)"
-                (deleted)="onDeleted()"
-                (cancelled)="close()"
-            />
+            @if (!isCreate && !entry()) {
+                <div class="notification is-warning is-light aurelius-type-alias-not-found" role="alert">
+                    {{ notFoundMessage }}
+                    <button type="button" class="button is-small" (click)="close()" i18n="@@components.modal.close">
+                        Close
+                    </button>
+                </div>
+            } @else {
+                <aurelius-atlas-webapp-type-alias-dialog
+                    [(active)]="active"
+                    [mode]="dialogMode()"
+                    [initialAlias]="initialAlias()"
+                    [initialTypeName]="initialTypeName()"
+                    [typeNames]="typeNames()"
+                    [takenFor]="takenFor.bind(this)"
+                    [error]="store.error()"
+                    [pending]="store.busy()"
+                    [deleteShown]="!isCreate"
+                    (saved)="onSaved($event)"
+                    (deleted)="onDeleted()"
+                    (cancelled)="close()"
+                />
+            }
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,7 +86,7 @@ export class TypeAliasEditor {
 
     /** The entry the dialog opens with on edit, or undefined on create. */
     protected readonly entry = computed(() =>
-        this.isCreate ? undefined : this.aliases.aliases().find((alias) => alias.guid === this.guid()),
+        this.isCreate ? undefined : this.aliases.aliases().find((alias) => sameTypeAliasGuid(alias.guid, this.guid())),
     );
 
     /** The alias the dialog opens with: the entry's alias on edit, empty on create. */
@@ -84,6 +94,9 @@ export class TypeAliasEditor {
 
     /** The base type the dialog opens with: the entry's type on edit, empty on create. */
     protected readonly initialTypeName = computed(() => this.entry()?.typeName ?? "");
+
+    /** The localized line for an edit route whose entry is absent (DD-1053). */
+    protected readonly notFoundMessage = $localize`:@@admin.typeAliases.unresolved:The current alias is not in the vocabulary.`;
 
     constructor() {
         this.aliases.ensureLoaded();
@@ -109,7 +122,7 @@ export class TypeAliasEditor {
         return new Set(
             this.aliases
                 .aliases()
-                .filter((alias) => alias.typeName === typeName && alias.guid !== except)
+                .filter((alias) => alias.typeName === typeName && !sameTypeAliasGuid(alias.guid, except))
                 .map((alias) => normalizeAlias(alias.alias)),
         );
     }
@@ -120,6 +133,9 @@ export class TypeAliasEditor {
      * @param draft the checked draft
      */
     protected async onSaved(draft: TypeAliasDraft): Promise<void> {
+        if (!this.isCreate && !this.entry()) {
+            return;
+        }
         const saved = this.isCreate
             ? await this.store.create(draft.typeName, draft.alias)
             : await this.store.rename(this.guid(), draft.alias);
@@ -130,7 +146,7 @@ export class TypeAliasEditor {
 
     /** Delete the alias being edited; the modal closes on success. */
     protected async onDeleted(): Promise<void> {
-        if (this.isCreate) {
+        if (this.isCreate || !this.entry()) {
             return;
         }
         const removed = await this.store.remove(this.guid());

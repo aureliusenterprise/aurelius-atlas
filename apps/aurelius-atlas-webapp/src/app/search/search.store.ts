@@ -17,6 +17,7 @@ import { nameDisplay } from "./meta/type-display";
 import { TYPE_ICONS } from "./meta/type-icons";
 import { type AlertNotice } from "./shared/alert-on-failure";
 import { ReadIntoSignals } from "./shared/read-into-signals";
+import { sameTypeAliasGuid } from "./shared/type-alias";
 
 /** The door's type-facet key (VSR-06) — the one facet the screen filters on (DD-426). */
 const TYPE_FACET = "typeName";
@@ -85,7 +86,9 @@ function sameAlias(
 ): boolean {
     return (
         left.typeName === right.typeName &&
-        (left.guid !== undefined && right.guid !== undefined ? left.guid === right.guid : left.alias === right.alias)
+        (left.guid !== undefined && right.guid !== undefined
+            ? sameTypeAliasGuid(left.guid, right.guid)
+            : left.alias === right.alias)
     );
 }
 
@@ -448,7 +451,9 @@ export class SearchStore {
                 all: [
                     {
                         typeAlias:
-                            pair.guid !== undefined && pair.guid !== pair.alias ? [pair.guid, pair.alias] : pair.alias,
+                            pair.guid !== undefined && !sameTypeAliasGuid(pair.guid, pair.alias)
+                                ? [pair.guid, pair.alias]
+                                : pair.alias,
                     },
                     { typeName: pair.typeName },
                 ],

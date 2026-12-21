@@ -74,3 +74,49 @@ and no race. The stored text keeps the admin's spelling for display.
 **Alternatives.** Compare case-sensitively: refused, `Kafka Topic` and `kafka topic` would both exist
 and read as duplicates. Store only the lower-cased text: refused, the badge would lose the admin's
 capitalisation.
+
+### DD-1047. Vocabulary GUIDs are compared case-insensitively in canonical lower-case form
+
+- **Status:** Proposed
+- **Increment:** 7.72
+- **Date:** 2026-12-21
+- **Supersedes:** none
+
+**Context.** A vocabulary entry's public identity is a UUID, and `validate_guid` accepts upper-case
+UUID text (DV-161/DV-162). Path GUIDs, stored `attributes.typeAlias` values, and facet or filter
+values can therefore arrive in any case, while the vocabulary itself stores lower-case GUIDs.
+
+**Decision.** Vocabulary GUIDs are compared case-insensitively in canonical lower-case form:
+`str(UUID(value))` for UUID text, the input unchanged when it is not UUID text. The alias store's
+GUID lookup, the view derivation and search comparisons, and the webapp's GUID comparisons all use
+that form.
+
+**Reason.** A GUID names one vocabulary entry whatever case it arrives in, so an upper-case path
+GUID, stored attribute, facet bucket or filter still resolves the same entry.
+
+**Alternatives.** Compare case-sensitively: refused, the same entry would be missed or counted
+twice. Rewriting every stored value on write: refused, existing stored values keep their case and
+no migration is in scope.
+
+### DD-1048. Rename rolls back the new key and GUID lookup reports duplicate GUIDs
+
+- **Status:** Proposed
+- **Increment:** 7.72
+- **Date:** 2026-12-21
+- **Supersedes:** none
+
+**Context.** A rename writes a new document key before removing the old one. If the old-key delete
+fails, the new key can be left behind with the same GUID. A GUID lookup can also return an arbitrary
+hit when more than one entry carries that GUID.
+
+**Decision.** A rename writes the new key, removes the old key, and rolls back the new key if the old
+cannot be removed. A GUID lookup orders hits deterministically and reports duplicate GUIDs.
+
+**Reason.** A failed rename must not leave two entries with one public identity or an orphan new key.
+A deterministic lookup makes the stored entry unambiguous, and duplicate GUIDs are an internal
+consistency failure rather than an arbitrary choice between entries.
+
+**Alternatives.** Leave the new key when the old-key delete fails: refused, it leaves duplicate GUIDs
+and an orphan. Choose the first GUID hit: refused, the choice depends on index order and hides a
+corrupt vocabulary. Retry the old-key delete indefinitely: refused, a persistent failure would block
+the rename without resolving the inconsistency.

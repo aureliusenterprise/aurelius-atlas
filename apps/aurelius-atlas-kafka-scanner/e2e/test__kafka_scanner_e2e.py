@@ -16,7 +16,9 @@ import json
 import re
 import time
 from collections.abc import Awaitable, Callable
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, cast
+from unittest.mock import AsyncMock
 
 import pytest
 from aurelius_atlas_kafka_scanner.cluster import BrokerUnreachableError, KafkaCluster
@@ -26,7 +28,7 @@ from aurelius_atlas_kafka_scanner.scan import ScanDoor, ScanReport, run_scan
 from aurelius_atlas_kafka_scanner.settings import ScannerSettings
 from aurelius_atlas_model.audit import EntityAuditActionV2
 from aurelius_atlas_model.instance import AtlasEntitiesWithExtInfo, AtlasEntity, EntityMutationResponse
-from aurelius_atlas_server_client import AtlasClient, TypeAlias
+from aurelius_atlas_server_client import AtlasClient, AtlasClientError, TypeAlias, TypeAliasAnswer
 from conftest import Seeded
 
 ORDER_AVRO = json.dumps(
@@ -57,6 +59,13 @@ def _wire_value(schema_id: int) -> bytes:
 def _attributes(entity: AtlasEntity) -> dict[str, Any]:
     """The wire attributes of a read-back entity (the model's map is optional)."""
     return dict(entity.attributes or {})
+
+
+def _seeded(aliases: SimpleNamespace) -> tuple[Seeded, AsyncMock]:
+    """Build cleanup with fake vocabulary and entity doors, without a server."""
+    delete_entities = AsyncMock()
+    client = SimpleNamespace(type_aliases=aliases, entity=SimpleNamespace(delete_by_guids=delete_entities))
+    return Seeded(cast("AtlasClient", client)), delete_entities
 
 
 class _RecordingDoor(ScanDoor):
@@ -129,7 +138,7 @@ async def _scan(
             registry,
             _RecordingDoor(scanner, cleanup),
             settings,
-            aliases=_RecordingDoor(scanner, cleanup),
+            aliases=None if dry_run else _RecordingDoor(scanner, cleanup),
             dry_run=dry_run,
         )
     finally:
@@ -452,3 +461,39 @@ def test__a_wrong_secret_fails_the_run_naming_the_bootstrap_list(
             cluster.external_topics()
     finally:
         cluster.close()
+
+
+@pytest.mark.covers("conftest.Seeded.find_or_create", "conftest.Seeded.purge", rules=["TGA-02"])
+async def test__seeded_owns_only_aliases_it_created_and_tolerates_an_already_removed_entry() -> None:
+    """Existing and conflicted aliases stay unowned; only this call's create is purged."""
+    existing = TypeAlias(guid="existing", type_name="m4i_dataset", alias="Kafka Topic")
+    created = TypeAlias(guid="created", type_name="m4i_collection", alias="Kafka Cluster")
+    aliases = SimpleNamespace(
+        list=AsyncMock(
+            side_effect=[
+                TypeAliasAnswer(aliases=[existing]),
+                TypeAliasAnswer(aliases=[]),
+                TypeAliasAnswer(aliases=[]),
+                TypeAliasAnswer(aliases=[existing]),
+            ]
+        ),
+        create=AsyncMock(
+            side_effect=[
+                TypeAliasAnswer(aliases=[created]),
+                AtlasClientError(409, None),
+            ]
+        ),
+        delete=AsyncMock(side_effect=[AtlasClientError(404, None)]),
+    )
+    seeded, delete_entities = _seeded(aliases)
+
+    assert await seeded.find_or_create("m4i_dataset", " kafka topic ") == existing
+    assert seeded.alias_guids == set()
+    assert await seeded.find_or_create("m4i_collection", "Kafka Cluster") == created
+    assert seeded.alias_guids == {"created"}
+    assert await seeded.find_or_create("m4i_dataset", "Kafka Topic") == existing
+    assert seeded.alias_guids == {"created"}
+
+    await seeded.purge()
+    aliases.delete.assert_awaited_once_with("created")
+    delete_entities.assert_not_awaited()

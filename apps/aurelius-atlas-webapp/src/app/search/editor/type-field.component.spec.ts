@@ -13,7 +13,7 @@ import { Router } from "@angular/router";
 
 import { normalize } from "../../../testing/dom";
 import { TYPE_ALIASES_URL } from "../../../testing/api";
-import { ANSWER, arrive, arriveTypeDefs, setup } from "../../../testing/editor-testing";
+import { ANSWER, TYPEDEFS, arrive, arriveTypeDefs, chainFor, setup } from "../../../testing/editor-testing";
 
 describe("EntityEditor type field (EDT-04, DD-330)", () => {
     it("edit mode renders the entity's type as a static badge, not a picker (EDT-04, DD-330)", () => {
@@ -49,6 +49,45 @@ describe("EntityEditor type field (EDT-04, DD-330)", () => {
 
         // The resolved view label wins; the stored GUID remains the form value.
         expect(normalize(compiled.querySelector(".aurelius-editor-type")?.textContent)).toBe("Variant Set (DataSet)");
+    });
+
+    it("keeps an unknown UUID-shaped legacy alias readable in the badge (DD-1049)", async () => {
+        const legacy = "00000000-0000-4000-8000-00000000000A";
+        const { fixture, compiled, httpMock } = setup();
+        const chain = chainFor(
+            {
+                ...TYPEDEFS,
+                entityDefs: TYPEDEFS.entityDefs!.map((def) =>
+                    def.name === "Asset"
+                        ? {
+                              ...def,
+                              attributeDefs: [
+                                  ...def.attributeDefs!,
+                                  { name: "typeAlias", typeName: "string", isOptional: true },
+                              ],
+                          }
+                        : def,
+                ),
+            },
+            "DataSet",
+        );
+        arrive(
+            fixture,
+            httpMock,
+            {
+                ...ANSWER,
+                attributes: { ...ANSWER.attributes, typeAlias: legacy },
+            },
+            chain,
+        );
+        httpMock
+            .match((request) => request.url === TYPE_ALIASES_URL)
+            .forEach((request) => request.flush({ aliases: [] }));
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(normalize(compiled.querySelector(".aurelius-editor-type")?.textContent)).toBe(`${legacy} (DataSet)`);
     });
 
     it("create mode: the picker lists only the metamodel types (EDT-04, VDE-02, MMS-07)", () => {

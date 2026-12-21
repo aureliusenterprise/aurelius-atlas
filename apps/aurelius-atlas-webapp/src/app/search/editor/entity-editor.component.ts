@@ -23,7 +23,7 @@ import {
     ValidateEntityService,
 } from "aurelius-atlas-data-access";
 
-import { cardTypeAlias, isTypeAliasGuid } from "../shared/type-alias";
+import { cardTypeAlias, isTypeAliasGuid, sameTypeAliasGuid } from "../shared/type-alias";
 import { TypeAliasesStore } from "../meta/type-aliases.store";
 import { entityFromView } from "../shared/entity-from-view";
 import {
@@ -378,11 +378,17 @@ export class EntityEditor {
         }
         const view = this.state.view();
         const stored = entity.attributes?.["typeAlias"];
-        const resolved = this.typeAliases().find((entry) => entry.guid === stored)?.alias;
-        const alias =
-            (view === null ? undefined : cardTypeAlias(view)) ||
-            resolved ||
-            (typeof stored === "string" && stored !== "" && !isTypeAliasGuid(stored) ? stored : undefined);
+        const resolved = this.typeAliases().find((entry) => sameTypeAliasGuid(entry.guid, stored as string))?.alias;
+        // A raw GUID stays hidden until the vocabulary and type chain have answered. Once they have,
+        // an absent entry is legacy display text under DD-1049, not an unresolved GUID to hide.
+        const vocabularyReady = this.typeAliasesStore.loaded() && this.state.chainDefs().length > 0;
+        const legacyStored =
+            typeof stored === "string" &&
+            stored !== "" &&
+            (!isTypeAliasGuid(stored) || (vocabularyReady && resolved === undefined))
+                ? stored
+                : undefined;
+        const alias = resolved || (view === null ? undefined : cardTypeAlias(view)) || legacyStored;
         return { typeName, alias };
     });
 

@@ -14,6 +14,7 @@ import {
     TYPEDEFS_URL,
 } from "../../testing/api";
 import { provideFakeAppConfig } from "../../testing/config";
+import { ClassificationEditorStore } from "./classification-editor.store";
 import { ClassificationEditor } from "./classification-editor.component";
 
 /**
@@ -27,7 +28,7 @@ const DEFINITIONS = [
     { guid: "g-a", name: "c_alpha", options: { "displayName.en-US": "Alpha" }, entityTypes: ["m4i_generic_process"] },
 ];
 
-function render(mode: "create" | "edit", name = "") {
+function render(mode: "create" | "edit", name = "", answerNames = true) {
     TestBed.configureTestingModule({
         providers: [
             provideHttpClient(),
@@ -45,7 +46,10 @@ function render(mode: "create" | "edit", name = "") {
     });
     const fixture = TestBed.createComponent(ClassificationEditor);
     const httpMock = TestBed.inject(HttpTestingController);
-    httpMock.expectOne(CLASSIFICATION_SLICE_URL).flush({ classificationDefs: DEFINITIONS });
+    const names = httpMock.expectOne(CLASSIFICATION_SLICE_URL);
+    if (answerNames) {
+        names.flush({ classificationDefs: DEFINITIONS });
+    }
     httpMock.expectOne(METRICS_URL).flush({ data: { tag: { tagEntities: { c_beta: 3 } } } });
     httpMock.expectOne(TYPEDEF_HEADERS_URL).flush([
         { name: "c_alpha", category: "CLASSIFICATION" },
@@ -74,7 +78,7 @@ function render(mode: "create" | "edit", name = "") {
         fixture.detectChanges();
     };
 
-    return { fixture, element, httpMock, button, type, settle };
+    return { fixture, element, httpMock, names, button, type, settle };
 }
 
 describe("ClassificationEditor (7.71)", () => {
@@ -115,6 +119,79 @@ describe("ClassificationEditor (7.71)", () => {
         await settle();
 
         expect(navigate).toHaveBeenCalledWith([{ outlets: { editor: null } }]);
+    });
+
+    it("APN-05, CLD-09: a deep link waits for the names and opens with the stored names and entity types", async () => {
+        const { element, names, settle } = render("edit", "c_alpha", false);
+
+        expect(element.querySelector("aurelius-atlas-webapp-classification-dialog")).toBeNull();
+
+        names.flush({ classificationDefs: DEFINITIONS });
+        await settle();
+
+        expect(element.querySelector<HTMLInputElement>("#classification-name-en-US")?.value).toBe("Alpha");
+        expect(element.querySelector(".aurelius-editor-tag")?.textContent).toContain("Generic Process");
+    });
+
+    it("CLD-09: rename works on a deep link without first visiting the Classifications tab", async () => {
+        const { element, httpMock, names, button, type, settle } = render("edit", "c_beta", false);
+        const navigate = vi.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
+
+        names.flush({ classificationDefs: DEFINITIONS });
+        await settle();
+        type("classification-name-en-US", "Gamma");
+        button(element.querySelector("[modal-footer]"), "Save")?.click();
+
+        const request = httpMock.expectOne(TYPEDEFS_URL);
+        expect(request.request.method).toBe("PUT");
+        expect(request.request.body.classificationDefs[0]).toEqual({
+            ...DEFINITIONS[0],
+            options: { "displayName.en-US": "Gamma", "displayName.nl-NL": "Bèta" },
+            entityTypes: [],
+        });
+        request.flush({ classificationDefs: [] });
+        await settle();
+
+        expect(navigate).toHaveBeenCalledWith([{ outlets: { editor: null } }]);
+        httpMock.expectOne(CLASSIFICATION_SLICE_URL).flush({ classificationDefs: DEFINITIONS });
+        httpMock.expectOne(METRICS_URL).flush({ data: { tag: { tagEntities: {} } } });
+        httpMock.expectOne(TYPEDEF_HEADERS_URL).flush([]);
+    });
+
+    it("CLD-09: rename returns false when the names observable completes without loading", async () => {
+        const { fixture, httpMock } = render("edit", "c_beta", false);
+        const store = fixture.debugElement.injector.get(ClassificationEditorStore);
+        const renamed = store.rename("c_beta", { "en-US": "Gamma", "nl-NL": "Bèta" }, []);
+        fixture.destroy();
+        TestBed.resetTestingModule();
+
+        httpMock.expectNone(TYPEDEFS_URL);
+        expect(await renamed).toBe(false);
+    });
+
+    it("CLD-09: rename waits for an unloaded names store before writing", async () => {
+        const { fixture, httpMock, names, settle } = render("edit", "c_beta", false);
+        const store = fixture.debugElement.injector.get(ClassificationEditorStore);
+        const renamed = store.rename("c_beta", { "en-US": "Gamma", "nl-NL": "Bèta" }, []);
+
+        httpMock.expectNone(TYPEDEFS_URL);
+        names.flush({ classificationDefs: DEFINITIONS });
+        await settle();
+
+        const request = httpMock.expectOne(TYPEDEFS_URL);
+        expect(request.request.method).toBe("PUT");
+        expect(request.request.body.classificationDefs[0]).toEqual({
+            ...DEFINITIONS[0],
+            options: { "displayName.en-US": "Gamma", "displayName.nl-NL": "Bèta" },
+            entityTypes: [],
+        });
+        request.flush({ classificationDefs: [] });
+        await settle();
+
+        expect(await renamed).toBe(true);
+        httpMock.expectOne(CLASSIFICATION_SLICE_URL).flush({ classificationDefs: DEFINITIONS });
+        httpMock.expectOne(METRICS_URL).flush({ data: { tag: { tagEntities: {} } } });
+        httpMock.expectOne(TYPEDEF_HEADERS_URL).flush([]);
     });
 
     it("CLD-10: edit mode shows Delete, disabled while entities carry the classification, with the reason beside it", async () => {

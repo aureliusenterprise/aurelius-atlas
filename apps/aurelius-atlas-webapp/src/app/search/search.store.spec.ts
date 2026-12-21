@@ -531,6 +531,54 @@ describe("SearchStore (SRH-02..06, SDX-01..07, VSR-03..09)", () => {
         typed.flush(page(0, 0, 0));
     });
 
+    it("matches alias facet rows whose GUID differs only in case (DD-1047)", () => {
+        const { store, httpMock } = setup();
+        const lower = "00000000-0000-4000-8000-00000000000a";
+        const upper = lower.toUpperCase();
+
+        store.run("data");
+        httpMock
+            .expectOne(DOOR)
+            .flush(page(0, 3, 5, aliasFacet([["m4i_dataset", 5]], [["Kafka Topic", "m4i_dataset", 3, lower]])));
+
+        // The row arrives with the lower-case GUID; the tick carries the upper-case one.
+        store.toggleType("Kafka Topic", true, "m4i_dataset", upper);
+        const request = httpMock.expectOne(DOOR);
+        expect(request.request.body).toMatchObject({
+            filters: {
+                any: [{ all: [{ typeAlias: [upper, "Kafka Topic"] }, { typeName: "m4i_dataset" }] }],
+            },
+        });
+        request.flush(page(0, 3, 3, aliasFacet([["m4i_dataset", 3]], [["Kafka Topic", "m4i_dataset", 3, upper]])));
+
+        // The narrowed answer carries the upper-case GUID; the row stays checked.
+        expect(store.facets()[0].items[1].checked).toBe(true);
+
+        // Unticking with the lower-case GUID removes the same pair.
+        store.toggleType("Kafka Topic", false, "m4i_dataset", lower);
+        const typed = httpMock.expectOne(DOOR);
+        expect(typed.request.body).not.toHaveProperty("filters");
+        typed.flush(page(0, 0, 0));
+    });
+
+    it("keeps an unknown UUID-shaped alias facet row as legacy text (DD-1049)", () => {
+        const { store, httpMock } = setup();
+        const legacy = "00000000-0000-4000-8000-00000000000A";
+
+        store.run("data");
+        httpMock.expectOne(DOOR).flush(page(0, 1, 1, aliasFacet([["m4i_dataset", 1]], [[legacy, "m4i_dataset", 1]])));
+
+        expect(store.facets()[0].items.some((row) => row.value === legacy && row.aliasOfType === "m4i_dataset")).toBe(
+            true,
+        );
+        store.toggleType(legacy, true, "m4i_dataset");
+        const request = httpMock.expectOne(DOOR);
+        expect(request.request.body.filters).toEqual({
+            any: [{ all: [{ typeAlias: legacy }, { typeName: "m4i_dataset" }] }],
+        });
+        request.flush(page(0, 0, 0));
+    });
+
     it("a hero submit clears the alias ticks too (SDX-06)", () => {
         const { store, httpMock } = setup();
 

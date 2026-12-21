@@ -19,19 +19,19 @@ import type { AtlasEntity, EntityView } from "aurelius-atlas-data-access";
 type AttributeRecord = Pick<AtlasEntity, "attributes"> | Pick<EntityView, "attributes" | "typeAlias">;
 
 /**
- * The badge's alias (DET-26): `attributes.typeAlias` when it is a
- * non-empty string, else nothing — the badge then shows the type
- * name alone. No icon (DD-371 keeps DD-341's refusal).
+ * The badge's alias (DET-26): the view's resolved `typeAlias` when it is a
+ * non-empty string, else `attributes.typeAlias` when it is legacy text. A
+ * UUID-shaped value in the resolved field is display text too (DD-1049); only
+ * an unresolved stored GUID is left out. No icon (DD-371 keeps DD-341's refusal).
+ *
+ * Callers must supply the view door's resolved view. When that view carries no
+ * resolved `typeAlias`, the door decided there is no display alias (TGA-04), so
+ * a UUID-shaped stored value is deliberately left out rather than shown raw.
  * @param entity the entity whose attributes hold the alias
  * @returns the alias, or undefined
  */
 export function cardTypeAlias(entity: AttributeRecord): string | undefined {
-    if (
-        "typeAlias" in entity &&
-        typeof entity.typeAlias === "string" &&
-        entity.typeAlias !== "" &&
-        !isTypeAliasGuid(entity.typeAlias)
-    ) {
+    if ("typeAlias" in entity && typeof entity.typeAlias === "string" && entity.typeAlias !== "") {
         return entity.typeAlias;
     }
     const stored = entity.attributes?.["typeAlias"];
@@ -41,4 +41,34 @@ export function cardTypeAlias(entity: AttributeRecord): string | undefined {
 /** Whether a stored alias is a vocabulary GUID rather than legacy display text. */
 export function isTypeAliasGuid(value: string | undefined): boolean {
     return value !== undefined && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+}
+
+/**
+ * Whether two vocabulary GUIDs name the same entry, compared case-insensitively
+ * in canonical lower-case form (DD-1047). Non-GUID values compare as-is.
+ */
+export function sameTypeAliasGuid(left: string | undefined, right: string | undefined): boolean {
+    if (left === undefined || right === undefined) {
+        return left === right;
+    }
+    if (!isTypeAliasGuid(left) || !isTypeAliasGuid(right)) {
+        return left === right;
+    }
+    return left.toLowerCase() === right.toLowerCase();
+}
+
+/**
+ * The webapp's advisory label key: trimmed and lower-cased, matching the
+ * server's case-insensitive alias comparison (DD-1054, DD-1052).
+ */
+export function normalizeTypeAliasLabel(value: string): string {
+    return value.trim().toLowerCase();
+}
+
+/**
+ * Whether two alias labels name the same option, ignoring case and outer
+ * whitespace (DD-1054). The server remains authoritative for uniqueness (DD-1052).
+ */
+export function sameTypeAliasLabel(left: string, right: string): boolean {
+    return normalizeTypeAliasLabel(left) === normalizeTypeAliasLabel(right);
 }

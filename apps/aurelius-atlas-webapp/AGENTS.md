@@ -88,7 +88,7 @@ and the increment specs in `docs/architecture/conversion/increments/`.
   signals. A service may still publish a `Subject` as an event stream, and
   `SearchModeService` does. That is why the rule is scoped to the suffix, and why
   a new state holder must take the suffix instead of staying a `.service.ts`.
-  `src/app/store-naming.spec.ts` pins the set, sixteen since 7.73 (NMG-03).
+  `src/app/store-naming.spec.ts` pins the set, seventeen since 7.73 (NMG-03).
 - The class inside a store carries the file's name: `details.store.ts` exports
   `DetailsStore` (SYM-01, DD-934 — it supersedes DD-931's no-class-renames half).
   No class takes the retired `*State` name (SYM-02); a type that describes a
@@ -122,7 +122,7 @@ for a value.
 
 | Place                                                | Holds                                                                     | Lifetime                      |
 | ---------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------- |
-| `*.store.ts` (the sixteen, below)                    | one feature's server state: the entity, the layout, the boxes             | the DI scope that provides it |
+| `*.store.ts` (the seventeen, below)                  | one feature's server state: the entity, the layout, the boxes             | the DI scope that provides it |
 | the URL                                              | the entity address, the search query, the open drawer, the anchor         | survives a reload             |
 | `settings/user-preference.ts`                        | the theme, timezone, page size, search mode, telemetry, remembered tenant | survives a sign-out           |
 | `shell/sign-out.ts`'s list                           | the root-scoped answers that belong to one person                         | ends at logout                |
@@ -138,10 +138,11 @@ may hold module-level `let`; a third needs its own reason and its own row.
 A store's class carries its file's name (`details.store.ts` holds `DetailsStore`,
 SYM-01, DD-934), so grepping either half finds the other.
 
-The sixteen stores, and who provides them:
+The seventeen stores, and who provides them:
 
 | Store                                               | Provides it            | Holds                                                                              |
 | --------------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------- |
+| `admin/type-alias-editor.store.ts`                  | `TypeAliasEditor`      | the routed type alias editor's last write (7.73)                                   |
 | `search/search.store.ts`                            | `SearchLayout`         | the query, the facets, the pages, the cards                                        |
 | `search/details/details.store.ts`                   | `Details`              | the entity view for `:guid`, its loading line, its failure                         |
 | `search/details/details-breadcrumb.store.ts`        | `Details`              | the trail the screen renders (fed by the view, no read)                            |

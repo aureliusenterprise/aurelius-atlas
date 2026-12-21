@@ -205,14 +205,14 @@ A person's rights in the catalogue come from the tenant's six role groups, as fo
 brokered sign-in, the company decides them in Entra ID: the application carries one app role per role group,
 the company assigns them to its people, and Keycloak puts each person in the matching groups at every sign-in.
 
-| App role and role group | What the member may do                        |
-| ----------------------- | --------------------------------------------- |
-| `atlas-read`            | read the catalogue                            |
-| `atlas-write`           | create and change entities                    |
-| `atlas-types`           | create and change the type definitions        |
-| `atlas-classifications` | create, rename and delete the classifications |
-| `atlas-aliases`         | manage the curated type-alias vocabulary      |
-| `atlas-admin`           | administer the tenant                         |
+| App role and role group | What the member may do                                               |
+| ----------------------- | -------------------------------------------------------------------- |
+| `atlas-read`            | read the catalogue                                                   |
+| `atlas-write`           | create and change entities                                           |
+| `atlas-types`           | create and change type definitions except classification definitions |
+| `atlas-classifications` | create, rename and delete the classifications                        |
+| `atlas-aliases`         | manage the curated type-alias vocabulary                             |
+| `atlas-admin`           | administer the tenant                                                |
 
 The steward role of `tenant.sh` is `atlas-read` and `atlas-write`. The scientist role is `atlas-read`.
 

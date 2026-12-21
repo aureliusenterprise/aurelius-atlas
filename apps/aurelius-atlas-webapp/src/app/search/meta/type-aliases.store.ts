@@ -62,14 +62,10 @@ export class TypeAliasesStore {
      * @returns whether it was added
      */
     async create(typeName: string, alias: string): Promise<boolean> {
-        try {
-            await firstValueFrom(this.service.create(typeName, alias));
-            this.refresh();
+        await firstValueFrom(this.service.create(typeName, alias));
+        this.refresh();
 
-            return true;
-        } catch {
-            return false;
-        }
+        return true;
     }
 
     /**
@@ -79,14 +75,10 @@ export class TypeAliasesStore {
      * @returns whether it was renamed
      */
     async rename(guid: string, newAlias: string): Promise<boolean> {
-        try {
-            await firstValueFrom(this.service.rename(guid, newAlias));
-            this.refresh();
+        await firstValueFrom(this.service.rename(guid, newAlias));
+        this.refresh();
 
-            return true;
-        } catch {
-            return false;
-        }
+        return true;
     }
 
     /**
@@ -95,14 +87,10 @@ export class TypeAliasesStore {
      * @returns whether it was removed
      */
     async remove(guid: string): Promise<boolean> {
-        try {
-            await firstValueFrom(this.service.remove(guid));
-            this.refresh();
+        await firstValueFrom(this.service.remove(guid));
+        this.refresh();
 
-            return true;
-        } catch {
-            return false;
-        }
+        return true;
     }
 
     /** Empty the store, so the next person reads the door (CCH-04). */

@@ -71,3 +71,49 @@ admin to add it first.
 
 **Alternatives.** Keep the text input with a datalist: refused, the team asked for a dropdown. A
 dropdown over the vocabulary only: refused, it would drop an alias the vocabulary does not list.
+
+### DD-1052. The server decides alias uniqueness and the webapp surfaces its refusal
+
+- **Status:** Proposed
+- **Increment:** 7.73
+- **Date:** 2026-12-21
+- **Supersedes:** none
+
+**Context.** The webapp checks alias length and duplicates before a write. JavaScript string length
+counts UTF-16 code units, while the server's Python `len` counts Unicode code points. The webapp's
+`toLowerCase` duplicate check is advisory; the server remains authoritative for `casefold()` uniqueness.
+
+**Decision.** The server decides alias uniqueness and validation. The webapp's duplicate check remains
+advisory, its length check counts Unicode code points (`[...trimmed].length`), and alias create, rename,
+and delete failures with 400 or 409 show the server's `errorMessage`; other failures use the existing
+generic line.
+
+**Reason.** Code-point length matches the server for astral characters, and showing the server's refusal
+keeps its explanation visible instead of replacing it with a generic save or delete failure. Keeping
+normalization advisory avoids making the webapp's case mapping a second authority.
+
+**Alternatives.** Make the webapp's duplicate check authoritative: refused, it would diverge from the
+server's `casefold()` uniqueness. Switch the server to `lower()`: refused, the server remains authoritative
+and no server change is in scope. Show only a generic failure: refused, it hides the server's explanation.
+
+### DD-1053. The routed alias editor shows a not-found state when the route GUID is absent
+
+- **Status:** Proposed
+- **Increment:** 7.73
+- **Date:** 2026-12-21
+- **Supersedes:** none
+
+**Context.** A deep link to the routed alias editor can name a GUID that is no longer in the vocabulary,
+for example after the entry was deleted in another tab. The editor must not open an empty edit dialog or
+offer a rename or delete for an entry it cannot resolve.
+
+**Decision.** In edit mode, once the vocabulary has loaded and the route GUID has no matching entry, show a
+not-found state instead of the dialog. Do not offer rename or delete for that missing entry. Create mode is
+unchanged.
+
+**Reason.** A missing route entry is a not-found condition, not an empty alias draft. Keeping the dialog and
+its write controls out of that state prevents an invalid rename or delete and makes the reason visible.
+
+**Alternatives.** Open the empty dialog and let the server refuse the write: refused, it hides the missing
+entry behind a generic validation failure. Close the outlet without a message: refused, it gives no
+explanation for the failed deep link.

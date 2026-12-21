@@ -652,12 +652,14 @@ async def test__vocabulary_aliases_resolve_cards_facets_and_legacy_filters(m4i: 
     assert {card["guid"]: card.get("typeAlias") for card in answer["cards"]} == {
         "k-1": "Kafka Topic",
         "k-2": "Kafka Topic",
-        "x-1": None,
+        "x-1": unknown,
     }
     assert answer["facets"]["typeAlias"] == [
-        {"value": "Kafka Topic", "count": 2, "typeName": "m4i_dataset", "guid": guid}
+        {"value": "Kafka Topic", "count": 2, "typeName": "m4i_dataset", "guid": guid},
+        {"value": unknown, "count": 1, "typeName": "m4i_dataset"},
     ]
     assert await held(door, {"filters": {"typeAlias": guid}}) == ["k-1"]
+    assert await held(door, {"filters": {"typeAlias": unknown}}) == ["x-1"]
     assert await held(door, {"filters": {"typeAlias": "Kafka Topic"}}) == ["k-1", "k-2"]
     assert await held(
         door,
@@ -722,12 +724,20 @@ def test__alias_filter_rewriting_preserves_values_and_type_hierarchy(m4i: TypeRe
     assert _rewrite_alias_filters({"filters": {"typeAlias": "Kafka Topic"}}, [], m4i) == {
         "filters": {"typeAlias": ["Kafka Topic"]}
     }
-    # A list typeName is not a single-type filter; both same-text vocabulary entries remain applicable.
+    # A one-element string list names one type; a longer list remains unscoped.
     assert _rewrite_alias_filters(
         {"filters": {"typeName": ["m4i_dataset"], "typeAlias": "Kafka Topic"}}, aliases, m4i
     ) == {
         "filters": {
             "typeName": ["m4i_dataset"],
+            "typeAlias": [dataset_guid, "Kafka Topic"],
+        }
+    }
+    assert _rewrite_alias_filters(
+        {"filters": {"typeName": ["m4i_dataset", "m4i_collection"], "typeAlias": "Kafka Topic"}}, aliases, m4i
+    ) == {
+        "filters": {
+            "typeName": ["m4i_dataset", "m4i_collection"],
             "typeAlias": [dataset_guid, collection_guid, "Kafka Topic"],
         }
     }
@@ -737,9 +747,64 @@ def test__alias_filter_rewriting_preserves_values_and_type_hierarchy(m4i: TypeRe
     }
 
 
+@pytest.mark.covers(f"{V}._rewrite_alias_filters", rules=["TGA-06"])
+def test__alias_filter_type_scope_flows_through_any_and_none(m4i: TypeRegistry) -> None:
+    """An enclosing type scopes nested alias expansion, while a child type and legacy values keep their meaning."""
+    dataset_guid = "00000000-0000-4000-8000-000000000001"
+    collection_guid = "00000000-0000-4000-8000-000000000002"
+    unknown = "00000000-0000-4000-8000-000000000099"
+    legacy = "Legacy Topic"
+    aliases = [
+        StoredTypeAlias(guid=dataset_guid, type_name="m4i_dataset", alias="Kafka Topic", normalized="kafka topic"),
+        StoredTypeAlias(
+            guid=collection_guid, type_name="m4i_collection", alias="Kafka Topic", normalized="kafka topic"
+        ),
+    ]
+
+    # ``typeName`` is a sibling of ``any`` in the same conjunction, so only the dataset GUID applies.
+    assert _rewrite_alias_filters(
+        {
+            "filters": {
+                "typeName": "m4i_dataset",
+                "any": [{"typeAlias": ["Kafka Topic", legacy, unknown]}],
+            }
+        },
+        aliases,
+        m4i,
+    ) == {
+        "filters": {
+            "typeName": "m4i_dataset",
+            "any": [{"typeAlias": [dataset_guid, "Kafka Topic", legacy, unknown]}],
+        }
+    }
+    assert _rewrite_alias_filters(
+        {"filters": {"typeName": "m4i_dataset", "none": [{"typeAlias": "Kafka Topic"}]}}, aliases, m4i
+    ) == {"filters": {"typeName": "m4i_dataset", "none": [{"typeAlias": [dataset_guid, "Kafka Topic"]}]}}
+    # A child type overrides the inherited type instead of expanding into the parent's vocabulary.
+    assert _rewrite_alias_filters(
+        {
+            "filters": {
+                "typeName": "m4i_dataset",
+                "any": [{"typeName": "m4i_collection", "typeAlias": "Kafka Topic"}],
+            }
+        },
+        aliases,
+        m4i,
+    ) == {
+        "filters": {
+            "typeName": "m4i_dataset",
+            "any": [{"typeName": "m4i_collection", "typeAlias": [collection_guid, "Kafka Topic"]}],
+        }
+    }
+    # A type in a sibling branch of the same ``all`` conjunction scopes the alias branch too.
+    assert _rewrite_alias_filters(
+        {"filters": {"all": [{"typeName": "m4i_dataset"}, {"typeAlias": "Kafka Topic"}]}}, aliases, m4i
+    ) == {"filters": {"all": [{"typeName": "m4i_dataset"}, {"typeAlias": [dataset_guid, "Kafka Topic"]}]}}
+
+
 @pytest.mark.covers(f"{V}._fold_pairs", rules=["VSR-11", "TGA-04"])
-def test__alias_facet_rows_skip_unknown_guids_and_keep_legacy_text(m4i: TypeRegistry) -> None:
-    """A GUID facet requires its own vocabulary entry; an unknown GUID has no display row."""
+def test__alias_facet_rows_keep_unknown_uuid_shaped_legacy_text(m4i: TypeRegistry) -> None:
+    """Known GUIDs resolve to labels; unknown UUID-shaped values remain rows without a GUID."""
     guid = "00000000-0000-4000-8000-000000000001"
     unknown = "00000000-0000-4000-8000-000000000099"
     aliases = [StoredTypeAlias(guid=guid, type_name="m4i_dataset", alias="Kafka Topic", normalized="kafka topic")]
@@ -750,10 +815,145 @@ def test__alias_facet_rows_skip_unknown_guids_and_keep_legacy_text(m4i: TypeRegi
     ]
 
     assert _fold_pairs(buckets, 10, aliases, m4i) == [
+        {"value": unknown, "count": 5, "typeName": "m4i_dataset"},
         {"value": "Kafka Topic", "count": 2, "typeName": "m4i_dataset", "guid": guid},
         {"value": "Legacy Topic", "count": 1, "typeName": "m4i_dataset"},
     ]
-    assert _fold_pairs(buckets, 10, None, m4i) == [{"value": "Legacy Topic", "count": 1, "typeName": "m4i_dataset"}]
+    assert _fold_pairs(buckets, 10, [], m4i) == [
+        {"value": unknown, "count": 5, "typeName": "m4i_dataset"},
+        {"value": guid, "count": 2, "typeName": "m4i_dataset"},
+        {"value": "Legacy Topic", "count": 1, "typeName": "m4i_dataset"},
+    ]
+    # Without a supplied vocabulary, UUID-shaped values are not shown as raw legacy text.
+    assert _fold_pairs(buckets, 10, None, m4i) == [
+        {"value": "Legacy Topic", "count": 1, "typeName": "m4i_dataset"},
+    ]
+
+
+@pytest.mark.covers(f"{V}._fold_pairs", rules=["VSR-11", "TGA-04"])
+def test__legacy_uuid_shaped_facet_identity_uses_exact_stored_text(m4i: TypeRegistry) -> None:
+    """Legacy UUID-shaped facet values differing only by case remain distinct rows (DD-1049)."""
+    lower = "00000000-0000-4000-8000-00000000000a"
+    upper = lower.upper()
+    aliases = [
+        StoredTypeAlias(
+            guid="00000000-0000-4000-8000-000000000001",
+            type_name="m4i_dataset",
+            alias="Kafka Topic",
+            normalized="kafka topic",
+        )
+    ]
+    buckets = [
+        {"key": {"type": "m4i_dataset", "alias": lower}, "doc_count": 1},
+        {"key": {"type": "m4i_dataset", "alias": upper}, "doc_count": 2},
+    ]
+
+    assert _fold_pairs(buckets, 10, aliases, m4i) == [
+        {"value": upper, "count": 2, "typeName": "m4i_dataset"},
+        {"value": lower, "count": 1, "typeName": "m4i_dataset"},
+    ]
+
+
+@pytest.mark.covers(f"{V}._fold_pairs", rules=["VSR-11", "TGA-04"])
+def test__alias_facet_omits_a_known_guid_outside_the_type_hierarchy(m4i: TypeRegistry) -> None:
+    """A known vocabulary GUID outside the entity's type hierarchy is not legacy text (DD-1049)."""
+    guid = "00000000-0000-4000-8000-000000000001"
+    aliases = [StoredTypeAlias(guid=guid, type_name="m4i_collection", alias="Kafka Topic", normalized="kafka topic")]
+    buckets = [{"key": {"type": "m4i_dataset", "alias": guid}, "doc_count": 3}]
+
+    assert _fold_pairs(buckets, 10, aliases, m4i) == []
+
+
+@pytest.mark.covers(f"{V}._rewrite_alias_filters", rules=["TGA-06"])
+def test__known_inapplicable_guid_filter_expands_applicable_alias_label_candidates(m4i: TypeRegistry) -> None:
+    """A known GUID outside the type scope keeps its forms and still expands applicable label candidates."""
+    guid = "00000000-0000-4000-8000-000000000002"
+    label_guid = "00000000-0000-4000-8000-000000000001"
+    aliases = [
+        StoredTypeAlias(
+            guid=guid,
+            type_name="m4i_collection",
+            alias="Kafka Topic",
+            normalized="kafka topic",
+        ),
+        StoredTypeAlias(
+            guid=label_guid,
+            type_name="m4i_dataset",
+            alias=guid,
+            normalized=guid.casefold(),
+        ),
+    ]
+
+    assert _rewrite_alias_filters({"filters": {"typeName": "m4i_dataset", "typeAlias": guid}}, aliases, m4i) == {
+        "filters": {
+            "typeName": "m4i_dataset",
+            "typeAlias": [guid, label_guid],
+        }
+    }
+
+
+@pytest.mark.covers(f"{V}._rewrite_alias_filters", rules=["TGA-06"])
+def test__unknown_uuid_shaped_filter_stays_legacy_text(m4i: TypeRegistry) -> None:
+    """An unknown UUID-shaped filter keeps its stored text and is not rewritten as a GUID-only filter."""
+    aliases = [
+        StoredTypeAlias(
+            guid="00000000-0000-4000-8000-000000000001",
+            type_name="m4i_dataset",
+            alias="Kafka Topic",
+            normalized="kafka topic",
+        )
+    ]
+    legacy = "00000000-0000-4000-8000-00000000000A"
+
+    assert _rewrite_alias_filters({"filters": {"typeAlias": legacy}}, aliases, m4i) == {
+        "filters": {"typeAlias": [legacy]}
+    }
+    assert _rewrite_alias_filters({"filters": {"typeAlias": legacy.lower()}}, aliases, m4i) == {
+        "filters": {"typeAlias": [legacy.lower()]}
+    }
+
+
+@pytest.mark.covers(X, f"{V}._rewrite_alias_filters", f"{V}._fold_pairs", rules=["TGA-04", "TGA-06"])
+async def test__guid_comparisons_are_case_insensitive(m4i: TypeRegistry) -> None:
+    """Upper-case stored and filter GUIDs resolve the same vocabulary entry (DD-1047)."""
+    guid = "00000000-0000-4000-8000-000000000001"
+    aliases = [StoredTypeAlias(guid=guid, type_name="m4i_dataset", alias="Kafka Topic", normalized="kafka topic")]
+    documents = ElasticsearchEntityDocuments(cast("AsyncElasticsearch", FakeClient()))
+    await documents.prepare()
+    await documents.write(
+        [
+            (hold(m4i, "k-1", "m4i_dataset", typeAlias=guid), None),
+            (hold(m4i, "k-2", "m4i_dataset", typeAlias=guid.upper()), None),
+        ]
+    )
+    door = ViewSearchEngine(documents, m4i, type_aliases=aliases)
+
+    answer = await door.search({"facets": ["typeAlias"]})
+    assert {card["guid"]: card.get("typeAlias") for card in answer["cards"]} == {
+        "k-1": "Kafka Topic",
+        "k-2": "Kafka Topic",
+    }
+    assert answer["facets"]["typeAlias"] == [
+        {"value": "Kafka Topic", "count": 2, "typeName": "m4i_dataset", "guid": guid}
+    ]
+    assert await held(door, {"filters": {"typeAlias": guid.upper()}}) == ["k-1", "k-2"]
+
+
+@pytest.mark.covers(f"{V}._rewrite_alias_filters", rules=["TGA-06"])
+def test__an_uppercase_guid_filter_keeps_its_canonical_form(m4i: TypeRegistry) -> None:
+    """A GUID filter is rewritten with its canonical lower-case form beside the stored text (DD-1047)."""
+    guid = "00000000-0000-4000-8000-00000000000a"
+    upper = guid.upper()
+    aliases = [StoredTypeAlias(guid=guid, type_name="m4i_dataset", alias="Kafka Topic", normalized="kafka topic")]
+
+    assert _rewrite_alias_filters({"filters": {"typeAlias": upper}}, aliases, m4i) == {
+        "filters": {"typeAlias": [guid, upper]}
+    }
+    # A lower-case GUID and legacy text keep their existing rewriting.
+    assert _rewrite_alias_filters({"filters": {"typeAlias": guid}}, aliases, m4i) == {"filters": {"typeAlias": [guid]}}
+    assert _rewrite_alias_filters({"filters": {"typeAlias": "Kafka Topic"}}, aliases, m4i) == {
+        "filters": {"typeAlias": [guid, "Kafka Topic"]}
+    }
 
 
 @pytest.mark.covers(X, f"{V}.alias_path", f"{V}.door_fields", rules=["VSR-12"])

@@ -1,6 +1,7 @@
-import { Injectable, inject, signal } from "@angular/core";
+import { Injectable, Injector, inject, signal } from "@angular/core";
+import { toObservable } from "@angular/core/rxjs-interop";
 import { AdminService, type AtlasClassificationDef, TypeDefsService } from "aurelius-atlas-data-access";
-import { firstValueFrom, type Observable } from "rxjs";
+import { filter, firstValueFrom, type Observable } from "rxjs";
 
 import { ClassificationNamesStore } from "../search/meta/classification-names.store";
 import { LOCALES } from "../settings/locale-navigation.service";
@@ -26,6 +27,10 @@ export class ClassificationEditorStore {
     private readonly typedefs = inject(TypeDefsService);
 
     private readonly admin = inject(AdminService);
+
+    private readonly injector = inject(Injector);
+
+    private readonly namesLoaded = toObservable(this.names.loaded, { injector: this.injector });
 
     private readonly counts = signal<Readonly<Record<string, number>>>({});
 
@@ -100,10 +105,17 @@ export class ClassificationEditorStore {
      * @param entityTypes the entity types it is limited to; empty for every type
      * @returns whether it was saved
      */
-    rename(name: string, names: LocaleNames, entityTypes?: readonly string[]): Promise<boolean> {
-        const stored: AtlasClassificationDef | undefined = this.names.definition(name);
+    async rename(name: string, names: LocaleNames, entityTypes?: readonly string[]): Promise<boolean> {
+        let stored: AtlasClassificationDef | undefined = this.names.definition(name);
         if (stored === undefined) {
-            return Promise.resolve(false);
+            this.names.ensureLoaded();
+            if (!this.names.loaded()) {
+                await firstValueFrom(this.namesLoaded.pipe(filter((loaded) => loaded)), { defaultValue: false });
+            }
+            stored = this.names.definition(name);
+        }
+        if (stored === undefined) {
+            return false;
         }
         const definition = renamedClassificationDef(stored, names, this.locales, entityTypes);
 

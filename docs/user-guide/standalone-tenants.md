@@ -123,10 +123,10 @@ The tenant's Classifications tab, on the admin panel page that the Admin link in
 It creates, renames, and deletes classifications. It limits each classification to the entity types that
 it can tag. A type can be dropped from that list only while no entity of that type carries the classification.
 Members of the tenant's group `atlas-classifications` can change classifications and no other kind of type.
-Members of `atlas-types` can change every kind. A person added with the role `atlas` is in both groups. To
-let someone else manage classifications, such as a steward, add them to the tenant's
-`atlas-classifications` group in Keycloak's admin console, under the tenant's organization. They see the
-page at their next sign-in.
+Members of `atlas-types` can change every kind except classification definitions. A person added with the
+role `atlas` is in both groups. To let someone else manage classifications, such as a steward, add them to
+the tenant's `atlas-classifications` group in Keycloak's admin console, under the tenant's organization. They
+see the page at their next sign-in.
 
 A tenant made before the group existed gets it with:
 
@@ -135,7 +135,7 @@ bash docker/bin/tenant.sh operators
 ```
 
 which keeps every tenant's organization in step. Its existing administrators are not added to the new group:
-they keep the page through `atlas-types`.
+they keep the page through `atlas-classifications`.
 
 ## Who manages type aliases
 
