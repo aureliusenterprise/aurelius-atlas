@@ -526,6 +526,8 @@
       
         
       
+        
+      
     
     
     
@@ -720,6 +722,33 @@
     
   
   Sign In to a Tenant with Entra ID
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user-guide/tenant-clients/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Add a Client to a Tenant
 
     
   </span>
@@ -9120,7 +9149,7 @@ report links each tolerated difference to its entry here. A difference without a
 <td>DV-219</td>
 <td>Type aliases</td>
 <td>Apache Atlas stores <code>typeAlias</code> as independent display text and has no curated type alias vocabulary.</td>
-<td>Aurelius stores the GUID of a tenant vocabulary entry in <code>attributes.typeAlias</code>. The view doors resolve known GUIDs to the current alias label, while legacy text values remain readable and unknown GUIDs answer no display alias (TGA-01..TGA-06, DD-1044..DD-1046).</td>
+<td>Aurelius stores the GUID of a tenant vocabulary entry in <code>attributes.typeAlias</code> when the value resolves to that entry. The view doors resolve known GUIDs to the current alias label, while legacy text values—including UUID-shaped values absent from the vocabulary—remain readable; only a value resolving to a vocabulary entry is treated as a GUID (TGA-01..TGA-06, DD-1044..DD-1046, DD-1049).</td>
 <td>The team wants stable alias identity across vocabulary renames and scanners that can create missing entries.</td>
 <td>23.2</td>
 </tr>

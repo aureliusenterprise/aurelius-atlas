@@ -533,6 +533,8 @@
       
         
       
+        
+      
     
     
     
@@ -878,6 +880,33 @@
     
   
   Sign In to a Tenant with Entra ID
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tenant-clients/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Add a Client to a Tenant
 
     
   </span>
@@ -7741,6 +7770,8 @@
       
         
       
+        
+      
     
     
     
@@ -7892,15 +7923,15 @@ Keycloak's console reaches Grafana the same way, and the webapp's menu at the pe
 It creates, renames, and deletes classifications. It limits each classification to the entity types that
 it can tag. A type can be dropped from that list only while no entity of that type carries the classification.
 Members of the tenant's group <code>atlas-classifications</code> can change classifications and no other kind of type.
-Members of <code>atlas-types</code> can change every kind. A person added with the role <code>atlas</code> is in both groups. To
-let someone else manage classifications, such as a steward, add them to the tenant's
-<code>atlas-classifications</code> group in Keycloak's admin console, under the tenant's organization. They see the
-page at their next sign-in.</p>
+Members of <code>atlas-types</code> can change every kind except classification definitions. A person added with the
+role <code>atlas</code> is in both groups. To let someone else manage classifications, such as a steward, add them to
+the tenant's <code>atlas-classifications</code> group in Keycloak's admin console, under the tenant's organization. They
+see the page at their next sign-in.</p>
 <p>A tenant made before the group existed gets it with:</p>
 <div class="highlight"><pre><span></span><code>bash<span class="w"> </span>docker/bin/tenant.sh<span class="w"> </span>operators
 </code></pre></div>
 <p>which keeps every tenant's organization in step. Its existing administrators are not added to the new group:
-they keep the page through <code>atlas-types</code>.</p>
+they keep the page through <code>atlas-classifications</code>.</p>
 <h2 id="who-manages-type-aliases">Who manages type aliases<a class="headerlink" href="#who-manages-type-aliases" title="Permanent link">&para;</a></h2>
 <p>The tenant's Type aliases tab, on the admin panel page that the Admin link in the account menu opens.
 It lists the aliases the tenant curates by base type, adds an alias for a base type, renames one, and

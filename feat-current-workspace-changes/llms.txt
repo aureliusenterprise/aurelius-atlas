@@ -14,6 +14,7 @@
 - [Settings and Alerts](<https://aureliusenterprise.github.io/feat-current-workspace-changes/user-guide/settings-and-alerts/index.md>)
 - [Standalone Server](<https://aureliusenterprise.github.io/feat-current-workspace-changes/user-guide/standalone-server/index.md>)
 - [Add a Tenant to the Standalone Server](<https://aureliusenterprise.github.io/feat-current-workspace-changes/user-guide/standalone-tenants/index.md>)
+- [Add a Client to a Tenant](<https://aureliusenterprise.github.io/feat-current-workspace-changes/user-guide/tenant-clients/index.md>)
 - [Sign In to a Tenant with Entra ID](<https://aureliusenterprise.github.io/feat-current-workspace-changes/user-guide/tenant-sign-in-entra-id/index.md>)
 - [Understand Data](<https://aureliusenterprise.github.io/feat-current-workspace-changes/user-guide/understand-data/index.md>)
 - [Write Quality Rules](<https://aureliusenterprise.github.io/feat-current-workspace-changes/user-guide/write-quality-rules/index.md>)

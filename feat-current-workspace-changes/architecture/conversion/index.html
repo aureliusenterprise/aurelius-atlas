@@ -526,6 +526,8 @@
       
         
       
+        
+      
     
     
     
@@ -720,6 +722,33 @@
     
   
   Sign In to a Tenant with Entra ID
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/tenant-clients/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Add a Client to a Tenant
 
     
   </span>
@@ -8466,8 +8495,8 @@ checks a PR must pass:</p>
 <tr>
 <td>7.34</td>
 <td>Version and copyright leave the config</td>
-<td>The webapp's two last build-time values move to runtime (VER-01..04, DD-725/DD-726, DV-182): the footer, the settings About section and the lineage PNG's <code>Software</code> chunk read the version from <code>admin/version</code> (APN-01, DV-03) over one shared fetch, the copyright prints the browser's year, and <code>appVersion</code>/<code>appCopyright</code> leave <code>/config.json</code>, <code>AppConfig</code>, the chart and the shipped configs.</td>
-<td>– (Aurelius origin; the version answer is 6.3's APN-01)</td>
+<td>The webapp's two last build-time values move to runtime (VER-01..04, DD-725/DD-726, DV-182): the footer, the settings About section and the lineage PNG's <code>Software</code> chunk read the version from <code>admin/version</code> (ADM-01, DV-03) over one shared fetch, the copyright prints the browser's year, and <code>appVersion</code>/<code>appCopyright</code> leave <code>/config.json</code>, <code>AppConfig</code>, the chart and the shipped configs.</td>
+<td>– (Aurelius origin; the version answer is 6.3's ADM-01)</td>
 <td>in review</td>
 </tr>
 <tr>
@@ -8732,14 +8761,14 @@ checks a PR must pass:</p>
 <tr>
 <td>7.72</td>
 <td>The tenant's curated type alias vocabulary</td>
-<td>A per-tenant <code>type-aliases</code> index, <code>/api/aurelius/v1/type-aliases</code> routes with GUID-based entries scoped to a base entity type, and the role <code>atlas-aliases</code> (TAL-01..06, TAL-10, DD-1035..1037, DV-218)</td>
+<td>A per-tenant <code>type-aliases</code> index, <code>/api/aurelius/v1/type-aliases</code> routes with GUID-based entries scoped to a base entity type, and the role <code>atlas-aliases</code> (TAL-01..06, TAL-10, DD-1035..1037, DD-1047..1048, DV-218)</td>
 <td>–</td>
 <td>in progress</td>
 </tr>
 <tr>
 <td>7.73</td>
 <td>The Type aliases tab and the editor picker</td>
-<td>The admin panel's Type aliases tab, the root <code>TypeAliasesStore</code>, and the editor's Type alias field offering the vocabulary for the entity's base type (TAL-07..11, DD-1038..1039, DD-1041)</td>
+<td>The admin panel's Type aliases tab, the root <code>TypeAliasesStore</code>, and the editor's Type alias field offering the vocabulary for the entity's base type (TAL-07..11, DD-1038..1039, DD-1041, DD-1052..1053)</td>
 <td>–</td>
 <td>in review</td>
 </tr>
@@ -9789,7 +9818,7 @@ checks a PR must pass:</p>
 <tr>
 <td>23.2</td>
 <td>Store type aliases as vocabulary GUIDs</td>
-<td>Scanners resolve or create the tenant vocabulary entries and store their GUIDs in <code>typeAlias</code>. The view doors resolve GUIDs to labels, alias facets carry both label and GUID, and the editor saves the selected GUID (TGA-01..06, DD-1044..1046, DV-219)</td>
+<td>Scanners resolve or create the tenant vocabulary entries and store their GUIDs in <code>typeAlias</code>. The view doors resolve GUIDs to labels, alias facets carry both label and GUID, and the editor saves the selected GUID (TGA-01..06, DD-1044..1046, DD-1049..1051, DD-1054..1056, DV-219)</td>
 <td>none (Aurelius-native surface)</td>
 <td>in progress</td>
 </tr>

@@ -171,7 +171,7 @@ A person's rights in the catalogue come from the tenant's six role groups, as fo
 | --- | --- |
 | `atlas-read` | read the catalogue |
 | `atlas-write` | create and change entities |
-| `atlas-types` | create and change the type definitions |
+| `atlas-types` | create and change type definitions except classification definitions |
 | `atlas-classifications` | create, rename and delete the classifications |
 | `atlas-aliases` | manage the curated type-alias vocabulary |
 | `atlas-admin` | administer the tenant |
