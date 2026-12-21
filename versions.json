@@ -115,11 +115,6 @@
     "aliases": []
   },
   {
-    "version": "docs-tenant-clients",
-    "title": "docs-tenant-clients",
-    "aliases": []
-  },
-  {
     "version": "docs-adr-075-address-split-by-code-origin",
     "title": "docs-adr-075-address-split-by-code-origin",
     "aliases": []
