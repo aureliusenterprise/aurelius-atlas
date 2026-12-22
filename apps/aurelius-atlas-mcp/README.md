@@ -20,11 +20,15 @@ bad token is refused before any tool runs (MCP-02). Entity write tools require
 
 ## Surface
 
-| Endpoint        | Auth            | Answers                                                            |
-| --------------- | --------------- | ------------------------------------------------------------------ |
-| `POST /`        | Keycloak bearer | The MCP Streamable HTTP protocol; tools answer as MCP tool results |
-| `GET /liveness` | –               | `200` while the app runs (container healthcheck, MCP-15/MCP-38)    |
+| Endpoint                                    | Auth            | Answers                                                                                              |
+| ------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------- |
+| `POST /`                                    | Keycloak bearer | The MCP Streamable HTTP protocol; tools answer as MCP tool results                                   |
+| `GET /liveness`                             | –               | `200` while the app runs (container healthcheck, MCP-15/MCP-38)                                      |
+| `GET /.well-known/oauth-protected-resource` | –               | The RFC 9728 document naming Keycloak as where to sign in (MCP-41); `404` while no public URL is set |
 
+A refused request's `401` names that document in `WWW-Authenticate`
+(`resource_metadata`, MCP-43), so an MCP client such as the Claude app finds
+the sign-in by the URL alone ([21.7](specs/21-7-mcp-oauth-discovery/spec.md)).
 There is no OpenAPI document and no other route: the protocol itself describes
 the surface (DD-887).
 
@@ -47,7 +51,9 @@ Every setting is an `AURELIUS_ATLAS_MCP_`-prefixed environment variable read
 through pydantic-settings (MCP-16). The dev values live in `.env` (decrypted
 from `.env.enc`); `aurelius_atlas_mcp/settings.py` documents each field. The
 auth block (`AURELIUS_ATLAS_MCP_AUTH_SERVER_URL`) is the only required setting;
-the two upstream URLs default to the dev services.
+the two upstream URLs default to the dev services. `AURELIUS_ATLAS_MCP_RESOURCE_URLS`
+(a JSON list of the public MCP URLs, the fallback first) turns on the OAuth
+metadata; the chart derives it from the domain (MCP-47).
 
 ## Deployment
 
@@ -64,8 +70,12 @@ The app deploys with the cluster and the standalone stack (increment
   `docker compose -f docker/docker-compose.yaml up -d` starts it with the
   rest of the stack; agents post to `https://localhost:9000/mcp` or directly
   to `https://localhost:21005/` when it is published.
-- There is **no Keycloak realm client** and none is planned: the app has no
-  service identity (DV-208), the caller's token is the only credential.
+- The app has **no service identity** and no client of its own (DV-208): the
+  caller's token is the only credential. The realm's public client
+  `aurelius-mcp` (21.7, MCP-49) is what an MCP client signs a person in
+  through; its tokens carry the browser's audience, so the app accepts them
+  unchanged (DD-1060). Setup for people: the user guide's
+  "Connect Claude to Aurelius Atlas".
 
 ## Testing
 

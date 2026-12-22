@@ -1,6 +1,6 @@
 # 21.7 An MCP client finds where to sign in
 
-- **Status:** planned
+- **Status:** in progress
 - **Pull request:** pending
 - **Records:** DD-1058, DD-1059, DD-1060, DD-1061 (relies on MCP-01, MCP-02, MCP-15, MCP-16, MCP-19,
   MCP-33, MCP-37, MCP-40, DD-888, DD-894, DD-960, DD-1057, DD-581, AUT-10, ADR 072)
@@ -15,18 +15,17 @@ MCP authorization flow has nowhere to go. This increment makes the front door an
 resource (RFC 9728) that names Keycloak as its authorization server, and adds the Keycloak client such a
 client signs in with.
 
-| Carrier                                                     | What lands                                                                        |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `apps/aurelius-atlas-mcp/aurelius_atlas_mcp/`               | The metadata route, the challenge's `resource_metadata`, the resource URL setting |
-| `apps/aurelius-atlas-mcp/helm/`                             | `resourceUrls`, rendered into `AURELIUS_ATLAS_MCP_RESOURCE_URLS`                  |
-| `helm/templates/_helpers.tpl`, `helm/values.yaml`           | The umbrella join that derives the public MCP addresses                           |
-| `apps/aurelius-atlas-webapp/nginx.conf.template`            | The apex proxy for the metadata's path form                                       |
-| `docker/` (standalone stack)                                | The same proxy and setting in the standalone gateway and MCP piece                |
-| `infra/keycloak/helm/files/aurelius-atlas.json`             | The public client `aurelius-mcp`                                                  |
-| `docker/keycloak/aurelius-atlas.json`                       | The same client in the standalone realm                                           |
-| `docs/user-guide/examples/add_mcp_client.py`                | Creates the client on an existing realm, which a changed realm file never reaches |
-| `docs/user-guide/connect-claude.md`                         | The guide: add the connector, enter the client ID, sign in                        |
-| `apps/aurelius-atlas-mcp/tests/`, `tests/test__charts_*.py` | Tests that name MCP-41 to MCP-52                                                  |
+| Carrier                                                     | What lands                                                                          |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `apps/aurelius-atlas-mcp/aurelius_atlas_mcp/`               | The metadata route, the challenge's `resource_metadata`, the resource URL setting   |
+| `apps/aurelius-atlas-mcp/helm/`                             | The URLs derived from the globals, rendered into `AURELIUS_ATLAS_MCP_RESOURCE_URLS` |
+| `apps/aurelius-atlas-webapp/nginx.conf.template`            | The apex proxy for the metadata's path form                                         |
+| `docker/` (standalone stack)                                | The same proxy and setting in the standalone gateway and MCP piece                  |
+| `infra/keycloak/helm/files/aurelius-atlas.json`             | The public client `aurelius-mcp`                                                    |
+| `docker/keycloak/aurelius-atlas.json`                       | The same client in the standalone realm                                             |
+| `docs/user-guide/examples/add_mcp_client.py`                | Creates the client on an existing realm, which a changed realm file never reaches   |
+| `docs/user-guide/connect-claude.md`                         | The guide: add the connector, enter the client ID, sign in                          |
+| `apps/aurelius-atlas-mcp/tests/`, `tests/test__charts_*.py` | Tests that name MCP-41 to MCP-52                                                    |
 
 | Not delivered                                                                                                                                      | It lands in                                                                                            |
 | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
@@ -46,7 +45,7 @@ client signs in with.
 | MCP-44 | The public URLs arrive as `AURELIUS_ATLAS_MCP_RESOURCE_URLS`, a list of `https` URLs (MCP-16's channel). Empty, the metadata route answers `404` and the challenge stays a bare `Bearer`, so an install that sets nothing behaves as before.                                                                                                                                                                                                                                                                                            |
 | MCP-45 | `authorization_servers` holds one entry: the issuer the gate verifies tokens against, `<auth server URL>/realms/<realm>` (DD-888), so a client signs in exactly where the tokens the gate accepts come from.                                                                                                                                                                                                                                                                                                                            |
 | MCP-46 | The webapp's nginx answers `GET /.well-known/oauth-protected-resource/mcp` by proxying to the MCP upstream's `/.well-known/oauth-protected-resource`, with the upstream certificate verified as for `/mcp` (DD-894's reason) and the `atlas_mcp` rate limit. No other `/.well-known` path changes; the chart's webapp pod and the standalone gateway render the same location.                                                                                                                                                          |
-| MCP-47 | The umbrella renders `resourceUrls` into the MCP chart: `https://<domain>/mcp` always (the apex proxy, MCP-37), and before it `https://mcp.<domain>/` while `global.hosts.mcp.enabled` (21.4, MCP-33). A value set on `atlas-mcp.resourceUrls` replaces the derived list.                                                                                                                                                                                                                                                               |
+| MCP-47 | The MCP chart derives its public URLs from the umbrella's globals: `https://<app host>/mcp` first, the fallback for a `Host` nginx forwards from the apex proxy (MCP-37), then `https://<mcp host>/` while `global.hosts.mcp.enabled` (21.4, MCP-33). The app host is `global.hosts.app.host` or `<domain>`; the mcp host is `global.hosts.mcp.host` or `mcp.<domain>`. A list set on `atlas-mcp.resourceUrls` replaces the derived one; without a domain and without a list, nothing renders.                                          |
 | MCP-48 | On the dedicated host, `https://mcp.<domain>/.well-known/oauth-protected-resource` reaches the MCP app through 21.4's route unchanged, and answers MCP-41's document with `resource` `https://mcp.<domain>/`.                                                                                                                                                                                                                                                                                                                           |
 | MCP-49 | The realm carries the public client `aurelius-mcp`: standard flow only (no direct grants, no implicit, no service account), PKCE `S256` required, redirect URIs `https://claude.ai/api/mcp/auth_callback` and `https://claude.com/api/mcp/auth_callback`, no web origins, full scope off. Its default client scopes include `organization`; it carries the Organization Group Membership mapper and an audience mapper that adds `aurelius` to the access token (DD-1060). The production realm and the standalone realm both carry it. |
 | MCP-50 | A token the client gets names the person's tenant with its groups, in the shape the webapp's token has (DD-581): a person in one tenant gets that tenant; a person in several chooses one at sign-in. The MCP app and the server accept the token without a change to their audiences, because its `aud` holds `aurelius` (AUT-10).                                                                                                                                                                                                     |
@@ -68,7 +67,7 @@ None from Apache Atlas, which has no MCP front door.
 - `uv run pytest apps/aurelius-atlas-mcp/tests`: the metadata route, the per-host resource, the
   challenge and the setting name MCP-41 to MCP-45 through `@pytest.mark.covers`.
 - `uv run pytest tests/test__charts_webapp.py tests/test__charts_aux.py tests/test__charts_edge.py
-tests/test__charts_keycloak.py tests/test__standalone_webapp.py`: the nginx location, the umbrella join,
+tests/test__charts_keycloak.py tests/test__standalone_webapp.py`: the nginx location, the derived URLs,
   the dedicated host and the realm client name MCP-46 to MCP-49.
 - `nx e2e aurelius-atlas-mcp`: over the wire, a request without a token is a `401` whose challenge names
   the metadata URL, and that URL answers the document (MCP-41, MCP-43, MCP-46).

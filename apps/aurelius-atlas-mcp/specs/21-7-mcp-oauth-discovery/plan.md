@@ -11,8 +11,8 @@ The steps, in the order they land. Each names the rules it proves.
    URLs are configured; the `503` and the bare challenge without URLs stay as they are.
 5. **Unit tests** for 1–4, each naming its function and rule.
 6. **MCP chart** (MCP-47): `resourceUrls` in `apps/aurelius-atlas-mcp/helm/values.yaml`, rendered into
-   `AURELIUS_ATLAS_MCP_RESOURCE_URLS`; the umbrella derives the list from `global.domain` and
-   `global.hosts.mcp`.
+   `AURELIUS_ATLAS_MCP_RESOURCE_URLS`, derived from the umbrella's `global.domain` and
+   `global.hosts`, the apex URL first.
 7. **Webapp nginx** (MCP-46): `location = /.well-known/oauth-protected-resource/mcp` in
    `nginx.conf.template`, proxying to the MCP upstream's metadata path.
 8. **Standalone stack** (MCP-46, MCP-47): the MCP piece's `RESOURCE_URLS`, and the gateway's location.

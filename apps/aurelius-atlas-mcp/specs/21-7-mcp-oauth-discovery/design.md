@@ -89,7 +89,8 @@ metadata's `resource` is the URL it connected to, so one configured URL would fa
 address.
 
 The app takes a list of public URLs and answers with the one whose host is the request's `Host`, falling
-back to the first. The reasons:
+back to the first. The chart puts the apex URL first: nginx forwards the browser's `Host`, so the apex
+matches by name too, and the fallback is the address every install has. The reasons:
 
 - Both addresses work for an OAuth client, as both work today without one.
 - The `Host` only selects from the list. A request with a forged `Host` gets the first configured URL,
