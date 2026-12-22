@@ -84,7 +84,8 @@ services:
             # The heap and the extra flags go in the two variables kc.sh adds to
             # its defaults; JAVA_OPTS itself would drop them (the metaspace cap,
             # -XX:+ExitOnOutOfMemoryError), as the Helm chart's comment explains.
-            JAVA_OPTS_KC_HEAP: -Xms256m -Xmx512m
+            JAVA_OPTS_KC_HEAP: -Xms128m -Xmx384m
+            MALLOC_ARENA_MAX: "2"
             JAVA_OPTS_APPEND: -Djavax.net.ssl.trustStore=/certs/truststore.p12 -Djavax.net.ssl.trustStorePassword=${TLS_TRUSTSTORE_PASSWORD:?} -Dkeycloak.migration.replace-placeholders=true
             # (replace-placeholders lets ${VAR} placeholders in import/*.json
             # resolve from this container's environment; Keycloak reads them

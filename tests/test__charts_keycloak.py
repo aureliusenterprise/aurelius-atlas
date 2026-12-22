@@ -242,28 +242,41 @@ def test__realm_mounts_at_import_dir_with_placeholder_flag(kc_docs: list[dict[st
     assert "-Dkeycloak.migration.replace-placeholders=true" in env_value(envs, "JAVA_OPTS_APPEND")
 
 
+def _keycloak_env(sets: tuple[str, ...]) -> dict[str, dict[str, Any]]:
+    """The Keycloak container's env, rendered with the given ``--set`` values."""
+    return env_map(container(find(helm_render(KC_CHART, sets=sets), "StatefulSet", "atlas-keycloak"), "keycloak"))
+
+
 @pytest.mark.covers(rules=["CHT-16"])
 def test__jvm_flags_keep_keycloaks_defaults_and_fit_the_limit(kc_docs: list[dict[str, Any]]) -> None:
     """The heap and extra flags ride JAVA_OPTS_KC_HEAP and JAVA_OPTS_APPEND, never JAVA_OPTS.
 
     kc.sh drops its own defaults (the 256m metaspace cap, exit on OOM, G1) once JAVA_OPTS is set,
-    and the uncapped JVM outgrew a 1Gi limit until the kernel killed it (exit 137). The limit leaves
-    room beside the heap for metaspace, code caches and thread stacks.
+    and the uncapped JVM outgrew its limit until the kernel killed it (exit 137). The heap starts
+    small and grows to its cap; the limit leaves room beside it for metaspace, code caches and
+    thread stacks; MALLOC_ARENA_MAX caps glibc's arenas.
     """
     keycloak = container(find(kc_docs, "StatefulSet", "atlas-keycloak"), "keycloak")
     envs = env_map(keycloak)
     assert "JAVA_OPTS" not in envs
-    assert env_value(envs, "JAVA_OPTS_KC_HEAP") == "-Xms512m -Xmx512m"
+    assert env_value(envs, "JAVA_OPTS_KC_HEAP") == "-Xms128m -Xmx384m"
     assert env_value(envs, "JAVA_OPTS_APPEND") == "-Dkeycloak.migration.replace-placeholders=true"
-    assert keycloak["resources"]["requests"]["memory"] == "1Gi"
-    assert keycloak["resources"]["limits"]["memory"] == "1536Mi"
+    assert env_value(envs, "MALLOC_ARENA_MAX") == "2"
+    assert keycloak["resources"]["requests"]["memory"] == "768Mi"
+    assert keycloak["resources"]["limits"]["memory"] == "1Gi"
 
-    extra = ("heap=768m", "extraJavaOpts=-XX:+HeapDumpOnOutOfMemoryError")
-    tuned = env_map(container(find(helm_render(KC_CHART, sets=extra), "StatefulSet", "atlas-keycloak"), "keycloak"))
-    assert env_value(tuned, "JAVA_OPTS_KC_HEAP") == "-Xms768m -Xmx768m"
+    tuned_sets = ("heap=768m", "heapInitial=256m", "mallocArenaMax=4", "extraJavaOpts=-XX:+HeapDumpOnOutOfMemoryError")
+    tuned = _keycloak_env(tuned_sets)
+    assert env_value(tuned, "JAVA_OPTS_KC_HEAP") == "-Xms256m -Xmx768m"
+    assert env_value(tuned, "MALLOC_ARENA_MAX") == "4"
     assert env_value(tuned, "JAVA_OPTS_APPEND") == (
         "-Dkeycloak.migration.replace-placeholders=true -XX:+HeapDumpOnOutOfMemoryError"
     )
+
+    pinned_sets = ("heap=512m", "heapInitial=", "mallocArenaMax=0")
+    pinned = _keycloak_env(pinned_sets)
+    assert env_value(pinned, "JAVA_OPTS_KC_HEAP") == "-Xms512m -Xmx512m"
+    assert "MALLOC_ARENA_MAX" not in pinned
 
 
 @pytest.mark.covers(rules=["CHT-16"])

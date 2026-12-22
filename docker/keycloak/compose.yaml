@@ -123,7 +123,8 @@ services:
             OTEL_TRACES_SAMPLER_ARG: "0.1"
             # Heap and extra flags in the two variables kc.sh adds to its defaults;
             # JAVA_OPTS itself would drop them (the metaspace cap, exit on OOM).
-            JAVA_OPTS_KC_HEAP: -Xms256m -Xmx512m
+            JAVA_OPTS_KC_HEAP: -Xms128m -Xmx384m
+            MALLOC_ARENA_MAX: "2"
             JAVA_OPTS_APPEND: -Djavax.net.ssl.trustStore=/certs/truststore.p12 -Djavax.net.ssl.trustStorePassword=${TLS_TRUSTSTORE_PASSWORD:?}
         # The slice's healthcheck probes the root-relative listener; here the server lives under
         # /auth (KC_HTTP_RELATIVE_PATH), so the probe path is the stack's.
