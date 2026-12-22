@@ -1,6 +1,6 @@
 # Self-hosted CI on GKE
 
-> **Status**: as-built (2026-10-26, full pipeline green 41m22s). The `ci` job runs on self-hosted ARC runners on GKE, **directly in the dev container image** (Shape A). This is the architecture record. Cost/benefit and the option analysis are in [self-hosted-ci-decision.md](<https://aureliusenterprise.github.io/main/architecture/self-hosted-ci-decision/index.md>). The operational how-to (setup, deploy loop, the k8s contract, the PVC layout) is `infra/arc/README.md`. That file is the source of truth for the mechanics. Scope: the `ci` job of `.github/workflows/ci.yaml`. Every other workflow (`publish*`, `scan`, `rotate-keys`, docs, `build-devcontainer-image`) stays on GitHub-hosted runners. These are low-frequency workflows with a hosted cache service.
+> **Status**: as-built (2026-10-26, full pipeline green 41m22s). The `ci` job runs on self-hosted ARC runners on GKE, **directly in the dev container image** (Shape A). This is the architecture record. Cost/benefit and the option analysis are in [self-hosted-ci-decision.md](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/self-hosted-ci-decision/index.md>). The operational how-to (setup, deploy loop, the k8s contract, the PVC layout) is `infra/arc/README.md`. That file is the source of truth for the mechanics. Scope: the `ci` job of `.github/workflows/ci.yaml`. Every other workflow (`publish*`, `scan`, `rotate-keys`, docs, `build-devcontainer-image`) stays on GitHub-hosted runners. These are low-frequency workflows with a hosted cache service.
 
 ## Architecture
 
@@ -51,4 +51,4 @@ Phase 3 removed the Phase-2 bridge: the composite action, `ci-canary.yaml`, `arc
 
 ## Decisions
 
-The ADRs/`DD` entries for the CI bridge and this move are tracked in `docs/architecture/conversion/` (design log) and [self-hosted-ci-decision.md](<https://aureliusenterprise.github.io/main/architecture/self-hosted-ci-decision/index.md>). The operational contract (why each line of the pod template exists, because every one is a failed trial) is recorded in `infra/arc/README.md`.
+The ADRs/`DD` entries for the CI bridge and this move are tracked in `docs/architecture/conversion/` (design log) and [self-hosted-ci-decision.md](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/self-hosted-ci-decision/index.md>). The operational contract (why each line of the pod template exists, because every one is a failed trial) is recorded in `infra/arc/README.md`.

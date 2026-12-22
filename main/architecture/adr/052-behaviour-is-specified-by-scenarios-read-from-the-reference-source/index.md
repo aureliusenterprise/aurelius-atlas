@@ -4,7 +4,7 @@
 - **Date:** 2026-10-17
 - **Deciders:** Aurelius Enterprise
 
-Supersedes [048](<https://aureliusenterprise.github.io/main/architecture/adr/048-behaviour-is-proven-against-the-reference-before-it-is-accepted/index.md>).
+Supersedes [048](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/048-behaviour-is-proven-against-the-reference-before-it-is-accepted/index.md>).
 
 A ported behaviour is accepted only when it passes scenarios whose expectations are read from the reference implementation's source and its own tests, each scenario citing where it was read. The reference is never built, run, or recorded from.
 
@@ -18,7 +18,7 @@ A ported behaviour is accepted only when it passes scenarios whose expectations 
 
 ## Context
 
-The contract the new system must honour ([046](<https://aureliusenterprise.github.io/main/architecture/adr/046-the-catalogue-keeps-its-public-contract/index.md>)) is defined by a large existing implementation, not by a complete written specification. [048](<https://aureliusenterprise.github.io/main/architecture/adr/048-behaviour-is-proven-against-the-reference-before-it-is-accepted/index.md>) proposed recording the responses of a running reference implementation.
+The contract the new system must honour ([046](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/046-the-catalogue-keeps-its-public-contract/index.md>)) is defined by a large existing implementation, not by a complete written specification. [048](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/048-behaviour-is-proven-against-the-reference-before-it-is-accepted/index.md>) proposed recording the responses of a running reference implementation.
 
 - **The goal is independence.** The conversion aims at a system that does not depend on the old one; operating the old system — even only to record from it — keeps a toolchain and an operational skill alive that the organisation wants to retire, and ties the work to building a large legacy codebase.
 - **The source is enough.** The reference's source code, its own tests, and its documentation remain available and fixed at one version.
@@ -55,7 +55,7 @@ Any acceptable arrangement must deliver:
 ### Watch
 
 - Current reference: the `release-2.4.0` tag of Apache Atlas (`DD-001` (the record: `specs/0-1-adopt-template/design.md`)).
-- The scenario format, runner, and comparison are test tooling; results appear in the published test report ([049](<https://aureliusenterprise.github.io/main/architecture/adr/049-every-function-and-rule-is-traceable-to-a-test/index.md>)).
+- The scenario format, runner, and comparison are test tooling; results appear in the published test report ([049](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/049-every-function-and-rule-is-traceable-to-a-test/index.md>)).
 - Shadowing production traffic of an existing Atlas remains possible later as a release check for a migrating customer.
 
 > [!NOTE]

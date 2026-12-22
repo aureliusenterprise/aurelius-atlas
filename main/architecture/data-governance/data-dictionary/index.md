@@ -4,4 +4,4 @@
 >
 > **Planned**
 >
-> To be written by increment 1.6 from material that exists since 1.1-1.5. See the [filling map](<https://aureliusenterprise.github.io/main/architecture/data-governance/index.md>) for the page scope and the [conversion roadmap](<https://aureliusenterprise.github.io/main/architecture/conversion/index.md>) for increment status.
+> To be written by increment 1.6 from material that exists since 1.1-1.5. See the [filling map](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/data-governance/index.md>) for the page scope and the [conversion roadmap](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/conversion/index.md>) for increment status.

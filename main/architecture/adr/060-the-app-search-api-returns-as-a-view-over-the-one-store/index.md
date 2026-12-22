@@ -8,9 +8,9 @@
 
 Aurelius Atlas answers the search API the original Aurelius Atlas webapp called: App Search's `POST /api/as/v1/engines/{engine}/search` for its three engines, the entity documents (`/elastic`), the data quality results (`/data_quality`) and the governance quality results (`/gov_quality`), with the same requests answered with the same results. The original webapp runs against Aurelius Atlas unchanged.
 
-The answers are a view over the one store ([ADR 047](<https://aureliusenterprise.github.io/main/architecture/adr/047-one-search-store-is-the-system-of-record/index.md>)): what App Search held, the denormalised entity documents and the quality results, is kept on the entity documents themselves and brought up to date by tasks of the server when entities change. There is no Enterprise Search, no Kafka and no Flink: the legacy pipeline that fed App Search becomes those tasks.
+The answers are a view over the one store ([ADR 047](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/047-one-search-store-is-the-system-of-record/index.md>)): what App Search held, the denormalised entity documents and the quality results, is kept on the entity documents themselves and brought up to date by tasks of the server when entities change. There is no Enterprise Search, no Kafka and no Flink: the legacy pipeline that fed App Search becomes those tasks.
 
-This supersedes the part of [ADR 054](<https://aureliusenterprise.github.io/main/architecture/adr/054-the-server-api-is-the-webapps-one-data-plane/index.md>) that retired the App Search surface and did not port it. The rest of ADR 054 stands: the webapp of this repository keeps the server's API as its one data plane, and the restored API is one more endpoint family of that server.
+This supersedes the part of [ADR 054](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/054-the-server-api-is-the-webapps-one-data-plane/index.md>) that retired the App Search surface and did not port it. The rest of ADR 054 stands: the webapp of this repository keeps the server's API as its one data plane, and the restored API is one more endpoint family of that server.
 
 ## Context
 

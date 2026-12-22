@@ -78,7 +78,7 @@ Your development environment will now be set up automatically.
 
 ## Configure your SOPS Key
 
-Once your development environment is set up, you need to configure your SOPS key, which is used to encrypt and decrypt the secrets in the repository. Please follow the steps in the [Secrets Management](<https://aureliusenterprise.github.io/main/contributor-guide/secrets-management/index.md>) guide.
+Once your development environment is set up, you need to configure your SOPS key, which is used to encrypt and decrypt the secrets in the repository. Please follow the steps in the [Secrets Management](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/secrets-management/index.md>) guide.
 
 ## What Happens on First Start
 
@@ -88,13 +88,13 @@ When the development container starts for the first time, it:
 2. Installs JavaScript dependencies (`npm install`) and Python dependencies (`uv sync`) into the workspace.
 3. Generates a personal SOPS/age key pair into `secrets/keys.txt`, unless one already exists.
 
-Local TLS material is not prewarmed: every `serve` or `e2e` target that needs it first runs that project's `certgen` target, which issues the certificates it owns into its own gitignored `certs/` directory. The local `mkcert` certificate authority has no workspace home: `certgen` installs it into the system trust stores on first use (it lives in mkcert's own store, outside the repository) and copies it into each project's `certs/`; run `mkcert -uninstall` to drop it entirely — see [Data Encryption](<https://aureliusenterprise.github.io/main/architecture/platform/security/data-encryption/index.md>).
+Local TLS material is not prewarmed: every `serve` or `e2e` target that needs it first runs that project's `certgen` target, which issues the certificates it owns into its own gitignored `certs/` directory. The local `mkcert` certificate authority has no workspace home: `certgen` installs it into the system trust stores on first use (it lives in mkcert's own store, outside the repository) and copies it into each project's `certs/`; run `mkcert -uninstall` to drop it entirely — see [Data Encryption](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/security/data-encryption/index.md>).
 
 > [!WARNING]
 >
 > **Your first tests may fail until your key is registered**
 >
-> Almost every `serve`, `test`, and `e2e` target first runs a `decrypt` step to turn the committed `.env.enc` secret files into plaintext `.env` files. Decryption only succeeds once your public key is listed in `.sops.yaml` and the files have been re-encrypted for you (see [Registering a new key pair](<https://aureliusenterprise.github.io/main/contributor-guide/secrets-management/#registering-a-new-key-pair>)). Until then, commands fail with a SOPS/age decryption error — this is expected, not a broken setup.
+> Almost every `serve`, `test`, and `e2e` target first runs a `decrypt` step to turn the committed `.env.enc` secret files into plaintext `.env` files. Decryption only succeeds once your public key is listed in `.sops.yaml` and the files have been re-encrypted for you (see [Registering a new key pair](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/secrets-management/index.md#registering-a-new-key-pair>)). Until then, commands fail with a SOPS/age decryption error — this is expected, not a broken setup.
 
 > [!WARNING]
 >
@@ -106,7 +106,7 @@ Local TLS material is not prewarmed: every `serve` or `e2e` target that needs it
 
 The development infrastructure is a set of **slices**: each slice under `infra/` is its own compose project with its own network, named `aurelius-atlas-infra-<slice>-network`. An app's `serve` target starts the slices it needs via `dependsOn` (ADR 005); a slice's services reach each other by service name on a shared network.
 
-The rule that surprises people: **services are reached by service name, not `localhost`**. The store's certificate is issued for `elasticsearch`, so an IP or `localhost` fails certificate verification, not connectivity. The server's e2e container attaches to the Elasticsearch and observability networks and reaches the store as `https://elasticsearch:9200`. Certificate plumbing is in [TLS Certificates](<https://aureliusenterprise.github.io/main/contributor-guide/tls-certificates/index.md>).
+The rule that surprises people: **services are reached by service name, not `localhost`**. The store's certificate is issued for `elasticsearch`, so an IP or `localhost` fails certificate verification, not connectivity. The server's e2e container attaches to the Elasticsearch and observability networks and reaches the store as `https://elasticsearch:9200`. Certificate plumbing is in [TLS Certificates](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/tls-certificates/index.md>).
 
 | Service | Host port | Slice | Notes |
 | --- | --- | --- | --- |
@@ -123,11 +123,11 @@ Each slice documents its own services, images, and run commands in its colocated
 >
 > **Keycloak's port 8080 is development-only**
 >
-> The plaintext 8080 listener exists so browser sign-in works in the dev stack; 8443 is the verified TLS path that CI and E2E use. The production arrangement has no plaintext listener — see [Data Encryption](<https://aureliusenterprise.github.io/main/architecture/platform/security/data-encryption/#named-relaxation-development-arrangement-only>).
+> The plaintext 8080 listener exists so browser sign-in works in the dev stack; 8443 is the verified TLS path that CI and E2E use. The production arrangement has no plaintext listener — see [Data Encryption](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/security/data-encryption/index.md#named-relaxation-development-arrangement-only>).
 
 ## Runtime Windows
 
-Per [ADR 031](<https://aureliusenterprise.github.io/main/architecture/adr/031-runtime-versions-have-a-declared-support-window/index.md>), each runtime the system runs on has one declared window. The pins named here are the answer — this page names where they live, not their values, so there is one place to update. A major-version bump is a reviewed change to every pin at once, approved by the maintainers team.
+Per [ADR 031](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/031-runtime-versions-have-a-declared-support-window/index.md>), each runtime the system runs on has one declared window. The pins named here are the answer — this page names where they live, not their values, so there is one place to update. A major-version bump is a reviewed change to every pin at once, approved by the maintainers team.
 
 | Runtime | Supported window | Pins live in |
 | --- | --- | --- |
@@ -138,7 +138,7 @@ Per [ADR 031](<https://aureliusenterprise.github.io/main/architecture/adr/031-ru
 | Keycloak | 26.x | `infra/keycloak/docker-compose.yaml` image tag |
 | PostgreSQL | 18 (Keycloak's database only — ADR 047) | `infra/keycloak` compose image tags |
 
-Minor and patch releases inside a window follow the dependency rule ([ADR 020](<https://aureliusenterprise.github.io/main/architecture/adr/020-dependencies-stay-current-by-default/index.md>)); the floor rises only when every pin above moves in one change.
+Minor and patch releases inside a window follow the dependency rule ([ADR 020](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/020-dependencies-stay-current-by-default/index.md>)); the floor rises only when every pin above moves in one change.
 
 ## Explore the Workspace
 

@@ -14,15 +14,15 @@ A condition that matters to the business has a named trigger and a named destina
 
 ## Context
 
-The system already produces its own picture and gathers it in one place: traces, metrics, and logs from every part meet at a collection point the system runs itself ([016](<https://aureliusenterprise.github.io/main/architecture/adr/016-the-system-observes-itself-internally/index.md>), [034](<https://aureliusenterprise.github.io/main/architecture/adr/034-signals-meet-at-one-replaceable-collection-point/index.md>)). That arrangement made the picture available wherever the system runs. **It says nothing about anyone looking.**
+The system already produces its own picture and gathers it in one place: traces, metrics, and logs from every part meet at a collection point the system runs itself ([016](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/016-the-system-observes-itself-internally/index.md>), [034](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/034-signals-meet-at-one-replaceable-collection-point/index.md>)). That arrangement made the picture available wherever the system runs. **It says nothing about anyone looking.**
 
 Today nobody is told anything. The collection point holds the signals and a person reads them when they already suspect something — so the system's failures are discovered by whoever notices a symptom, usually a person outside the system, after the fact. The collection point's own storage can fill, a part can stop emitting and the picture goes quiet, **and neither event announces itself.**
 
 The tension is between noticing and noise: **a trigger for everything trains people to ignore triggers, and an ignored trigger is worse than none because it carries a false promise.**
 
-The tension is sharper here than in a typical deployment because the boundary rule ([016](<https://aureliusenterprise.github.io/main/architecture/adr/016-the-system-observes-itself-internally/index.md>)) keeps the whole picture inside: there is no hosted service with alerting switched on by default, so noticing a failure is either a mechanism the organisation builds itself, or nobody does it.
+The tension is sharper here than in a typical deployment because the boundary rule ([016](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/016-the-system-observes-itself-internally/index.md>)) keeps the whole picture inside: there is no hosted service with alerting switched on by default, so noticing a failure is either a mechanism the organisation builds itself, or nobody does it.
 
-And the availability posture ([037](<https://aureliusenterprise.github.io/main/architecture/adr/037-the-system-itself-promises-nothing-about-staying-up/index.md>)) makes this record the system's only honest answer to "how would you know?" — **the system promises no prevention, so detection is what remains.**
+And the availability posture ([037](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/037-the-system-itself-promises-nothing-about-staying-up/index.md>)) makes this record the system's only honest answer to "how would you know?" — **the system promises no prevention, so detection is what remains.**
 
 ## Requirements
 
@@ -46,8 +46,8 @@ Any acceptable arrangement must deliver:
 | Alert on everything measurable | R4: a stream nobody triages becomes wallpaper, and the wallpaper hides the one announcement that mattered. |
 | Watch the platform, not the conditions | R1 for the business: a service can be healthy on every gauge and wrong in every answer — the conditions the business cares about are answers, not gauges. |
 | Rely on users to report | The cheapest detector ever built. R2's purpose: the first informed person is the affected customer. R3: a system quiet enough to be broken quietly produces no complaints worth trusting. |
-| A hosted alerting service | Mature and low-upkeep; R5: the raw material of noticing is the operational picture, and the boundary keeps that inside ([016](<https://aureliusenterprise.github.io/main/architecture/adr/016-the-system-observes-itself-internally/index.md>)) — a hosted alert would ship the evidence out to announce it. |
-| Do nothing | Free today; fails every requirement the way the status quo does, and leaves the availability posture ([037](<https://aureliusenterprise.github.io/main/architecture/adr/037-the-system-itself-promises-nothing-about-staying-up/index.md>)) with no detection to stand on. |
+| A hosted alerting service | Mature and low-upkeep; R5: the raw material of noticing is the operational picture, and the boundary keeps that inside ([016](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/016-the-system-observes-itself-internally/index.md>)) — a hosted alert would ship the evidence out to announce it. |
+| Do nothing | Free today; fails every requirement the way the status quo does, and leaves the availability posture ([037](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/037-the-system-itself-promises-nothing-about-staying-up/index.md>)) with no detection to stand on. |
 
 ## Tradeoffs
 
@@ -67,9 +67,9 @@ Any acceptable arrangement must deliver:
 ### Watch
 
 - This record is Proposed because the decision has not been made: the collection point holds the signals and no trigger reads them. The alerting placeholder page stays a heading until acceptance writes it from this answer.
-- What a person does after the hand is raised is the incident record's question ([041](<https://aureliusenterprise.github.io/main/architecture/adr/041-a-failure-of-the-running-system-has-an-owner-and-a-rehearsed-path/index.md>)), and that record leans on this one for the moment the incident begins.
+- What a person does after the hand is raised is the incident record's question ([041](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/041-a-failure-of-the-running-system-has-an-owner-and-a-rehearsed-path/index.md>)), and that record leans on this one for the moment the incident begins.
 - The thresholds and numbers belong to whoever accepts this record and **must be named at acceptance, not deferred.**
-- A part that emits nothing is a deviation the observability record already names ([016](<https://aureliusenterprise.github.io/main/architecture/adr/016-the-system-observes-itself-internally/index.md>)): an uninstrumented part cannot raise its hand, and this record inherits that blind spot until each part is instrumented or excused in writing.
+- A part that emits nothing is a deviation the observability record already names ([016](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/016-the-system-observes-itself-internally/index.md>)): an uninstrumented part cannot raise its hand, and this record inherits that blind spot until each part is instrumented or excused in writing.
 
 > [!NOTE]
 >

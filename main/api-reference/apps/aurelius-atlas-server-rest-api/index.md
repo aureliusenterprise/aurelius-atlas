@@ -4,7 +4,7 @@ This page lists every endpoint the Aurelius Atlas server answers in this version
 
 ## The OpenAPI document
 
-Download [aurelius-atlas-server-openapi.json](<https://aureliusenterprise.github.io/main/api-reference/apps/aurelius-atlas-server-openapi.json>). It is an OpenAPI 3.1 document of every operation, with the shapes of its request bodies and responses. Open it in any OpenAPI viewer, such as Swagger Editor (File, Import file). To call an installation from it, pick a server and give the viewer an access token.
+Download [aurelius-atlas-server-openapi.json](<https://aureliusenterprise.github.io/aurelius-atlas/main/api-reference/apps/aurelius-atlas-server-openapi.json>). It is an OpenAPI 3.1 document of every operation, with the shapes of its request bodies and responses. Open it in any OpenAPI viewer, such as Swagger Editor (File, Import file). To call an installation from it, pick a server and give the viewer an access token.
 
 The document names two servers:
 

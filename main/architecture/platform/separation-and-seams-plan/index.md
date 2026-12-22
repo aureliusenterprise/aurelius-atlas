@@ -23,7 +23,7 @@ This plan covers production code in `libs/python/aurelius-atlas-core`, `libs/pyt
 
 ## Findings mapped to increments
 
-The audit numbered its findings 1 to 19. Finding 13 read: the read doors do not scrub each result, so they show data the classic path hides. Verification disproved it. No per-entity read grant exists, so the doors' one check and the classic scrub are the same answer in two shapes, and [DV-02](<https://aureliusenterprise.github.io/main/architecture/conversion/deviations/index.md>) and [DV-114](<https://aureliusenterprise.github.io/main/architecture/conversion/deviations/index.md>) already record the simple authorizer Apache Atlas's per-type authorizer became. Finding 13 closes with this note and no increment. The remaining eighteen findings map below.
+The audit numbered its findings 1 to 19. Finding 13 read: the read doors do not scrub each result, so they show data the classic path hides. Verification disproved it. No per-entity read grant exists, so the doors' one check and the classic scrub are the same answer in two shapes, and [DV-02](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/conversion/deviations/index.md>) and [DV-114](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/conversion/deviations/index.md>) already record the simple authorizer Apache Atlas's per-type authorizer became. Finding 13 closes with this note and no increment. The remaining eighteen findings map below.
 
 | Increment | Delivers | Audit findings | Home |
 | --- | --- | --- | --- |

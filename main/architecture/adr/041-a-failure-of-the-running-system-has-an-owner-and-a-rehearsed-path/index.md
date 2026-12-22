@@ -4,7 +4,7 @@
 - **Date:** 2026-10-07
 - **Deciders:** Aurelius Enterprise
 
-Accepted 2026-10-19: the owner of the response is the maintainers team; the path from noticing to closing, the rehearsed steps, and the incident record live in [Operations Ownership](<https://aureliusenterprise.github.io/main/contributor-guide/operations-ownership/index.md>). R4 holds today — the responder reads the system's own picture in the dev observability stack (ADRs 016, 034). Named gap: the detection half is the alerting arrangement of [040](<https://aureliusenterprise.github.io/main/architecture/adr/040-the-system-raises-its-hand-when-it-is-broken/index.md>), scheduled with increment 6.4; the first rehearsal is scheduled.
+Accepted 2026-10-19: the owner of the response is the maintainers team; the path from noticing to closing, the rehearsed steps, and the incident record live in [Operations Ownership](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/operations-ownership/index.md>). R4 holds today — the responder reads the system's own picture in the dev observability stack (ADRs 016, 034). Named gap: the detection half is the alerting arrangement of [040](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/040-the-system-raises-its-hand-when-it-is-broken/index.md>), scheduled with increment 6.4; the first rehearsal is scheduled.
 
 When the running system fails, a named owner follows a written, rehearsed path. "Whoever notices" is not an owner, and an unwalked path is a paragraph.
 
@@ -18,12 +18,12 @@ Before this record, the system had no incident path at all, and the owner of a f
 
 The system is built to be handed over: the records explain the decisions, the examples teach the shape, the development arrangement runs the whole thing on one machine. **A failure response is the same kind of asset.** When something breaks in an environment that matters, the cost of the failure is dominated by the hours around it — who was told, who decided, what was tried in what order, what was learned afterwards — and those hours are cheap only when the path was walked before.
 
-The organisation already conceded this principle once, for credentials: secret handling has a named owner and a rehearsed path, because a lost key at midnight is not the moment to invent a process ([028](<https://aureliusenterprise.github.io/main/architecture/adr/028-operational-secret-handling-has-a-named-owner/index.md>)). The running system has no equivalent. Today's implicit path — whoever notices acts, whoever acts is answerable, the lessons leave with the person who learned them — **has a name in every post-incident review ever written.**
+The organisation already conceded this principle once, for credentials: secret handling has a named owner and a rehearsed path, because a lost key at midnight is not the moment to invent a process ([028](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/028-operational-secret-handling-has-a-named-owner/index.md>)). The running system has no equivalent. Today's implicit path — whoever notices acts, whoever acts is answerable, the lessons leave with the person who learned them — **has a name in every post-incident review ever written.**
 
 Two properties of this system sharpen the question:
 
-- **The boundary** ([016](<https://aureliusenterprise.github.io/main/architecture/adr/016-the-system-observes-itself-internally/index.md>)) puts the evidence for any investigation inside the system, so the responder must read the system's own picture — an incident path that assumes a vendor's support line would be a fiction here.
-- **The availability posture** ([037](<https://aureliusenterprise.github.io/main/architecture/adr/037-the-system-itself-promises-nothing-about-staying-up/index.md>)) says the system prevents nothing on its own: failures happen, and the honest answer to "what then?" is the path this record decides. The detection half — how anyone learns something is wrong — is owned by [040](<https://aureliusenterprise.github.io/main/architecture/adr/040-the-system-raises-its-hand-when-it-is-broken/index.md>); **this record starts where that one ends.**
+- **The boundary** ([016](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/016-the-system-observes-itself-internally/index.md>)) puts the evidence for any investigation inside the system, so the responder must read the system's own picture — an incident path that assumes a vendor's support line would be a fiction here.
+- **The availability posture** ([037](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/037-the-system-itself-promises-nothing-about-staying-up/index.md>)) says the system prevents nothing on its own: failures happen, and the honest answer to "what then?" is the path this record decides. The detection half — how anyone learns something is wrong — is owned by [040](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/040-the-system-raises-its-hand-when-it-is-broken/index.md>); **this record starts where that one ends.**
 
 ## Requirements
 
@@ -59,15 +59,15 @@ Any acceptable arrangement must deliver:
 
 ### What it costs
 
-- Naming an owner makes that role a single point unless backup is named too — the same hazard the secret-handling record accepts and manages ([028](<https://aureliusenterprise.github.io/main/architecture/adr/028-operational-secret-handling-has-a-named-owner/index.md>)).
+- Naming an owner makes that role a single point unless backup is named too — the same hazard the secret-handling record accepts and manages ([028](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/028-operational-secret-handling-has-a-named-owner/index.md>)).
 - Rehearsal is real time spent on a disaster hoped against.
 - A written path invites mechanical following when the incident does not match it — the owner's judgement must be trusted to override.
 
 ### Watch
 
-- This record leans on the alerting record ([040](<https://aureliusenterprise.github.io/main/architecture/adr/040-the-system-raises-its-hand-when-it-is-broken/index.md>)) for the moment an incident begins — and that record is itself Proposed, so **today the system neither raises its hand nor answers when one is raised.**
-- The recovery half of a severe incident — bringing the system back from a named snapshot — is owned by [026](<https://aureliusenterprise.github.io/main/architecture/adr/026-the-system-can-be-brought-back-from-a-named-snapshot/index.md>); this record is the path that invokes it.
-- The owner role named here and the secret-handling owner ([028](<https://aureliusenterprise.github.io/main/architecture/adr/028-operational-secret-handling-has-a-named-owner/index.md>)) may be the same role or must at least know each other — decided at acceptance of both.
+- This record leans on the alerting record ([040](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/040-the-system-raises-its-hand-when-it-is-broken/index.md>)) for the moment an incident begins — and that record is itself Proposed, so **today the system neither raises its hand nor answers when one is raised.**
+- The recovery half of a severe incident — bringing the system back from a named snapshot — is owned by [026](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/026-the-system-can-be-brought-back-from-a-named-snapshot/index.md>); this record is the path that invokes it.
+- The owner role named here and the secret-handling owner ([028](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/028-operational-secret-handling-has-a-named-owner/index.md>)) may be the same role or must at least know each other — decided at acceptance of both.
 - The numbers — rehearsal cadence, escalation times — belong to whoever accepts this record and must be named then, not deferred.
 
 > [!NOTE]

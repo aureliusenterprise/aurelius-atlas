@@ -4,11 +4,11 @@
 >
 > **Proposal**
 >
-> A comparison written on 2026-11-07, ahead of any increment. It records no decision: a change of store requires superseding [ADR 047](<https://aureliusenterprise.github.io/main/architecture/adr/047-one-search-store-is-the-system-of-record/index.md>). The vector search and chat endpoints need an ADR and a spec of their own.
+> A comparison written on 2026-11-07, ahead of any increment. It records no decision: a change of store requires superseding [ADR 047](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/047-one-search-store-is-the-system-of-record/index.md>). The vector search and chat endpoints need an ADR and a spec of their own.
 
 Keep Elasticsearch 9.5 as the one store and add the vectors to it. No second database is needed. Each entity document gets a `dense_vector` field. One query then mixes BM25 text matching, kNN on that vector and the filters already in use: type, state, owner and the user's access rights. The chat is a retrieval-augmented service in the Atlas server, not a database feature. It retrieves entities, follows their relationships and breadcrumb chain in the same indices, and passes that context to an LLM.
 
-This keeps [ADR 047](<https://aureliusenterprise.github.io/main/architecture/adr/047-one-search-store-is-the-system-of-record/index.md>): one search store is the system of record, with no graph database beside it.
+This keeps [ADR 047](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/047-one-search-store-is-the-system-of-record/index.md>): one search store is the system of record, with no graph database beside it.
 
 - **Fallback:** OpenSearch, Apache 2.0, if the Elastic License 2.0 is ruled out, for example because customers are to reach Elasticsearch itself. It has the closest query DSL, but moving to it migrates the store and the client.
 - **A dedicated vector database:** Qdrant is the strongest Apache 2.0 candidate, but it pays off only at many millions of vectors. Below that it adds a second store to keep in sync and a second copy of the access rules.
@@ -138,7 +138,7 @@ Either way, the store library and every increment built on it must be ported aga
 FalkorDB as the only store, in place of Elasticsearch, costs more than it gives:
 
 - **Search and facets get weaker.** `search/basic`, `search/quick` and the facet counts (`aggregationMetrics`) are built on Elasticsearch's ranking and aggregations. FalkorDB has a full-text index and Cypher `count` grouping, but nothing like Elasticsearch's aggregations. The facet sidebar and DSL search are rebuilt on a weaker engine.
-- **The whole store library is rewritten.** `aurelius-atlas-store-es` and every increment built on it assume Elasticsearch indices: entities, relationships, classifications, audits, the journal, unique values and typedefs. Moving means porting all of it again and checking parity again. It This option also supersedes [ADR 047](<https://aureliusenterprise.github.io/main/architecture/adr/047-one-search-store-is-the-system-of-record/index.md>).
+- **The whole store library is rewritten.** `aurelius-atlas-store-es` and every increment built on it assume Elasticsearch indices: entities, relationships, classifications, audits, the journal, unique values and typedefs. Moving means porting all of it again and checking parity again. It This option also supersedes [ADR 047](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/047-one-search-store-is-the-system-of-record/index.md>).
 - **The graph lives in memory.** FalkorDB is a Redis module, so the whole graph has to fit in one node's RAM. A single graph is not sharded across nodes, which caps its size and sets its cost per node. Elasticsearch keeps its data on disk.
 - **Filtering during vector search can be weaker.** FalkorDB's vector query returns the top k nodes first, and Cypher filters them afterwards. With access rights and type filters, hits are lost after the top-k cut instead of being filtered before it. Elasticsearch filters inside the kNN search.
 - **It is younger.** FalkorDB grew out of RedisGraph in 2023, so it has a shorter track record and a smaller ecosystem than Elasticsearch.

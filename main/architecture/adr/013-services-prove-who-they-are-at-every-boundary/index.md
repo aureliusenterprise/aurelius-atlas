@@ -10,7 +10,7 @@ Every call between two parts is authenticated in both directions: the credential
 
 **Every boundary carries a verdict.** Each call between two parts — a service to a database, one service to another — presents a credential the other side verifies; a rejected caller is turned away at the boundary, not trusted inside it.
 
-**Machine identity is separate from human identity.** People are admitted by the shared identity provider ([007](<https://aureliusenterprise.github.io/main/architecture/adr/007-one-shared-identity-provider/index.md>)); services by credentials issued to services. The rule is the same everywhere: the receiving side acts on **what the credential says**, not on which network the call arrived from.
+**Machine identity is separate from human identity.** People are admitted by the shared identity provider ([007](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/007-one-shared-identity-provider/index.md>)); services by credentials issued to services. The rule is the same everywhere: the receiving side acts on **what the credential says**, not on which network the call arrived from.
 
 **Credentials are part of the system, not a service beside it.** Issued, stored, and rotated by the arrangements the system already runs locally and in the pipeline, so the authenticated path is exercised wherever the system is validated.
 
@@ -28,7 +28,7 @@ Services are not people: no password to remember, no interactive sign-in, create
 >
 > **Machine identity and human identity — which is which?**
 >
-> Two questions with two answers: *who is this person* belongs to the shared provider ([007](<https://aureliusenterprise.github.io/main/architecture/adr/007-one-shared-identity-provider/index.md>)), *which service is calling* belongs to credentials issued to services, verified at the boundary they arrive at. The line is what keeps a person's token out of a service and a service's key out of a laptop — and keeps "who acted" answerable in both registers.
+> Two questions with two answers: *who is this person* belongs to the shared provider ([007](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/007-one-shared-identity-provider/index.md>)), *which service is calling* belongs to credentials issued to services, verified at the boundary they arrive at. The line is what keeps a person's token out of a service and a service's key out of a laptop — and keeps "who acted" answerable in both registers.
 
 ## Requirements
 
@@ -50,7 +50,7 @@ Any acceptable arrangement must deliver:
 | Network location as identity | R1: there is no verdict to make. R2: the trail records an address. R6: "revoking" means re-wiring reachability, and any second path revokes nothing. |
 | One shared secret for everything | R1 thinly, R2 not at all — every caller looks identical. R6: revoking one caller means replacing the secret everywhere at once, which is never done. |
 | Human identity for services | R3 by construction: the credential belongs to a person, so their departure revokes the service, and machine actions are attributed to them. |
-| Authenticate production only | R5: the authenticated path exists only where identity failures are least affordable and least exercised — the same argument that puts human identity in every local run ([007](<https://aureliusenterprise.github.io/main/architecture/adr/007-one-shared-identity-provider/index.md>)). |
+| Authenticate production only | R5: the authenticated path exists only where identity failures are least affordable and least exercised — the same argument that puts human identity in every local run ([007](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/007-one-shared-identity-provider/index.md>)). |
 | Do nothing (boundaries close when remembered) | R1 by default: every boundary is open and nobody knows which. R2 by default: unauthenticated conversations leave nothing to audit. |
 
 ## Tradeoffs
@@ -70,5 +70,5 @@ Any acceptable arrangement must deliver:
 ### Watch
 
 - The credential format per boundary (identity provider, platform, or deployment) is a follow-up per service, not settled here.
-- A service credential is a secret and rests where the secrets record says ([008](<https://aureliusenterprise.github.io/main/architecture/adr/008-secrets-never-in-plaintext/index.md>)); who owns its rotation is the question a proposed record takes up ([028](<https://aureliusenterprise.github.io/main/architecture/adr/028-operational-secret-handling-has-a-named-owner/index.md>)).
-- The rule governs the boundaries the catalogue keeps: the server to its search store, its identity provider, and its HTTP API. Transport protection belongs to the data-protection record ([039](<https://aureliusenterprise.github.io/main/architecture/adr/039-data-is-protected-where-it-travels-and-where-it-rests/index.md>)); this record covers the credential presented once the channel is open. The proof of the rule ran on the event platform and left with that slice ([050](<https://aureliusenterprise.github.io/main/architecture/adr/050-the-system-carries-only-what-the-catalogue-needs/index.md>)).
+- A service credential is a secret and rests where the secrets record says ([008](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/008-secrets-never-in-plaintext/index.md>)); who owns its rotation is the question a proposed record takes up ([028](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/028-operational-secret-handling-has-a-named-owner/index.md>)).
+- The rule governs the boundaries the catalogue keeps: the server to its search store, its identity provider, and its HTTP API. Transport protection belongs to the data-protection record ([039](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/039-data-is-protected-where-it-travels-and-where-it-rests/index.md>)); this record covers the credential presented once the channel is open. The proof of the rule ran on the event platform and left with that slice ([050](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/050-the-system-carries-only-what-the-catalogue-needs/index.md>)).

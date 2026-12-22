@@ -1,4 +1,6 @@
 
+
+
 <!doctype html>
 <html lang="en" class="no-js">
   <head>
@@ -8,7 +10,8 @@
       
       
       
-        <link rel="canonical" href="https://aureliusenterprise.github.io/main/api-reference/libs/python/aurelius-atlas-core/">
+        <link rel="canonical" href="https://aureliusenterprise.github.io/aurelius-atlas/main/api-reference/libs/python/aurelius-atlas-core/">
+      
       
       
         <link rel="describedby" href="../../../../llms.txt">
@@ -27,7 +30,7 @@
       
       
       <link rel="icon" href="../../../../assets/favicon.ico">
-      <meta name="generator" content="zensical-0.0.74">
+      <meta name="generator" content="zensical-0.1.6">
     
     
       
@@ -38,12 +41,13 @@
       
         
       
-      <link rel="stylesheet" href="../../../../assets/stylesheets/classic/main.94dd801d.min.css">
+      <link rel="stylesheet" href="../../../../assets/stylesheets/classic/main.616b03a6.min.css">
       
         
           
         
         <link rel="stylesheet" href="../../../../assets/stylesheets/classic/palette.813d4b3f.min.css">
+      
       
       
 
@@ -64,7 +68,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/table.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    <script>__md_scope=new URL("../../../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
       
 
@@ -17833,7 +17837,7 @@ patch, written with the patch's change (DD-031).</p>
   </span>
 
 <a href="#aurelius_atlas_core.typedef_store.LOGGER" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature codehilite"><pre><span></span><code><span class="n">LOGGER</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="Logging (logging)" href="../../../../architecture/platform/observability/logging/#logging">logging</a></span><span class="o">.</span><span class="n"><span title="logging.getLogger">getLogger</span></span><span class="p">(</span><span class="n"><span title="__name__">__name__</span></span><span class="p">)</span>
+<div class="doc-signature codehilite"><pre><span></span><code><span class="n">LOGGER</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="Logging (logging)" href="../../../../architecture/platform/observability/logging/#logging">logging</a></span><span class="o">.</span><span class="n"><span title="logging.getLogger">getLogger</span></span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -31988,7 +31992,7 @@ the typedef store, decided on the newest stored definitions (DD-033); a patch's 
   </span>
 
 <a href="#aurelius_atlas_core.model_loader.BUILTIN_MODELS_DIR" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature codehilite"><pre><span></span><code><span class="n">BUILTIN_MODELS_DIR</span> <span class="o">=</span> <span class="n"><span title="pathlib.Path">Path</span></span><span class="p">(</span><span class="n"><span title="__file__">__file__</span></span><span class="p">)</span><span class="o">.</span><span class="n"><span title="parent">parent</span></span> <span class="o">/</span> <span class="s1">'models'</span>
+<div class="doc-signature codehilite"><pre><span></span><code><span class="n">BUILTIN_MODELS_DIR</span> <span class="o">=</span> <span class="n"><span title="pathlib.Path">Path</span></span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="s1">'models'</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -32012,7 +32016,7 @@ the typedef store, decided on the newest stored definitions (DD-033); a patch's 
   </span>
 
 <a href="#aurelius_atlas_core.model_loader.LOGGER" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature codehilite"><pre><span></span><code><span class="n">LOGGER</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="Logging (logging)" href="../../../../architecture/platform/observability/logging/#logging">logging</a></span><span class="o">.</span><span class="n"><span title="logging.getLogger">getLogger</span></span><span class="p">(</span><span class="n"><span title="__name__">__name__</span></span><span class="p">)</span>
+<div class="doc-signature codehilite"><pre><span></span><code><span class="n">LOGGER</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="Logging (logging)" href="../../../../architecture/platform/observability/logging/#logging">logging</a></span><span class="o">.</span><span class="n"><span title="logging.getLogger">getLogger</span></span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -32034,7 +32038,7 @@ the typedef store, decided on the newest stored definitions (DD-033); a patch's 
   </span>
 
 <a href="#aurelius_atlas_core.model_loader.M4I_MODELS_DIR" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature codehilite"><pre><span></span><code><span class="n">M4I_MODELS_DIR</span> <span class="o">=</span> <span class="n"><span title="pathlib.Path">Path</span></span><span class="p">(</span><span class="n"><span title="__file__">__file__</span></span><span class="p">)</span><span class="o">.</span><span class="n"><span title="parent">parent</span></span> <span class="o">/</span> <span class="s1">'m4i_models'</span>
+<div class="doc-signature codehilite"><pre><span></span><code><span class="n">M4I_MODELS_DIR</span> <span class="o">=</span> <span class="n"><span title="pathlib.Path">Path</span></span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="s1">'m4i_models'</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -35154,7 +35158,8 @@ both: the index stands, made whole by whoever got there first. Any other answer 
       <script id="__config" type="application/json">{"annotate":null,"base":"../../../..","features":["content.code.copy","navigation.indexes","navigation.instant","navigation.instant.progress","navigation.path","navigation.sections","navigation.tabs","search.highlight"],"redirect":null,"search":"../../../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":{"alias":true,"provider":"mike"}}</script>
     
     
-      <script src="../../../../assets/javascripts/bundle.d31f0ffa.min.js"></script>
+      <script src="../../../../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      
       
     
   </body>

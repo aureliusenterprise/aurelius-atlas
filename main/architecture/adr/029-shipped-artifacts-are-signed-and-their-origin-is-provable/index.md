@@ -16,7 +16,7 @@ This decision was in force before it was written down: publication signs each ar
 
 A released artifact travels: pushed to a registry, pulled by environments, copied by pipelines, sometimes mirrored to places the organisation does not operate. At every hop the receiving side asks — *is this the thing we published, a copy, or something wearing its name?* — and an artifact with no answer is trusted only as far as the last person who touched it.
 
-The system releases as one versioned whole ([019](<https://aureliusenterprise.github.io/main/architecture/adr/019-the-system-releases-as-one-versioned-whole/index.md>)), and the unit that ships is the unit that was validated ([010](<https://aureliusenterprise.github.io/main/architecture/adr/010-the-unit-validated-is-the-unit-that-ships/index.md>)). Both properties depend on the artifact a consumer runs being the artifact the pipeline produced. **Without signatures and provenance, that identity is an assumption renewed at every pull; with them, it is a check.**
+The system releases as one versioned whole ([019](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/019-the-system-releases-as-one-versioned-whole/index.md>)), and the unit that ships is the unit that was validated ([010](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/010-the-unit-validated-is-the-unit-that-ships/index.md>)). Both properties depend on the artifact a consumer runs being the artifact the pipeline produced. **Without signatures and provenance, that identity is an assumption renewed at every pull; with them, it is a check.**
 
 > [!NOTE]
 >
@@ -24,7 +24,7 @@ The system releases as one versioned whole ([019](<https://aureliusenterprise.gi
 >
 > Each hop — registry, mirror, cache, laptop — is a place an artifact can be swapped or mislabelled, and the puller has no memory of the pipeline. Without a signature the consumer re-trusts from scratch every time, silently; a verified signature and provenance statement turn that trust into a check the puller runs and records.
 
-The supply chain the artifacts are built *from* is scanned and reported elsewhere ([015](<https://aureliusenterprise.github.io/main/architecture/adr/015-a-change-answers-for-what-it-caused/index.md>) — the scanning half); this record covers the other half: the trustworthiness of what the organisation itself publishes. There is also a teaching obligation: the examples are how the organisation teaches ([009](<https://aureliusenterprise.github.io/main/architecture/adr/009-examples-must-run-and-be-tested/index.md>)), and publication without proof would teach that shipping ends at uploading bytes.
+The supply chain the artifacts are built *from* is scanned and reported elsewhere ([015](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/015-a-change-answers-for-what-it-caused/index.md>) — the scanning half); this record covers the other half: the trustworthiness of what the organisation itself publishes. There is also a teaching obligation: the examples are how the organisation teaches ([009](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/009-examples-must-run-and-be-tested/index.md>)), and publication without proof would teach that shipping ends at uploading bytes.
 
 ## Requirements
 
@@ -44,7 +44,7 @@ Any acceptable arrangement must deliver:
 | Alternative | Why it fails |
 | --- | --- |
 | Publish unsigned | Simplest, and the norm for internal systems. R1's purpose: consumers cannot tell the published artifact from a forgery. R3: contents knowledge exists only in build logs that expire. R4 becomes impossible — there is nothing to verify. |
-| A long-lived signing key | Classical and portable; R2 fails — the key becomes a crown jewel with a custody problem attached (the class of problem [028](<https://aureliusenterprise.github.io/main/architecture/adr/028-operational-secret-handling-has-a-named-owner/index.md>) handles), and a leaked key forges trust retroactively, since old verification still accepts it. Keyless publication removes the asset instead of guarding it. |
+| A long-lived signing key | Classical and portable; R2 fails — the key becomes a crown jewel with a custody problem attached (the class of problem [028](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/028-operational-secret-handling-has-a-named-owner/index.md>) handles), and a leaked key forges trust retroactively, since old verification still accepts it. Keyless publication removes the asset instead of guarding it. |
 | Sign only, no provenance | A signature answers "who" but not "how" or "what." R3, and R5 weakened: the consumer can confirm the publisher yet cannot say what the artifact contains without re-running the build. |
 | Verify at the deployment site only | R4's spirit, not its letter: the release event would complete unverified. R5 in practice: verification rules known only to deployers are not usable by other consumers. |
 | Do nothing (keep the mechanism undocumented) | Fails no requirement of the mechanism, and fails the organisation's: an unrecorded load-bearing decision is silently dropped by the next person who rewrites the pipeline, and its absence would not fail any check. |
@@ -62,13 +62,13 @@ Any acceptable arrangement must deliver:
 
 - The proof depends on external parties — the identity issuer and the public record — so a release cannot be signed where they are unreachable: **a network dependency on the one step that must never be improvised.**
 - Keyless signatures age differently from keys: long-term verification of old releases relies on those parties' history staying intact.
-- Signature and provenance say *who* and *how*, not *whether it is safe* — a signed artifact is a truthful one, not a clean one, and the scanning question stays separate ([015](<https://aureliusenterprise.github.io/main/architecture/adr/015-a-change-answers-for-what-it-caused/index.md>)).
+- Signature and provenance say *who* and *how*, not *whether it is safe* — a signed artifact is a truthful one, not a clean one, and the scanning question stays separate ([015](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/015-a-change-answers-for-what-it-caused/index.md>)).
 
 ### Watch
 
 - Signing runs only at release: an artifact built outside a release event is unsigned by design and must not be confused with a release.
 - The verification identity is pinned to the release workflow itself — a change to that workflow's path or name is a change to the trust anchor and deserves the review weight of a security boundary.
-- Promotion of a verified artifact into environments is where this record stops and [024](<https://aureliusenterprise.github.io/main/architecture/adr/024-a-validated-release-is-promoted-by-a-declared-path/index.md>) begins.
+- Promotion of a verified artifact into environments is where this record stops and [024](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/024-a-validated-release-is-promoted-by-a-declared-path/index.md>) begins.
 - The contents inventory is assembled from two sources — the runtime image and the built application, merged into one document — for the one part whose build produces an application inventory; every other part's inventory comes from its image alone, and **a new kind of deployable part must name how its inventory is produced.**
 - R5's no-insider check assumes the registry serves signatures, provenance, and inventories to anyone — a registry setting not yet declared anywhere beside it.
 
@@ -76,4 +76,4 @@ Any acceptable arrangement must deliver:
 >
 > **Why keyless signing instead of an organisation key?**
 >
-> Because an organisation key is an asset that, leaked, forges trust retroactively — and guarding it is a custody problem ([028](<https://aureliusenterprise.github.io/main/architecture/adr/028-operational-secret-handling-has-a-named-owner/index.md>)) that never ends. Keyless signing ties each signature to the pipeline identity that made it, so there is no key to steal and the forgery scenario has no object (R2).
+> Because an organisation key is an asset that, leaked, forges trust retroactively — and guarding it is a custody problem ([028](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/028-operational-secret-handling-has-a-named-owner/index.md>)) that never ends. Keyless signing ties each signature to the pipeline identity that made it, so there is no key to steal and the forgery scenario has no object (R2).

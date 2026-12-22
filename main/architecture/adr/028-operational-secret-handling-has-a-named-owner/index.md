@@ -4,7 +4,7 @@
 - **Date:** 2026-10-07
 - **Deciders:** Aurelius Enterprise
 
-Accepted 2026-10-19: the owner of secret handling is the maintainers team (the role that signs changes under [044](<https://aureliusenterprise.github.io/main/architecture/adr/044-every-change-carries-two-human-signatures/index.md>)). The urgent-rotation, key-loss, and break-glass paths are written in [Operations Ownership](<https://aureliusenterprise.github.io/main/contributor-guide/operations-ownership/index.md>), with the first rehearsal scheduled there (R3). Membership on the accepted side already works: adding a person is a reviewed change to `.sops.yaml` plus automated re-encryption ([008](<https://aureliusenterprise.github.io/main/architecture/adr/008-secrets-never-in-plaintext/index.md>)).
+Accepted 2026-10-19: the owner of secret handling is the maintainers team (the role that signs changes under [044](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/044-every-change-carries-two-human-signatures/index.md>)). The urgent-rotation, key-loss, and break-glass paths are written in [Operations Ownership](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/operations-ownership/index.md>), with the first rehearsal scheduled there (R3). Membership on the accepted side already works: adding a person is a reviewed change to `.sops.yaml` plus automated re-encryption ([008](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/008-secrets-never-in-plaintext/index.md>)).
 
 The bad cases of secret handling — urgent rotation, key loss, break-glass, removal — have a named owner and written, rehearsed paths. No secret is in a state where nobody knows who could rotate or recover it.
 
@@ -12,7 +12,7 @@ The bad cases of secret handling — urgent rotation, key loss, break-glass, rem
 
 **Handling is owned, written, rehearsed.** Rotating a secret, replacing a key, recovering a lost one, granting temporary access, removing a person: each is owned by a named role and follows a written path walked before it is needed.
 
-The storage mechanism ([008](<https://aureliusenterprise.github.io/main/architecture/adr/008-secrets-never-in-plaintext/index.md>)) decides how secrets are stored; this record decides **who operates it, on what rhythm, and what happens in the bad cases.** No secret, and no key, may be in a state where nobody knows who could rotate or recover it.
+The storage mechanism ([008](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/008-secrets-never-in-plaintext/index.md>)) decides how secrets are stored; this record decides **who operates it, on what rhythm, and what happens in the bad cases.** No secret, and no key, may be in a state where nobody knows who could rotate or recover it.
 
 ## Context
 
@@ -67,8 +67,8 @@ Any acceptable arrangement must deliver:
 
 ### Watch
 
-- The storage rule names this exact gap as its open end ([008](<https://aureliusenterprise.github.io/main/architecture/adr/008-secrets-never-in-plaintext/index.md>)) — acceptance closes it here.
-- Service identity assumes credentials are "issued, stored, and rotated by the arrangements the system runs" ([013](<https://aureliusenterprise.github.io/main/architecture/adr/013-services-prove-who-they-are-at-every-boundary/index.md>)) — this record is where those arrangements get their owner.
+- The storage rule names this exact gap as its open end ([008](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/008-secrets-never-in-plaintext/index.md>)) — acceptance closes it here.
+- Service identity assumes credentials are "issued, stored, and rotated by the arrangements the system runs" ([013](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/013-services-prove-who-they-are-at-every-boundary/index.md>)) — this record is where those arrangements get their owner.
 - The cadence numbers, custodian counts, and grant durations are named in the Operations Ownership guide, not deferred.
 - The automation's own shared secret sits in R6 explicitly so it cannot stay in the unexamined category.
 

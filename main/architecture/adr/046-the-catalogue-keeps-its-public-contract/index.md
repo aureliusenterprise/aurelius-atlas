@@ -52,8 +52,8 @@ Any acceptable arrangement must deliver:
 
 ### Watch
 
-- The contract is verified by comparing behaviour with the reference implementation ([048](<https://aureliusenterprise.github.io/main/architecture/adr/048-behaviour-is-proven-against-the-reference-before-it-is-accepted/index.md>)).
-- Current implementation: the Apache Atlas 2.4.0 REST API (`/api/atlas/v2`, `/api/atlas/admin`) and its two user interfaces, `dashboardv2` and `dashboardv3`; deviations are listed in [Deviations from Apache Atlas](<https://aureliusenterprise.github.io/main/architecture/conversion/deviations/index.md>).
+- The contract is verified by comparing behaviour with the reference implementation ([048](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/048-behaviour-is-proven-against-the-reference-before-it-is-accepted/index.md>)).
+- Current implementation: the Apache Atlas 2.4.0 REST API (`/api/atlas/v2`, `/api/atlas/admin`) and its two user interfaces, `dashboardv2` and `dashboardv3`; deviations are listed in [Deviations from Apache Atlas](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/conversion/deviations/index.md>).
 
 > [!NOTE]
 >

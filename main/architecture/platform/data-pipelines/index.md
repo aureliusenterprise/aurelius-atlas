@@ -4,4 +4,4 @@
 >
 > **Planned**
 >
-> To be written by increment 2.4, from the increment's semantics spec. See the [filling map](<https://aureliusenterprise.github.io/main/architecture/platform/index.md>) for the page scope and the [conversion roadmap](<https://aureliusenterprise.github.io/main/architecture/conversion/index.md>) for increment status.
+> To be written by increment 2.4, from the increment's semantics spec. See the [filling map](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/index.md>) for the page scope and the [conversion roadmap](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/conversion/index.md>) for increment status.

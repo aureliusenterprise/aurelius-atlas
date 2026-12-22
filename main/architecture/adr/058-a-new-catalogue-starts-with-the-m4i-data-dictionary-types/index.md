@@ -14,7 +14,7 @@ The kubernetes and connector types of `m4i_atlas_core` are not part of this deci
 
 Aurelius Atlas is used as a data governance catalogue, and its users describe their data in the m4i data dictionary. Aurelius applications read and write those types, the lineage model and data-to-model among them. The catalogue's existing data, its sample data included, is in them. Until now, a new installation was empty of them until someone ran a separate script against it. A catalogue without them cannot take an import of existing data until the types are created, and the applications built on them fail against it.
 
-The catalogue keeps Apache Atlas's public contract ([ADR 046](<https://aureliusenterprise.github.io/main/architecture/adr/046-the-catalogue-keeps-its-public-contract/index.md>)). A new Apache Atlas holds only its own types.
+The catalogue keeps Apache Atlas's public contract ([ADR 046](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/046-the-catalogue-keeps-its-public-contract/index.md>)). A new Apache Atlas holds only its own types.
 
 ## Requirements
 
@@ -33,5 +33,5 @@ The catalogue keeps Apache Atlas's public contract ([ADR 046](<https://aureliuse
 ## Tradeoffs
 
 - **Positive:** a new catalogue is ready for the m4i data and its applications. The types are versioned with the server, so a change to them ships as a release.
-- **Negative:** a new catalogue lists types a new Apache Atlas does not ([DV-139](<https://aureliusenterprise.github.io/main/architecture/conversion/deviations/index.md>)). `PII` and the four risk classifications are taken names, so a client that creates its own classification of those names meets the stored one.
+- **Negative:** a new catalogue lists types a new Apache Atlas does not ([DV-139](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/conversion/deviations/index.md>)). `PII` and the four risk classifications are taken names, so a client that creates its own classification of those names meets the stored one.
 - **Neutral / follow-ups:** a change to the m4i types is a new type version or a model patch in the server. `m4i_atlas_core` is then no longer where they are defined.

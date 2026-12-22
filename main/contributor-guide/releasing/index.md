@@ -1,6 +1,6 @@
 # Releasing
 
-This page explains how to cut, publish, and document a release. The architecture rules are one versioned whole, promoted by a declared path. See [Release Management](<https://aureliusenterprise.github.io/main/architecture/platform/delivery/release-management/index.md>) and [ADRs 019/024/029](<https://aureliusenterprise.github.io/main/architecture/adr/index.md>). The mechanics are below.
+This page explains how to cut, publish, and document a release. The architecture rules are one versioned whole, promoted by a declared path. See [Release Management](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/delivery/release-management/index.md>) and [ADRs 019/024/029](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/index.md>). The mechanics are below.
 
 ## The release flow
 
@@ -15,9 +15,9 @@ The version step is `nx release`. It reads conventional commits and bumps the wo
 >
 > **A non-conventional commit title poisons the changelog**
 >
-> A commit titled "fixes" contributes "fixes". Because the system releases as one versioned whole ([ADR 019](<https://aureliusenterprise.github.io/main/architecture/adr/019-the-system-releases-as-one-versioned-whole/index.md>)), a miscategorised title releases a minor where a patch was meant. The one-version rule makes that number every part's number.
+> A commit titled "fixes" contributes "fixes". Because the system releases as one versioned whole ([ADR 019](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/019-the-system-releases-as-one-versioned-whole/index.md>)), a miscategorised title releases a minor where a patch was meant. The one-version rule makes that number every part's number.
 
-`npm run prerelease` runs `nx release --preid=rc --skip-publish`: it versions, writes the changelog, and cuts an `rc` tag locally, publishing nothing. The tag is for pulling a release candidate and testing it as an artifact. `npm run release` is the step that publishes and signs ([ADR 029](<https://aureliusenterprise.github.io/main/architecture/adr/029-shipped-artifacts-are-signed-and-their-origin-is-provable/index.md>)).
+`npm run prerelease` runs `nx release --preid=rc --skip-publish`: it versions, writes the changelog, and cuts an `rc` tag locally, publishing nothing. The tag is for pulling a release candidate and testing it as an artifact. `npm run release` is the step that publishes and signs ([ADR 029](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/029-shipped-artifacts-are-signed-and-their-origin-is-provable/index.md>)).
 
 > [!NOTE]
 >
@@ -27,8 +27,8 @@ The version step is `nx release`. It reads conventional commits and bumps the wo
 
 ## What publishing runs
 
-Per project, `docker-build` produces the wheel (workspace libraries bundled) and the image. The publish pipeline attaches a CycloneDX SBOM ([ADR 033](<https://aureliusenterprise.github.io/main/architecture/adr/033-shipped-artifacts-carry-a-contents-inventory/index.md>)) and the signed artifacts are published so a deployment can promote the validated release along its declared path ([ADR 024](<https://aureliusenterprise.github.io/main/architecture/adr/024-a-validated-release-is-promoted-by-a-declared-path/index.md>)).
+Per project, `docker-build` produces the wheel (workspace libraries bundled) and the image. The publish pipeline attaches a CycloneDX SBOM ([ADR 033](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/033-shipped-artifacts-carry-a-contents-inventory/index.md>)) and the signed artifacts are published so a deployment can promote the validated release along its declared path ([ADR 024](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/024-a-validated-release-is-promoted-by-a-declared-path/index.md>)).
 
 ## Publishing the documentation
 
-The site publishes per tag via mike. `main` is aliased `latest`. See [Documentation](<https://aureliusenterprise.github.io/main/contributor-guide/documentation/#publishing-the-documentation>) for details.
+The site publishes per tag via mike. `main` is aliased `latest`. See [Documentation](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/documentation/index.md#publishing-the-documentation>) for details.

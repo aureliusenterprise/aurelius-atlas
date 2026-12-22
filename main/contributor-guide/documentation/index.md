@@ -1,6 +1,6 @@
 # Documentation
 
-The documentation is Markdown under `docs/`. Zensical builds it, and markdownlint and Prettier check it. The site publishes on every merge to `main`. The [Writing Style](<https://aureliusenterprise.github.io/main/contributor-guide/writing-style/index.md>) guide defines good prose. This page describes the tooling around it.
+The documentation is Markdown under `docs/`. Zensical builds it, and markdownlint and Prettier check it. The site publishes on every merge to `main`. The [Writing Style](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/writing-style/index.md>) guide defines good prose. This page describes the tooling around it.
 
 ## Tools
 
@@ -16,7 +16,7 @@ The documentation uses the Material design, which is built into Zensical. See th
 >
 > **Prerequisites**
 >
-> [Set up your development environment](<https://aureliusenterprise.github.io/main/contributor-guide/development-environment/index.md>) before you run the documentation.
+> [Set up your development environment](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/development-environment/index.md>) before you run the documentation.
 
 To view the documentation locally, run this command:
 
@@ -38,7 +38,7 @@ Make sure that the folder structure in the `docs` directory matches the structur
 
 ## Architecture Pages
 
-The reference-architecture trees under `docs/architecture/` (Vision &amp; Strategy, Data Lifecycle Management, Data Governance, Platform) are written **increment by increment**: the [filling maps](<https://aureliusenterprise.github.io/main/architecture/index.md>) on the tree index pages name the increment that writes each page. A page is written in the pull request of the increment that claims it — the facts are fresh there, and the increment's Definition of Done covers it.
+The reference-architecture trees under `docs/architecture/` (Vision & Strategy, Data Lifecycle Management, Data Governance, Platform) are written **increment by increment**: the [filling maps](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/index.md>) on the tree index pages name the increment that writes each page. A page is written in the pull request of the increment that claims it — the facts are fresh there, and the increment's Definition of Done covers it.
 
 A page not yet written is not left empty. It carries the standard marker, so a reader can tell a planned page from a forgotten one:
 
@@ -54,11 +54,11 @@ A page not yet written is not left empty. It carries the standard marker, so a r
 
 The rules: the `Planned` admonition names exactly one increment (or the page's material is already merged, written when convenient), the tree index carries the per-page map, and a page whose increment has merged is written in that same PR — not later. Removing the marker *is* writing the page.
 
-What an architecture page may say is governed by the litmus test — *would this detail still matter if we replaced every technology in the stack?* Role-level properties stay; design detail goes to the component's [API Reference](<https://aureliusenterprise.github.io/main/api-reference/index.md>) page (each doubles as its design documentation), a Contributor Guide page, or the slice's README — with a pointer left behind. The rules are on the [Writing Style](<https://aureliusenterprise.github.io/main/contributor-guide/writing-style/#structure-rules>) page.
+What an architecture page may say is governed by the litmus test — *would this detail still matter if we replaced every technology in the stack?* Role-level properties stay; design detail goes to the component's [API Reference](<https://aureliusenterprise.github.io/aurelius-atlas/main/api-reference/index.md>) page (each doubles as its design documentation), a Contributor Guide page, or the slice's README — with a pointer left behind. The rules are on the [Writing Style](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/writing-style/index.md#structure-rules>) page.
 
 ## Architecture Decisions
 
-Significant technical and organisational decisions are recorded as [Architecture Decision Records](<https://aureliusenterprise.github.io/main/architecture/adr/index.md>) under `docs/architecture/adr/`. When a change you are making establishes, alters, or reverses a decision that constrains the project, propose an ADR as part of the pull request using the [ADR Template](<https://aureliusenterprise.github.io/main/architecture/adr/template/index.md>). Keep records business-focused: the reasoning belongs in the ADR, the implementation in the code and project documentation.
+Significant technical and organisational decisions are recorded as [Architecture Decision Records](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/index.md>) under `docs/architecture/adr/`. When a change you are making establishes, alters, or reverses a decision that constrains the project, propose an ADR as part of the pull request using the [ADR Template](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/template/index.md>). Keep records business-focused: the reasoning belongs in the ADR, the implementation in the code and project documentation.
 
 ## Linting
 

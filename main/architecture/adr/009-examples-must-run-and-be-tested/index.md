@@ -10,7 +10,7 @@ Every example is a working implementation, verified by tests the pipeline runs a
 
 **An example is a small implementation, held to the system's bar** — it runs the way the rest of the system runs, and its behaviour is verified by tests in the pipeline. An example that cannot hold that standard is removed, not annotated.
 
-Because the system runs everywhere it is validated ([006](<https://aureliusenterprise.github.io/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>)), examples run there too: on an engineer's machine and in the pipeline, against real services, with their real behaviour tested.
+Because the system runs everywhere it is validated ([006](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>)), examples run there too: on an engineer's machine and in the pipeline, against real services, with their real behaviour tested.
 
 ## Context
 
@@ -38,7 +38,7 @@ Any acceptable arrangement must deliver:
 | **R1** | **The claim is tested, not remembered.** A pipeline test, not "someone ran it once," backs the claim that it works. |
 | **R2** | **Breakage fails a build, not a reader.** Detected the day it breaks — not discovered by whoever trusts it. |
 | **R3** | **The taught path is the shipped path.** Real mechanisms, real services: a passing example means the path works. |
-| **R4** | **Examples run like the rest.** The same bring-up as the system ([005](<https://aureliusenterprise.github.io/main/architecture/adr/005-dev-infra-starts-with-the-app/index.md>), [006](<https://aureliusenterprise.github.io/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>)) — no special harness. |
+| **R4** | **Examples run like the rest.** The same bring-up as the system ([005](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/005-dev-infra-starts-with-the-app/index.md>), [006](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>)) — no special harness. |
 | **R5** | **Removal is cheap.** A local deletion that leaves nothing dangling. |
 
 ## Alternatives
@@ -61,9 +61,9 @@ Any acceptable arrangement must deliver:
 ### What it costs
 
 - Every example is a maintained implementation — code, tests, services — so the honest response to an example falling behind is deletion. Cheap (R5), still a loss, and the honest consequence is that **the set of examples stays small on purpose**.
-- Real-service testing costs real pipeline minutes and money per run, more than substitutes ([012](<https://aureliusenterprise.github.io/main/architecture/adr/012-validation-runs-against-real-services/index.md>)).
+- Real-service testing costs real pipeline minutes and money per run, more than substitutes ([012](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/012-validation-runs-against-real-services/index.md>)).
 
 ### Watch
 
 - The full chain — producer, stream, sink, service, screen — is proven segment by segment; a single test spanning all five is the test this record's own standard most wants.
-- [005](<https://aureliusenterprise.github.io/main/architecture/adr/005-dev-infra-starts-with-the-app/index.md>) requires every application to have a run target; an example in an application that lacks one cannot yet be reached by the one-command path.
+- [005](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/005-dev-infra-starts-with-the-app/index.md>) requires every application to have a run target; an example in an application that lacks one cannot yet be reached by the one-command path.

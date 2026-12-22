@@ -8,7 +8,7 @@
 
 Apache Atlas's `description` is the only prose attribute of the Aurelius data model. The m4i data dictionary keeps no `definition`: the eight types that declare it today drop the attribute, and the text of every Aurelius record moves to `description`. Every Aurelius screen shows one prose field, and one screen shows its text.
 
-An operator who runs a catalogue at the old shape rebuilds it. Aurelius ships sample data, and no production store holds this data, so the change ships as a model change with re-cut samples, the stance [ADR 058](<https://aureliusenterprise.github.io/main/architecture/adr/058-a-new-catalogue-starts-with-the-m4i-data-dictionary-types/index.md>) and increments 18.6 and 18.7 take for every other m4i change.
+An operator who runs a catalogue at the old shape rebuilds it. Aurelius ships sample data, and no production store holds this data, so the change ships as a model change with re-cut samples, the stance [ADR 058](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/058-a-new-catalogue-starts-with-the-m4i-data-dictionary-types/index.md>) and increments 18.6 and 18.7 take for every other m4i change.
 
 ## Context
 

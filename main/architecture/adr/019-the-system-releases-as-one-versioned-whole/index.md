@@ -12,7 +12,7 @@ One version number, one changelog, one release event that publishes every deploy
 
 **Parts move with the system, not beside it.** When a part changes, the system's version moves; the changelog records which parts moved and how.
 
-This is the delivery face of two older decisions: the single repository makes one version meaningful ([001](<https://aureliusenterprise.github.io/main/architecture/adr/001-single-monorepo/index.md>)), and the unit that ships is the unit that was validated ([010](<https://aureliusenterprise.github.io/main/architecture/adr/010-the-unit-validated-is-the-unit-that-ships/index.md>)) — lockstep release keeps those true at the moment of delivery, not only at the moment of commit.
+This is the delivery face of two older decisions: the single repository makes one version meaningful ([001](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/001-single-monorepo/index.md>)), and the unit that ships is the unit that was validated ([010](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/010-the-unit-validated-is-the-unit-that-ships/index.md>)) — lockstep release keeps those true at the moment of delivery, not only at the moment of commit.
 
 ## Context
 
@@ -20,7 +20,7 @@ The repository holds many deployable things — services, frontends, functions, 
 
 **Independent per-part versioning is what per-part packaging encourages, and it is paid for in compatibility knowledge.** Once parts move independently, "does this combination work?" has no cheap answer, and someone — usually the person deploying, usually late — becomes the source of truth about which versions belong together. The matrix of tested combinations grows faster than the team that must reason about it.
 
-**Whole-system release is affordable only because of how the repository is arranged**: everything lives together and is validated together ([001](<https://aureliusenterprise.github.io/main/architecture/adr/001-single-monorepo/index.md>)), so every commit already represents a consistent whole, and the pipeline builds every deployable part as one flow ([010](<https://aureliusenterprise.github.io/main/architecture/adr/010-the-unit-validated-is-the-unit-that-ships/index.md>)). Given that, per-part release adds a choice the organisation has no evidence to make wisely — it did not test the combination a partial release creates.
+**Whole-system release is affordable only because of how the repository is arranged**: everything lives together and is validated together ([001](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/001-single-monorepo/index.md>)), so every commit already represents a consistent whole, and the pipeline builds every deployable part as one flow ([010](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/010-the-unit-validated-is-the-unit-that-ships/index.md>)). Given that, per-part release adds a choice the organisation has no evidence to make wisely — it did not test the combination a partial release creates.
 
 The team is one multi-disciplinary group: no second team with its own cadence to accommodate, no consumer taking one part without the rest. The cost of lockstep — a changed part releases only when the whole does — is a cost this organisation does not pay, because the whole always moves anyway.
 
@@ -51,13 +51,13 @@ Any acceptable arrangement must deliver:
 ### What it buys
 
 - One number answers "what is deployed?" and "what changed?" (R1, R3).
-- Every shipped combination was built and validated as one flow (R2) — the confidence transfer of [010](<https://aureliusenterprise.github.io/main/architecture/adr/010-the-unit-validated-is-the-unit-that-ships/index.md>) extended to the whole system.
+- Every shipped combination was built and validated as one flow (R2) — the confidence transfer of [010](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/010-the-unit-validated-is-the-unit-that-ships/index.md>) extended to the whole system.
 - Rollback is a single move (R4); releasing is one action (R6).
 
 ### What it costs
 
 - An unchanged part still gets a new version number — noise to anyone who expects a part's version to track its own history; **the changelog has to carry that meaning instead.**
-- A release waits on the slowest part to clear the gate (the shared set of checks every change must pass, [014](<https://aureliusenterprise.github.io/main/architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/index.md>)).
+- A release waits on the slowest part to clear the gate (the shared set of checks every change must pass, [014](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/index.md>)).
 - The version is coarse: "4.4.0 → 4.5.0" says the system moved, not which parts did — a real loss for anyone consuming one part's history.
 
 ### Watch
@@ -66,7 +66,7 @@ Any acceptable arrangement must deliver:
 - A release event that fails partway is exactly the half-released state R5 rules out: a version counts as released only when the whole event completes; a failed event is re-run to completion or abandoned, never partially claimed.
 - R4's rollback is a deploy-time move onto a previous snapshot — today, deploying a previous release by hand until a mechanism makes it one move.
 - A part that gains a consumer outside the system (a library published for general use) steps outside this record and needs its own versioning decision.
-- Where "deploy one version" meets the environment — promotion between environments — this record stops: the settings record ([018](<https://aureliusenterprise.github.io/main/architecture/adr/018-settings-arrive-at-startup-through-one-channel/index.md>)) carries on, and the environment boundary belongs to [024](<https://aureliusenterprise.github.io/main/architecture/adr/024-a-validated-release-is-promoted-by-a-declared-path/index.md>).
+- Where "deploy one version" meets the environment — promotion between environments — this record stops: the settings record ([018](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/018-settings-arrive-at-startup-through-one-channel/index.md>)) carries on, and the environment boundary belongs to [024](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/024-a-validated-release-is-promoted-by-a-declared-path/index.md>).
 
 > [!NOTE]
 >

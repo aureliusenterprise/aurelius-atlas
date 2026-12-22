@@ -12,16 +12,16 @@ A technology the system did not use arrives by a written, repeatable recipe, not
 
 - **Recognition:** the workspace learns to see projects in the technology by the markers they carry — discovered, not registered.
 - **Lifecycle:** the standard build, validate, package, run — through the same task runner, so pipeline, hooks, and people see one way to do things.
-- **Bring-up:** its development infrastructure starts with the application, as every project kind already does ([005](<https://aureliusenterprise.github.io/main/architecture/adr/005-dev-infra-starts-with-the-app/index.md>)).
+- **Bring-up:** its development infrastructure starts with the application, as every project kind already does ([005](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/005-dev-infra-starts-with-the-app/index.md>)).
 - **Removal:** the checklist is recorded at admission — what to unwire, where, in which files.
 
-**The recipes live beside the directories they govern** and are followed by whoever adds the project, human or automated agent. Recognition logic is workspace-level and shared, not per-project. This record decides how a technology is admitted; what the repository says to whoever works there afterwards is governed elsewhere ([022](<https://aureliusenterprise.github.io/main/architecture/adr/022-the-codebase-explains-itself-to-its-agents/index.md>)).
+**The recipes live beside the directories they govern** and are followed by whoever adds the project, human or automated agent. Recognition logic is workspace-level and shared, not per-project. This record decides how a technology is admitted; what the repository says to whoever works there afterwards is governed elsewhere ([022](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/022-the-codebase-explains-itself-to-its-agents/index.md>)).
 
 ## Context
 
 The system is deliberately polyglot — a browser application, services in several languages, functions, connectors, pipelines, documentation — and polyglot means many kinds of thing must be built, run, and released.
 
-The task runner is the single entry point: one command shape for every project, so the workspace-wide flows — the gate (the shared set of checks every change must pass, [014](<https://aureliusenterprise.github.io/main/architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/index.md>)), and the release — reach everything without per-project wiring.
+The task runner is the single entry point: one command shape for every project, so the workspace-wide flows — the gate (the shared set of checks every change must pass, [014](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/index.md>)), and the release — reach everything without per-project wiring.
 
 **The pressure point is the moment a new kind of thing arrives.** Without a recipe that moment produces custom wiring: a task definition copied from a neighbour and adapted, a pipeline step added by hand, a compose file with no owner, a discovery list someone must remember. Each choice is small and defensible; together they are how a workspace silently becomes N ways of doing the same thing — and how a technology becomes **unremovable**: nobody knows everything that was wired for it, so nobody dares take it out.
 
@@ -74,7 +74,7 @@ Any acceptable arrangement must deliver:
 
 - A recipe is documentation, and documentation that contradicts reality is a defect: a recipe that no longer works is fixed, not tolerated as a draft.
 - When a technology is eventually removed, executing the checklist and closing it is this record's removability claim tested for real.
-- The boundary between "new technology" (this record) and "new version of an existing one" (dependency policy, [020](<https://aureliusenterprise.github.io/main/architecture/adr/020-dependencies-stay-current-by-default/index.md>)) is a judgement the recipes should make explicit as they grow.
+- The boundary between "new technology" (this record) and "new version of an existing one" (dependency policy, [020](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/020-dependencies-stay-current-by-default/index.md>)) is a judgement the recipes should make explicit as they grow.
 
 > [!NOTE]
 >

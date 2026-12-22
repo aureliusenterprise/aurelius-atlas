@@ -1,10 +1,10 @@
 # Incident Management
 
-What to do when an alert fires, who decides, and what is written down afterwards ([ADR 041](<https://aureliusenterprise.github.io/main/architecture/adr/041-a-failure-of-the-running-system-has-an-owner-and-a-rehearsed-path/index.md>)). The owner is the maintainers team, and the path from first signal to all-clear is in [Operations Ownership](<https://aureliusenterprise.github.io/main/contributor-guide/operations-ownership/#incident-response>). This page holds the steps for each alert, the record an incident leaves, and the rehearsals. The rules are those of increment 6.4f (INC-01 to INC-03).
+What to do when an alert fires, who decides, and what is written down afterwards ([ADR 041](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/041-a-failure-of-the-running-system-has-an-owner-and-a-rehearsed-path/index.md>)). The owner is the maintainers team, and the path from first signal to all-clear is in [Operations Ownership](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/operations-ownership/index.md#incident-response>). This page holds the steps for each alert, the record an incident leaves, and the rehearsals. The rules are those of increment 6.4f (INC-01 to INC-03).
 
 ## From an alert to this page
 
-Every alert rule ([Alerting](<https://aureliusenterprise.github.io/main/architecture/platform/observability/alerting/index.md>)) links its section below as its runbook URL. Grafana shows the link on the rule and sends it with each notification. A section says what the alert means, what to check first, what can be done to mitigate without asking, and when to escalate.
+Every alert rule ([Alerting](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/observability/alerting/index.md>)) links its section below as its runbook URL. Grafana shows the link on the rule and sends it with each notification. A section says what the alert means, what to check first, what can be done to mitigate without asking, and when to escalate.
 
 The commands are for a cluster release named `atlas` in the namespace `atlas`. In dev the same parts run as compose services: `docker compose -f infra/<name>/docker-compose.yaml ps` and `logs` stand in for `kubectl`.
 
@@ -39,9 +39,9 @@ The commands are for a cluster release named `atlas` in the namespace `atlas`. I
 
 **Check first.** The dashboard "Aurelius Atlas Server": the routes with 5xx answers, and their traces. Then the store: most 5xx answers are a store that is red, full or unreachable.
 
-**Mitigate.** A store problem is mitigated at the store. A fault in one route is not: roll back to the previous release ([Deployment](<https://aureliusenterprise.github.io/main/architecture/platform/delivery/deployment/index.md>)).
+**Mitigate.** A store problem is mitigated at the store. A fault in one route is not: roll back to the previous release ([Deployment](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/delivery/deployment/index.md>)).
 
-**Escalate.** At once when a write route fails. Writes can be lost. Pull in the dataset's owner ([Operations Ownership](<https://aureliusenterprise.github.io/main/contributor-guide/operations-ownership/#dataset-ownership>)).
+**Escalate.** At once when a write route fails. Writes can be lost. Pull in the dataset's owner ([Operations Ownership](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/operations-ownership/index.md#dataset-ownership>)).
 
 ### Server slow
 
@@ -63,7 +63,7 @@ The commands are for a cluster release named `atlas` in the namespace `atlas`. I
 2. A full data volume shows as watermark errors in the log. A pod that does not start shows its events.
 3. Silent but healthy: the store's puller, `deploy/atlas-elasticsearch-metrics-puller`.
 
-**Mitigate.** Restart the store's pod only when it is stuck at start. A full volume needs a larger claim. A shard that stays red after the node is up needs a restore of its index: [Backup &amp; Restore](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/backup-and-restore/#restoring>), after taking a snapshot of what is left.
+**Mitigate.** Restart the store's pod only when it is stuck at start. A full volume needs a larger claim. A shard that stays red after the node is up needs a restore of its index: [Backup & Restore](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/resilience/backup-and-restore/index.md#restoring>), after taking a snapshot of what is left.
 
 **Escalate.** Before any restore: it loses the writes since the snapshot. The decider and a second maintainer agree on it, and the dataset's owner is told.
 
@@ -83,7 +83,7 @@ The commands are for a cluster release named `atlas` in the namespace `atlas`. I
 
 **Check first.** The "Observability Stack" dashboard's exporter panels name the backend. Its pod and log say why.
 
-**Mitigate.** Restart the backend. A full volume needs a larger claim or a shorter lifetime ([Data Archiving](<https://aureliusenterprise.github.io/main/architecture/data-lifecycle-management/data-archiving/index.md>)).
+**Mitigate.** Restart the backend. A full volume needs a larger claim or a shorter lifetime ([Data Archiving](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/data-lifecycle-management/data-archiving/index.md>)).
 
 **Escalate.** When it lasts an hour: the signals lost are the evidence of anything else that happens.
 
@@ -113,7 +113,7 @@ The commands are for a cluster release named `atlas` in the namespace `atlas`. I
 
 ## The record
 
-Every incident leaves a record, and so does every rehearsal, in [Incidents](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/incidents/index.md>). The decider writes it at the all-clear, as one page named `<date>-<slug>.md`, with these sections:
+Every incident leaves a record, and so does every rehearsal, in [Incidents](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/resilience/incidents/index.md>). The decider writes it at the all-clear, as one page named `<date>-<slug>.md`, with these sections:
 
 - **Summary**: what was seen, for how long, and what it cost.
 - **Timeline**: in UTC, from the first signal to the all-clear.
@@ -123,4 +123,4 @@ Every incident leaves a record, and so does every rehearsal, in [Incidents](<htt
 
 ## Rehearsals
 
-The incident path is rehearsed on the dev stack once a year, and after a change to an alert rule or to this page's steps. A rehearsal picks one alert, causes its condition, and walks the section, from the alert to its all-clear. It leaves a record, and fixes what the walk found wrong on this page. The first rehearsal walked "Server silent" ([2026-11-05](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/incidents/2026-11-05-rehearsal-server-silent/index.md>)).
+The incident path is rehearsed on the dev stack once a year, and after a change to an alert rule or to this page's steps. A rehearsal picks one alert, causes its condition, and walks the section, from the alert to its all-clear. It leaves a record, and fixes what the walk found wrong on this page. The first rehearsal walked "Server silent" ([2026-11-05](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/resilience/incidents/2026-11-05-rehearsal-server-silent/index.md>)).

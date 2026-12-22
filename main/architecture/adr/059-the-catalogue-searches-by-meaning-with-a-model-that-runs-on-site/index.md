@@ -6,9 +6,9 @@
 
 ## Decision
 
-Aurelius Atlas finds entities by what their names and descriptions mean, not only by the words they contain: a search for "customer address" also finds a dataset described as "client location data", in English or Dutch. Each entity gets an embedding, a vector computed by a language model from its type, names, description and classifications, kept with the entity in the one store ([ADR 047](<https://aureliusenterprise.github.io/main/architecture/adr/047-one-search-store-is-the-system-of-record/index.md>)). The model runs inside the installation, so no catalogue metadata leaves it.
+Aurelius Atlas finds entities by what their names and descriptions mean, not only by the words they contain: a search for "customer address" also finds a dataset described as "client location data", in English or Dutch. Each entity gets an embedding, a vector computed by a language model from its type, names, description and classifications, kept with the entity in the one store ([ADR 047](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/047-one-search-store-is-the-system-of-record/index.md>)). The model runs inside the installation, so no catalogue metadata leaves it.
 
-The searches by meaning are Aurelius endpoints of their own. Apache Atlas's API stays exactly as it is ([ADR 046](<https://aureliusenterprise.github.io/main/architecture/adr/046-the-catalogue-keeps-its-public-contract/index.md>)).
+The searches by meaning are Aurelius endpoints of their own. Apache Atlas's API stays exactly as it is ([ADR 046](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/046-the-catalogue-keeps-its-public-contract/index.md>)).
 
 ## Context
 

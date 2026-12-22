@@ -18,7 +18,7 @@ Nothing is backed up today and no restore path exists. The only protection in th
 
 The system stores things that took time to accumulate: business rows, the configuration that makes it run, the identity data that lets people in. None of it is reproducible from the codebase — **the codebase reproduces the machinery, never the data.** A lost database today is not an outage with a recovery; it is a permanent loss whose size nobody has measured, because nobody has been asked what would be lost.
 
-The system is deliberately runnable in many places — one machine ([006](<https://aureliusenterprise.github.io/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>)), the pipeline, a customer's environment — and each raises the same question: when the storage behind it is lost, what comes back, how much is missing, who performs the return. A host failure, a bad migration, a deleted volume: none require malice, and the system answers all three the same way — **it does not come back.**
+The system is deliberately runnable in many places — one machine ([006](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>)), the pipeline, a customer's environment — and each raises the same question: when the storage behind it is lost, what comes back, how much is missing, who performs the return. A host failure, a bad migration, a deleted volume: none require malice, and the system answers all three the same way — **it does not come back.**
 
 Recovery is also a trust question. "What happens to our data if the worst happens?" is a question every operator and many customers ask, and an honest answer requires that someone has decided what is backed up, how often, and how it comes back — **and has practised the coming-back part, because a restore nobody has rehearsed is only a hope.**
 
@@ -31,7 +31,7 @@ Any acceptable arrangement must deliver:
 | **R1** | **Every durable store is covered or declared.** Backed up on a stated schedule, or explicitly disposable — no third, unexamined category. |
 | **R2** | **A restore produces a working system.** Backups into a clean environment yield a running, consistent system — demonstrated, not assumed. |
 | **R3** | **Loss is bounded and stated.** The maximum data a failure can cost is a named number, chosen rather than discovered. |
-| **R4** | **Recovery stays inside the boundary.** Backups are operational data and live inside the system's boundary, not a third party's convenience ([016](<https://aureliusenterprise.github.io/main/architecture/adr/016-the-system-observes-itself-internally/index.md>)). |
+| **R4** | **Recovery stays inside the boundary.** Backups are operational data and live inside the system's boundary, not a third party's convenience ([016](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/016-the-system-observes-itself-internally/index.md>)). |
 | **R5** | **The path is written where it can be found.** The recovery procedure speaks the system's language, not one person's memory. |
 | **R6** | **Cheap enough to actually run.** Backups are automatic; the schedule and the success check are the system's job. |
 | **R7** | **Recovery time is bounded and stated.** How long a bring-back takes is a named number, measured by rehearsal, not estimated in the incident. |
@@ -63,8 +63,8 @@ Any acceptable arrangement must deliver:
 ### Watch
 
 - The recovery point and recovery time numbers belong to whoever accepts this record and **must be named at acceptance, not deferred.**
-- Backups of operational signals interact with their stated lifetimes ([025](<https://aureliusenterprise.github.io/main/architecture/adr/025-data-has-a-stated-lifetime/index.md>)): a backup older than a retention period is a contradiction waiting to be found.
-- A restore lands on a schema version, making this record a consumer of the migration path ([023](<https://aureliusenterprise.github.io/main/architecture/adr/023-storage-schema-changes-by-recorded-migration/index.md>)).
+- Backups of operational signals interact with their stated lifetimes ([025](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/025-data-has-a-stated-lifetime/index.md>)): a backup older than a retention period is a contradiction waiting to be found.
+- A restore lands on a schema version, making this record a consumer of the migration path ([023](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/023-storage-schema-changes-by-recorded-migration/index.md>)).
 - The placeholder pages on backup and disaster recovery under the architecture section remain headings until this record is accepted and they are written from its answer.
 
 > [!NOTE]

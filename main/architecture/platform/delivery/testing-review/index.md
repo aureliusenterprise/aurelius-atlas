@@ -1,8 +1,8 @@
 # Test Suite Review (2026-10-24)
 
-A workspace-wide review of every test suite covers coverage and **representativeness**, the part a coverage number cannot show. Do the tests cover the non-happy flows as well as the happy ones? The methodology and the layers are [Testing](<https://aureliusenterprise.github.io/main/architecture/platform/delivery/testing/index.md>). This page records what the review found and what it committed to build next ([DD-214](<https://aureliusenterprise.github.io/main/architecture/conversion/design-log/#dd-214-the-test-suite-review-of-2026-10-24-scopes-the-hardening-increments>)).
+A workspace-wide review of every test suite covers coverage and **representativeness**, the part a coverage number cannot show. Do the tests cover the non-happy flows as well as the happy ones? The methodology and the layers are [Testing](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/delivery/testing/index.md>). This page records what the review found and what it committed to build next ([DD-214](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/conversion/design-log/index.md#dd-214-the-test-suite-review-of-2026-10-24-scopes-the-hardening-increments>)).
 
-Coverage is reported to SonarQube, whose quality gate is the enforcement ([Testing](<https://aureliusenterprise.github.io/main/architecture/platform/delivery/testing/index.md>) step 6). This page carries measured baselines as reference figures, not as gates: the Python apps' from their generated `coverage.xml`, the frontend's from the `lcov.info` files under `coverage/`. The Python libraries' coverage is generated in CI only, so their figures live in Sonar, not here.
+Coverage is reported to SonarQube, whose quality gate is the enforcement ([Testing](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/delivery/testing/index.md>) step 6). This page carries measured baselines as reference figures, not as gates: the Python apps' from their generated `coverage.xml`, the frontend's from the `lcov.info` files under `coverage/`. The Python libraries' coverage is generated in CI only, so their figures live in Sonar, not here.
 
 ## The verdict, per project
 
@@ -49,7 +49,7 @@ All 14 have offline suites. Totals are in brackets.
 
 Each suite scored per non-happy category: **●●** proven · **○** partial · **—** absent · **n/a** no such surface exists.
 
-| Suite | Input &amp; validation | Business rule / auth | Infrastructure | Interrupted / async | Edge-case behaviour |
+| Suite | Input & validation | Business rule / auth | Infrastructure | Interrupted / async | Edge-case behaviour |
 | --- | --- | --- | --- | --- | --- |
 | server | ●● | ●● | ○ startup/readiness only | — | ○ |
 | data2model | ●● | ●● auth | n/a stateless | — | ●● engine nulls |
@@ -86,7 +86,7 @@ The template's example code left the workspace (ADR 050), so the exemptions this
 
 ## The hardening increments
 
-Spec-first, one PR each, per the conversion workflow ([ADR 051](<https://aureliusenterprise.github.io/main/architecture/adr/051-the-conversion-proceeds-in-specified-increments/index.md>)):
+Spec-first, one PR each, per the conversion workflow ([ADR 051](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/051-the-conversion-proceeds-in-specified-increments/index.md>)):
 
 | Increment | Scope | Rules named |
 | --- | --- | --- |

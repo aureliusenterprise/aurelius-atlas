@@ -1,6 +1,6 @@
 # Disaster Recovery
 
-This page describes how the system comes back when more than one part is lost, and the bounds on what that costs ([ADR 026](<https://aureliusenterprise.github.io/main/architecture/adr/026-the-system-can-be-brought-back-from-a-named-snapshot/index.md>)). The parts come back from two sources: the released images and charts reproduce the machinery, and the store's snapshots reproduce the catalogue ([Backup &amp; Restore](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/backup-and-restore/index.md>)).
+This page describes how the system comes back when more than one part is lost, and the bounds on what that costs ([ADR 026](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/026-the-system-can-be-brought-back-from-a-named-snapshot/index.md>)). The parts come back from two sources: the released images and charts reproduce the machinery, and the store's snapshots reproduce the catalogue ([Backup & Restore](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/resilience/backup-and-restore/index.md>)).
 
 ## The objectives
 
@@ -24,7 +24,7 @@ The values are ADR 026's to name. The maximum data loss follows from the schedul
 | The cluster, its storage survives | a new install bound to the old volumes, then a restore | writes since the snapshot |
 | The cluster and its storage | a new install and a restore from a copy kept elsewhere, if there is one | the catalogue, without such a copy |
 
-The last row is the gap: the snapshots live inside the cluster (DD-356). A deployment that must survive the loss of its cluster copies the snapshots claim elsewhere on its own schedule, or registers an object store repository of its own. Keycloak's daily dump sits on a claim in the same cluster, and the same copy rule covers it ([Backup &amp; Restore](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/backup-and-restore/#how-keycloaks-database-is-backed-up>)).
+The last row is the gap: the snapshots live inside the cluster (DD-356). A deployment that must survive the loss of its cluster copies the snapshots claim elsewhere on its own schedule, or registers an object store repository of its own. Keycloak's daily dump sits on a claim in the same cluster, and the same copy rule covers it ([Backup & Restore](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/resilience/backup-and-restore/index.md#how-keycloaks-database-is-backed-up>)).
 
 The identity provider's restore is rehearsed beside the catalogue's: the e2e test `test__identity_restore_e2e.py` brings the people back from a dump and signs one in, on every change to the server (RSR-01 to RSR-04). At its size the rebuild takes about a minute, dominated by Keycloak's boot. The cost at a cluster's size is that same boot plus the replay of its dump.
 
@@ -32,5 +32,5 @@ The identity provider's restore is rehearsed beside the catalogue's: the e2e tes
 
 1. Install the umbrella chart of the same release as the lost one, with its values, at `atlas-server.replicaCount=0`. The store's schema comes from the snapshot, so the release must be the one that wrote it or a later one (ADR 023).
 2. Bind the snapshots claim to the surviving volume, or put the copy of the repository on it.
-3. Restore, then start the servers: steps 2 and 3 of [Backup &amp; Restore](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/backup-and-restore/#on-a-cluster>).
+3. Restore, then start the servers: steps 2 and 3 of [Backup & Restore](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/resilience/backup-and-restore/index.md#on-a-cluster>).
 4. Check the catalogue: the newest entities, and `admin/metrics` for its counts.

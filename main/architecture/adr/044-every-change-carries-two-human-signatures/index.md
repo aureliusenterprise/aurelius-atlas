@@ -40,7 +40,7 @@ Any acceptable arrangement must deliver:
 | --- | --- |
 | One signature (the status quo) | R2: the gate checks form and behavior, not whether anyone understands; R6: knowledge concentrates in whoever prompted the change. |
 | Machine review is enough | R1 and R2: a machine verdict is evidence, not accountability — the organisation still needs a person who can explain the change six months from now. |
-| Committee approval for agent changes | R5, and it contradicts the no-privileged-path rule ([022](<https://aureliusenterprise.github.io/main/architecture/adr/022-the-codebase-explains-itself-to-its-agents/index.md>)): risk follows blast radius, not the typist's identity, and a special lane trains the team to hide assistant involvement. |
+| Committee approval for agent changes | R5, and it contradicts the no-privileged-path rule ([022](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/022-the-codebase-explains-itself-to-its-agents/index.md>)): risk follows blast radius, not the typist's identity, and a special lane trains the team to hide assistant involvement. |
 | Custom only | R4: the first urgent merge that skips review establishes the exception, and at generated volume the exceptions become the rule silently. |
 | Do nothing | R1, the first time a change breaks and nobody on the team can explain it. |
 
@@ -50,18 +50,18 @@ Any acceptable arrangement must deliver:
 
 - Every merged change has a human who can explain it (R1) and a second human who is starting to (R2, R6).
 - The verification statement makes the strength of "it works" visible at review time (R3).
-- The merge mechanism turns the oldest review rule in the guide into an enforcement point (R4) — what [017](<https://aureliusenterprise.github.io/main/architecture/adr/017-shared-concepts-change-only-compatibly/index.md>) asks of review-only conventions.
+- The merge mechanism turns the oldest review rule in the guide into an enforcement point (R4) — what [017](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/017-shared-concepts-change-only-compatibly/index.md>) asks of review-only conventions.
 
 ### What it costs
 
 - Two humans per change is the scarcest budget in a small team, and generation volume can make the second signature the bottleneck — the pressure is to approve quickly, which R6 mitigates only if reviewer selection stays deliberate.
 - Declaring the task owner adds one line of ceremony to every pull request.
-- The merge mechanism can be overridden by repository administrators, so it needs the same habit as the gate (the shared set of checks every change must pass, [014](<https://aureliusenterprise.github.io/main/architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/index.md>)).
+- The merge mechanism can be overridden by repository administrators, so it needs the same habit as the gate (the shared set of checks every change must pass, [014](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/index.md>)).
 
 ### Watch
 
 - The mechanism that makes R4 true lives in the hosting platform's merge settings — an implementation detail of where the rule is enforced, not part of the decision. The pull request template carries the two signatures and the verification statement.
-- Assistant review is governed separately ([043](<https://aureliusenterprise.github.io/main/architecture/adr/043-ai-assisted-review-informs-the-signatures-it-does-not-replace-them/index.md>)); the no-privileged-path rule is this record's neighbour, not its source ([022](<https://aureliusenterprise.github.io/main/architecture/adr/022-the-codebase-explains-itself-to-its-agents/index.md>)); what the reviewer may rely on the gate for is decided by the blocking rule ([015](<https://aureliusenterprise.github.io/main/architecture/adr/015-a-change-answers-for-what-it-caused/index.md>)).
+- Assistant review is governed separately ([043](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/043-ai-assisted-review-informs-the-signatures-it-does-not-replace-them/index.md>)); the no-privileged-path rule is this record's neighbour, not its source ([022](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/022-the-codebase-explains-itself-to-its-agents/index.md>)); what the reviewer may rely on the gate for is decided by the blocking rule ([015](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/015-a-change-answers-for-what-it-caused/index.md>)).
 
 > [!NOTE]
 >

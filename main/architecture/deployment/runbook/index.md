@@ -1,6 +1,6 @@
 # Deployment runbook
 
-Install Aurelius Atlas into a Kubernetes cluster. The system's shape and the reasoning behind it are in the [deployment reference](<https://aureliusenterprise.github.io/main/architecture/deployment/index.md>). This page is the sequence to run, including every DNS, certificate, and rename edge. For the shorter guided path, see [Deploy to Kubernetes](<https://aureliusenterprise.github.io/main/user-guide/deployment/index.md>) in the user guide.
+Install Aurelius Atlas into a Kubernetes cluster. The system's shape and the reasoning behind it are in the [deployment reference](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/deployment/index.md>). This page is the sequence to run, including every DNS, certificate, and rename edge. For the shorter guided path, see [Deploy to Kubernetes](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/deployment/index.md>) in the user guide.
 
 ## 0\. Prerequisites
 
@@ -216,7 +216,7 @@ The browser hosts have moved twice. A release before increment 10.15 named them 
 
 ### Admin accounts
 
-The realm asset carries no users (CHT-80), so you create the first humans through the admin API. Three doors read three separate parts of the token: the `admin` role of the `grafana` client opens Grafana (CHT-136), the `realm-admin` role of the `realm-management` client opens the Keycloak console, and the `atlas-*` client roles of the `aurelius-atlas-server` client open the Atlas API (AUZ-02, 7.72). An admin grant opens only its own door, so the sequence below gives each account all of them, plus a temporary password with a forced change at first login, plus membership in the `aurelius` organization's read group. Server tenancy is off by default, so the organization membership stages the data and changes no access yet. Switching it on ([ADR 063](<https://aureliusenterprise.github.io/main/architecture/adr/063-each-tenant-is-an-organization-with-its-own-store/index.md>)) makes every read and write consult what these groups and roles already hold.
+The realm asset carries no users (CHT-80), so you create the first humans through the admin API. Three doors read three separate parts of the token: the `admin` role of the `grafana` client opens Grafana (CHT-136), the `realm-admin` role of the `realm-management` client opens the Keycloak console, and the `atlas-*` client roles of the `aurelius-atlas-server` client open the Atlas API (AUZ-02, 7.72). An admin grant opens only its own door, so the sequence below gives each account all of them, plus a temporary password with a forced change at first login, plus membership in the `aurelius` organization's read group. Server tenancy is off by default, so the organization membership stages the data and changes no access yet. Switching it on ([ADR 063](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/063-each-tenant-is-an-organization-with-its-own-store/index.md>)) makes every read and write consult what these groups and roles already hold.
 
 ```
 KC=https://localhost:8444   # after: kubectl port-forward svc/atlas-keycloak 8444:8443

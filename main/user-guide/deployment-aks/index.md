@@ -1,6 +1,6 @@
 # Deploy to AKS
 
-Use `helm/bin/deploy-aks.sh` to install Aurelius Atlas on Azure Kubernetes Service. The script prepares the cluster, installs the chart, and waits until the edge answers with a Let's Encrypt certificate. Read [Deploy to Kubernetes](<https://aureliusenterprise.github.io/main/user-guide/deployment/index.md>) first. This page covers only what is specific to AKS.
+Use `helm/bin/deploy-aks.sh` to install Aurelius Atlas on Azure Kubernetes Service. The script prepares the cluster, installs the chart, and waits until the edge answers with a Let's Encrypt certificate. Read [Deploy to Kubernetes](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/deployment/index.md>) first. This page covers only what is specific to AKS.
 
 ## What the script does
 
@@ -95,7 +95,7 @@ The first `apply` stops at the `dns` step and prints the public IP. Create an A 
 >
 > Keycloak imports the realm file only at first boot, so an install made before increment 10.18 keeps a realm without the Aurelius theme. The step sets it on the running Keycloak. It reports `BLOCKED` while the installed chart does not ship the theme yet, because a realm that names a missing theme breaks the sign-in page.
 
-When `verify` reports `ok`, create the first administrators as [Deploy to Kubernetes](<https://aureliusenterprise.github.io/main/user-guide/deployment/#create-the-first-administrators>) describes.
+When `verify` reports `ok`, create the first administrators as [Deploy to Kubernetes](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/deployment/index.md#create-the-first-administrators>) describes.
 
 ## Why the edge is set up this way
 

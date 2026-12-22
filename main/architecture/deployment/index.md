@@ -1,6 +1,6 @@
 # Deployment
 
-Aurelius Atlas ships as [Helm charts](<https://aureliusenterprise.github.io/main/architecture/adr/057-the-system-ships-as-helm-charts-that-a-deployment-installs/index.md>): one chart per deployable component. An umbrella chart composes them, and a deployment installs the umbrella. This page describes what runs, how the components are wired, and what a deployment owns. The [runbook](<https://aureliusenterprise.github.io/main/architecture/deployment/runbook/index.md>) gives the step-by-step installation.
+Aurelius Atlas ships as [Helm charts](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/057-the-system-ships-as-helm-charts-that-a-deployment-installs/index.md>): one chart per deployable component. An umbrella chart composes them, and a deployment installs the umbrella. This page describes what runs, how the components are wired, and what a deployment owns. The [runbook](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/deployment/runbook/index.md>) gives the step-by-step installation.
 
 ## Topology
 

@@ -9,7 +9,7 @@ Every part exports its traces and metrics over OTLP to the collector, never stra
 | Traces | the FastAPI instrumentation; the Elasticsearch client's spans | `service.name` = `aurelius-atlas-server` |
 | Metrics | `http.server.request.duration` and `http.server.active_requests` | `http_route`, `http_request_method`, `http_response_status_code` |
 | Metrics | the process and CPython groups of the system metrics | `exported_instance`, one per process |
-| Logs | see [Logging](<https://aureliusenterprise.github.io/main/architecture/platform/observability/logging/index.md>) | `service_name` |
+| Logs | see [Logging](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/observability/logging/index.md>) | `service_name` |
 
 The HTTP metrics follow the stable semantic conventions (`OTEL_SEMCONV_STABILITY_OPT_IN=http`): their requests are labelled by route template, such as `/api/atlas/v2/entity/guid/{guid}`, never by the path itself, so a series per entity never appears.
 
@@ -25,7 +25,7 @@ The dashboards are plain JSON in `infra/observability/config/grafana/dashboards/
 | Elasticsearch | the store's health, shards, memory and breakers |
 | Observability Stack | the collector's throughput and queues, Prometheus, Loki and Tempo themselves |
 
-Each panel's description says its unit and what a bad value looks like. The server dashboard is where an alert from [Alerting](<https://aureliusenterprise.github.io/main/architecture/platform/observability/alerting/index.md>) is read first.
+Each panel's description says its unit and what a bad value looks like. The server dashboard is where an alert from [Alerting](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/observability/alerting/index.md>) is read first.
 
 ## Load
 

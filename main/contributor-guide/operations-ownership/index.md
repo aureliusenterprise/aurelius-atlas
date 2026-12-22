@@ -1,10 +1,10 @@
 # Operations Ownership
 
-Two records name an owner and a written path where the system had none: the handling of operational secrets ([ADR 028](<https://aureliusenterprise.github.io/main/architecture/adr/028-operational-secret-handling-has-a-named-owner/index.md>)) and the response to a failure of the running system ([ADR 041](<https://aureliusenterprise.github.io/main/architecture/adr/041-a-failure-of-the-running-system-has-an-owner-and-a-rehearsed-path/index.md>)). Both name the same role because this is one team.
+Two records name an owner and a written path where the system had none: the handling of operational secrets ([ADR 028](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/028-operational-secret-handling-has-a-named-owner/index.md>)) and the response to a failure of the running system ([ADR 041](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/041-a-failure-of-the-running-system-has-an-owner-and-a-rehearsed-path/index.md>)). Both name the same role because this is one team.
 
 ## The owner
 
-**The maintainers team** is the role whose two signatures carry every change ([ADR 044](<https://aureliusenterprise.github.io/main/architecture/adr/044-every-change-carries-two-human-signatures/index.md>)). It answers for:
+**The maintainers team** is the role whose two signatures carry every change ([ADR 044](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/044-every-change-carries-two-human-signatures/index.md>)). It answers for:
 
 - rotation, loss, and break-glass for real secrets and age keys (ADR 028 R1).
 - the response to a failure of the running system, from noticing to closing (ADR 041 R1).
@@ -13,7 +13,7 @@ The owner is a role, not a person. When a person leaves, the duties move with th
 
 ## Secret handling
 
-Storage is decided by [ADR 008](<https://aureliusenterprise.github.io/main/architecture/adr/008-secrets-never-in-plaintext/index.md>): `.env.enc` per project, encrypted with SOPS to the recipient set in `.sops.yaml`. Per-person age keys are at `secrets/keys.txt` and are never committed.
+Storage is decided by [ADR 008](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/008-secrets-never-in-plaintext/index.md>): `.env.enc` per project, encrypted with SOPS to the recipient set in `.sops.yaml`. Per-person age keys are at `secrets/keys.txt` and are never committed.
 
 - **Adding a person: the rehearsed case, and the easy direction.** The person generates a key on first devcontainer start.
 - A reviewed change adds it to `.sops.yaml`.
@@ -24,7 +24,7 @@ Storage is decided by [ADR 008](<https://aureliusenterprise.github.io/main/archi
 
 ## Rotating the build-path secret set (FND-014)
 
-The self-hosted build pool held the age key that decrypts every `.env.enc` until increment 23.1 gated it ([ADR 073](<https://aureliusenterprise.github.io/main/architecture/adr/073-unreviewed-code-never-reaches-a-secret/index.md>), DD-946). The pool went live 2026-10-25, so treat that date to the gate as the exposure window. Rotate everything below in this order. Rotation is an operator act: it needs two maintainers, GitHub organisation access, and the `atlas-dev` cluster. The code change never rotates anything.
+The self-hosted build pool held the age key that decrypts every `.env.enc` until increment 23.1 gated it ([ADR 073](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/073-unreviewed-code-never-reaches-a-secret/index.md>), DD-946). The pool went live 2026-10-25, so treat that date to the gate as the exposure window. Rotate everything below in this order. Rotation is an operator act: it needs two maintainers, GitHub organisation access, and the `atlas-dev` cluster. The code change never rotates anything.
 
 > [!IMPORTANT]
 >
@@ -45,15 +45,15 @@ Record the rotation the way ADR 028 asks: name each value, the operator, and the
 
 This is the path from first signal to all-clear (ADR 041 R2). The owner is the maintainers team.
 
-1. **Noticing:** a symptom appears, or an alert fires ([ADR 040](<https://aureliusenterprise.github.io/main/architecture/adr/040-the-system-raises-its-hand-when-it-is-broken/index.md>)). The alert links its steps on [Incident Management](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/incident-management/index.md>). The first person to notice is the recorder, not the decider.
+1. **Noticing:** a symptom appears, or an alert fires ([ADR 040](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/040-the-system-raises-its-hand-when-it-is-broken/index.md>)). The alert links its steps on [Incident Management](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/resilience/incident-management/index.md>). The first person to notice is the recorder, not the decider.
 2. **Triage:** any maintainer is the decider. Confirm impact and choose investigate, mitigate, or accept. Mitigation on dev systems needs no permission. A mitigation that touches real data needs a second maintainer.
 3. **Act:** the decider acts or delegates. The evidence is inside the system (ADR 016): the observability stack (Grafana, Prometheus, Loki, Tempo), the server's logs, and the store's health endpoint, reachable without provisioning anything external (ADR 041 R4).
 4. **Escalate:** possible data loss pulls in the dataset's owner (below). Suspected secret exposure switches to the rotation path above.
-5. **All-clear and record:** the decider declares the end and writes the one-page record: symptoms, actions, cause, and follow-ups (ADR 041 R5), in [Incidents](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/incidents/index.md>). Follow-ups that should become triggers become alert rules (ADR 041 R6).
+5. **All-clear and record:** the decider declares the end and writes the one-page record: symptoms, actions, cause, and follow-ups (ADR 041 R5), in [Incidents](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/resilience/incidents/index.md>). Follow-ups that should become triggers become alert rules (ADR 041 R6).
 
 ## Dataset Ownership
 
-[ADR 042](<https://aureliusenterprise.github.io/main/architecture/adr/042-every-dataset-has-an-owner-who-answers-for-it/index.md>) R1/R5/R6: the owner is the workspace project that writes the dataset, named beside it. A new dataset arrives with its owner named in the change that creates it. This is one line, not a ceremony.
+[ADR 042](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/042-every-dataset-has-an-owner-who-answers-for-it/index.md>) R1/R5/R6: the owner is the workspace project that writes the dataset, named beside it. A new dataset arrives with its owner named in the change that creates it. This is one line, not a ceremony.
 
 | Dataset | Owner |
 | --- | --- |
@@ -66,4 +66,4 @@ The catalogue's store has one writer, the server, so shape arbitration has no li
 ## Rehearsals (scheduled)
 
 - **First rehearsal of the secret paths** (rotation, loss, break-glass) on dev secrets in a dev environment, before the first deployment that keeps real data (ADR 028 R2).
-- **Game-day of the incident path** on the dev stack, yearly and after a change to an alert or its steps (ADR 041 R3). The first walked "Server silent" on 2026-11-05 ([record](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/incidents/2026-11-05-rehearsal-server-silent/index.md>)). Each rehearsal leaves a record and fixes what it found.
+- **Game-day of the incident path** on the dev stack, yearly and after a change to an alert or its steps (ADR 041 R3). The first walked "Server silent" on 2026-11-05 ([record](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/resilience/incidents/2026-11-05-rehearsal-server-silent/index.md>)). Each rehearsal leaves a record and fixes what it found.

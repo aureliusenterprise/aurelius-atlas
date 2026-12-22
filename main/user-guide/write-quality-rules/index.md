@@ -1,6 +1,6 @@
 # Write quality rules
 
-A quality rule is data that you author, not a setting. You write one here and read its result on the quality screens. This page holds the shape of a rule and the fixed list of checks behind it. For what a score means once the rule runs, see [Check data quality](<https://aureliusenterprise.github.io/main/user-guide/check-data-quality/index.md>). The examples use the imported sample catalogue and the `demo_steward` account, who can write.
+A quality rule is data that you author, not a setting. You write one here and read its result on the quality screens. This page holds the shape of a rule and the fixed list of checks behind it. For what a score means once the rule runs, see [Check data quality](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/check-data-quality/index.md>). The examples use the imported sample catalogue and the `demo_steward` account, who can write.
 
 ## A rule is data
 
@@ -69,7 +69,7 @@ The webapp catches common cases before it asks the server. With no name, the fie
 
 The catalogue also holds two governance kinds, **Attribute present** and **Attribute not empty**, which judge one record and answer yes or no. Each accepts an extra **Any Of** value, which lets a second attribute satisfy the check. The pair provides an OR check: the rule passes if either attribute is present.
 
-The rule form above does not edit these two kinds today. You can read a governance rule on its page, in [Check data quality](<https://aureliusenterprise.github.io/main/user-guide/check-data-quality/index.md>), but you cannot author one in the webapp yet. An operator can import them.
+The rule form above does not edit these two kinds today. You can read a governance rule on its page, in [Check data quality](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/check-data-quality/index.md>), but you cannot author one in the webapp yet. An operator can import them.
 
 ## Retire a rule by switching it off
 
@@ -91,4 +91,4 @@ The drawer also has a **Delete** button for every record, including a rule. Hold
 4. Save. The rule page opens at its new address. Its scores come when the governance worker runs.
 5. To clean up, open the rule, clear **Active**, and save.
 
-To read what that rule reports once it runs, go to [Check data quality](<https://aureliusenterprise.github.io/main/user-guide/check-data-quality/index.md>).
+To read what that rule reports once it runs, go to [Check data quality](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/check-data-quality/index.md>).

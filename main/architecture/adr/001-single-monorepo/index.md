@@ -10,7 +10,7 @@ All first-party work — every language, application, library, and piece of deve
 
 **One repository, one task runner.** The runner understands each toolchain natively, so build, test, and run have one entry point everywhere.
 
-**A change that crosses a technology boundary must remain possible as a single reviewable, atomic commit.** Modules may be removed wholesale ([002](<https://aureliusenterprise.github.io/main/architecture/adr/002-modules-are-removable-slices/index.md>)); the organisation will not split what remains into separate repositories.
+**A change that crosses a technology boundary must remain possible as a single reviewable, atomic commit.** Modules may be removed wholesale ([002](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/002-modules-are-removable-slices/index.md>)); the organisation will not split what remains into separate repositories.
 
 ## Context
 
@@ -65,4 +65,4 @@ Any acceptable layout must deliver:
 >
 > **What stops the monorepo from rotting?**
 >
-> Two compensating rules, each with its own record: modules removable as whole slices ([002](<https://aureliusenterprise.github.io/main/architecture/adr/002-modules-are-removable-slices/index.md>)) and documentation colocated with what it documents ([003](<https://aureliusenterprise.github.io/main/architecture/adr/003-every-project-documents-itself/index.md>)). The wall is not enforced by repository boundaries, so these conventions are the enforcement.
+> Two compensating rules, each with its own record: modules removable as whole slices ([002](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/002-modules-are-removable-slices/index.md>)) and documentation colocated with what it documents ([003](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/003-every-project-documents-itself/index.md>)). The wall is not enforced by repository boundaries, so these conventions are the enforcement.

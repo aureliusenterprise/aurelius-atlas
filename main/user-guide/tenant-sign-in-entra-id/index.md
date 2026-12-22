@@ -8,7 +8,7 @@ The example tenant is `acme`, its administrator `acme_atlas`, and the company's 
 >
 > **Before you start**
 >
-> - The tenant exists and has an administrator (see [Add a Tenant on Kubernetes](<https://aureliusenterprise.github.io/main/user-guide/kubernetes-tenants/index.md>)).
+> - The tenant exists and has an administrator (see [Add a Tenant on Kubernetes](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/kubernetes-tenants/index.md>)).
 > - You can register an application in the company's Entra ID tenant: the role Application Developer, or Application Administrator if the tenant asks for admin consent.
 > - You know the email domains of the company's people, for example `aureliusenterprise.com`.
 > - You can sign in as Keycloak's administrator, the user of the Secret `<release>-keycloak-admin` in the `master` realm.
@@ -62,7 +62,7 @@ In the [Entra admin center](<https://entra.microsoft.com>), signed in to Aureliu
    https://auth.azure.aurelius-atlas.com/realms/aurelius-atlas/broker/acme-entra/endpoint
    ```
 5. Register, then note the **Application (client) ID** and the **Directory (tenant) ID** from the overview.
-6. Open **Certificates &amp; secrets → New client secret**, choose an expiry and copy the secret's **Value** at once: Entra ID shows it only now.
+6. Open **Certificates & secrets → New client secret**, choose an expiry and copy the secret's **Value** at once: Entra ID shows it only now.
 7. Open **Token configuration → Add optional claim → ID**, and add `email`, so the token carries the address Keycloak matches the organization by.
 
 The application needs no API permission beyond the default `User.Read`. Hand the client ID, tenant ID and secret to the platform administrator through a channel that keeps secrets, not email or chat.

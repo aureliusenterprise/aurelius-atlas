@@ -1,6 +1,6 @@
 # Writing Style
 
-The style this documentation is written in, and the rules the page-by-page style pass applies. The reference implementation is the [Development Environment](<https://aureliusenterprise.github.io/main/contributor-guide/development-environment/index.md>) guide: short sections that each do one job, callouts for the important and the anticipated, tables for enumerations. Every page aims for that shape.
+The style this documentation is written in, and the rules the page-by-page style pass applies. The reference implementation is the [Development Environment](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/development-environment/index.md>) guide: short sections that each do one job, callouts for the important and the anticipated, tables for enumerations. Every page aims for that shape.
 
 ## The shape of a page
 
@@ -56,7 +56,7 @@ graph LR
     R -->|promote| D[Deployment]
 ```
 
-Merge requires two signatures; the release is the unit a deployment promotes ([ADR 024](<https://aureliusenterprise.github.io/main/architecture/adr/024-a-validated-release-is-promoted-by-a-declared-path/index.md>)).
+Merge requires two signatures; the release is the unit a deployment promotes ([ADR 024](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/024-a-validated-release-is-promoted-by-a-declared-path/index.md>)).
 
 ## Voice
 
@@ -64,7 +64,7 @@ Merge requires two signatures; the release is the unit a deployment promotes ([A
 - **Guides address the reader** ("run", "open", "your key"); **architecture pages state facts about the system** ("the server reads", "every path is TLS").
 - **Name the thing** in guides: "`nx certgen` issues the certificates", not "a tool generates material". Architecture pages reverse this: parts by role, product names only in the anchor line (see [Structure rules](<#structure-rules>)).
 - **Plain words over compressed epigrams.** Say the thing straight: "being up to date is the default", not "the default is currency"; "we chase every update the day it appears", not "every update is chased the day it publishes". A sentence that needs a second reading to decode is rewritten, not kept for its rhythm. Compression is allowed in table cells, never in prose.
-- **Define shorthand on first use.** "The gate (the shared rule set of checks in ADR 014)", once per page; after that, the short name is fine. Team-internal shorthand — "spine", "slice", "the gate", "the ladder" — is defined where it first appears, per the glossary in [Architecture Decisions](<https://aureliusenterprise.github.io/main/architecture/adr/#terms-used-in-these-records>).
+- **Define shorthand on first use.** "The gate (the shared rule set of checks in ADR 014)", once per page; after that, the short name is fine. Team-internal shorthand — "spine", "slice", "the gate", "the ladder" — is defined where it first appears, per the glossary in [Architecture Decisions](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/index.md#terms-used-in-these-records>).
 - **No noun-stacking or bumper-sticker clauses.** "Age by choice is policy; age by forgetting is drift" becomes "keeping a dependency old on purpose is a recorded decision; getting old by forgetting is drift". If a clause fits on a bumper sticker, expand it.
 - **Sentence case headings**, proper nouns aside — "The CI gate", "Configure your SOPS key".
 - **Cite, don't restate.** An ADR, spec, or code path owns the detail; the page links it once. ADR references stay parenthetical at the sentence that needs them.
@@ -72,16 +72,16 @@ Merge requires two signatures; the release is the unit a deployment promotes ([A
 
 ## Structure rules
 
-- **The litmus test** decides what an architecture page may say: *would this detail still matter if we replaced every technology in the stack?* If yes, it is architecture. If no, it is design detail and belongs in the component's own documentation. The same test governs ADRs ([Architecture Decisions](<https://aureliusenterprise.github.io/main/architecture/adr/#keep-decisions-business-focused>)).
+- **The litmus test** decides what an architecture page may say: *would this detail still matter if we replaced every technology in the stack?* If yes, it is architecture. If no, it is design detail and belongs in the component's own documentation. The same test governs ADRs ([Architecture Decisions](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/index.md#keep-decisions-business-focused>)).
 - **Role-first naming** on architecture pages: parts appear by role ("the search store", "the identity provider", "the collector"). A page names the current implementation **once**, as a labelled anchor line — evidence, not contract. Ports, env-var names, file paths, version numbers, and commands do not appear in architecture prose.
-- **Where extracted detail goes**: component detail (settings, storage layout, protocol mechanics) → that component's [API Reference](<https://aureliusenterprise.github.io/main/api-reference/index.md>) page, which doubles as its design documentation; cross-cutting how-tos (testing commands, certificates, releasing, setup) → a Contributor Guide page; development topology → [Dev Topology](<https://aureliusenterprise.github.io/main/contributor-guide/development-environment/#dev-topology>) and the `infra/` slice READMEs. Every extraction leaves a pointer sentence behind in the architecture page.
-- **Production first** on architecture pages: the production arrangement is the subject; the development arrangement appears only as a labelled short section stating rules, pointing to the design documentation and guides for mechanics ([example](<https://aureliusenterprise.github.io/main/architecture/platform/delivery/configuration-management/index.md>)).
-- **Page = one increment's material**, per the [filling maps](<https://aureliusenterprise.github.io/main/architecture/index.md>); unwritten pages carry the `Planned` marker.
+- **Where extracted detail goes**: component detail (settings, storage layout, protocol mechanics) → that component's [API Reference](<https://aureliusenterprise.github.io/aurelius-atlas/main/api-reference/index.md>) page, which doubles as its design documentation; cross-cutting how-tos (testing commands, certificates, releasing, setup) → a Contributor Guide page; development topology → [Dev Topology](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/development-environment/index.md#dev-topology>) and the `infra/` slice READMEs. Every extraction leaves a pointer sentence behind in the architecture page.
+- **Production first** on architecture pages: the production arrangement is the subject; the development arrangement appears only as a labelled short section stating rules, pointing to the design documentation and guides for mechanics ([example](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/delivery/configuration-management/index.md>)).
+- **Page = one increment's material**, per the [filling maps](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/index.md>); unwritten pages carry the `Planned` marker.
 - **Status language is exact**: `written (0.2)`, `Planned`, increment numbers as written. No "soon", no "we plan to" — the increment's status line says it.
 
 ## ADRs and the design log
 
-The record skeleton is fixed — `Decision`, `Context`, `Requirements`, `Alternatives`, `Tradeoffs`, in that order — so records stay comparable ([template](<https://aureliusenterprise.github.io/main/architecture/adr/template/index.md>)). The style pass works **inside** sections, never on the skeleton:
+The record skeleton is fixed — `Decision`, `Context`, `Requirements`, `Alternatives`, `Tradeoffs`, in that order — so records stay comparable ([template](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/template/index.md>)). The style pass works **inside** sections, never on the skeleton:
 
 - Lead every section with its answer: the decision in one sentence, the requirement as a gradeable "must", the tradeoff as what was given up. The bold lead-in names the rule in plain words ("**Being up to date is the default.**"), not in a compressed phrase.
 - Long uniform blocks become numbered requirements, alternative tables, and one-line consequences.

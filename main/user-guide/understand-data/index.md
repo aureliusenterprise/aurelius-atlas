@@ -15,11 +15,11 @@ From the top:
 | Card sections | One box per related group, each a grid of cards |
 | Properties table | Two columns, Key and Value, of everything else the record stores |
 
-The pencil at the top right opens the editor. It appears only for a person who can write. See [Change data](<https://aureliusenterprise.github.io/main/user-guide/change-data/index.md>) for what it lets you do.
+The pencil at the top right opens the editor. It appears only for a person who can write. See [Change data](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/change-data/index.md>) for what it lets you do.
 
 The dataset page below shows each part: the header, the Description box, and the stats bar with the record's counts.
 
-![The page of the sample dataset NL1-HR-001.](<https://aureliusenterprise.github.io/main/assets/user-guide/entity-details.png>)
+![The page of the sample dataset NL1-HR-001.](<https://aureliusenterprise.github.io/aurelius-atlas/main/assets/user-guide/entity-details.png>)
 
 ## The header
 
@@ -64,4 +64,4 @@ A round button at the foot of the screen opens a menu of the page's sections, in
 3. Search for `Finance` and open the domain. It carries the People box, and its **Domain Lead(s)** row names a person.
 4. Open that person. The **Governance Responsibilities** box lists everything they lead or own.
 
-To judge whether you can trust what you read, see [Check data quality](<https://aureliusenterprise.github.io/main/user-guide/check-data-quality/index.md>). To see what a change affects, see [Follow lineage](<https://aureliusenterprise.github.io/main/user-guide/follow-lineage/index.md>).
+To judge whether you can trust what you read, see [Check data quality](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/check-data-quality/index.md>). To see what a change affects, see [Follow lineage](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/follow-lineage/index.md>).

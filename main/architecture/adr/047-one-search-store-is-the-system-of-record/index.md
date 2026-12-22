@@ -18,7 +18,7 @@ The current catalogue keeps its data in a graph database, which itself runs on a
 
 - **Each system is a system.** Deploy, secure, back up, upgrade, and understand — five verbs per store, paid continuously.
 - **The daily workload is retrieval.** Most of the catalogue's daily use is search and retrieval of individual records; graph traversal matters for lineage and for propagating classifications, but on graphs that are shallow compared with what a graph database is built for.
-- **One machine is a requirement.** The team must be able to run the whole system on one machine for development ([006](<https://aureliusenterprise.github.io/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>)), and operations must stay affordable for small installations.
+- **One machine is a requirement.** The team must be able to run the whole system on one machine for development ([006](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>)), and operations must stay affordable for small installations.
 
 ## Requirements
 
@@ -52,7 +52,7 @@ Any acceptable arrangement must deliver:
 
 ### Watch
 
-- The storage layout, identifier strategy, consistency model, and traversal strategy are design-log entries in [the conversion ledger](<https://aureliusenterprise.github.io/main/architecture/conversion/design-log/index.md>).
+- The storage layout, identifier strategy, consistency model, and traversal strategy are design-log entries in [the conversion ledger](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/conversion/design-log/index.md>).
 - Current implementation: Elasticsearch 9.
 
 > [!NOTE]

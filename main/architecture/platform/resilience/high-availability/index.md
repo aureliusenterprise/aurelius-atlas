@@ -1,6 +1,6 @@
 # High Availability
 
-What keeps running when a part fails, and what does not. The system promises no uptime of its own ([ADR 037](<https://aureliusenterprise.github.io/main/architecture/adr/037-the-system-itself-promises-nothing-about-staying-up/index.md>)): availability is what a deployment builds around it. This page states what the charts give a deployment to build with, and where the limits are.
+What keeps running when a part fails, and what does not. The system promises no uptime of its own ([ADR 037](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/037-the-system-itself-promises-nothing-about-staying-up/index.md>)): availability is what a deployment builds around it. This page states what the charts give a deployment to build with, and where the limits are.
 
 ## The shape the charts install
 
@@ -17,11 +17,11 @@ Each part with more than one instance has a pod disruption budget, so a node dra
 
 ## What fails together
 
-**The store is the critical dependency.** It is the system of record ([ADR 047](<https://aureliusenterprise.github.io/main/architecture/adr/047-one-search-store-is-the-system-of-record/index.md>)), and it runs as a single node: every index has its primary and no replica (DD-323). While it is down, every request that reads or writes the catalogue fails with a server error, the server's readiness check fails (ADM-04), and the webapp shows the error. When it comes back on its volume, nothing is lost. When its volume is lost, the catalogue comes back from the newest snapshot, at most an hour old ([Backup &amp; Restore](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/backup-and-restore/index.md>)).
+**The store is the critical dependency.** It is the system of record ([ADR 047](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/047-one-search-store-is-the-system-of-record/index.md>)), and it runs as a single node: every index has its primary and no replica (DD-323). While it is down, every request that reads or writes the catalogue fails with a server error, the server's readiness check fails (ADM-04), and the webapp shows the error. When it comes back on its volume, nothing is lost. When its volume is lost, the catalogue comes back from the newest snapshot, at most an hour old ([Backup & Restore](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/resilience/backup-and-restore/index.md>)).
 
 **Keycloak is the second.** While it is down, no one can sign in, and a token that expires is not renewed: the server verifies tokens against Keycloak's keys, which it caches for an hour, so requests with a valid token go on until the token or the cache expires. The parts that export signals mint their tokens at Keycloak too, so their signals stop with it, and "Part silent" fires.
 
-**The observability stack fails alone.** The catalogue keeps working without it. Only its signals and alerts are lost while it is down ([Incident Management](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/incident-management/#aurelius-atlas-collector-down>)).
+**The observability stack fails alone.** The catalogue keeps working without it. Only its signals and alerts are lost while it is down ([Incident Management](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/resilience/incident-management/index.md#aurelius-atlas-collector-down>)).
 
 ## More than one server
 
@@ -32,4 +32,4 @@ The server is built for several processes on one store: tasks are claimed with a
 
 ## Not offered
 
-A store of several nodes, with replicas that survive a node's loss, is a later increment: it needs a certificate per node for the transport layer (CHT-10). Keycloak in a cluster of its own, and a standby system in a second site ([ADR 026](<https://aureliusenterprise.github.io/main/architecture/adr/026-the-system-can-be-brought-back-from-a-named-snapshot/index.md>)'s fourth alternative), are decisions for a deployment, not offered by the charts.
+A store of several nodes, with replicas that survive a node's loss, is a later increment: it needs a certificate per node for the transport layer (CHT-10). Keycloak in a cluster of its own, and a standby system in a second site ([ADR 026](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/026-the-system-can-be-brought-back-from-a-named-snapshot/index.md>)'s fourth alternative), are decisions for a deployment, not offered by the charts.

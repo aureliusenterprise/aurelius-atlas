@@ -12,7 +12,7 @@ An application's development infrastructure starts when the application runs and
 
 **The run command is the entry point:** it brings up the services the application declares, then the application. From a fresh checkout, one command per application is enough to see the system work.
 
-This record settles who owns development infrastructure and when it exists; which machine the whole system runs on is decided separately ([006](<https://aureliusenterprise.github.io/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>)).
+This record settles who owns development infrastructure and when it exists; which machine the whole system runs on is decided separately ([006](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>)).
 
 > [!NOTE]
 >

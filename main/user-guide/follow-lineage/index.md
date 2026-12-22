@@ -29,7 +29,7 @@ The webapp draws the first view of a model only. A model can hold more than one 
 
 The view below opens on the sample dataset `NL1-HR-001`, outlined in green, and runs right through the two processes it flows into.
 
-![The lineage of NL1-HR-001.](<https://aureliusenterprise.github.io/main/assets/user-guide/lineage-diagram.png>)
+![The lineage of NL1-HR-001.](<https://aureliusenterprise.github.io/aurelius-atlas/main/assets/user-guide/lineage-diagram.png>)
 
 ## Move around
 

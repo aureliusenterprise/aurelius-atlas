@@ -17,14 +17,14 @@ Sharp edges, named here on purpose:
 
 ## Context
 
-The server loads its bootstrap types from two directories that ship with it: Apache Atlas 2.4.0's `addons/models` and the Aurelius m4i data dictionary. The Atlas copy carries 207 definitions, and 170 of them describe systems no Aurelius product reads or writes: Hive tables, Spark jobs, S3 buckets, Couchbase buckets. The sample data, the three scanners, the dashboards and the webapp use only the base model, the glossary model and the m4i types. The connector and kubernetes types went further: the legacy Aurelius dashboard deprecated them, and ADR [058](<https://aureliusenterprise.github.io/main/architecture/adr/058-a-new-catalogue-starts-with-the-m4i-data-dictionary-types/index.md>) left them behind with the legacy `m4i_atlas_core` products. Only two loose ends still name them: the webapp's icon map (ported verbatim) and the lineage model's process family (ported verbatim, LM-03).
+The server loads its bootstrap types from two directories that ship with it: Apache Atlas 2.4.0's `addons/models` and the Aurelius m4i data dictionary. The Atlas copy carries 207 definitions, and 170 of them describe systems no Aurelius product reads or writes: Hive tables, Spark jobs, S3 buckets, Couchbase buckets. The sample data, the three scanners, the dashboards and the webapp use only the base model, the glossary model and the m4i types. The connector and kubernetes types went further: the legacy Aurelius dashboard deprecated them, and ADR [058](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/058-a-new-catalogue-starts-with-the-m4i-data-dictionary-types/index.md>) left them behind with the legacy `m4i_atlas_core` products. Only two loose ends still name them: the webapp's icon map (ported verbatim) and the lineage model's process family (ported verbatim, LM-03).
 
-Every catalogue and every tenant store pays to load, store and list the 170 dead types. They clutter the type listings, the search facets, and the metrics that a governance user reads. The template's rule that modules be removable ([ADR 002](<https://aureliusenterprise.github.io/main/architecture/adr/002-modules-are-removable-slices/index.md>)) applies to whole model sets too.
+Every catalogue and every tenant store pays to load, store and list the 170 dead types. They clutter the type listings, the search facets, and the metrics that a governance user reads. The template's rule that modules be removable ([ADR 002](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/002-modules-are-removable-slices/index.md>)) applies to whole model sets too.
 
 ## Requirements
 
 - R1: A new catalogue can take the existing Aurelius data (the sample corpus, every scanner's output) with no manual step.
-- R2: Every ported Apache Atlas REST behaviour over the surviving types stays unchanged (ADR [046](<https://aureliusenterprise.github.io/main/architecture/adr/046-the-catalogue-keeps-its-public-contract/index.md>)).
+- R2: Every ported Apache Atlas REST behaviour over the surviving types stays unchanged (ADR [046](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/046-the-catalogue-keeps-its-public-contract/index.md>)).
 - R3: An existing catalogue keeps its types and its data. Nothing in this decision deletes stored data.
 - R4: An operator who wants the full Apache Atlas model set can have it without a code change.
 - R5: No Aurelius screen or service breaks when it meets a type name it never heard of.

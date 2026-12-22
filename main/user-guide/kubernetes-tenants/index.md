@@ -6,7 +6,7 @@ This page adds a tenant, a customer or department with its own catalogue and its
 >
 > **Before you start**
 >
-> - The release serves tenancy: `atlas-server.tenancy.enabled: true` (see [Turn on tenancy](<https://aureliusenterprise.github.io/main/user-guide/deployment/#turn-on-tenancy-optional>)).
+> - The release serves tenancy: `atlas-server.tenancy.enabled: true` (see [Turn on tenancy](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/deployment/index.md#turn-on-tenancy-optional>)).
 > - Your machine has `kubectl`, bound to the cluster, and `openssl`. The script needs nothing else.
 > - Commands run from the repository root. `-n` names the release's namespace, `-r` the release (default `atlas`) and `--context` the kubectl context. The examples use `-n atlas`.
 

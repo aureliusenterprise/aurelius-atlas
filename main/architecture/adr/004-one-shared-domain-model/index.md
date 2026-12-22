@@ -64,6 +64,6 @@ Any acceptable arrangement must deliver:
 >
 > **Convention is a gap, not a state**
 >
-> The sentence above is the record's sharpest edge: a hand-written copy that no check verifies is drift waiting to happen, and the record refuses to accept it as normal. The closing mechanism is interface verification ([030](<https://aureliusenterprise.github.io/main/architecture/adr/030-interfaces-between-parts-are-verified-not-assumed/index.md>)) — until a check exists, treat every unverified copy as a to-do with a due date.
+> The sentence above is the record's sharpest edge: a hand-written copy that no check verifies is drift waiting to happen, and the record refuses to accept it as normal. The closing mechanism is interface verification ([030](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/030-interfaces-between-parts-are-verified-not-assumed/index.md>)) — until a check exists, treat every unverified copy as a to-do with a due date.
 
-- For interfaces between parts, the verification rule ([030](<https://aureliusenterprise.github.io/main/architecture/adr/030-interfaces-between-parts-are-verified-not-assumed/index.md>)) takes it up — a representation nobody checks against is where drift starts.
+- For interfaces between parts, the verification rule ([030](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/030-interfaces-between-parts-are-verified-not-assumed/index.md>)) takes it up — a representation nobody checks against is where drift starts.

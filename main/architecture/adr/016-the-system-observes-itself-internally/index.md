@@ -12,7 +12,7 @@ Traces, metrics, and logs are produced and consumed inside the system, at one co
 
 **The rule follows the data to its source.** A part running in a user's browser sends its signals to the collection point its deployment names, so a customer's deployment keeps the picture inside the same boundary. **A part that emits nothing is a blind spot, treated as a defect, not a simplification.**
 
-The collection seam itself — one protocol, replaceable tools — is a separate decision ([034](<https://aureliusenterprise.github.io/main/architecture/adr/034-signals-meet-at-one-replaceable-collection-point/index.md>)); this record covers where the picture lives.
+The collection seam itself — one protocol, replaceable tools — is a separate decision ([034](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/034-signals-meet-at-one-replaceable-collection-point/index.md>)); this record covers where the picture lives.
 
 ## Context
 
@@ -20,7 +20,7 @@ The behaviour of the business system lives in the conversations between its part
 
 **The conventional answer moves the raw material outside.** A hosted observability service is cheap to operate, and operational data is not neutral: traces carry request data, logs carry identifiers, and what they reveal about customers grows as the system grows. Once the data flows to a vendor, every environment needs an account, a network path, and a data-processing agreement — and an environment that cannot grant them (an offline machine, a restricted site, a demonstration) runs blind.
 
-**The system is meant to be legible wherever it runs**: a person's machine, the pipeline, a customer's environment ([006](<https://aureliusenterprise.github.io/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>)). And because the examples are how the organisation teaches ([009](<https://aureliusenterprise.github.io/main/architecture/adr/009-examples-must-run-and-be-tested/index.md>)), the debugging path is part of what is taught — if observing required an external account, the taught path would be one the learner cannot walk.
+**The system is meant to be legible wherever it runs**: a person's machine, the pipeline, a customer's environment ([006](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>)). And because the examples are how the organisation teaches ([009](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/009-examples-must-run-and-be-tested/index.md>)), the debugging path is part of what is taught — if observing required an external account, the taught path would be one the learner cannot walk.
 
 ## Requirements
 
@@ -38,11 +38,11 @@ Any acceptable arrangement must deliver:
 
 | Alternative | Why it fails |
 | --- | --- |
-| A hosted observability service | R2: the raw material leaves the boundary; R3: every environment needs an account and a network path, so an offline run loses the picture — contradicting [006](<https://aureliusenterprise.github.io/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>). R4: the debugging path exists only where the vendor is reachable, so the taught path and the shipped path diverge. |
+| A hosted observability service | R2: the raw material leaves the boundary; R3: every environment needs an account and a network path, so an offline run loses the picture — contradicting [006](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>). R4: the debugging path exists only where the vendor is reachable, so the taught path and the shipped path diverge. |
 | Self-hosted stack, outside the system | R2 yes; R1 and R3 no: the picture is assembled where the system does not run, so every environment provisions the stack beside it — the account-and-network dependency with a different owner. R5: every new environment installs two things. |
 | The cloud platform's monitoring | R2: the data leaves the boundary, to the platform's owner. R3 for every environment not on that platform. |
 | Logs only, no traces or metrics | R2 and R3 pass, R1 fails: the picture of a request crossing several parts cannot be reassembled from uncorrelated text — precisely the failure mode the system's shape makes common. |
-| Each part exports to its own backend | R1 in practice: a picture spread over unlinked backends is not one picture — and the seam those backends would sit behind is what [034](<https://aureliusenterprise.github.io/main/architecture/adr/034-signals-meet-at-one-replaceable-collection-point/index.md>) decides. |
+| Each part exports to its own backend | R1 in practice: a picture spread over unlinked backends is not one picture — and the seam those backends would sit behind is what [034](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/034-signals-meet-at-one-replaceable-collection-point/index.md>) decides. |
 | Do nothing (prints and local reproduction) | R1 by default: the evidence of an incident is whatever the logs happened to catch. R4: the debugging path is invented per incident, not exercised daily. |
 
 ## Tradeoffs
@@ -62,11 +62,11 @@ Any acceptable arrangement must deliver:
 ### Watch
 
 - Parts that currently emit nothing are deviations this record **names rather than tolerates**: each needs instrumentation or a stated reason not to have it. A part emitting only some of the three signals is a partial blind spot, treated the same way.
-- The collection point speaks a standard protocol ([034](<https://aureliusenterprise.github.io/main/architecture/adr/034-signals-meet-at-one-replaceable-collection-point/index.md>)) so a future production arrangement may export elsewhere — **no export may begin without a new record superseding this one.**
-- Sampling rates are a tuning decision per part; how long signals are kept is a lifetime question owned by [025](<https://aureliusenterprise.github.io/main/architecture/adr/025-data-has-a-stated-lifetime/index.md>).
+- The collection point speaks a standard protocol ([034](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/034-signals-meet-at-one-replaceable-collection-point/index.md>)) so a future production arrangement may export elsewhere — **no export may begin without a new record superseding this one.**
+- Sampling rates are a tuning decision per part; how long signals are kept is a lifetime question owned by [025](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/025-data-has-a-stated-lifetime/index.md>).
 
 > [!NOTE]
 >
 > **Why not a hosted service for production only?**
 >
-> Because the rule is about the system, not the environment. A production export splits the debugging path in two — the legible arrangement taught locally, an opaque one where it matters most — and the split is exactly what [006](<https://aureliusenterprise.github.io/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>) removes elsewhere. Export requires superseding this record first.
+> Because the rule is about the system, not the environment. A production export splits the debugging path in two — the legible arrangement taught locally, an opaque one where it matters most — and the split is exactly what [006](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>) removes elsewhere. Export requires superseding this record first.

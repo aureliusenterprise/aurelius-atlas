@@ -8,7 +8,7 @@
 
 **The entity-validation endpoint answers real governance verdicts.** The `validate-entity` auxiliary API reads the active governance rules from the catalogue, runs each over the draft record the editor sent, and answers one verdict per rule — a boolean and the rule's own message. The fixed four-card document it has shipped since increment 8.3 retires, and the Aurelius verdict shape replaces the legacy card shape across the API, both client twins, and the webapp banner in one release.
 
-This supersedes the validate-entity clause of [ADR 055](<https://aureliusenterprise.github.io/main/architecture/adr/055-the-lineage-chain-is-a-named-data-surface/index.md>): its R3 ("the JSON shapes the legacy services return are kept verbatim") stands for the lineage chain and retires for this endpoint alone. [DV-67](<https://aureliusenterprise.github.io/main/architecture/conversion/deviations/index.md>) ("the app ships as the legacy mock") is superseded by DV-153. The auxiliary-API surface itself — ADR 055's naming, auth, deployment, and parity discipline — stands unchanged.
+This supersedes the validate-entity clause of [ADR 055](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/055-the-lineage-chain-is-a-named-data-surface/index.md>): its R3 ("the JSON shapes the legacy services return are kept verbatim") stands for the lineage chain and retires for this endpoint alone. [DV-67](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/conversion/deviations/index.md>) ("the app ships as the legacy mock") is superseded by DV-153. The auxiliary-API surface itself — ADR 055's naming, auth, deployment, and parity discipline — stands unchanged.
 
 ## Context
 

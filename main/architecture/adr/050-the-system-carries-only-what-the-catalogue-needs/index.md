@@ -10,14 +10,14 @@ Every template capability the catalogue does not use is removed — streaming, s
 
 **Remove what is unused.** Every template capability the catalogue does not use is removed from this codebase: the event streaming slice, the serverless slice, the Java build, and — once their replacements exist — the template's example service, example screen, example library, and relational database.
 
-**A named deviation from the spine.** The template's spine rule ([002](<https://aureliusenterprise.github.io/main/architecture/adr/002-modules-are-removable-slices/index.md>)) names a fixed keep-list; here the catalogue's own server, dashboard, and search store become the spine, and that swap is declared, not smuggled.
+**A named deviation from the spine.** The template's spine rule ([002](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/002-modules-are-removable-slices/index.md>)) names a fixed keep-list; here the catalogue's own server, dashboard, and search store become the spine, and that swap is declared, not smuggled.
 
 ## Context
 
 The codebase was created from a template that demonstrates many capabilities at once.
 
 - **Each kept capability costs.** Build time, dependency updates, security scanning, and reader attention — and it suggests to newcomers that it is part of the product.
-- **The catalogue's needs are narrow.** One HTTP service, one user interface, one data store ([047](<https://aureliusenterprise.github.io/main/architecture/adr/047-one-search-store-is-the-system-of-record/index.md>)), the shared identity provider, and observability.
+- **The catalogue's needs are narrow.** One HTTP service, one user interface, one data store ([047](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/047-one-search-store-is-the-system-of-record/index.md>)), the shared identity provider, and observability.
 
 ## Requirements
 

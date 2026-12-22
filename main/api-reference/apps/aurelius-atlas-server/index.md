@@ -1617,7 +1617,7 @@ Deploy the image built from the provided Dockerfile. It listens on port 21000 an
 
 ## Design
 
-This section describes the technology-specific details of how the server runs. The properties it must keep are in the architecture: [Configuration Management](<https://aureliusenterprise.github.io/main/architecture/platform/delivery/configuration-management/index.md>) (ADR 018) and [Components &amp; Interfaces](<https://aureliusenterprise.github.io/main/architecture/platform/components-and-interfaces/index.md>).
+This section describes the technology-specific details of how the server runs. The properties it must keep are in the architecture: [Configuration Management](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/delivery/configuration-management/index.md>) (ADR 018) and [Components & Interfaces](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/components-and-interfaces/index.md>).
 
 **Settings.** The server reads settings once at start-up into a frozen `ServerSettings`. A validation failure, such as a missing key, bad scheme, or missing TLS material, stops start-up with a message naming the variable (SRV-01, SRV-02, SRV-06). All names carry the `AURELIUS_ATLAS_SERVER_` prefix. A deployment must supply the following values, with no defaults:
 

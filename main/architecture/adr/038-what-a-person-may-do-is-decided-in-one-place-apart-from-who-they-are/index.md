@@ -10,9 +10,9 @@ The answer to "what is this person allowed to do?" lives in one named place, apa
 
 ## Decision
 
-**One authorizer, consulted not embedded.** The answer to "what is this person allowed to do?" is held and enforced in one named place, deliberately apart from the answer to "who is this person?" ([007](<https://aureliusenterprise.github.io/main/architecture/adr/007-one-shared-identity-provider/index.md>)). Surfaces ask that place and act on the answer; **they do not invent their own rules in code.**
+**One authorizer, consulted not embedded.** The answer to "what is this person allowed to do?" is held and enforced in one named place, deliberately apart from the answer to "who is this person?" ([007](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/007-one-shared-identity-provider/index.md>)). Surfaces ask that place and act on the answer; **they do not invent their own rules in code.**
 
-Until this record was accepted, every authenticated person could do everything on every surface, and that was **a stated condition, not a security property.** The answer now lives in the identity provider's role assignments, read by one authorizer in the server ([access management](<https://aureliusenterprise.github.io/main/architecture/platform/security/access-management/index.md>)).
+Until this record was accepted, every authenticated person could do everything on every surface, and that was **a stated condition, not a security property.** The answer now lives in the identity provider's role assignments, read by one authorizer in the server ([access management](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/security/access-management/index.md>)).
 
 ## Context
 
@@ -63,14 +63,14 @@ Any acceptable arrangement must deliver:
 
 ### Watch
 
-- The identity arrangement it sits beside is accepted ([007](<https://aureliusenterprise.github.io/main/architecture/adr/007-one-shared-identity-provider/index.md>)) and stays re-opened-free: admission and permission remain separate answers even if one product holds both. The access-management placeholder page stays a heading until this record is accepted and written from its answer.
-- Machine identity for part-to-part calls belongs to [013](<https://aureliusenterprise.github.io/main/architecture/adr/013-services-prove-who-they-are-at-every-boundary/index.md>), not here.
-- On acceptance, **the named mechanism must exist in the spine (the parts that always stay, [002](<https://aureliusenterprise.github.io/main/architecture/adr/002-modules-are-removable-slices/index.md>)) before the status changes.**
+- The identity arrangement it sits beside is accepted ([007](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/007-one-shared-identity-provider/index.md>)) and stays re-opened-free: admission and permission remain separate answers even if one product holds both. The access-management placeholder page stays a heading until this record is accepted and written from its answer.
+- Machine identity for part-to-part calls belongs to [013](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/013-services-prove-who-they-are-at-every-boundary/index.md>), not here.
+- On acceptance, **the named mechanism must exist in the spine (the parts that always stay, [002](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/002-modules-are-removable-slices/index.md>)) before the status changes.**
 
 > [!NOTE]
 >
 > **What if the authorizer is unreachable — fail open or closed?**
 >
-> Failing open would make availability the tiebreaker on every security question; this record's posture ([037](<https://aureliusenterprise.github.io/main/architecture/adr/037-the-system-itself-promises-nothing-about-staying-up/index.md>)) refuses promises it cannot keep in either direction. The posture it takes is the obligation: the behaviour is a named design decision at the seam, not an accident of timeout handling.
+> Failing open would make availability the tiebreaker on every security question; this record's posture ([037](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/037-the-system-itself-promises-nothing-about-staying-up/index.md>)) refuses promises it cannot keep in either direction. The posture it takes is the obligation: the behaviour is a named design decision at the seam, not an accident of timeout handling.
 >
 > **Answered on acceptance: closed.** The roles travel in the access token the identity provider signs, and the server reads them in-process (DD-300), so there is no separate authorizer to lose. When the identity provider is unreachable no new token is issued, and a request without a valid token is refused. The price is R2's timing: withdrawing a role takes effect when the user's current access token expires, at most the realm's access-token lifespan (15 minutes on clusters).

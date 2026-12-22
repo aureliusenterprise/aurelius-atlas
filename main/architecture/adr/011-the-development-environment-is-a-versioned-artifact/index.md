@@ -22,7 +22,7 @@ Left unmanaged, the automation adapts to the estate, spending effort on the esta
 >
 > **The base image ships nothing — why govern it at all?**
 >
-> Because every claim the system makes is produced inside it. The base is the tool that produces and validates the shipped unit, not a deliverable and not the unit [010](<https://aureliusenterprise.github.io/main/architecture/adr/010-the-unit-validated-is-the-unit-that-ships/index.md>) governs — a change to it is not a release. What the record rules is its honesty: built from the definition, rebuilt on a stated trigger, one base for people and CI, so "works in the base" means works everywhere the work runs.
+> Because every claim the system makes is produced inside it. The base is the tool that produces and validates the shipped unit, not a deliverable and not the unit [010](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/010-the-unit-validated-is-the-unit-that-ships/index.md>) governs — a change to it is not a release. What the record rules is its honesty: built from the definition, rebuilt on a stated trigger, one base for people and CI, so "works in the base" means works everywhere the work runs.
 
 ## Requirements
 
@@ -62,7 +62,7 @@ Any acceptable arrangement must deliver:
 
 ### Watch
 
-- The base is currently a container image; replacing the form changes the follow-through, not the rule. [010](<https://aureliusenterprise.github.io/main/architecture/adr/010-the-unit-validated-is-the-unit-that-ships/index.md>) governs the shipped unit, not the base.
+- The base is currently a container image; replacing the form changes the follow-through, not the rule. [010](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/010-the-unit-validated-is-the-unit-that-ships/index.md>) governs the shipped unit, not the base.
 - Rebuild the base on a stated trigger: drift between the definition and a running environment is the difference this record exists to remove.
 - Where a part runs outside the base — the build tool, an emulator invoked directly — that part deviates.
-- The base is a tool for producing and validating the unit, not a deliverable: a change to the base is not a release (see [010](<https://aureliusenterprise.github.io/main/architecture/adr/010-the-unit-validated-is-the-unit-that-ships/index.md>)).
+- The base is a tool for producing and validating the unit, not a deliverable: a change to the base is not a release (see [010](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/010-the-unit-validated-is-the-unit-that-ships/index.md>)).

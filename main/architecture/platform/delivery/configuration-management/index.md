@@ -1,12 +1,12 @@
 # Configuration Management
 
-Settings arrive at start-up through one channel and fail loudly ([ADR 018](<https://aureliusenterprise.github.io/main/architecture/adr/018-settings-arrive-at-startup-through-one-channel/index.md>)). The contract is the same everywhere. What differs is who supplies the values. Production is first below, and the development and CI arrangements come after.
+Settings arrive at start-up through one channel and fail loudly ([ADR 018](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/018-settings-arrive-at-startup-through-one-channel/index.md>)). The contract is the same everywhere. What differs is who supplies the values. Production is first below, and the development and CI arrangements come after.
 
 ## Production
 
-The unit that ships is the container image ([release management](<https://aureliusenterprise.github.io/main/architecture/platform/delivery/release-management/index.md>)). Its configuration is the environment, read once at start-up into a frozen settings object. No library reads the environment afterwards, and apps pass settings objects down. Validation failures (missing key, bad scheme, missing TLS material) stop start-up with a message naming the variable, so a misconfigured deployment never serves traffic.
+The unit that ships is the container image ([release management](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/delivery/release-management/index.md>)). Its configuration is the environment, read once at start-up into a frozen settings object. No library reads the environment afterwards, and apps pass settings objects down. Validation failures (missing key, bad scheme, missing TLS material) stop start-up with a message naming the variable, so a misconfigured deployment never serves traffic.
 
-What a deployment must supply has no defaults. The service does not start without it (SRV-01, SRV-02): the store's endpoints and credentials, and the CA that signs the store's certificate. Where those values come from, such as an orchestrator secret store or certificate provisioning, is the [deployment](<https://aureliusenterprise.github.io/main/architecture/platform/delivery/deployment/index.md>) page's subject (6.4). The knobs are named, with defaults and validation, in the server's design documentation: [Configuration](<https://aureliusenterprise.github.io/main/api-reference/apps/aurelius-atlas-server/#configuration>).
+What a deployment must supply has no defaults. The service does not start without it (SRV-01, SRV-02): the store's endpoints and credentials, and the CA that signs the store's certificate. Where those values come from, such as an orchestrator secret store or certificate provisioning, is the [deployment](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/delivery/deployment/index.md>) page's subject (6.4). The knobs are named, with defaults and validation, in the server's design documentation: [Configuration](<https://aureliusenterprise.github.io/aurelius-atlas/main/api-reference/apps/aurelius-atlas-server/index.md#configuration>).
 
 > [!WARNING]
 >
@@ -24,7 +24,7 @@ What a deployment must supply has no defaults. The service does not start withou
 
 ## Development and CI
 
-The same channel, with repository-local plumbing: each project's plaintext `.env` carries dev defaults, and its real settings travel with the code as ciphertext ([ADR 008](<https://aureliusenterprise.github.io/main/architecture/adr/008-secrets-never-in-plaintext/index.md>)). The rules that keep the two in step are decryption as a task dependency, ciphertext as the source of truth, and TLS material as configuration. They are in the secrets guide, with the commands: [Secrets Management](<https://aureliusenterprise.github.io/main/contributor-guide/secrets-management/index.md>).
+The same channel, with repository-local plumbing: each project's plaintext `.env` carries dev defaults, and its real settings travel with the code as ciphertext ([ADR 008](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/008-secrets-never-in-plaintext/index.md>)). The rules that keep the two in step are decryption as a task dependency, ciphertext as the source of truth, and TLS material as configuration. They are in the secrets guide, with the commands: [Secrets Management](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/secrets-management/index.md>).
 
 > [!WARNING]
 >

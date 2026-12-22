@@ -16,7 +16,7 @@ A release is validated once and then moves by promotion: an environment receives
 
 ## Context
 
-The system releases as one versioned whole, and a release produces a complete set of deployable artifacts, validated together and signed so their origin is provable ([029](<https://aureliusenterprise.github.io/main/architecture/adr/029-shipped-artifacts-are-signed-and-their-origin-is-provable/index.md>)). Two environments are the system's own: development, where the whole system runs on one machine, and test, where the pipeline validates every change before it can become a release. Beyond test the picture changes shape — acceptance and production are where a customer's or project's requirements live, and they are not the same arrangement twice. The one part whose runtime is a cloud provider's reaches neither named environment today: it runs only in a local emulator, so its first real deployment will be unexercised.
+The system releases as one versioned whole, and a release produces a complete set of deployable artifacts, validated together and signed so their origin is provable ([029](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/029-shipped-artifacts-are-signed-and-their-origin-is-provable/index.md>)). Two environments are the system's own: development, where the whole system runs on one machine, and test, where the pipeline validates every change before it can become a release. Beyond test the picture changes shape — acceptance and production are where a customer's or project's requirements live, and they are not the same arrangement twice. The one part whose runtime is a cloud provider's reaches neither named environment today: it runs only in a local emulator, so its first real deployment will be unexercised.
 
 This is not an accident of laziness; it is the honest shape of a system meant to be adopted rather than operated by the people who build it.
 
@@ -60,13 +60,13 @@ The chosen shape is the Decision: name the operated environments, delegate the r
 
 - The system cannot promise a deployment how its release will be promoted; a customer who expects one must be told the answer is theirs to build.
 - Naming the operated environments constrains future flexibility — the point, but it will be felt as a cost.
-- The delegation is honest only while the handed-over artifact is truly complete: any property a deployment needs that the artifact lacks silently pulls the environment back into the spine (the system's kept core, [002](<https://aureliusenterprise.github.io/main/architecture/adr/002-modules-are-removable-slices/index.md>))'s scope.
+- The delegation is honest only while the handed-over artifact is truly complete: any property a deployment needs that the artifact lacks silently pulls the environment back into the spine (the system's kept core, [002](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/002-modules-are-removable-slices/index.md>))'s scope.
 
 ### Watch
 
 - Promotion of a *released* artifact beyond test has no mechanism here by design: a deployment that wants one writes it against the signed artifact, and the first such deployment is this record's first real test.
 - The image the pipeline validates and the image the release publishes are built by different steps, so R3 does not yet hold even for the named environments; closing that gap is a standing obligation of this record.
 - The cloud-provider runtime reaches neither named environment and runs today only in a local emulator, so its first real deployment will be unexercised.
-- Rollback beyond test is the deployment's move, named as a deploy-time act by the release record ([019](<https://aureliusenterprise.github.io/main/architecture/adr/019-the-system-releases-as-one-versioned-whole/index.md>)).
-- Settings are what an environment contributes to an artifact, and the channel that delivers them is already decided elsewhere ([018](<https://aureliusenterprise.github.io/main/architecture/adr/018-settings-arrive-at-startup-through-one-channel/index.md>)).
-- Every environment must be reachable by the same identity rules that govern every other boundary ([013](<https://aureliusenterprise.github.io/main/architecture/adr/013-services-prove-who-they-are-at-every-boundary/index.md>)).
+- Rollback beyond test is the deployment's move, named as a deploy-time act by the release record ([019](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/019-the-system-releases-as-one-versioned-whole/index.md>)).
+- Settings are what an environment contributes to an artifact, and the channel that delivers them is already decided elsewhere ([018](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/018-settings-arrive-at-startup-through-one-channel/index.md>)).
+- Every environment must be reachable by the same identity rules that govern every other boundary ([013](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/013-services-prove-who-they-are-at-every-boundary/index.md>)).

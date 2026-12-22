@@ -56,7 +56,7 @@ Any acceptable arrangement must deliver:
 
 - Documentation is reviewed with the change it describes — current exactly where people work (R1).
 - Drift is not discouraged but impossible: there is nothing central to forget (R2).
-- Removal leaves no stale text (R4) — what makes whole-slice removal trustworthy ([002](<https://aureliusenterprise.github.io/main/architecture/adr/002-modules-are-removable-slices/index.md>)).
+- Removal leaves no stale text (R4) — what makes whole-slice removal trustworthy ([002](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/002-modules-are-removable-slices/index.md>)).
 
 ### What it costs
 
@@ -66,4 +66,4 @@ Any acceptable arrangement must deliver:
 ### Watch
 
 - "Documents itself" needs a shared shape — what every project's documentation must contain — or the rule degrades into twenty unrelated files. Directory-level recipes for adding new projects carry that shape; keeping them current is ongoing work.
-- The removal rule in [002](<https://aureliusenterprise.github.io/main/architecture/adr/002-modules-are-removable-slices/index.md>) depends on this record: a capability is fully removable only when its documentation is part of the slice.
+- The removal rule in [002](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/002-modules-are-removable-slices/index.md>) depends on this record: a capability is fully removable only when its documentation is part of the slice.

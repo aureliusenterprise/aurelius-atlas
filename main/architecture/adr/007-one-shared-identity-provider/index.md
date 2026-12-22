@@ -12,7 +12,7 @@ People exist in exactly one place: a shared identity provider. Every surface tha
 
 **Surfaces stay thin:** no user accounts, no stored credentials, no sign-in flow — they verify tokens against the provider.
 
-**The provider is part of the system,** not a service beside it: it runs on an engineer's machine and in the pipeline, so the authenticated path is exercised everywhere the system is validated ([006](<https://aureliusenterprise.github.io/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>)).
+**The provider is part of the system,** not a service beside it: it runs on an engineer's machine and in the pipeline, so the authenticated path is exercised everywhere the system is validated ([006](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>)).
 
 ## Context
 
@@ -39,7 +39,7 @@ Any acceptable arrangement must deliver:
 | **R1** | **One answer about people.** One authoritative statement of who is admitted; no surface keeps its own list. |
 | **R2** | **Revocation is one action.** Ending access at the provider ends it everywhere, on the next request — not the next release. |
 | **R3** | **Surfaces stay thin.** No credentials stored, no tokens issued, no sign-in flow. Security code is written, reviewed, patched once. |
-| **R4** | **Identity runs where validation runs.** The provider runs locally and in CI ([006](<https://aureliusenterprise.github.io/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>)), so authenticated paths are exercised in every validation. |
+| **R4** | **Identity runs where validation runs.** The provider runs locally and in CI ([006](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>)), so authenticated paths are exercised in every validation. |
 | **R5** | **The provider is replaceable.** Surfaces integrate through a standard interface. |
 
 ## Alternatives
@@ -47,7 +47,7 @@ Any acceptable arrangement must deliver:
 | Alternative | Why it fails |
 | --- | --- |
 | Per-surface identity | R1: as many answers about people as surfaces. R2: revocation is a tour of every surface, complete when someone remembers every stop. R3: every surface writes its own password and session handling — every one a breach site. |
-| The cloud platform's identity service | R4: the everyday loop and every unattended run reach a service behind a cloud account and a network — the authenticated path can't run offline ([006](<https://aureliusenterprise.github.io/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>)). |
+| The cloud platform's identity service | R4: the everyday loop and every unattended run reach a service behind a cloud account and a network — the authenticated path can't run offline ([006](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>)). |
 | A home-grown auth service | R5: the interface is whatever the first surface needed, so replacing it is a rewrite; the credential code is permanently the organisation's own audit surface. |
 | Do nothing (surfaces unauthenticated until needed) | R1 by default: the first surface needing auth invents what the next inherits. R4: admission is exercised for the first time in production — where identity bugs are least affordable. |
 
@@ -69,4 +69,4 @@ Any acceptable arrangement must deliver:
 ### Watch
 
 - The current implementation is a self-hosted provider speaking OIDC, with the application registered as a public client in a realm of its own.
-- This record covers people only. Services that move data and calls between surfaces — streaming paths, service-to-service calls — are not people: their identity is a separate decision ([013](<https://aureliusenterprise.github.io/main/architecture/adr/013-services-prove-who-they-are-at-every-boundary/index.md>)).
+- This record covers people only. Services that move data and calls between surfaces — streaming paths, service-to-service calls — are not people: their identity is a separate decision ([013](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/013-services-prove-who-they-are-at-every-boundary/index.md>)).

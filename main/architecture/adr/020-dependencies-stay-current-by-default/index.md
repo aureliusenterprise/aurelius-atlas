@@ -8,7 +8,7 @@ Routine dependency updates arrive by themselves, one dependency at a time, and a
 
 ## Decision
 
-**Being up to date is the default.** Every ecosystem the system consumes — packages, container images, workflow actions, tooling — is monitored on a schedule, and routine updates arrive as automatic, reviewable changes, one dependency at a time. Each one passes the gate (the shared set of checks every change must pass, run at commit time and in the pipeline ([014](<https://aureliusenterprise.github.io/main/architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/index.md>))), so an update is accepted by test evidence, not by trust in the automation.
+**Being up to date is the default.** Every ecosystem the system consumes — packages, container images, workflow actions, tooling — is monitored on a schedule, and routine updates arrive as automatic, reviewable changes, one dependency at a time. Each one passes the gate (the shared set of checks every change must pass, run at commit time and in the pipeline ([014](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/index.md>))), so an update is accepted by test evidence, not by trust in the automation.
 
 **Framework upgrades are the exception, handled deliberately.** Where an update crosses a major boundary of a framework the system is built on — an upgrade that is a project, not a bump — the update automation deliberately stays away from it, and the upgrade happens as planned work on a date the team chooses. Everything else, including major versions of ordinary libraries, flows through the automatic channel and is judged by the gate.
 
@@ -30,7 +30,7 @@ The resolution separates the two kinds of movement **by cost, not by version num
 - An update the gate can judge — build it, test it, see — is cheap to accept and cheap to revert, so it arrives automatically and often: small, single-purpose, reviewable, like any ordinary commit.
 - An update the gate cannot judge — the tests pass, but the upgrade is a migration of how the system is written — is not a bump at all. Framework majors are this case, so the automation is pointed away from them, toward the movement the gate's judgement is the right instrument for.
 
-This record is the input side of the delivery rule ([019](<https://aureliusenterprise.github.io/main/architecture/adr/019-the-system-releases-as-one-versioned-whole/index.md>)): a release is a consistent snapshot only if the base under it is known and recent, and releasing as one whole is what makes an accepted update reach users.
+This record is the input side of the delivery rule ([019](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/019-the-system-releases-as-one-versioned-whole/index.md>)): a release is a consistent snapshot only if the base under it is known and recent, and releasing as one whole is what makes an accepted update reach users.
 
 ## Requirements
 
@@ -59,7 +59,7 @@ Any acceptable arrangement must deliver:
 
 ### What it buys
 
-- The base is known-recent at every release — the input [019](<https://aureliusenterprise.github.io/main/architecture/adr/019-the-system-releases-as-one-versioned-whole/index.md>) needs.
+- The base is known-recent at every release — the input [019](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/019-the-system-releases-as-one-versioned-whole/index.md>) needs.
 - A failure names one suspect: updates arrive one at a time (R3).
 - Security fixes ride the default channel, not an emergency one (R6).
 - Coverage is a configuration fact, not a habit (R1).
@@ -80,9 +80,9 @@ Any acceptable arrangement must deliver:
 
 - The automation's ignore list is the registry of holds, each entry with its reason (R5). A held dependency is a known liability with a shelf life: keep the reasons current, and look here first in any operational review.
 - Tool versions a hook file lists beside its own hooks are a dependency surface current monitoring does not watch — R1 is unmet there until it does.
-- A security fix rides the ordinary queue, so a stalled fix must be escalated at the cadence review that consumes the vulnerability reports — no blocking check enforces the escalation ([015](<https://aureliusenterprise.github.io/main/architecture/adr/015-a-change-answers-for-what-it-caused/index.md>) keeps those findings advisory), and without that escalation R6 is only as fast as the queue. If the gate ever grows a security-scanning stage ([014](<https://aureliusenterprise.github.io/main/architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/index.md>) leaves that open), this record's R6 is its main justification.
+- A security fix rides the ordinary queue, so a stalled fix must be escalated at the cadence review that consumes the vulnerability reports — no blocking check enforces the escalation ([015](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/015-a-change-answers-for-what-it-caused/index.md>) keeps those findings advisory), and without that escalation R6 is only as fast as the queue. If the gate ever grows a security-scanning stage ([014](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/index.md>) leaves that open), this record's R6 is its main justification.
 - Cadence (weekly proposals) is an operational parameter, not part of the decision: the decision is that being up to date is the default and running old is a choice.
-- This record covers libraries inside a runtime, not the runtime itself — the support window for a language version belongs to [031](<https://aureliusenterprise.github.io/main/architecture/adr/031-runtime-versions-have-a-declared-support-window/index.md>), which leaves the seam for runtime minor bumps unowned.
+- This record covers libraries inside a runtime, not the runtime itself — the support window for a language version belongs to [031](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/031-runtime-versions-have-a-declared-support-window/index.md>), which leaves the seam for runtime minor bumps unowned.
 
 > [!NOTE]
 >

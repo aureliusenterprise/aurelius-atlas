@@ -1,6 +1,6 @@
 # 048\. Behaviour is proven against the reference implementation before it is accepted
 
-- **Status:** Superseded by [052](<https://aureliusenterprise.github.io/main/architecture/adr/052-behaviour-is-specified-by-scenarios-read-from-the-reference-source/index.md>)
+- **Status:** Superseded by [052](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/052-behaviour-is-specified-by-scenarios-read-from-the-reference-source/index.md>)
 - **Date:** 2026-10-09
 - **Deciders:** Aurelius Enterprise
 
@@ -10,7 +10,7 @@ We will accept a ported behaviour only when the same requests, sent to the refer
 
 ## Context
 
-The contract the new system must honour ([046](<https://aureliusenterprise.github.io/main/architecture/adr/046-the-catalogue-keeps-its-public-contract/index.md>)) is defined by a large existing implementation, not by a complete written specification. Reading the old code to infer behaviour is slow and error-prone, and reviewers cannot reasonably check a translation line by line. Tests written by the same people who wrote the new code tend to confirm their own understanding, including its mistakes.
+The contract the new system must honour ([046](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/046-the-catalogue-keeps-its-public-contract/index.md>)) is defined by a large existing implementation, not by a complete written specification. Reading the old code to infer behaviour is slow and error-prone, and reviewers cannot reasonably check a translation line by line. Tests written by the same people who wrote the new code tend to confirm their own understanding, including its mistakes.
 
 ## Requirements
 
@@ -29,4 +29,4 @@ The contract the new system must honour ([046](<https://aureliusenterprise.githu
 
 - **Positive:** reviewers see equivalence, not translation; the old system's behaviour, quirks included, is captured exactly; everyday runs are fast and offline.
 - **Negative:** recorded fixtures go stale if the reference version changes, and someone must run the reference implementation to record new scenarios.
-- **Neutral / follow-ups:** the scenario format, recorder and normaliser are part of the test tooling; results appear in the published test report ([049](<https://aureliusenterprise.github.io/main/architecture/adr/049-every-function-and-rule-is-traceable-to-a-test/index.md>)). Current reference: Apache Atlas 2.4.0 in a container.
+- **Neutral / follow-ups:** the scenario format, recorder and normaliser are part of the test tooling; results appear in the published test report ([049](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/049-every-function-and-rule-is-traceable-to-a-test/index.md>)). Current reference: Apache Atlas 2.4.0 in a container.

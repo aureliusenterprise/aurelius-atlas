@@ -1,6 +1,6 @@
 # Data Encryption
 
-This page answers where data is encrypted, from the data-protection record ([ADR 039](<https://aureliusenterprise.github.io/main/architecture/adr/039-data-is-protected-where-it-travels-and-where-it-rests/index.md>)). Whether a path is protected is answered from configuration, not by probing a running system (that record's R5). This page names the rule for each path. The component's design documentation names each setting.
+This page answers where data is encrypted, from the data-protection record ([ADR 039](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/039-data-is-protected-where-it-travels-and-where-it-rests/index.md>)). Whether a path is protected is answered from configuration, not by probing a running system (that record's R5). This page names the rule for each path. The component's design documentation names each setting.
 
 ## In transit (production)
 
@@ -14,7 +14,7 @@ Every path data travels on inside the system is TLS with certificate verificatio
 | Service → signal collector | TLS; exporters trust the deployment's CA; the service leg (gRPC/HTTP) demands the shared ingest token (bearer), the browser leg demands the user's own Keycloak token, passed through the proxy untouched (DD-193) |
 | Service → identity provider (token verify) | TLS issuer with CA trust in CI/E2E; the local browser path is the named relaxation below |
 
-The components' design documentation lists the setting names, verification flags, and trust material for each row ([server](<https://aureliusenterprise.github.io/main/api-reference/apps/aurelius-atlas-server/index.md>), [store](<https://aureliusenterprise.github.io/main/api-reference/libs/python/aurelius-atlas-store-es/index.md>)).
+The components' design documentation lists the setting names, verification flags, and trust material for each row ([server](<https://aureliusenterprise.github.io/aurelius-atlas/main/api-reference/apps/aurelius-atlas-server/index.md>), [store](<https://aureliusenterprise.github.io/aurelius-atlas/main/api-reference/libs/python/aurelius-atlas-store-es/index.md>)).
 
 ## Proven in development and CI
 
@@ -32,7 +32,7 @@ Plaintext exists only in the development arrangement. Each occurrence is deliber
 - Plaintext developer-only surfaces on a developer machine.
 - The E2E browser navigating with certificate verification skipped.
 
-Each occurrence is recorded with its reason, its out-of-band verification, and the commands around it in [TLS Certificates](<https://aureliusenterprise.github.io/main/contributor-guide/tls-certificates/#named-development-relaxations>).
+Each occurrence is recorded with its reason, its out-of-band verification, and the commands around it in [TLS Certificates](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/tls-certificates/index.md#named-development-relaxations>).
 
 > [!IMPORTANT]
 >

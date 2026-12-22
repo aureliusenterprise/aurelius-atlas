@@ -38,7 +38,7 @@ Changing the mode while a search is on screen runs that search again from the fi
 
 The search below lists the sample dataset and the fields under it. Look at the filter column on the left and at one card. It carries the type badge, a quality row, and a people row.
 
-![Search results for NL1-HR-001.](<https://aureliusenterprise.github.io/main/assets/user-guide/search-results.png>)
+![Search results for NL1-HR-001.](<https://aureliusenterprise.github.io/aurelius-atlas/main/assets/user-guide/search-results.png>)
 
 Each result is a card. It shows:
 
@@ -84,4 +84,4 @@ A failure looks different. An error appears in the Alerts drawer, and the list s
 2. Look at the **Type** menu in the filter column. Tick **Data Field** and watch the list shrink to fields. Untick it.
 3. Search for `NL1-HR-001` and open the result. The dataset page opens, and the address bar now holds `/search/details/` and the record's identifier. You can copy it to share or revisit the record.
 
-To read the record page, see [Understand data](<https://aureliusenterprise.github.io/main/user-guide/understand-data/index.md>).
+To read the record page, see [Understand data](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/understand-data/index.md>).

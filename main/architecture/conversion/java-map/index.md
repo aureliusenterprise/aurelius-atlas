@@ -1,6 +1,6 @@
 # Java to Python Map
 
-This map shows where each part of Apache Atlas 2.4.0 goes. Every increment updates it. The status column states the porting state. Status values: *not started*, *in progress*, *ported*, *replaced* (same purpose, different mechanism), *dropped* (not carried over, with the reason in [Deviations](<https://aureliusenterprise.github.io/main/architecture/conversion/deviations/index.md>) or the design log).
+This map shows where each part of Apache Atlas 2.4.0 goes. Every increment updates it. The status column states the porting state. Status values: *not started*, *in progress*, *ported*, *replaced* (same purpose, different mechanism), *dropped* (not carried over, with the reason in [Deviations](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/conversion/deviations/index.md>) or the design log).
 
 ## Modules
 

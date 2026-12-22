@@ -4,7 +4,7 @@
 >
 > **How this repository adopted the template**
 >
-> Aurelius Atlas was created from the template on 2026-10-09 by increment 0.1 of the conversion (see [Conversion](<https://aureliusenterprise.github.io/main/architecture/conversion/index.md>)). It stays inside the Aurelius Enterprise organisation. The `aurelius` identity and the secrets trust root (Case A below) were kept. The Kafka streaming and AWS Lambda slices, the Java libraries, and the Gradle build were removed ([ADR 050](<https://aureliusenterprise.github.io/main/architecture/adr/050-the-system-carries-only-what-the-catalogue-needs/index.md>)). The repository and docs site were renamed to `aurelius-atlas`. Sections below that name removed projects describe the template, not this repository.
+> Aurelius Atlas was created from the template on 2026-10-09 by increment 0.1 of the conversion (see [Conversion](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/conversion/index.md>)). It stays inside the Aurelius Enterprise organisation. The `aurelius` identity and the secrets trust root (Case A below) were kept. The Kafka streaming and AWS Lambda slices, the Java libraries, and the Gradle build were removed ([ADR 050](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/050-the-system-carries-only-what-the-catalogue-needs/index.md>)). The repository and docs site were renamed to `aurelius-atlas`. Sections below that name removed projects describe the template, not this repository.
 
 This repository is a template. It is a working reference architecture that you can fork and rename for your own project. This guide is the checklist for that transition. It covers what to rename, how to re-found the secrets trust, and what to expect on the first run.
 
@@ -69,7 +69,7 @@ The Angular libraries are imported by **bare names** declared in `tsconfig.base.
 
 The image namespace `ghcr.io/aureliusenterprise` is **hardcoded in plugin code**: `tools/plugins/docker.ts` (six target definitions). Edit it there, then update the `:local` image references in the `e2e/docker-compose.yaml` files and the connector's `docker-compose.yaml`, plus the `org.opencontainers.image.source` labels in the Dockerfiles.
 
-All base and infrastructure images are [Docker Hardened Images](<https://dhi.io>) pulled from `dhi.io`, which requires Docker Hub authentication. In your fork, set the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets (the CI workflows pass them to the setup-toolchain action, which logs in to both `docker.io` and `dhi.io`). Without them every CI job fails at the first image pull. Developers need a `docker login` on their host too. See [Development Environment](<https://aureliusenterprise.github.io/main/contributor-guide/development-environment/index.md>).
+All base and infrastructure images are [Docker Hardened Images](<https://dhi.io>) pulled from `dhi.io`, which requires Docker Hub authentication. In your fork, set the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets (the CI workflows pass them to the setup-toolchain action, which logs in to both `docker.io` and `dhi.io`). Without them every CI job fails at the first image pull. Developers need a `docker login` on their host too. See [Development Environment](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/development-environment/index.md>).
 
 ### 7\. SonarQube organization
 
@@ -95,7 +95,7 @@ Secrets are committed as SOPS-encrypted `.env.enc` files. They are encrypted for
 
 ### Case A: Joining the existing organization
 
-If you are joining the team that owns the repository, follow [Registering a new key pair](<https://aureliusenterprise.github.io/main/contributor-guide/secrets-management/#registering-a-new-key-pair>): add your public key to `.sops.yaml`, open a pull request, and let the key-rotation workflow re-encrypt the files for you.
+If you are joining the team that owns the repository, follow [Registering a new key pair](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/secrets-management/index.md#registering-a-new-key-pair>): add your public key to `.sops.yaml`, open a pull request, and let the key-rotation workflow re-encrypt the files for you.
 
 ### Case B: Forking to a new team (no old key available)
 

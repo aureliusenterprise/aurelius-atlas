@@ -6,7 +6,7 @@
 
 ## Decision
 
-**A deployment target sits where its scope sits.** A docker-compose stack that brings up the whole system lives in `docker/` at the repository root, beside the umbrella chart in `helm/` ([ADR 057](<https://aureliusenterprise.github.io/main/architecture/adr/057-the-system-ships-as-helm-charts-that-a-deployment-installs/index.md>)); a stack that deploys one component lives beside that component, as its chart does. A system-wide deployable never lives inside one of the projects it deploys.
+**A deployment target sits where its scope sits.** A docker-compose stack that brings up the whole system lives in `docker/` at the repository root, beside the umbrella chart in `helm/` ([ADR 057](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/057-the-system-ships-as-helm-charts-that-a-deployment-installs/index.md>)); a stack that deploys one component lives beside that component, as its chart does. A system-wide deployable never lives inside one of the projects it deploys.
 
 The standalone stack — the server, the webapp, the embedder, a Keycloak and an Elasticsearch of their own, behind one proxy — is such a stack: it is the compose counterpart of the umbrella, a way to run and try the whole system by hand. It moves from `apps/aurelius-atlas-server/standalone/` to `docker/`. What is shared rather than stack-owned moves with its owner: the Keycloak `aurelius` theme becomes `infra/keycloak/themes/aurelius`, so the chart's realm and the infra Keycloak can wear the same look (DD-414) without a copy.
 
@@ -16,7 +16,7 @@ The same rule splits the stack's compose file: each project's services live in a
 
 The repository already answers "where does a deployable live?" for Kubernetes: component charts live next to the project they deploy, and the umbrella — the deployable that spans every project — sits at the root, because it belongs to the system and not to any one project (DD-290, DD-292). Docker Compose arrived later with the standalone demo stack (series 9.5), and it was placed inside the server's project, because the server was the piece a visitor came to try. The stack has since grown past that: it now runs five projects' images, mounts `infra/`'s configuration and certificates, and pins Keycloak and webapp behaviour its own way. Two targets for the same system now answer the same question two ways, and the reader who learned one is misled about the other.
 
-The forces are the ones that decided the chart question: a placement rule a contributor can apply without asking (scope decides the folder), ownership of shared assets by the project that owns them rather than by whichever stack borrowed them first, and each deployment target removable as a whole slice ([ADR 002](<https://aureliusenterprise.github.io/main/architecture/adr/002-modules-are-removable-slices/index.md>)).
+The forces are the ones that decided the chart question: a placement rule a contributor can apply without asking (scope decides the folder), ownership of shared assets by the project that owns them rather than by whichever stack borrowed them first, and each deployment target removable as a whole slice ([ADR 002](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/002-modules-are-removable-slices/index.md>)).
 
 ## Requirements
 
@@ -32,7 +32,7 @@ The forces are the ones that decided the chart question: a placement rule a cont
 
 **Give every compose stack its own named subfolder (`docker/standalone/`).** It meets the rules and leaves room for a second stack. It loses on simplicity while there is exactly one stack and the umbrella precedent puts the system-wide artifact at the folder's root; a second stack can add its folder when it arrives.
 
-**Put every deployment target under one parent (`deployments/helm`, `deployments/docker`).** It is the same rule expressed one level up, but it moves the accepted, release-wired Helm tree ([ADR 057](<https://aureliusenterprise.github.io/main/architecture/adr/057-the-system-ships-as-helm-charts-that-a-deployment-installs/index.md>), its chart plugin, and the umbrella's path in CI) for a placement question compose alone raised. The root `helm/` is cited across the ledger; moving it would rewrite more history than the question is worth.
+**Put every deployment target under one parent (`deployments/helm`, `deployments/docker`).** It is the same rule expressed one level up, but it moves the accepted, release-wired Helm tree ([ADR 057](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/057-the-system-ships-as-helm-charts-that-a-deployment-installs/index.md>), its chart plugin, and the umbrella's path in CI) for a placement question compose alone raised. The root `helm/` is cited across the ledger; moving it would rewrite more history than the question is worth.
 
 **Do nothing and document the split.** A written exception decays: the next compose artifact lands by whichever precedent the author saw first.
 

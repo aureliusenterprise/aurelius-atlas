@@ -4,7 +4,7 @@
 - **Date:** 2026-10-07
 - **Deciders:** Aurelius Enterprise
 
-Accepted 2026-10-19: the window is declared in [Runtime Windows](<https://aureliusenterprise.github.io/main/contributor-guide/development-environment/#runtime-windows>) — one answer per runtime, the pin files named, major bumps by reviewed change of the maintainers team. R2 was closed in the same sweep: the dev container pinned Node to the moving `lts` tag while the dashboard build pinned 24; both now pin 24.
+Accepted 2026-10-19: the window is declared in [Runtime Windows](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/development-environment/index.md#runtime-windows>) — one answer per runtime, the pin files named, major bumps by reviewed change of the maintainers team. R2 was closed in the same sweep: the dev container pinned Node to the moving `lts` tag while the dashboard build pinned 24; both now pin 24.
 
 For every runtime the system runs on, the organisation declares a support window, and every place a version is written agrees with it. A major-version move is a planned, recorded act — never something that happens by accident because one machine upgraded first.
 
@@ -18,13 +18,13 @@ For every runtime the system runs on, the organisation declares a support window
 
 The system spans several languages, and **each version is a business fact, not a technicality**: it determines which libraries can be used, which security fixes arrive, what a joiner installs, and how long before the organisation runs something the ecosystem stopped maintaining. A runtime past end of support is a compliance conversation and an emergency upgrade, in that order.
 
-Because the whole system releases as one versioned whole ([019](<https://aureliusenterprise.github.io/main/architecture/adr/019-the-system-releases-as-one-versioned-whole/index.md>)), a runtime version is a property of the system, not of a part — which means it needs one answer.
+Because the whole system releases as one versioned whole ([019](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/019-the-system-releases-as-one-versioned-whole/index.md>)), a runtime version is a property of the system, not of a part — which means it needs one answer.
 
 It had several: the same runtime's version appears in the build definition, the development environment, the shipped image, and the compiler configuration, **kept by nobody in step** — the development environment asked for the Node "lts" release while the build and image pinned a major, tools were pinned to "latest", and two compiler targets disagreed. Nothing caught the disagreement, because nothing stated what the answer was supposed to be.
 
-Two neighbouring records bound this one: keeping dependencies up to date ([020](<https://aureliusenterprise.github.io/main/architecture/adr/020-dependencies-stay-current-by-default/index.md>)) covers the libraries *inside* a runtime; this record speaks to the runtime itself, which that record does not — **a language major version is not a dependency bump, because it can change what correct code is.** Where they meet — a runtime minor release is arguably a dependency update — the owner of that bump is named in the window.
+Two neighbouring records bound this one: keeping dependencies up to date ([020](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/020-dependencies-stay-current-by-default/index.md>)) covers the libraries *inside* a runtime; this record speaks to the runtime itself, which that record does not — **a language major version is not a dependency bump, because it can change what correct code is.** Where they meet — a runtime minor release is arguably a dependency update — the owner of that bump is named in the window.
 
-The development environment is a versioned artifact ([011](<https://aureliusenterprise.github.io/main/architecture/adr/011-the-development-environment-is-a-versioned-artifact/index.md>)) — that record decides the environment is reproducible; this one decides what version it is allowed to contain, and who says so.
+The development environment is a versioned artifact ([011](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/011-the-development-environment-is-a-versioned-artifact/index.md>)) — that record decides the environment is reproducible; this one decides what version it is allowed to contain, and who says so.
 
 ## Requirements
 
@@ -45,7 +45,7 @@ Any acceptable arrangement must deliver:
 | --- | --- |
 | Pins without a window (status quo) | R1: the window exists only as an archaeology result. R2: the disagreement observed today. R3 wherever a tool is pinned to "latest". |
 | Track the newest of everything | R4: "always newest" is a policy of never planning, and every major becomes an emergency when it lands. It quietly narrows where the system can run — consumers and hosts on older supported versions excluded by choice nobody made. |
-| Freeze with long windows | R5's purpose: a long window with no plan for its end is how an organisation ends up two majors behind with a deadline. It collides with dependency currency ([020](<https://aureliusenterprise.github.io/main/architecture/adr/020-dependencies-stay-current-by-default/index.md>)), which commits to staying near the front. |
+| Freeze with long windows | R5's purpose: a long window with no plan for its end is how an organisation ends up two majors behind with a deadline. It collides with dependency currency ([020](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/020-dependencies-stay-current-by-default/index.md>)), which commits to staying near the front. |
 | Let each part choose its version | R1 and R2 at the level that matters: as many answers as parts, and a release that can no longer be described in one version number. |
 | Do nothing | Free today; the observed drift continues, and the first end-of-support date arrives as news. It fails every requirement by leaving the window unwritten — which describes today's drift as if it were a choice. |
 
@@ -66,8 +66,8 @@ Any acceptable arrangement must deliver:
 ### Watch
 
 - The remaining pin drifts are the first items the window check must catch: the base TypeScript target (`es2015` in `tsconfig.base.json`) against the per-project targets (`es2022`), and the dev container's SOPS feature pinned to `latest` (R3).
-- The window is revisited in the cadence review ([015](<https://aureliusenterprise.github.io/main/architecture/adr/015-a-change-answers-for-what-it-caused/index.md>)) — no separate review is invented for it.
-- The window's numbers — floor, ceiling, and how long an old major stays alive — are named in [Runtime Windows](<https://aureliusenterprise.github.io/main/contributor-guide/development-environment/#runtime-windows>), not deferred.
+- The window is revisited in the cadence review ([015](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/015-a-change-answers-for-what-it-caused/index.md>)) — no separate review is invented for it.
+- The window's numbers — floor, ceiling, and how long an old major stays alive — are named in [Runtime Windows](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/development-environment/index.md#runtime-windows>), not deferred.
 
 > [!NOTE]
 >

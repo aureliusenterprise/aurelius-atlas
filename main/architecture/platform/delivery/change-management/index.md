@@ -2,7 +2,7 @@
 
 Every change reaches production the same way. It merges into `main` only after the pipeline proves it. It ships inside a signed release and is then promoted by the deployment that receives it. This page describes the released version and what a deployment receives first. It then describes the development flow that produces them, in the order a reader of the running system needs.
 
-The environments the system itself operates are two: **development**, which is each person's own machine, and **test**, which is the pipeline. Acceptance and production are not operated by the system. They exist per engagement, and the release hands over an artifact complete enough for a deployment to promote from. The reasoning behind that split is recorded in [ADR 024](<https://aureliusenterprise.github.io/main/architecture/adr/024-a-validated-release-is-promoted-by-a-declared-path/index.md>).
+The environments the system itself operates are two: **development**, which is each person's own machine, and **test**, which is the pipeline. Acceptance and production are not operated by the system. They exist per engagement, and the release hands over an artifact complete enough for a deployment to promote from. The reasoning behind that split is recorded in [ADR 024](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/024-a-validated-release-is-promoted-by-a-declared-path/index.md>).
 
 > [!NOTE]
 >
@@ -38,23 +38,23 @@ Where changes are made and proven before the releases above: each person's own m
 >
 > **The dev container**
 >
-> Each developer works in their own dev container. It is an isolated environment with the tools, dependencies, and the whole system (application and its infrastructure) running on the developer's machine. It keeps experiments away from everyone else's work. The container is itself a versioned artifact ([ADR 011](<https://aureliusenterprise.github.io/main/architecture/adr/011-the-development-environment-is-a-versioned-artifact/index.md>)). Setup is in the [Development Environment guide](<https://aureliusenterprise.github.io/main/contributor-guide/development-environment/index.md>).
+> Each developer works in their own dev container. It is an isolated environment with the tools, dependencies, and the whole system (application and its infrastructure) running on the developer's machine. It keeps experiments away from everyone else's work. The container is itself a versioned artifact ([ADR 011](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/011-the-development-environment-is-a-versioned-artifact/index.md>)). Setup is in the [Development Environment guide](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/development-environment/index.md>).
 
 Developers commit to a feature branch in the version-control repository, created from `main`. The branch isolates the changes until they are ready for review and testing.
 
 ### Test
 
-The test environment is the pipeline: every change is validated there before it merges into `main`. The pipeline runs the same checks as the local hooks, and then the full suite. The layers are listed in [Testing](<https://aureliusenterprise.github.io/main/architecture/platform/delivery/testing/index.md>):
+The test environment is the pipeline: every change is validated there before it merges into `main`. The pipeline runs the same checks as the local hooks, and then the full suite. The layers are listed in [Testing](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/delivery/testing/index.md>):
 
 - **Code quality**: formatting, linting, typing, and secret scanning.
 - **Unit tests**: each module in isolation.
-- **Parity scenarios**: REST behaviour checked against Apache Atlas 2.4.0, with every expectation cited from the Atlas source ([ADR 052](<https://aureliusenterprise.github.io/main/architecture/adr/052-behaviour-is-specified-by-scenarios-read-from-the-reference-source/index.md>)).
-- **End-to-end tests**: the built image against real services, not substitutes ([ADR 012](<https://aureliusenterprise.github.io/main/architecture/adr/012-validation-runs-against-real-services/index.md>)).
+- **Parity scenarios**: REST behaviour checked against Apache Atlas 2.4.0, with every expectation cited from the Atlas source ([ADR 052](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/052-behaviour-is-specified-by-scenarios-read-from-the-reference-source/index.md>)).
+- **End-to-end tests**: the built image against real services, not substitutes ([ADR 012](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/012-validation-runs-against-real-services/index.md>)).
 
-When the automated tests pass, the feature branch is ready for review: one reviewer confirms independent understanding, and the change merges with two human signatures ([ADR 044](<https://aureliusenterprise.github.io/main/architecture/adr/044-every-change-carries-two-human-signatures/index.md>)).
+When the automated tests pass, the feature branch is ready for review: one reviewer confirms independent understanding, and the change merges with two human signatures ([ADR 044](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/044-every-change-carries-two-human-signatures/index.md>)).
 
 > [!IMPORTANT]
 >
 > **A green pipeline is necessary, not sufficient**
 >
-> The pipeline proves the change works. Two humans sign that it is right: the task owner, who can explain the change, and one reviewer, who confirms independent understanding. A merge with green checks and one signature is a process violation, not a shortcut ([ADR 043](<https://aureliusenterprise.github.io/main/architecture/adr/043-ai-assisted-review-informs-the-signatures-it-does-not-replace-them/index.md>) keeps AI review advisory for the same reason).
+> The pipeline proves the change works. Two humans sign that it is right: the task owner, who can explain the change, and one reviewer, who confirms independent understanding. A merge with green checks and one signature is a process violation, not a shortcut ([ADR 043](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/043-ai-assisted-review-informs-the-signatures-it-does-not-replace-them/index.md>) keeps AI review advisory for the same reason).

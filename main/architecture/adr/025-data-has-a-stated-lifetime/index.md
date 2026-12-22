@@ -18,7 +18,7 @@ No lifetime is stated or enforced anywhere today — operational data sits at li
 
 The system accumulates data in several kinds of place, each growing on its own schedule: operational signals from every part, business rows in stores. Growth is not neutral: **storage has a cost that arrives as a bill or a full disk**; old operational data keeps answering questions nobody asked anymore while burying the ones people do ask; and data that can identify people or customers creates obligations that grow with the time it is kept.
 
-The system deliberately keeps all of this inside its own boundary — no operational data ships to a hosted service ([016](<https://aureliusenterprise.github.io/main/architecture/adr/016-the-system-observes-itself-internally/index.md>)) — which means the organisation that runs the system owns the question of how long the data lives inside that boundary. That decision was named as the operator's problem when the boundary was drawn, and it has not been made since. **The software's own defaults currently make that decision, and one of them is "keep it forever."**
+The system deliberately keeps all of this inside its own boundary — no operational data ships to a hosted service ([016](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/016-the-system-observes-itself-internally/index.md>)) — which means the organisation that runs the system owns the question of how long the data lives inside that boundary. That decision was named as the operator's problem when the boundary was drawn, and it has not been made since. **The software's own defaults currently make that decision, and one of them is "keep it forever."**
 
 > [!WARNING]
 >
@@ -67,10 +67,10 @@ Any acceptable arrangement must deliver:
 
 ### Watch
 
-- The boundary inside which these lifetimes apply is drawn by [016](<https://aureliusenterprise.github.io/main/architecture/adr/016-the-system-observes-itself-internally/index.md>), which names retention as the operator's problem and hands it to this record.
-- The lifetime of business rows interacts with schema change ([023](<https://aureliusenterprise.github.io/main/architecture/adr/023-storage-schema-changes-by-recorded-migration/index.md>)): deleting old rows is easy, deleting old *shapes* is a migration.
+- The boundary inside which these lifetimes apply is drawn by [016](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/016-the-system-observes-itself-internally/index.md>), which names retention as the operator's problem and hands it to this record.
+- The lifetime of business rows interacts with schema change ([023](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/023-storage-schema-changes-by-recorded-migration/index.md>)): deleting old rows is easy, deleting old *shapes* is a migration.
 - The periods themselves — the actual numbers — belong to whoever owns each kind of data and **must be named when this record is accepted, not later.**
-- Queued events: the reasoning for them stands, and the streaming slice that carried them left with the catalogue's scope ([050](<https://aureliusenterprise.github.io/main/architecture/adr/050-the-system-carries-only-what-the-catalogue-needs/index.md>)); if a queue returns, an event lifetime shorter than the slowest consumer's recovery window turns retention into a delivery question owned by [027](<https://aureliusenterprise.github.io/main/architecture/adr/027-every-stream-carries-a-stated-delivery-guarantee/index.md>).
+- Queued events: the reasoning for them stands, and the streaming slice that carried them left with the catalogue's scope ([050](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/050-the-system-carries-only-what-the-catalogue-needs/index.md>)); if a queue returns, an event lifetime shorter than the slowest consumer's recovery window turns retention into a delivery question owned by [027](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/027-every-stream-carries-a-stated-delivery-guarantee/index.md>).
 
 > [!NOTE]
 >

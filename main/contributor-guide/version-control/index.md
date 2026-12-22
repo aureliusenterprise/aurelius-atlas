@@ -1,6 +1,6 @@
 # Version Control
 
-Every change arrives on a branch and uses the conventional-commit format for its title. The change merges only after the gate is green and two humans sign ([ADR 044](<https://aureliusenterprise.github.io/main/architecture/adr/044-every-change-carries-two-human-signatures/index.md>)). This page describes the mechanics. The records contain the rules behind them.
+Every change arrives on a branch and uses the conventional-commit format for its title. The change merges only after the gate is green and two humans sign ([ADR 044](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/044-every-change-carries-two-human-signatures/index.md>)). This page describes the mechanics. The records contain the rules behind them.
 
 ## Branching
 
@@ -28,7 +28,7 @@ Replace `<YOUR_BRANCH_NAME>` with a short, descriptive name for your branch. For
 
 ## Commits
 
-Commit messages follow the [conventional commit format](<https://www.conventionalcommits.org/en/v1.0.0/>). The format is not decoration: the release tool reads commit titles to write the changelog and decide the version number ([ADR 019](<https://aureliusenterprise.github.io/main/architecture/adr/019-the-system-releases-as-one-versioned-whole/index.md>)), so a malformed title is a broken changelog entry.
+Commit messages follow the [conventional commit format](<https://www.conventionalcommits.org/en/v1.0.0/>). The format is not decoration: the release tool reads commit titles to write the changelog and decide the version number ([ADR 019](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/019-the-system-releases-as-one-versioned-whole/index.md>)), so a malformed title is a broken changelog entry.
 
 ```
 feat: serve admin status endpoint
@@ -60,7 +60,7 @@ Replace `<FILES>` with the files to stage (`.` stages all), and `<YOUR_COMMIT_ME
 
 ### Automated Checks
 
-The project includes pre-commit hooks that make sure that your code meets the quality standards. These hooks run automatically before each commit. They are the local half of the gate, the same rule set the pipeline runs ([ADR 014](<https://aureliusenterprise.github.io/main/architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/index.md>)). They perform the following checks:
+The project includes pre-commit hooks that make sure that your code meets the quality standards. These hooks run automatically before each commit. They are the local half of the gate, the same rule set the pipeline runs ([ADR 014](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/index.md>)). They perform the following checks:
 
 - Check JSON, TOML, and YAML files for syntax errors
 - Make sure that files end with a newline
@@ -93,7 +93,7 @@ The pre-commit hooks are intended to help us keep the codebase maintainable. If 
 
 Once you have completed your changes, create a pull request: push your branch and [open it on GitHub](<https://github.com/aureliusenterprise/aurelius-atlas/compare>) with your branch as the source and `main` as the base.
 
-Give the pull request a title that summarizes the change and follows the conventional commit format. The title becomes the changelog entry. In the description, provide a brief overview of the changes and any relevant information for reviewers, including the conversion increment the change belongs to and the records it touches ([ADR 051](<https://aureliusenterprise.github.io/main/architecture/adr/051-the-conversion-proceeds-in-specified-increments/index.md>)).
+Give the pull request a title that summarizes the change and follows the conventional commit format. The title becomes the changelog entry. In the description, provide a brief overview of the changes and any relevant information for reviewers, including the conversion increment the change belongs to and the records it touches ([ADR 051](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/051-the-conversion-proceeds-in-specified-increments/index.md>)).
 
 > [!NOTE]
 >
@@ -133,7 +133,7 @@ The same hooks that run locally run again on the pull request, together with the
 
 ### Code Review
 
-Every pull request carries two human signatures before it merges ([ADR 044](<https://aureliusenterprise.github.io/main/architecture/adr/044-every-change-carries-two-human-signatures/index.md>)):
+Every pull request carries two human signatures before it merges ([ADR 044](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/044-every-change-carries-two-human-signatures/index.md>)):
 
 1. **The task owner** is the person who asked for the change, who can explain it, and who states in the description how far they verified it locally.
 2. **One reviewer** is a second person who confirms independent understanding. Choose the reviewer partly for who must learn the area, so review doubles as knowledge spread.
@@ -146,7 +146,7 @@ A merge button that refuses the merge without the second approval enforces the r
 >
 > Request a review from a team member by [assigning them as a reviewer](<https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/requesting-a-pull-request-review>) to your pull request.
 
-An assistant can produce, test, and review a change. It signs nothing ([ADR 043](<https://aureliusenterprise.github.io/main/architecture/adr/043-ai-assisted-review-informs-the-signatures-it-does-not-replace-them/index.md>)).
+An assistant can produce, test, and review a change. It signs nothing ([ADR 043](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/043-ai-assisted-review-informs-the-signatures-it-does-not-replace-them/index.md>)).
 
 #### Giving Feedback
 

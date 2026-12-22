@@ -1,6 +1,6 @@
 # Release Management
 
-The system releases as one versioned whole ([ADR 019](<https://aureliusenterprise.github.io/main/architecture/adr/019-the-system-releases-as-one-versioned-whole/index.md>)): one version number across the workspace, one changelog, one release event.
+The system releases as one versioned whole ([ADR 019](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/019-the-system-releases-as-one-versioned-whole/index.md>)): one version number across the workspace, one changelog, one release event.
 
 ## The flow
 
@@ -12,19 +12,19 @@ graph LR
     SG -->|promote by declared path| P[Production]
 ```
 
-The unit that passes validation is the unit that ships, and a deployment promotes the signed artifact along the declared path ([ADR 010](<https://aureliusenterprise.github.io/main/architecture/adr/010-the-unit-validated-is-the-unit-that-ships/index.md>), [ADR 024](<https://aureliusenterprise.github.io/main/architecture/adr/024-a-validated-release-is-promoted-by-a-declared-path/index.md>)).
+The unit that passes validation is the unit that ships, and a deployment promotes the signed artifact along the declared path ([ADR 010](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/010-the-unit-validated-is-the-unit-that-ships/index.md>), [ADR 024](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/024-a-validated-release-is-promoted-by-a-declared-path/index.md>)).
 
 1. **Version**: the release tool reads conventional commits and bumps the workspace as one: one version, the project versions, and the changelog. A candidate can be cut locally for testing without publishing anything.
-2. **Build**: every part produces its wheel and its image. The validated unit is the unit that ships ([ADR 010](<https://aureliusenterprise.github.io/main/architecture/adr/010-the-unit-validated-is-the-unit-that-ships/index.md>)).
-3. **Inventory**: images carry a contents inventory ([ADR 033](<https://aureliusenterprise.github.io/main/architecture/adr/033-shipped-artifacts-carry-a-contents-inventory/index.md>)). A vulnerability scan runs over the affected images in CI.
-4. **Sign and publish**: published artifacts are signed with provable origin ([ADR 029](<https://aureliusenterprise.github.io/main/architecture/adr/029-shipped-artifacts-are-signed-and-their-origin-is-provable/index.md>)). The publish pipeline promotes a validated release along the declared path ([ADR 024](<https://aureliusenterprise.github.io/main/architecture/adr/024-a-validated-release-is-promoted-by-a-declared-path/index.md>)).
-5. **Docs**: the site publishes per release tag ([publishing](<https://aureliusenterprise.github.io/main/contributor-guide/documentation/#publishing-the-documentation>)).
+2. **Build**: every part produces its wheel and its image. The validated unit is the unit that ships ([ADR 010](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/010-the-unit-validated-is-the-unit-that-ships/index.md>)).
+3. **Inventory**: images carry a contents inventory ([ADR 033](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/033-shipped-artifacts-carry-a-contents-inventory/index.md>)). A vulnerability scan runs over the affected images in CI.
+4. **Sign and publish**: published artifacts are signed with provable origin ([ADR 029](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/029-shipped-artifacts-are-signed-and-their-origin-is-provable/index.md>)). The publish pipeline promotes a validated release along the declared path ([ADR 024](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/024-a-validated-release-is-promoted-by-a-declared-path/index.md>)).
+5. **Docs**: the site publishes per release tag ([publishing](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/documentation/index.md#publishing-the-documentation>)).
 
-The commands for the candidate cut, the publish, and the docs site mechanics are in the contributor guide: [Releasing](<https://aureliusenterprise.github.io/main/contributor-guide/releasing/index.md>).
+The commands for the candidate cut, the publish, and the docs site mechanics are in the contributor guide: [Releasing](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/releasing/index.md>).
 
 ## Conventions that make one-version work
 
-Conventional commit titles are required (the changelog is generated from them). Template updates merge from the `template` remote without versioning pressure because the repo keeps its history (ADR 050's mergeability requirement). The runtime version window is declared, not floating ([ADR 031](<https://aureliusenterprise.github.io/main/architecture/adr/031-runtime-versions-have-a-declared-support-window/index.md>)).
+Conventional commit titles are required (the changelog is generated from them). Template updates merge from the `template` remote without versioning pressure because the repo keeps its history (ADR 050's mergeability requirement). The runtime version window is declared, not floating ([ADR 031](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/031-runtime-versions-have-a-declared-support-window/index.md>)).
 
 > [!WARNING]
 >

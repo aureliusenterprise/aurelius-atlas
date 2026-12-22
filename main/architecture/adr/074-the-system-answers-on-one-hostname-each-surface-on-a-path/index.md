@@ -6,7 +6,7 @@
 
 ## Decision
 
-**By default, a person reaches every browser-facing surface of a cluster install at one hostname, each surface on a path of its own.** The product answers at `/`, the sign-in surface at `/auth/`, the observability surface at `/observability/` and the vendor dashboards at `/atlas2/`. The agent front door stays at `/mcp`, where the product already serves it. A deployment that wants a hostname per surface keeps it: the layout of [ADR 069](<https://aureliusenterprise.github.io/main/architecture/adr/069-each-browser-facing-surface-answers-on-its-own-hostname/index.md>) stays available as a setting, and the deployments validated with it keep it.
+**By default, a person reaches every browser-facing surface of a cluster install at one hostname, each surface on a path of its own.** The product answers at `/`, the sign-in surface at `/auth/`, the observability surface at `/observability/` and the vendor dashboards at `/atlas2/`. The agent front door stays at `/mcp`, where the product already serves it. A deployment that wants a hostname per surface keeps it: the layout of [ADR 069](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/069-each-browser-facing-surface-answers-on-its-own-hostname/index.md>) stays available as a setting, and the deployments validated with it keep it.
 
 This changes the default of ADR 069, not its option. The chart decides each surface's path in one place and hands it to the surface, the way the single-machine bundle already serves the same surfaces under the same paths.
 
@@ -27,7 +27,7 @@ ADR 069 treats each surface as a trust boundary of its own. It cites RFC 6265bis
 Aurelius Atlas is not such an ecosystem:
 
 - **One product, one operator.** Its surfaces are parts of one system, installed and run by one party: the customer on its own infrastructure, or Aurelius as a hosted service. They are not services that distrust each other.
-- **Tenants are separated in the data, not by the surfaces.** Every tenant uses the same surfaces, one identity provider with an organization per tenant, and one store with indices per tenant ([ADR 063](<https://aureliusenterprise.github.io/main/architecture/adr/063-each-tenant-is-an-organization-with-its-own-store/index.md>)). A hostname per surface separates no tenant from another.
+- **Tenants are separated in the data, not by the surfaces.** Every tenant uses the same surfaces, one identity provider with an organization per tenant, and one store with indices per tenant ([ADR 063](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/063-each-tenant-is-an-organization-with-its-own-store/index.md>)). A hostname per surface separates no tenant from another.
 - **The identity provider serves this system alone.** No other product shares it. Where another product, such as an integration platform, must work with Aurelius Atlas, it most likely runs on other infrastructure. Each product then keeps its own identity provider, joined by a trust relationship where needed, so each is managed on its own rather than through one shared configuration.
 
 ## Requirements

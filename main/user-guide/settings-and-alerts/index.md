@@ -22,7 +22,7 @@ The settings panel holds these choices, in this order:
 | Usage telemetry | On or off | Off stops at once. On needs a reload. |
 | Version | Text only | Shows the app name and the server version. |
 
-**Appearance** starts on Auto, which follows your operating system. **Language** is the only setting that reloads the page. Its help line says so: "Switching language reloads the page in that language." **Search by** is covered in [Find data](<https://aureliusenterprise.github.io/main/user-guide/find-data/#words-meaning-and-both>).
+**Appearance** starts on Auto, which follows your operating system. **Language** is the only setting that reloads the page. Its help line says so: "Switching language reloads the page in that language." **Search by** is covered in [Find data](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/find-data/index.md#words-meaning-and-both>).
 
 > [!WARNING]
 >
@@ -32,7 +32,7 @@ The settings panel holds these choices, in this order:
 
 The panel below holds those choices in that order.
 
-![The Settings drawer.](<https://aureliusenterprise.github.io/main/assets/user-guide/settings-panel.png>)
+![The Settings drawer.](<https://aureliusenterprise.github.io/aurelius-atlas/main/assets/user-guide/settings-panel.png>)
 
 ## Usage telemetry
 

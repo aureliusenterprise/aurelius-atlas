@@ -2,7 +2,7 @@
 
 Copy the template below into `docs/architecture/adr/NNN-short-slug.md` (next free number, kebab-case slug), fill it in, and add the new file to the `nav` section of `mkdocs.yaml`. Delete the guidance comments when you are done.
 
-Keep the record business-focused: describe the decision's drivers and consequences, not implementation detail. If replacing every technology in the stack would make the record wrong, it needs rewriting. See [Architecture Decisions](<https://aureliusenterprise.github.io/main/architecture/adr/index.md>) for the full practice.
+Keep the record business-focused: describe the decision's drivers and consequences, not implementation detail. If replacing every technology in the stack would make the record wrong, it needs rewriting. See [Architecture Decisions](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/index.md>) for the full practice.
 
 ```
 # NNN. Decision Title

@@ -4,7 +4,7 @@
 >
 > **Plan for approval, not yet the as-built**
 >
-> This page is the plan to split the test suites into tiers so pull-request CI runs the acceptance-critical and high path and waits for the rest. Nothing here is implemented. On approval, the rollout steps below land as small PRs, and [Testing](<https://aureliusenterprise.github.io/main/architecture/platform/delivery/testing/index.md>) gains a pointer to the as-built tier rules.
+> This page is the plan to split the test suites into tiers so pull-request CI runs the acceptance-critical and high path and waits for the rest. Nothing here is implemented. On approval, the rollout steps below land as small PRs, and [Testing](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/delivery/testing/index.md>) gains a pointer to the as-built tier rules.
 
 Pull-request CI runs every unit test and every end-to-end test that the change affects. The end-to-end suites dominate the wall time, and most of that runtime proves paths that a pull request rarely breaks. This plan classifies every end-to-end test into one of four criticality levels, `critical`, `high`, `medium`, or `low`, and runs each level on a cadence: `critical` and `high` gate every pull request and every push to main, `medium` runs weekly, and `low` runs on demand. A guard test fails the build when a test carries no level. Classification is required, not a convention.
 
@@ -186,7 +186,7 @@ The rollout PR carries the two flake decisions from PR 329 as its first classifi
 ## Rollout
 
 1. **PR 1 (this plan):** marker registration, the guard test, the classification sweep of the 41 e2e files (one decorator per test, 157 levels in all), the `ci.yaml` step switch, and the two Goal 2 changes. No plugin or target configuration changes. The sweep is mechanical, so the whole stays inside the 1,500-line convention.
-2. **ADR (same PR):** the gate change (which tests gate a pull request) is a business-level decision, so it enters `docs/architecture/adr/` as [ADR 062](<https://aureliusenterprise.github.io/main/architecture/adr/062-the-pull-request-gate-proves-the-critical-and-high-scenarios/index.md>), and `delivery/testing.md` carries the tier paragraph with a pointer here.
+2. **ADR (same PR):** the gate change (which tests gate a pull request) is a business-level decision, so it enters `docs/architecture/adr/` as [ADR 062](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/062-the-pull-request-gate-proves-the-critical-and-high-scenarios/index.md>), and `delivery/testing.md` carries the tier paragraph with a pointer here.
 3. **Later increments:** further reclassifications ride their increment PRs with a measured reason, per the table rules above.
 
 ## Verification for PR 1
@@ -199,4 +199,4 @@ The rollout PR carries the two flake decisions from PR 329 as its first classifi
 
 1. \~\~The `high` cadence.\~\~ Decided: the pull-request gate carries `high` beside `critical`, so a merge holds no surprise. The two levels now share every cadence and differ only in the risk score beside the marker.
 2. \~\~PR browsers.\~\~ Decided: the pull-request and main gate runs Chromium only. Firefox and WebKit are proven on the weekly Scan, so an engine-only break waits at most a week. Pull and main carry one identical command.
-3. Whether the ADR lands inside PR 1 or as its own record first. It landed inside PR 1 as [ADR 062](<https://aureliusenterprise.github.io/main/architecture/adr/062-the-pull-request-gate-proves-the-critical-and-high-scenarios/index.md>), still Proposed until a person accepts it.
+3. Whether the ADR lands inside PR 1 or as its own record first. It landed inside PR 1 as [ADR 062](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/062-the-pull-request-gate-proves-the-critical-and-high-scenarios/index.md>), still Proposed until a person accepts it.

@@ -12,7 +12,7 @@ A change to a shared concept must leave every existing reader working without be
 
 **The rule is checked where it can be checked** — a violating change is refused, not warned about — and where it cannot yet be checked, the change carries the same obligation by review.
 
-This record settles the direction concepts may move in; where the canonical definition lives and how copies are kept honest is decided elsewhere ([004](<https://aureliusenterprise.github.io/main/architecture/adr/004-one-shared-domain-model/index.md>)).
+This record settles the direction concepts may move in; where the canonical definition lives and how copies are kept honest is decided elsewhere ([004](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/004-one-shared-domain-model/index.md>)).
 
 ## Context
 
@@ -20,13 +20,13 @@ Business concepts are consumed the moment they are defined: records carrying the
 
 That is what separates concept change from code change. Code and its callers are updated together in one change; a concept's older readers cannot be updated before the change lands, because they run elsewhere or the data they read was written earlier. **A concept edited in a breaking direction does not fail at the edit — it fails later**, at whichever reader cannot parse what arrived, far from the change that caused it.
 
-One canonical definition per concept ([004](<https://aureliusenterprise.github.io/main/architecture/adr/004-one-shared-domain-model/index.md>)) made every consumer depend on one statement — that is the point — which means the statement now needs a rule for how it may change: a single definition edited freely concentrates exactly the breakage it was meant to prevent. The guidance so far recommends a compatibility strategy without naming who enforces it or what a genuine break becomes, so the rule lives nowhere and every concept change re-decides it.
+One canonical definition per concept ([004](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/004-one-shared-domain-model/index.md>)) made every consumer depend on one statement — that is the point — which means the statement now needs a rule for how it may change: a single definition edited freely concentrates exactly the breakage it was meant to prevent. The guidance so far recommends a compatibility strategy without naming who enforces it or what a genuine break becomes, so the rule lives nowhere and every concept change re-decides it.
 
 > [!NOTE]
 >
 > **Why the rule is about concepts, not code**
 >
-> A code change and its callers ship together, so a break fails the build. A concept — a type's meaning, an enum's set, a field's shape — is read by data written yesterday and by processes the release does not reach. The edit passes every check; the failure happens later, at a reader far from the change. That lag is why compatibility needs its own rule, and why the single canonical definition ([004](<https://aureliusenterprise.github.io/main/architecture/adr/004-one-shared-domain-model/index.md>)) concentrates the breakage it needs to prevent.
+> A code change and its callers ship together, so a break fails the build. A concept — a type's meaning, an enum's set, a field's shape — is read by data written yesterday and by processes the release does not reach. The edit passes every check; the failure happens later, at a reader far from the change. That lag is why compatibility needs its own rule, and why the single canonical definition ([004](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/004-one-shared-domain-model/index.md>)) concentrates the breakage it needs to prevent.
 
 ## Requirements
 
@@ -68,9 +68,9 @@ Any acceptable arrangement must deliver:
 ### Watch
 
 - The compatibility level at which the registry refuses changes is this rule's enforcement point and must be set deliberately, not inherited from a default — until set, R4 is aspirational at that boundary.
-- Hand-kept representations of a concept are checked against this rule by review until a check exists — the obligation [004](<https://aureliusenterprise.github.io/main/architecture/adr/004-one-shared-domain-model/index.md>) already carries. Storage sinks configured not to follow concept changes are deliberate; keeping table and concept in step is then a named migration task.
+- Hand-kept representations of a concept are checked against this rule by review until a check exists — the obligation [004](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/004-one-shared-domain-model/index.md>) already carries. Storage sinks configured not to follow concept changes are deliberate; keeping table and concept in step is then a named migration task.
 - The period an old version runs alongside a new one is named by the concept's owner at the time of the break, not later.
-- Dependent set — records that lean on this rule without restating it: [027](<https://aureliusenterprise.github.io/main/architecture/adr/027-every-stream-carries-a-stated-delivery-guarantee/index.md>) (how a stream behaves), [030](<https://aureliusenterprise.github.io/main/architecture/adr/030-interfaces-between-parts-are-verified-not-assumed/index.md>) (interfaces verified against this rule), [032](<https://aureliusenterprise.github.io/main/architecture/adr/032-shared-streams-are-named-by-a-declared-convention/index.md>) (the name a breaking change travels under). If this record is superseded, those three are the set to re-check.
+- Dependent set — records that lean on this rule without restating it: [027](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/027-every-stream-carries-a-stated-delivery-guarantee/index.md>) (how a stream behaves), [030](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/030-interfaces-between-parts-are-verified-not-assumed/index.md>) (interfaces verified against this rule), [032](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/032-shared-streams-are-named-by-a-declared-convention/index.md>) (the name a breaking change travels under). If this record is superseded, those three are the set to re-check.
 
 > [!NOTE]
 >

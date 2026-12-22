@@ -24,7 +24,7 @@
 - **Trust.** A tenant trusts the operator organization unless it is deployed without that trust, or withdraws it later. While a tenant trusts them, the operators are members of its organization with read access only, so they read it by signing in to it, as its own users do. A tenant that does not trust the operators is closed to them through the API.
 - **Read-only, whatever is configured.** Through the API, an operator never holds more than read access in another tenant, even if the identity provider grants more.
 
-Tenancy is off by default. While it is off, the catalogue answers exactly as Apache Atlas does ([ADR 046](<https://aureliusenterprise.github.io/main/architecture/adr/046-the-catalogue-keeps-its-public-contract/index.md>)). Once it is on, the tenant and the roles come only from the token's claims, never from a header, a path or a parameter that the caller could choose.
+Tenancy is off by default. While it is off, the catalogue answers exactly as Apache Atlas does ([ADR 046](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/046-the-catalogue-keeps-its-public-contract/index.md>)). Once it is on, the tenant and the roles come only from the token's claims, never from a header, a path or a parameter that the caller could choose.
 
 Sharp edges:
 
@@ -76,7 +76,7 @@ The identity provider already manages organizations. It records who belongs to w
 
   - Isolation holds by construction: a request reaches only its tenant's indices, so no query can forget a filter.
   - Removing a tenant drops its indices.
-  - The identity provider stays the one place that says who belongs to which tenant with which rights, as [ADR 038](<https://aureliusenterprise.github.io/main/architecture/adr/038-what-a-person-may-do-is-decided-in-one-place-apart-from-who-they-are/index.md>) asks. Operator trust is membership like any other, so the server needs no second table of who may read what.
+  - The identity provider stays the one place that says who belongs to which tenant with which rights, as [ADR 038](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/038-what-a-person-may-do-is-decided-in-one-place-apart-from-who-they-are/index.md>) asks. Operator trust is membership like any other, so the server needs no second table of who may read what.
   - A single-tenant deployment turns tenancy on without moving its data.
 - **Negative:**
 

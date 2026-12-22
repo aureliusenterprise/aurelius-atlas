@@ -12,7 +12,7 @@ The checks that block a change are exactly the checks about the change itself. F
 
 **The line is causation, not severity.** A person is answerable at merge time for what their change did; the organisation is answerable on a cadence for the condition of everything it already ships. An advisory finding is not ignored — it is evidence for the review that consumes it — and a finding may be **promoted to blocking** when the organisation decides to hold changes to it.
 
-This record settles which findings block a change; where the gate is defined is decided elsewhere ([014](<https://aureliusenterprise.github.io/main/architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/index.md>)).
+This record settles which findings block a change; where the gate is defined is decided elsewhere ([014](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/index.md>)).
 
 ## Context
 

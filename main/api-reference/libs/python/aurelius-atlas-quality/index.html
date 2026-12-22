@@ -1,4 +1,6 @@
 
+
+
 <!doctype html>
 <html lang="en" class="no-js">
   <head>
@@ -8,7 +10,8 @@
       
       
       
-        <link rel="canonical" href="https://aureliusenterprise.github.io/main/api-reference/libs/python/aurelius-atlas-quality/">
+        <link rel="canonical" href="https://aureliusenterprise.github.io/aurelius-atlas/main/api-reference/libs/python/aurelius-atlas-quality/">
+      
       
       
         <link rel="describedby" href="../../../../llms.txt">
@@ -27,7 +30,7 @@
       
       
       <link rel="icon" href="../../../../assets/favicon.ico">
-      <meta name="generator" content="zensical-0.0.74">
+      <meta name="generator" content="zensical-0.1.6">
     
     
       
@@ -38,12 +41,13 @@
       
         
       
-      <link rel="stylesheet" href="../../../../assets/stylesheets/classic/main.94dd801d.min.css">
+      <link rel="stylesheet" href="../../../../assets/stylesheets/classic/main.616b03a6.min.css">
       
         
           
         
         <link rel="stylesheet" href="../../../../assets/stylesheets/classic/palette.813d4b3f.min.css">
+      
       
       
 
@@ -64,7 +68,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/table.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    <script>__md_scope=new URL("../../../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
       
 
@@ -14840,7 +14844,7 @@ summary's per-dimension scores. Rules without a score (an empty frame) produce n
 
         <p>Build a rule from the attributes of an <code>m4i_data_quality</code> entity (DQ-07).</p>
 <p><code>attributes</code> may carry the entity's <code>guid</code>; it travels onto the rule and onto its documents.
-The attributes are read under the legacy names — <code>name</code>, <code>dataqualityruledimension",</code>dataqualitytype<code>,</code>dataqualityoperator<code>,</code>columnname<code>,</code>regularexpression<code>,</code>allowedvalues<code>,</code>threshold<code>— and under the new names</code>dqcheckkind<code>,</code>dqcolumn<code>, and the</code>dq<code _raw_:="&quot;raw&quot;:" class="..">-prefixed parameters. Each value is read bare or as the webapp's</code><code>` wrapper.
+The attributes are read under the legacy names — <code>name</code>, <code>dataqualityruledimension",</code>dataqualitytype<code>,</code>dataqualityoperator<code>,</code>columnname<code>,</code>regularexpression<code>,</code>allowedvalues<code>,</code>threshold<code>— and under the new names</code>dqcheckkind<code>,</code>dqcolumn<code>, and the</code>dq<code _raw_: class="..">-prefixed parameters. Each value is read bare or as the webapp's</code><code>` wrapper.
 A legacy pair maps through :data:</code>ATLAS_TO_KIND` and takes its parameters from the legacy
 attributes; a rule of the vocabulary names its kind and parameters directly.</p>
 
@@ -14848,7 +14852,7 @@ attributes; a rule of the vocabulary names its kind and parameters directly.</p>
 <p><span class="doc-section-title">Raises:</span></p>
     <ul>
         <li class="doc-section-item field-body">
-              <code><a class="autorefs autorefs-internal" title="            QualityRuleError (aurelius_atlas_quality.rule.QualityRuleError)" href="./#aurelius_atlas_quality.rule.QualityRuleError">QualityRuleError</a></code>
+              <code>QualityRuleError</code>
             –
           <div class="doc-md-description">
             <p>the entity names no kind this port knows, or a
@@ -14894,7 +14898,7 @@ DD-533); any other expression raises: the caller records it, nothing executes it
 <p><span class="doc-section-title">Raises:</span></p>
     <ul>
         <li class="doc-section-item field-body">
-              <code><a class="autorefs autorefs-internal" title="            QualityRuleError (aurelius_atlas_quality.rule.QualityRuleError)" href="./#aurelius_atlas_quality.rule.QualityRuleError">QualityRuleError</a></code>
+              <code>QualityRuleError</code>
             –
           <div class="doc-md-description">
             <p>the entity names no kind of the governance
@@ -15228,7 +15232,7 @@ matched whole, never evaluated.</p>
 <p><span class="doc-section-title">Raises:</span></p>
     <ul>
         <li class="doc-section-item field-body">
-              <code><a class="autorefs autorefs-internal" title="            QualityRuleError (aurelius_atlas_quality.rule.QualityRuleError)" href="./#aurelius_atlas_quality.rule.QualityRuleError">QualityRuleError</a></code>
+              <code>QualityRuleError</code>
             –
           <div class="doc-md-description">
             <p>no expression, or one of another shape, a mix of the two
@@ -15297,7 +15301,7 @@ summary's per-dimension scores. Rules without a score (an empty frame) produce n
 
         <p>Build a rule from the attributes of an <code>m4i_data_quality</code> entity (DQ-07).</p>
 <p><code>attributes</code> may carry the entity's <code>guid</code>; it travels onto the rule and onto its documents.
-The attributes are read under the legacy names — <code>name</code>, <code>dataqualityruledimension",</code>dataqualitytype<code>,</code>dataqualityoperator<code>,</code>columnname<code>,</code>regularexpression<code>,</code>allowedvalues<code>,</code>threshold<code>— and under the new names</code>dqcheckkind<code>,</code>dqcolumn<code>, and the</code>dq<code _raw_:="&quot;raw&quot;:" class="..">-prefixed parameters. Each value is read bare or as the webapp's</code><code>` wrapper.
+The attributes are read under the legacy names — <code>name</code>, <code>dataqualityruledimension",</code>dataqualitytype<code>,</code>dataqualityoperator<code>,</code>columnname<code>,</code>regularexpression<code>,</code>allowedvalues<code>,</code>threshold<code>— and under the new names</code>dqcheckkind<code>,</code>dqcolumn<code>, and the</code>dq<code _raw_: class="..">-prefixed parameters. Each value is read bare or as the webapp's</code><code>` wrapper.
 A legacy pair maps through :data:</code>ATLAS_TO_KIND` and takes its parameters from the legacy
 attributes; a rule of the vocabulary names its kind and parameters directly.</p>
 
@@ -15305,7 +15309,7 @@ attributes; a rule of the vocabulary names its kind and parameters directly.</p>
 <p><span class="doc-section-title">Raises:</span></p>
     <ul>
         <li class="doc-section-item field-body">
-              <code><a class="autorefs autorefs-internal" title="            QualityRuleError (aurelius_atlas_quality.rule.QualityRuleError)" href="./#aurelius_atlas_quality.rule.QualityRuleError">QualityRuleError</a></code>
+              <code>QualityRuleError</code>
             –
           <div class="doc-md-description">
             <p>the entity names no kind this port knows, or a
@@ -15351,7 +15355,7 @@ DD-533); any other expression raises: the caller records it, nothing executes it
 <p><span class="doc-section-title">Raises:</span></p>
     <ul>
         <li class="doc-section-item field-body">
-              <code><a class="autorefs autorefs-internal" title="            QualityRuleError (aurelius_atlas_quality.rule.QualityRuleError)" href="./#aurelius_atlas_quality.rule.QualityRuleError">QualityRuleError</a></code>
+              <code>QualityRuleError</code>
             –
           <div class="doc-md-description">
             <p>the entity names no kind of the governance
@@ -15467,7 +15471,7 @@ freshness kind measures ages against it; the default is now.</p>
 <p><span class="doc-section-title">Raises:</span></p>
     <ul>
         <li class="doc-section-item field-body">
-              <code><span title="polars.exceptions.ColumnNotFoundError">ColumnNotFoundError</span></code>
+              <code>ColumnNotFoundError</code>
             –
           <div class="doc-md-description">
             <p>a parameter names a column the frame does not have.</p>
@@ -15884,7 +15888,7 @@ rows the rule rejected, capped at <code>max_failed_rows</code>, so a caller can 
 <p><span class="doc-section-title">Raises:</span></p>
     <ul>
         <li class="doc-section-item field-body">
-              <code><span title="polars.exceptions.ColumnNotFoundError">ColumnNotFoundError</span></code>
+              <code>ColumnNotFoundError</code>
             –
           <div class="doc-md-description">
             <p>a parameter names a column the frame does not have.
@@ -18146,7 +18150,8 @@ dimensions. Results without a score (an empty frame) join nothing.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":"../../../..","features":["content.code.copy","navigation.indexes","navigation.instant","navigation.instant.progress","navigation.path","navigation.sections","navigation.tabs","search.highlight"],"redirect":null,"search":"../../../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":{"alias":true,"provider":"mike"}}</script>
     
     
-      <script src="../../../../assets/javascripts/bundle.d31f0ffa.min.js"></script>
+      <script src="../../../../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      
       
     
   </body>

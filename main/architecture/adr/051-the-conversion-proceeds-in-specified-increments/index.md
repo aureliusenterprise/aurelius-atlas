@@ -14,7 +14,7 @@ The catalogue is converted in increments: one reviewable change, one named behav
 
 ## Context
 
-- **A big-bang rewrite cannot be reviewed** — and a review that cannot be done becomes a signature without understanding ([044](<https://aureliusenterprise.github.io/main/architecture/adr/044-every-change-carries-two-human-signatures/index.md>)).
+- **A big-bang rewrite cannot be reviewed** — and a review that cannot be done becomes a signature without understanding ([044](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/044-every-change-carries-two-human-signatures/index.md>)).
 - **The old system is large** and its behaviour is spread over many classes.
 - **Without a stated scope per change**, reviewers cannot tell an omission from a decision, and the project cannot tell how far it has come.
 
@@ -50,7 +50,7 @@ Any acceptable arrangement must deliver:
 
 ### Watch
 
-- The roadmap, specification template, and design log live in [the conversion ledger](<https://aureliusenterprise.github.io/main/architecture/conversion/index.md>); the pull request template asks for the increment and the records it touches.
+- The roadmap, specification template, and design log live in [the conversion ledger](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/conversion/index.md>); the pull request template asks for the increment and the records it touches.
 
 > [!NOTE]
 >

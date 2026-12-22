@@ -1,6 +1,6 @@
 # 049\. Every function and every specified rule is traceable to a test, and the trace is published
 
-- **Status:** Superseded by [056](<https://aureliusenterprise.github.io/main/architecture/adr/056-behaviour-is-proven-by-executed-tests-not-by-a-trace-gate/index.md>)
+- **Status:** Superseded by [056](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/056-behaviour-is-proven-by-executed-tests-not-by-a-trace-gate/index.md>)
 - **Date:** 2026-10-24
 - **Deciders:** Aurelius Enterprise
 
@@ -14,7 +14,7 @@ Every public function and every specified rule must be named by a test, and the 
 
 ## Context
 
-The conversion produces a large amount of new code in a short time, much of it with machine assistance, and every change carries two human signatures ([044](<https://aureliusenterprise.github.io/main/architecture/adr/044-every-change-carries-two-human-signatures/index.md>)).
+The conversion produces a large amount of new code in a short time, much of it with machine assistance, and every change carries two human signatures ([044](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/044-every-change-carries-two-human-signatures/index.md>)).
 
 - **Reviewers need to see what a change proves, not only what it contains.** A signature is only as good as the evidence in front of it.
 - **Line coverage is not this.** It says that code ran during a test, not that any test meant to check it — and it says nothing about whether the specified rules were checked.
@@ -58,4 +58,4 @@ Any acceptable arrangement must deliver:
 >
 > **Doesn't a declaration-only marker invite gaming?**
 >
-> It does — the record accepts that openly: the check proves a test *names* the function, not that the test is strong. Test quality stays a review judgement (R1, [044](<https://aureliusenterprise.github.io/main/architecture/adr/044-every-change-carries-two-human-signatures/index.md>)). The marker's job is to make silence impossible: an untested function is visible as an absence, which line coverage hides.
+> It does — the record accepts that openly: the check proves a test *names* the function, not that the test is strong. Test quality stays a review judgement (R1, [044](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/044-every-change-carries-two-human-signatures/index.md>)). The marker's job is to make silence impossible: an untested function is visible as an absence, which line coverage hides.

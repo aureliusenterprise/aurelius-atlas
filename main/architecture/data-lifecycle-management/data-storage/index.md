@@ -1,6 +1,6 @@
 # Data Storage
 
-All catalogue data lives in one search store. It is the system of record and the search index at once ([ADR 047](<https://aureliusenterprise.github.io/main/architecture/adr/047-one-search-store-is-the-system-of-record/index.md>)). There is no graph database, relational store, or separate index to keep in step. The current implementation is Elasticsearch 9, reached through the store library. Its knobs and mechanics are in the [store's design documentation](<https://aureliusenterprise.github.io/main/api-reference/libs/python/aurelius-atlas-store-es/index.md>).
+All catalogue data lives in one search store. It is the system of record and the search index at once ([ADR 047](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/047-one-search-store-is-the-system-of-record/index.md>)). There is no graph database, relational store, or separate index to keep in step. The current implementation is Elasticsearch 9, reached through the store library. Its knobs and mechanics are in the [store's design documentation](<https://aureliusenterprise.github.io/aurelius-atlas/main/api-reference/libs/python/aurelius-atlas-store-es/index.md>).
 
 > [!NOTE]
 >
@@ -24,11 +24,11 @@ The store gives the catalogue the three guarantees its graph database gave Atlas
 - **A write of several entries succeeds or fails as a whole**, also when a server dies part-way: a journal lets the next start undo what was left half done. While a write is in flight, another reader can see part of it (`DD-046` (the record: `libs/python/aurelius-atlas-core/specs/2-2-entity-store/design.md`), DV-16).
 - **Concurrent changes are detected, not lost.** A change is written only over the version it was read in (`DD-047` (the record: `libs/python/aurelius-atlas-core/specs/2-2-entity-store/design.md`)).
 
-The concrete indices, mappings and write steps are the [core library's design documentation](<https://aureliusenterprise.github.io/main/api-reference/libs/python/aurelius-atlas-core/index.md>).
+The concrete indices, mappings and write steps are the [core library's design documentation](<https://aureliusenterprise.github.io/aurelius-atlas/main/api-reference/libs/python/aurelius-atlas-core/index.md>).
 
 ## Rules that bind storage
 
-- Schema changes go by recorded migration, data moved rather than replaced ([ADR 023](<https://aureliusenterprise.github.io/main/architecture/adr/023-storage-schema-changes-by-recorded-migration/index.md>)).
-- Data has a stated lifetime the system enforces. Purged data is gone ([ADR 025](<https://aureliusenterprise.github.io/main/architecture/adr/025-data-has-a-stated-lifetime/index.md>), delete semantics in 2.5).
-- Recovery is from a named snapshot ([ADR 026](<https://aureliusenterprise.github.io/main/architecture/adr/026-the-system-can-be-brought-back-from-a-named-snapshot/index.md>), snapshots in 6.4).
-- Encryption in transit is TLS with verification ([data encryption](<https://aureliusenterprise.github.io/main/architecture/platform/security/data-encryption/index.md>)). At rest belongs to the deployment.
+- Schema changes go by recorded migration, data moved rather than replaced ([ADR 023](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/023-storage-schema-changes-by-recorded-migration/index.md>)).
+- Data has a stated lifetime the system enforces. Purged data is gone ([ADR 025](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/025-data-has-a-stated-lifetime/index.md>), delete semantics in 2.5).
+- Recovery is from a named snapshot ([ADR 026](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/026-the-system-can-be-brought-back-from-a-named-snapshot/index.md>), snapshots in 6.4).
+- Encryption in transit is TLS with verification ([data encryption](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/security/data-encryption/index.md>)). At rest belongs to the deployment.

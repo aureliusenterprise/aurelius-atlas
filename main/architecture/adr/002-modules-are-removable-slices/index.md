@@ -16,11 +16,11 @@ Every module is spine (always stays) or an optional capability that leaves as a 
 >
 > **What is the spine today?**
 >
-> The spine is listed in the root `AGENTS.md`: the server, dashboard, store, parity, and trace projects, the dev infrastructure, and the template's example apps — which stay in the spine until increment 6.4 retires them as their own slice (`DD-019` (the record: `apps/aurelius-atlas-server/specs/0-6-dashboards/design.md`)). The template's Kafka streaming and AWS Lambda slices and its Java tooling were the first capabilities to leave this way ([050](<https://aureliusenterprise.github.io/main/architecture/adr/050-the-system-carries-only-what-the-catalogue-needs/index.md>)).
+> The spine is listed in the root `AGENTS.md`: the server, dashboard, store, parity, and trace projects, the dev infrastructure, and the template's example apps — which stay in the spine until increment 6.4 retires them as their own slice (`DD-019` (the record: `apps/aurelius-atlas-server/specs/0-6-dashboards/design.md`)). The template's Kafka streaming and AWS Lambda slices and its Java tooling were the first capabilities to leave this way ([050](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/050-the-system-carries-only-what-the-catalogue-needs/index.md>)).
 
 ## Context
 
-The repository holds a complete business system, built by one team, with nothing being removed today. It is also meant to be read and reused as a whole — the reason it lives in one repository ([001](<https://aureliusenterprise.github.io/main/architecture/adr/001-single-monorepo/index.md>)) — and work taken from it takes a subset: a form-driven service has no use for a streaming pipeline; a serverless team's infrastructure needs differ from a long-lived-services team's.
+The repository holds a complete business system, built by one team, with nothing being removed today. It is also meant to be read and reused as a whole — the reason it lives in one repository ([001](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/001-single-monorepo/index.md>)) — and work taken from it takes a subset: a form-driven service has no use for a streaming pipeline; a serverless team's infrastructure needs differ from a long-lived-services team's.
 
 The tension: the more capabilities the system demonstrates, the more useful it is as a reference — and the more a reader must sift to find their part.
 
@@ -68,6 +68,6 @@ Any acceptable arrangement must deliver:
 
 ### Watch
 
-- Nothing in the build enforces the boundaries: the rule holds because the repository makes each capability's parts easy to see — which depends on every project documenting itself ([003](<https://aureliusenterprise.github.io/main/architecture/adr/003-every-project-documents-itself/index.md>)).
+- Nothing in the build enforces the boundaries: the rule holds because the repository makes each capability's parts easy to see — which depends on every project documenting itself ([003](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/003-every-project-documents-itself/index.md>)).
 - Infrastructure shared by several capabilities is owned by the capability whose directory holds it, stated in that capability's own documentation, where a remover reads it.
 - A part belongs to its capability by sitting in its directories **and** being listed in its documentation; a part that is neither is invisible to a removal sweep — a defect in that documentation, not bad luck.

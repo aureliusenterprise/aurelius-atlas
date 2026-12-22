@@ -18,7 +18,7 @@ The mechanism does not exist yet — today a schema is created automatically onl
 
 Business data outlives the release that wrote it. The stored concepts keep changing — a field added, a meaning split, a table divided — and each change must meet data that already exists. That meeting is where storage differs from every other artifact: **code can be replaced, but rows persist**, and the rows in one environment are not the rows in another.
 
-The system releases as one versioned whole ([019](<https://aureliusenterprise.github.io/main/architecture/adr/019-the-system-releases-as-one-versioned-whole/index.md>)), so every release implicitly answers "what does the database behind this version look like?" Today a startup routine answers it: create tables where missing, do nothing where they exist — an answer that is correct exactly once, on an empty database.
+The system releases as one versioned whole ([019](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/019-the-system-releases-as-one-versioned-whole/index.md>)), so every release implicitly answers "what does the database behind this version look like?" Today a startup routine answers it: create tables where missing, do nothing where they exist — an answer that is correct exactly once, on an empty database.
 
 The de-facto procedure since then is **drop and recreate**: acceptable while every database is a throwaway, unacceptable the first time a database holds anything the business wants to keep.
 
@@ -65,7 +65,7 @@ Any acceptable arrangement must deliver:
 - The dormant tooling is evidence of intent, not of a decision: activating it, or replacing it with a mechanism that fits the stacks actually in use, is this record's first act on acceptance.
 - Drop-and-recreate stays legitimate for throwaway development databases and must be **named as the exception wherever documented** — visibly the exception, not the mechanism.
 - Backfills, dual writes, the period where two shapes coexist: change-management questions this record makes possible but does not answer.
-- The schema this record protects is what the retention rule ([025](<https://aureliusenterprise.github.io/main/architecture/adr/025-data-has-a-stated-lifetime/index.md>)) and recovery rule ([026](<https://aureliusenterprise.github.io/main/architecture/adr/026-the-system-can-be-brought-back-from-a-named-snapshot/index.md>)) later land on — a recorded migration path is a precondition for both.
+- The schema this record protects is what the retention rule ([025](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/025-data-has-a-stated-lifetime/index.md>)) and recovery rule ([026](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/026-the-system-can-be-brought-back-from-a-named-snapshot/index.md>)) later land on — a recorded migration path is a precondition for both.
 
 > [!NOTE]
 >

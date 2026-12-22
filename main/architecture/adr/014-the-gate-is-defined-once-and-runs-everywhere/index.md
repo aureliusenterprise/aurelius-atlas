@@ -12,7 +12,7 @@ The checks that gate a change are defined in exactly one runnable place, and the
 
 **A rule cannot exist in one moment and not the other.** Adding a rule is a single edit effective at both. Checks too expensive for the everyday moment (full suites, builds) run in the pipeline and are **named as pipeline-only**, not absent from the local gate with no mention of why.
 
-This record settles where the gate is written and how often it runs; which findings it blocks is decided elsewhere ([015](<https://aureliusenterprise.github.io/main/architecture/adr/015-a-change-answers-for-what-it-caused/index.md>)).
+This record settles where the gate is written and how often it runs; which findings it blocks is decided elsewhere ([015](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/015-a-change-answers-for-what-it-caused/index.md>)).
 
 ## Context
 
@@ -57,7 +57,7 @@ Any acceptable arrangement must deliver:
 
 ### What it costs
 
-- The gate must run wherever people work, so its tooling must exist on every machine — a dependency on the versioned development environment ([011](<https://aureliusenterprise.github.io/main/architecture/adr/011-the-development-environment-is-a-versioned-artifact/index.md>)), not on what a machine happens to have.
+- The gate must run wherever people work, so its tooling must exist on every machine — a dependency on the versioned development environment ([011](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/011-the-development-environment-is-a-versioned-artifact/index.md>)), not on what a machine happens to have.
 - The gate must stay fast enough to run before every commit, or people start bypassing it. **Gate runtime is a constraint to defend.**
 
 ### Watch

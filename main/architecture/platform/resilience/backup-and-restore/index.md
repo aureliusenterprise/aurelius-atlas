@@ -1,6 +1,6 @@
-# Backup &amp; Restore
+# Backup & Restore
 
-What is backed up, how often, how long it is kept, and how a snapshot comes back ([ADR 026](<https://aureliusenterprise.github.io/main/architecture/adr/026-the-system-can-be-brought-back-from-a-named-snapshot/index.md>)). The rules are those of increment 6.4e (SNP-01 to SNP-07).
+What is backed up, how often, how long it is kept, and how a snapshot comes back ([ADR 026](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/026-the-system-can-be-brought-back-from-a-named-snapshot/index.md>)). The rules are those of increment 6.4e (SNP-01 to SNP-07).
 
 ## What is backed up
 
@@ -13,7 +13,7 @@ What is backed up, how often, how long it is kept, and how a snapshot comes back
 
 The catalogue snapshot holds every index of the server, `aurelius-atlas-*`: the entities, relationships, classifications, type definitions, glossaries, audits, stored metrics and the write journal. It does not hold the cluster's global state (its users, templates and settings), which the chart sets.
 
-The signals are kept days, not years ([Data Archiving](<https://aureliusenterprise.github.io/main/architecture/data-lifecycle-management/data-archiving/index.md>)), and nothing reads them for the catalogue's sake: losing them loses history, never data. Keycloak's users were the gap (finding FND-002): a cluster whose users live in Keycloak, not in a federated directory, must back up Keycloak's database. The chart does that with a daily `pg_dump` ([How Keycloak's database is backed up](<#how-keycloaks-database-is-backed-up>)). The probe that measured the gap, and what survived it, are in [What a Keycloak restore keeps](<#what-a-keycloak-restore-keeps-and-what-it-loses>).
+The signals are kept days, not years ([Data Archiving](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/data-lifecycle-management/data-archiving/index.md>)), and nothing reads them for the catalogue's sake: losing them loses history, never data. Keycloak's users were the gap (finding FND-002): a cluster whose users live in Keycloak, not in a federated directory, must back up Keycloak's database. The chart does that with a daily `pg_dump` ([How Keycloak's database is backed up](<#how-keycloaks-database-is-backed-up>)). The probe that measured the gap, and what survived it, are in [What a Keycloak restore keeps](<#what-a-keycloak-restore-keeps-and-what-it-loses>).
 
 ## How the snapshots are taken
 
@@ -46,7 +46,7 @@ Each run writes `/backups/keycloak-<timestamp>.sql.gz` on its own claim, apart f
 
 ## How a failure is noticed
 
-The server reads the policy's outcome every 15 minutes and logs a failed run as an error. The alert rule "Snapshot overdue" fires when the last success is more than two hours old ([Alerting](<https://aureliusenterprise.github.io/main/architecture/platform/observability/alerting/index.md>)). The usual causes are a full snapshots claim, the store red, or the policy deleted by hand. The error names it. A server restart puts a deleted policy back.
+The server reads the policy's outcome every 15 minutes and logs a failed run as an error. The alert rule "Snapshot overdue" fires when the last success is more than two hours old ([Alerting](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/observability/alerting/index.md>)). The usual causes are a full snapshots claim, the store red, or the policy deleted by hand. The error names it. A server restart puts a deleted policy back.
 
 The Keycloak dump reports itself the same way, at its own scale (CHT-144/145, DD-938). Each successful run writes one row into the dumped database, and the Keycloak metrics puller exports it as a gauge, the same shape as the snapshot gauge. The rule "Keycloak backup overdue" fires when the newest dump is more than two days old, two missed daily runs. The backup CronJob cannot report this itself: a job that runs once a day is silent the rest of the day. The general "Part silent" rule will fire every night.
 
@@ -94,7 +94,7 @@ kubectl -n atlas exec deploy/atlas-server -- python -m aurelius_atlas_server.sna
 
 ### Into a new cluster
 
-When the store's volumes are lost but the snapshots claim is not, install the release with the snapshots claim bound to the old volume (its `PersistentVolume`, by `volumeName` or a pre-created claim of the same name), at `atlas-server.replicaCount=0`. Then run steps 2 and 3. The restore registers the repository on the new store itself. [Disaster Recovery](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/disaster-recovery/index.md>) covers the loss of the cluster.
+When the store's volumes are lost but the snapshots claim is not, install the release with the snapshots claim bound to the old volume (its `PersistentVolume`, by `volumeName` or a pre-created claim of the same name), at `atlas-server.replicaCount=0`. Then run steps 2 and 3. The restore registers the repository on the new store itself. [Disaster Recovery](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/resilience/disaster-recovery/index.md>) covers the loss of the cluster.
 
 ### The Keycloak database
 
@@ -156,7 +156,7 @@ Never register the same repository as writable on two running clusters. Both wri
 >
 > The snapshot restores the catalogue, not Keycloak. Bring the people back by restoring the newest `atlas-keycloak-db-backup` dump into the new Keycloak database, or the users the realm file does not name cannot sign in.
 
-A recovery rebuilds Keycloak from the realm file on a new database. Keycloak writes what the file declares, then skips a realm that already exists. A new cluster has an empty database, imports the file, and keeps only what the file names. Anything a person made in the running console lives in Keycloak's database, which the restore brings back only from a database dump (the table below was measured before the chart had one). The gap is finding FND-002, and its plan of record is the [Atlas findings plan](<https://aureliusenterprise.github.io/main/architecture/platform/remediation-high-findings/index.md>).
+A recovery rebuilds Keycloak from the realm file on a new database. Keycloak writes what the file declares, then skips a realm that already exists. A new cluster has an empty database, imports the file, and keeps only what the file names. Anything a person made in the running console lives in Keycloak's database, which the restore brings back only from a database dump (the table below was measured before the chart had one). The gap is finding FND-002, and its plan of record is the [Atlas findings plan](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/remediation-high-findings/index.md>).
 
 The table below is the answer of a probe run on 2026-11-30 against the development Keycloak and its bundled Postgres. The probe made a realm user, set a password, and put the user in a realm group that no realm file names. It then deleted the Postgres volume and started Keycloak again, which is what a restore into a new cluster does.
 

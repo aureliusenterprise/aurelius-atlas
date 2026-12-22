@@ -6,7 +6,7 @@ This guide takes you from a running Aurelius Atlas stack to one dataset page in 
 >
 > **Before you start**
 >
-> You need a running stack and one person who can read the catalogue. The [Standalone Server](<https://aureliusenterprise.github.io/main/user-guide/standalone-server/index.md>) page starts the stack on your machine and owns the addresses, the certificates, and how to make a person. If your organization already runs Atlas, skip to [Sign in](<#sign-in>) and use the address your operator gives you.
+> You need a running stack and one person who can read the catalogue. The [Standalone Server](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/standalone-server/index.md>) page starts the stack on your machine and owns the addresses, the certificates, and how to make a person. If your organization already runs Atlas, skip to [Sign in](<#sign-in>) and use the address your operator gives you.
 
 ## Import the sample
 
@@ -34,11 +34,11 @@ The webapp has no sign-in button. When you open it while signed out, it sends yo
 1. Open [https://localhost:9000/](<https://localhost:9000/>) in your browser. The certificate is the development CA's, so the browser asks you to accept it once for `localhost:9000`.
 2. Sign in as a person who can read the catalogue:
 
-   - With tenancy on, sign in as `demo_steward`. Its password is `DEMO_USER_STEWARD_PASSWORD` in `infra/keycloak/.env`. See [Add a Tenant to the Standalone Server](<https://aureliusenterprise.github.io/main/user-guide/standalone-tenants/index.md>).
-   - Without tenancy, the stack ships only the platform operator, who cannot read the catalogue. Follow the bring-your-own-user steps in [Standalone Server](<https://aureliusenterprise.github.io/main/user-guide/standalone-server/index.md>) to add a person and give it the `atlas-read` role.
-3. You arrive on the **Getting started** screen. It holds one search box at the top and three cards: **Business context**, **Technical context**, and **Data governance organization**. Each card asks for a keyword and has a green button that lists records for that card. [Find data](<https://aureliusenterprise.github.io/main/user-guide/find-data/#the-three-starting-points>) says what each button lists.
+   - With tenancy on, sign in as `demo_steward`. Its password is `DEMO_USER_STEWARD_PASSWORD` in `infra/keycloak/.env`. See [Add a Tenant to the Standalone Server](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/standalone-tenants/index.md>).
+   - Without tenancy, the stack ships only the platform operator, who cannot read the catalogue. Follow the bring-your-own-user steps in [Standalone Server](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/standalone-server/index.md>) to add a person and give it the `atlas-read` role.
+3. You arrive on the **Getting started** screen. It holds one search box at the top and three cards: **Business context**, **Technical context**, and **Data governance organization**. Each card asks for a keyword and has a green button that lists records for that card. [Find data](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/find-data/index.md#the-three-starting-points>) says what each button lists.
 
-   ![The Getting started screen.](<https://aureliusenterprise.github.io/main/assets/user-guide/landing.png>)
+   ![The Getting started screen.](<https://aureliusenterprise.github.io/aurelius-atlas/main/assets/user-guide/landing.png>)
 
 ## Find one dataset
 
@@ -73,12 +73,12 @@ You are done with the quick start. The next pages of the guide take each of thes
 
 | What you want to do | Page |
 | --- | --- |
-| Search well: words, meaning, both, facets | [Find data](<https://aureliusenterprise.github.io/main/user-guide/find-data/index.md>) |
-| Read any record: layout, sections, people | [Understand data](<https://aureliusenterprise.github.io/main/user-guide/understand-data/index.md>) |
-| See what a change affects | [Follow lineage](<https://aureliusenterprise.github.io/main/user-guide/follow-lineage/index.md>) |
-| Trust a record, and see why not | [Check data quality](<https://aureliusenterprise.github.io/main/user-guide/check-data-quality/index.md>) |
-| Write the check behind a score | [Write quality rules](<https://aureliusenterprise.github.io/main/user-guide/write-quality-rules/index.md>) |
-| Change a record, or make a new one | [Change data](<https://aureliusenterprise.github.io/main/user-guide/change-data/index.md>) |
-| Choose language, search mode, theme | [Settings and alerts](<https://aureliusenterprise.github.io/main/user-guide/settings-and-alerts/index.md>) |
+| Search well: words, meaning, both, facets | [Find data](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/find-data/index.md>) |
+| Read any record: layout, sections, people | [Understand data](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/understand-data/index.md>) |
+| See what a change affects | [Follow lineage](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/follow-lineage/index.md>) |
+| Trust a record, and see why not | [Check data quality](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/check-data-quality/index.md>) |
+| Write the check behind a score | [Write quality rules](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/write-quality-rules/index.md>) |
+| Change a record, or make a new one | [Change data](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/change-data/index.md>) |
+| Choose language, search mode, theme | [Settings and alerts](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/settings-and-alerts/index.md>) |
 
 The **Create new entity** button is the plus icon at the right end of the search band. It appears only for a person who can write. Use `demo_steward`, or a person with the `atlas-write` role, to try it.

@@ -1,12 +1,12 @@
 # Add a Tenant to the Standalone Server
 
-This page adds a tenant, a customer or department with its own catalogue and its own people, to a running [Standalone Server](<https://aureliusenterprise.github.io/main/user-guide/standalone-server/index.md>) with tenancy on. One command does it: `docker/bin/tenant.sh` makes the tenant, its people and, if you name one, its sample catalogue. You edit no file. The tenant and its people live in the store and in Keycloak, which the stack keeps across restarts until `down -v` (15.7). The example tenant is `globex`. Replace it with yours throughout.
+This page adds a tenant, a customer or department with its own catalogue and its own people, to a running [Standalone Server](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/standalone-server/index.md>) with tenancy on. One command does it: `docker/bin/tenant.sh` makes the tenant, its people and, if you name one, its sample catalogue. You edit no file. The tenant and its people live in the store and in Keycloak, which the stack keeps across restarts until `down -v` (15.7). The example tenant is `globex`. Replace it with yours throughout.
 
 > [!NOTE]
 >
 > **Before you start**
 >
-> - The stack runs with tenancy, as the [Tenants](<https://aureliusenterprise.github.io/main/user-guide/standalone-server/#tenants>) section starts it: `ATLAS_TENANCY_ENABLED=true`.
+> - The stack runs with tenancy, as the [Tenants](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/standalone-server/index.md#tenants>) section starts it: `ATLAS_TENANCY_ENABLED=true`.
 > - All commands run from the repository root, or from the root of a release bundle.
 
 ## Choose the alias

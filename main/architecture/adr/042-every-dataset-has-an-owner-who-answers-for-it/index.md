@@ -16,20 +16,20 @@ Until this record is accepted, a dataset with more than one writer has no answer
 
 The system keeps data in places with different lives: business rows in stores, operational signals in their own stores. Each raises the same quiet question — **who answers for this?** — and today the answer is nowhere written.
 
-The question stopped being theoretical the moment one store grew a second hand. The record's founding example — the database the API writes and the event sink also writes — travelled with the streaming slice ([050](<https://aureliusenterprise.github.io/main/architecture/adr/050-the-system-carries-only-what-the-catalogue-needs/index.md>)), but the shape it exposed is permanent: **one store, several hands, each shaped by a different part's needs.** A change to what a row means is a change to what the other hand stores, and neither part's tests can see the other's assumption.
+The question stopped being theoretical the moment one store grew a second hand. The record's founding example — the database the API writes and the event sink also writes — travelled with the streaming slice ([050](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/050-the-system-carries-only-what-the-catalogue-needs/index.md>)), but the shape it exposed is permanent: **one store, several hands, each shaped by a different part's needs.** A change to what a row means is a change to what the other hand stores, and neither part's tests can see the other's assumption.
 
 > [!NOTE]
 >
 > **The founding example, and why the shape outlives it**
 >
-> The example — one database written by both an API and an event sink — arrived with the streaming slice and left with it ([050](<https://aureliusenterprise.github.io/main/architecture/adr/050-the-system-carries-only-what-the-catalogue-needs/index.md>)). The lesson did not: any store with two writers has it. The catalogue's own audit writer and entity store meet the same shape when increment 3.5 lands, so the ownership question the record answers is not a leftover of the slice.
+> The example — one database written by both an API and an event sink — arrived with the streaming slice and left with it ([050](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/050-the-system-carries-only-what-the-catalogue-needs/index.md>)). The lesson did not: any store with two writers has it. The catalogue's own audit writer and entity store meet the same shape when increment 3.5 lands, so the ownership question the record answers is not a leftover of the slice.
 
 Two records meet at this gap and stop short of it:
 
-- The migration record ([023](<https://aureliusenterprise.github.io/main/architecture/adr/023-storage-schema-changes-by-recorded-migration/index.md>)) decides how a schema changes; **it cannot decide who says yes.**
-- The shared-concept record ([004](<https://aureliusenterprise.github.io/main/architecture/adr/004-one-shared-domain-model/index.md>)) decides a concept has one canonical definition; it does not decide who answers when two parts want the definition to bend.
+- The migration record ([023](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/023-storage-schema-changes-by-recorded-migration/index.md>)) decides how a schema changes; **it cannot decide who says yes.**
+- The shared-concept record ([004](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/004-one-shared-domain-model/index.md>)) decides a concept has one canonical definition; it does not decide who answers when two parts want the definition to bend.
 
-The softer costs are real. A person asking "can we trust this number?" has no one to ask. A dataset nobody owns is a dataset nobody notices decaying, and its lifetime question ([025](<https://aureliusenterprise.github.io/main/architecture/adr/025-data-has-a-stated-lifetime/index.md>)) has no one to answer it in practice. When a dataset is retired, nobody can say what still reads it.
+The softer costs are real. A person asking "can we trust this number?" has no one to ask. A dataset nobody owns is a dataset nobody notices decaying, and its lifetime question ([025](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/025-data-has-a-stated-lifetime/index.md>)) has no one to answer it in practice. When a dataset is retired, nobody can say what still reads it.
 
 **The force is not team size** — even one team hands over: new joiners, agents working from the codebase, future reviewers all ask "who cares about this table?" and today the codebase does not say.
 
@@ -62,7 +62,7 @@ Any acceptable arrangement must deliver:
 
 - Questions about data have an address (R1, R5).
 - The shared store's multi-writer problem gets an arbiter instead of a race (R2).
-- The lifetime and quality questions finally have someone to answer them — [025](<https://aureliusenterprise.github.io/main/architecture/adr/025-data-has-a-stated-lifetime/index.md>) assumes this record supplies.
+- The lifetime and quality questions finally have someone to answer them — [025](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/025-data-has-a-stated-lifetime/index.md>) assumes this record supplies.
 - A new joiner or agent learns who cares about a table without asking (R4, R5).
 
 ### What it costs
@@ -74,7 +74,7 @@ Any acceptable arrangement must deliver:
 ### Watch
 
 - The mechanism — where the dataset-and-owner list lives, how a change proves the owner's approval — **must be named at acceptance, not deferred.**
-- The division of labour: [023](<https://aureliusenterprise.github.io/main/architecture/adr/023-storage-schema-changes-by-recorded-migration/index.md>) decides how a schema changes and this record decides who says yes; [004](<https://aureliusenterprise.github.io/main/architecture/adr/004-one-shared-domain-model/index.md>) decides what a concept means and this record supplies the role that answers when meanings are contested; [025](<https://aureliusenterprise.github.io/main/architecture/adr/025-data-has-a-stated-lifetime/index.md>) needs an owner per kind of data to state its numbers, and this record is where that owner comes from.
+- The division of labour: [023](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/023-storage-schema-changes-by-recorded-migration/index.md>) decides how a schema changes and this record decides who says yes; [004](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/004-one-shared-domain-model/index.md>) decides what a concept means and this record supplies the role that answers when meanings are contested; [025](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/025-data-has-a-stated-lifetime/index.md>) needs an owner per kind of data to state its numbers, and this record is where that owner comes from.
 - The placeholder pages on data-governance roles and the data dictionary remain headings until acceptance; the lineage and compliance questions under the same section lean on this record's substrate and should not be framed before it.
 
 > [!NOTE]

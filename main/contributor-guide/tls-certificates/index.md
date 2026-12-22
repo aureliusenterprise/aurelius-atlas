@@ -1,6 +1,6 @@
 # TLS Certificates
 
-This page explains how local TLS material is declared, issued, and cleaned up in this repository. The architecture rule is that every path uses TLS with verification, and plaintext exceptions are named. See [Data Encryption](<https://aureliusenterprise.github.io/main/architecture/platform/security/data-encryption/index.md>) and the security record [ADR 039](<https://aureliusenterprise.github.io/main/architecture/adr/039-data-is-protected-where-it-travels-and-where-it-rests/index.md>). This page gives the practical steps.
+This page explains how local TLS material is declared, issued, and cleaned up in this repository. The architecture rule is that every path uses TLS with verification, and plaintext exceptions are named. See [Data Encryption](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/security/data-encryption/index.md>) and the security record [ADR 039](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/039-data-is-protected-where-it-travels-and-where-it-rests/index.md>). This page gives the practical steps.
 
 ## Declare: `tls.json`
 
@@ -21,8 +21,8 @@ npx nx certgen <project>    # issue this project's material into its certs/ dire
 >
 > Trust is installed, not cloned. The root CA sits in mkcert's per-machine store, where the operating system's trust machinery finds it. Committing a CA ships a trust decision. Instead, `certgen` reissues material per machine. A fresh clone becomes trusted by running `nx certgen`, not by receiving a key.
 
-- Generation is on demand: `serve` and `e2e` targets declare a `certgen` dependency, which itself depends on `decrypt`, because truststore passwords live encrypted in each project's `.env.enc` (see [Secrets Management](<https://aureliusenterprise.github.io/main/contributor-guide/secrets-management/index.md>)).
-- Service names appear in the certificates, so clients must reach services by the name in the certificate — the compose service name, not `localhost` (see [Development Environment](<https://aureliusenterprise.github.io/main/contributor-guide/development-environment/#dev-topology>)).
+- Generation is on demand: `serve` and `e2e` targets declare a `certgen` dependency, which itself depends on `decrypt`, because truststore passwords live encrypted in each project's `.env.enc` (see [Secrets Management](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/secrets-management/index.md>)).
+- Service names appear in the certificates, so clients must reach services by the name in the certificate — the compose service name, not `localhost` (see [Development Environment](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/development-environment/index.md#dev-topology>)).
 
 > [!WARNING]
 >
@@ -47,7 +47,7 @@ mkcert -uninstall             # drop the CA and its system trust entries entirel
 
 ## Named development relaxations
 
-The architecture page names the rule; these are the specific plaintext exceptions a developer sees, each accepted deliberately ([ADR 039](<https://aureliusenterprise.github.io/main/architecture/adr/039-data-is-protected-where-it-travels-and-where-it-rests/index.md>)):
+The architecture page names the rule; these are the specific plaintext exceptions a developer sees, each accepted deliberately ([ADR 039](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/039-data-is-protected-where-it-travels-and-where-it-rests/index.md>)):
 
 > [!NOTE]
 >

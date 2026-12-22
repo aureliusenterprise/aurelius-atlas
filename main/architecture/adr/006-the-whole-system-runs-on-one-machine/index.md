@@ -58,11 +58,11 @@ Any acceptable arrangement must deliver:
 
 ### What it costs
 
-- The rule constrains what may enter: every part must be startable by automation on one machine, so a hosted-only dependency needs a local stand-in — and every stand-in is a maintained artifact ([012](<https://aureliusenterprise.github.io/main/architecture/adr/012-validation-runs-against-real-services/index.md>)).
+- The rule constrains what may enter: every part must be startable by automation on one machine, so a hosted-only dependency needs a local stand-in — and every stand-in is a maintained artifact ([012](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/012-validation-runs-against-real-services/index.md>)).
 - Validating the full stack unattended costs real minutes and real money per run.
-- Confidence stops at the environment boundary; [010](<https://aureliusenterprise.github.io/main/architecture/adr/010-the-unit-validated-is-the-unit-that-ships/index.md>) names its exceptions.
+- Confidence stops at the environment boundary; [010](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/010-the-unit-validated-is-the-unit-that-ships/index.md>) names its exceptions.
 
 ### Watch
 
-- Every application needs a run target that brings up what a run needs — the obligation [005](<https://aureliusenterprise.github.io/main/architecture/adr/005-dev-infra-starts-with-the-app/index.md>) places on each app.
+- Every application needs a run target that brings up what a run needs — the obligation [005](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/005-dev-infra-starts-with-the-app/index.md>) places on each app.
 - The cost of validating on every change is bounded by validating the parts a change can reach, with the full arrangement reserved for unbounded reach — where that line sits is a pipeline decision this record does not make.

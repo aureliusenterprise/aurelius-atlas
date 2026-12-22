@@ -1,6 +1,6 @@
 # Decision: self-hosted CI runners on GKE (ARC) vs GitHub-hosted
 
-> **Status**: decided and **live** (2026-10-25): Phase 1 canary green 5/5, Phase 2 flipped (devcontainers/ci on GKE), **Phase 3 same day - Shape A**: the full CI job runs **directly in the dev container image** on atlas-dev's existing pool (no devcontainers/ci, no dind sidecar, no per-job image pull). Companion to [self-hosted-ci.md](<https://aureliusenterprise.github.io/main/architecture/self-hosted-ci/index.md>) (the as-built architecture); this doc is the **should we**, with measured numbers - kept as the decision record.
+> **Status**: decided and **live** (2026-10-25): Phase 1 canary green 5/5, Phase 2 flipped (devcontainers/ci on GKE), **Phase 3 same day - Shape A**: the full CI job runs **directly in the dev container image** on atlas-dev's existing pool (no devcontainers/ci, no dind sidecar, no per-job image pull). Companion to [self-hosted-ci.md](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/self-hosted-ci/index.md>) (the as-built architecture); this doc is the **should we**, with measured numbers - kept as the decision record.
 
 ## TL;DR
 
@@ -96,7 +96,7 @@ So ARC lands on the existing cluster: a dedicated **spot CI node pool** (tainted
 
 ## Architecture (one paragraph)
 
-ARC (`actions-runner-controller`, GitHub's official chart) turns each workflow job into an ephemeral pod. The job runs the **same pipeline, unchanged**, via `devcontainers/ci` on a per-pod privileged dind sidecar - the exact topology hosted runners use today (that's the bridge we merged: the composite action, `ci-pipeline.sh`, and the dev container need zero changes). The repo-side flip is **four variables** (`CI_RUNS_ON`, `CI_DISK_CLEANUP`, `CI_USE_ACTIONS_CACHE`, `CI_CACHE_MOUNTS`); delete them to revert. Full detail: [self-hosted-ci.md](<https://aureliusenterprise.github.io/main/architecture/self-hosted-ci/index.md>).
+ARC (`actions-runner-controller`, GitHub's official chart) turns each workflow job into an ephemeral pod. The job runs the **same pipeline, unchanged**, via `devcontainers/ci` on a per-pod privileged dind sidecar - the exact topology hosted runners use today (that's the bridge we merged: the composite action, `ci-pipeline.sh`, and the dev container need zero changes). The repo-side flip is **four variables** (`CI_RUNS_ON`, `CI_DISK_CLEANUP`, `CI_USE_ACTIONS_CACHE`, `CI_CACHE_MOUNTS`); delete them to revert. Full detail: [self-hosted-ci.md](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/self-hosted-ci/index.md>).
 
 > **Superseded by Phase 3 (Shape A, live 2026-10-25)**: the pod's job container **is** the dev container image (`atlas-ci-runner`, the `ci-runner` devcontainer feature bakes the runner binaries, the docker-in-docker feature supplies the in-image `dockerd`) - the pipeline and the developer lifecycle scripts run unchanged, directly, in the image developers use. The bridge topology above is retired: the composite action, `CI_*` variables, and the dind sidecar are deleted (git history has them); `runs-on: atlas-ci-shapea` is hard-coded in `ci.yaml` and reverting to hosted is a git revert.
 

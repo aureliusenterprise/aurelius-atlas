@@ -1,6 +1,6 @@
 # Change data
 
-You can create, edit, tag, relate, and delete a record. Your rights are checked first, and the server checks the change when it is saved. To read a record instead, see [Understand data](<https://aureliusenterprise.github.io/main/user-guide/understand-data/index.md>). The examples use the imported sample catalogue and the `demo_steward` account.
+You can create, edit, tag, relate, and delete a record. Your rights are checked first, and the server checks the change when it is saved. To read a record instead, see [Understand data](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/understand-data/index.md>). The examples use the imported sample catalogue and the `demo_steward` account.
 
 ## Who can change data
 
@@ -24,7 +24,7 @@ The webapp assigns the new record's address. You do not type one. After a save, 
 
 The drawer below is open on step 2 and waits for an entity type.
 
-![The Create new entity drawer.](<https://aureliusenterprise.github.io/main/assets/user-guide/create-entity.png>)
+![The Create new entity drawer.](<https://aureliusenterprise.github.io/aurelius-atlas/main/assets/user-guide/create-entity.png>)
 
 ## Edit a record
 
@@ -68,7 +68,7 @@ The record's page has no history view. Click the pencil to open the editor and s
 
 The list below is the History tab of the sample dataset. An entry that changed stored values carries a **Changes** button.
 
-![The History tab of the entity editor.](<https://aureliusenterprise.github.io/main/assets/user-guide/history-tab.png>)
+![The History tab of the entity editor.](<https://aureliusenterprise.github.io/aurelius-atlas/main/assets/user-guide/history-tab.png>)
 
 Each entry names what changed. Turn on **Changes** to expand the entries into tables of before and after. Sort the tables by clicking a column heading. Where a long piece of text changed, the entry shows the removed words instead of the whole paragraph.
 

@@ -8,7 +8,7 @@ The example tenant is `acme` and its client `acme-loader`. The install answers a
 >
 > **Before you start**
 >
-> - The tenant exists (see [Add a Tenant on Kubernetes](<https://aureliusenterprise.github.io/main/user-guide/kubernetes-tenants/index.md>)).
+> - The tenant exists (see [Add a Tenant on Kubernetes](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/kubernetes-tenants/index.md>)).
 > - You can sign in as Keycloak's administrator, the user of the Secret `<release>-keycloak-admin` in the `master` realm. Clients belong to the whole realm, so a tenant administrator cannot add one.
 > - Python 3.10 or later for the scripts in [`examples/`](<#the-scripts>); they need nothing else.
 
@@ -70,7 +70,7 @@ The service account `service-account-acme-loader` must be a member of the organi
 | `atlas-classifications` | create, rename and delete the classifications |
 | `atlas-admin` | administer the tenant |
 
-The admin console does not offer service-account users when you add members to an organization, so add it with [`add_client_to_tenant.py`](<https://aureliusenterprise.github.io/main/user-guide/examples/add_client_to_tenant.py>). It asks for Keycloak's administrator and password:
+The admin console does not offer service-account users when you add members to an organization, so add it with [`add_client_to_tenant.py`](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/examples/add_client_to_tenant.py>). It asks for Keycloak's administrator and password:
 
 ```
 python3 docs/user-guide/examples/add_client_to_tenant.py --client acme-loader --tenant acme \
@@ -167,6 +167,6 @@ To remove the client, delete it under **Clients**. Keycloak deletes its service 
 
 | Script | What it does |
 | --- | --- |
-| [`add_client_to_tenant.py`](<https://aureliusenterprise.github.io/main/user-guide/examples/add_client_to_tenant.py>) | makes the service account a member of the tenant |
-| [`atlas_client_login.py`](<https://aureliusenterprise.github.io/main/user-guide/examples/atlas_client_login.py>) | signs the client in, prints the token or calls a path |
-| [`atlas_check_token.py`](<https://aureliusenterprise.github.io/main/user-guide/examples/atlas_check_token.py>) | shows a token's tenant, groups and expiry, asks the server |
+| [`add_client_to_tenant.py`](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/examples/add_client_to_tenant.py>) | makes the service account a member of the tenant |
+| [`atlas_client_login.py`](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/examples/atlas_client_login.py>) | signs the client in, prints the token or calls a path |
+| [`atlas_check_token.py`](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/examples/atlas_check_token.py>) | shows a token's tenant, groups and expiry, asks the server |

@@ -83,6 +83,6 @@ The sample field `HIER_ORGANIZATION` is a clean walk-through of every case:
 
 The screen below holds both boxes: the two scored dimensions, and the three rule cards, one of which scores nothing.
 
-![The Data Quality and Data Quality Rules boxes of HIER\_ORGANIZATION.](<https://aureliusenterprise.github.io/main/assets/user-guide/data-quality-box.png>)
+![The Data Quality and Data Quality Rules boxes of HIER\_ORGANIZATION.](<https://aureliusenterprise.github.io/aurelius-atlas/main/assets/user-guide/data-quality-box.png>)
 
-The next step, to change a rule or write a new one, is [Write quality rules](<https://aureliusenterprise.github.io/main/user-guide/write-quality-rules/index.md>). To change a record itself, see [Change data](<https://aureliusenterprise.github.io/main/user-guide/change-data/index.md>).
+The next step, to change a rule or write a new one, is [Write quality rules](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/write-quality-rules/index.md>). To change a record itself, see [Change data](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/change-data/index.md>).

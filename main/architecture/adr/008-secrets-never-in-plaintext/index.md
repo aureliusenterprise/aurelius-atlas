@@ -12,7 +12,7 @@ Real secrets exist in the codebase only as ciphertext, encrypted to a named reci
 
 **Access is the recipient list.** Who can read the secrets is exactly that list; changing the set of readers is an edit to it.
 
-**Reading and writing is part of running, not a side trip.** Bring-up decrypts what a run needs ([005](<https://aureliusenterprise.github.io/main/architecture/adr/005-dev-infra-starts-with-the-app/index.md>)); the loop never waits on a secret store ([006](<https://aureliusenterprise.github.io/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>)). The ciphertext travels with the code, so cloning, forking, and caching are safe acts.
+**Reading and writing is part of running, not a side trip.** Bring-up decrypts what a run needs ([005](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/005-dev-infra-starts-with-the-app/index.md>)); the loop never waits on a secret store ([006](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>)). The ciphertext travels with the code, so cloning, forking, and caching are safe acts.
 
 ## Context
 
@@ -37,7 +37,7 @@ Any acceptable arrangement must deliver:
 
 | Alternative | Why it fails |
 | --- | --- |
-| Cloud secret manager, nothing in the repository | R2: every loop and unattended run reaches a service behind a cloud account — the system stops being runnable offline ([006](<https://aureliusenterprise.github.io/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>)). R4: the local loop needs a fallback, and the fallback is a plaintext file. |
+| Cloud secret manager, nothing in the repository | R2: every loop and unattended run reaches a service behind a cloud account — the system stops being runnable offline ([006](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/006-the-whole-system-runs-on-one-machine/index.md>)). R4: the local loop needs a fallback, and the fallback is a plaintext file. |
 | A vault per environment | R2 for the same reason. R4: the loop starts and configures a vault. R5: standing up, versioning, administering vaults is a standing project. |
 | Trust the ignore list | R1: an ignore list is a wish, not a wall — one forced add, one renamed file, one tool committing what it was given, and the breach is permanent. R3: "who can read this" becomes "everyone who ever held a copy." |
 | Do nothing (secrets handled as they come) | R1 by default: every password pasted into config or chat is a future remediation. R3 by default: access is whatever the copies say. |
@@ -63,6 +63,6 @@ Any acceptable arrangement must deliver:
 >
 > **Production rides the same mechanism — do not fight it**
 >
-> Production secrets are encrypted to a named set of people. Rotating a production credential quickly, or granting a break-glass reader, means touching that list; treating it as friction is how the mechanism gets bypassed. Operational secret handling beyond the list is the question [028](<https://aureliusenterprise.github.io/main/architecture/adr/028-operational-secret-handling-has-a-named-owner/index.md>) takes up.
+> Production secrets are encrypted to a named set of people. Rotating a production credential quickly, or granting a break-glass reader, means touching that list; treating it as friction is how the mechanism gets bypassed. Operational secret handling beyond the list is the question [028](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/028-operational-secret-handling-has-a-named-owner/index.md>) takes up.
 
 - Any plaintext configuration found carrying a real value moves into ciphertext rather than being argued about — which means the line between a dev default and a real secret needs a check that flags likely-real values before they reach history.

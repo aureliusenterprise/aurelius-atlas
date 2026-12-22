@@ -1,6 +1,6 @@
 # Data Archiving
 
-How long Aurelius Atlas keeps each kind of data, what removes it, and where that is configured ([ADR 025](<https://aureliusenterprise.github.io/main/architecture/adr/025-data-has-a-stated-lifetime/index.md>)). A lifetime is either a period that a mechanism enforces on a schedule, or "unbounded", stated with its reason. The periods were set in increment 6.4d. A store that arrives without a row here fails the lifetimes suite (`tests/test__retention.py`).
+How long Aurelius Atlas keeps each kind of data, what removes it, and where that is configured ([ADR 025](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/025-data-has-a-stated-lifetime/index.md>)). A lifetime is either a period that a mechanism enforces on a schedule, or "unbounded", stated with its reason. The periods were set in increment 6.4d. A store that arrives without a row here fails the lifetimes suite (`tests/test__retention.py`).
 
 ## Lifetimes
 
@@ -26,7 +26,7 @@ The store column names the dev volume. On a cluster each is the persistent volum
 
 ## Why these periods
 
-- **The catalogue is unbounded.** It is the record the product exists to keep, and its entries are owned by the people who answer for each dataset ([ADR 042](<https://aureliusenterprise.github.io/main/architecture/adr/042-every-dataset-has-an-owner-who-answers-for-it/index.md>)). A deleted entity stays, marked deleted, until it is purged, as in Atlas. The cost grows with the catalogue, not with time.
+- **The catalogue is unbounded.** It is the record the product exists to keep, and its entries are owned by the people who answer for each dataset ([ADR 042](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/042-every-dataset-has-an-owner-who-answers-for-it/index.md>)). A deleted entity stays, marked deleted, until it is purged, as in Atlas. The cost grows with the catalogue, not with time.
 - **Audits are kept 90 days, creations with their entity.** These are Atlas's aging defaults (`atlas.audit.default.ageout.ttl.in.days`, and creation events left out). Atlas ships aging off. The chart turns it on and sweeps daily, so no event outlives 91 days. The dev stack keeps Atlas's default, aging off, because its data is disposable.
 - **Admin audits are unbounded.** They record purges, imports and exports, which are rare and small, and they are the trail for the deletions every other lifetime makes. Atlas gives them no lifetime either.
 - **Signals are kept long enough to look back on an incident.** Metrics are kept 15 days for trends across two weeks. Logs are kept 30 days, which covers an incident reported late. Traces are kept 7 days: they are the largest signal and are read while an incident is fresh.
@@ -58,4 +58,4 @@ An entity delete marks the entity deleted. A purge (`PUT admin/purge`) or a hard
 
 ## Snapshots
 
-The store is snapshotted every hour and each snapshot is kept 7 days ([Backup &amp; Restore](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/backup-and-restore/index.md>)). A snapshot holds what the store held when it was taken, so data a lifetime has removed can live on in a snapshot for up to 7 more days: a stored metric, for example, until 21 days after it was taken. A restore brings such data back, and the next sweep removes it again.
+The store is snapshotted every hour and each snapshot is kept 7 days ([Backup & Restore](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/resilience/backup-and-restore/index.md>)). A snapshot holds what the store held when it was taken, so data a lifetime has removed can live on in a snapshot for up to 7 more days: a stored metric, for example, until 21 days after it was taken. A restore brings such data back, and the next sweep removes it again.

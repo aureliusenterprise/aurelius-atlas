@@ -14,7 +14,7 @@ This decision was in force before it was written down: the pipeline sends interf
 
 ## Context
 
-The system keeps its operational picture inside its own boundary ([016](<https://aureliusenterprise.github.io/main/architecture/adr/016-the-system-observes-itself-internally/index.md>)): no trace, metric, or log reaches an outside service, so the system runs and is legible wherever it runs, including offline and where data may not leave. That rule was written as a rule about the system, and it still holds without exception.
+The system keeps its operational picture inside its own boundary ([016](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/016-the-system-observes-itself-internally/index.md>)): no trace, metric, or log reaches an outside service, so the system runs and is legible wherever it runs, including offline and where data may not leave. That rule was written as a rule about the system, and it still holds without exception.
 
 **The pipeline is a different activity.** It answers questions about the code and interface before they ship — does this change alter a screen a customer relies on, does this source introduce a known flaw — and for those the organisation has chosen hosted services, because the comparison they provide (against every previous screen, against a continuously updated catalogue of known flaws) is not something the system's own tools maintain. Those services receive data: pictures of interfaces, metadata about source.
 
@@ -66,8 +66,8 @@ Any acceptable arrangement must deliver:
 ### Watch
 
 - The current entries: the visual-review service (receives interface snapshots) and the hosted code-analysis service (receives source metadata). **A tool that begins receiving more than its entry states has opened an unrecorded exit** — each entry's data kind is a standing obligation.
-- Whether the gate enforces those services' findings is a question the gate and causation records answer ([014](<https://aureliusenterprise.github.io/main/architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/index.md>), [015](<https://aureliusenterprise.github.io/main/architecture/adr/015-a-change-answers-for-what-it-caused/index.md>)).
-- This record narrows nothing about the boundary itself — [016](<https://aureliusenterprise.github.io/main/architecture/adr/016-the-system-observes-itself-internally/index.md>)'s rule stands as written, and any change to it is a supersession, not an edit.
+- Whether the gate enforces those services' findings is a question the gate and causation records answer ([014](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/index.md>), [015](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/015-a-change-answers-for-what-it-caused/index.md>)).
+- This record narrows nothing about the boundary itself — [016](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/016-the-system-observes-itself-internally/index.md>)'s rule stands as written, and any change to it is a supersession, not an edit.
 
 > [!NOTE]
 >

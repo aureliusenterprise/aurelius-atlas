@@ -15,13 +15,13 @@ Automated agents routinely author changes here, so every project directory carri
 - what the surrounding wiring is;
 - what to update elsewhere when something here changes.
 
-**The rule is nearest-first.** Whoever — or whatever — edits a file reads the instruction files from the workspace root down to that file's directory; the nearest wins on conflicts. Each file is small and scoped. **The root file holds only workspace-wide rules and no catalogue of projects** — a catalogue duplicates what the directory files say and is the first thing to drift. The root may hold a removal map ([002](<https://aureliusenterprise.github.io/main/architecture/adr/002-modules-are-removable-slices/index.md>)): which slices are optional is a workspace-wide rule, not a project description.
+**The rule is nearest-first.** Whoever — or whatever — edits a file reads the instruction files from the workspace root down to that file's directory; the nearest wins on conflicts. Each file is small and scoped. **The root file holds only workspace-wide rules and no catalogue of projects** — a catalogue duplicates what the directory files say and is the first thing to drift. The root may hold a removal map ([002](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/002-modules-are-removable-slices/index.md>)): which slices are optional is a workspace-wide rule, not a project description.
 
-The practice is held to the documentation standard ([003](<https://aureliusenterprise.github.io/main/architecture/adr/003-every-project-documents-itself/index.md>)): an instruction that no longer matches reality is a defect fixed in the change that broke it, and human-facing documentation never cites the machine-facing files. **This is not a courtesy to tooling** — it is the mechanism that lets a team of people and agents share one codebase without a shared memory of its conventions.
+The practice is held to the documentation standard ([003](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/003-every-project-documents-itself/index.md>)): an instruction that no longer matches reality is a defect fixed in the change that broke it, and human-facing documentation never cites the machine-facing files. **This is not a courtesy to tooling** — it is the mechanism that lets a team of people and agents share one codebase without a shared memory of its conventions.
 
 ## Context
 
-The team is one small multi-disciplinary group; the repository is polyglot, deeply wired (tasks, pipeline steps, environment keys, and documentation reference each other), and designed for removal ([002](<https://aureliusenterprise.github.io/main/architecture/adr/002-modules-are-removable-slices/index.md>)). Knowing how a change in one place affects another is the hardest knowledge to get hold of, and it lives in only two places: the documentation, which serves humans, and the memories of the people who have been here longest.
+The team is one small multi-disciplinary group; the repository is polyglot, deeply wired (tasks, pipeline steps, environment keys, and documentation reference each other), and designed for removal ([002](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/002-modules-are-removable-slices/index.md>)). Knowing how a change in one place affects another is the hardest knowledge to get hold of, and it lives in only two places: the documentation, which serves humans, and the memories of the people who have been here longest.
 
 **Agents now make changes here routinely** — the commit history carries agent co-authorship trailers beside the bot-authored updates that have been routine for years — and they change how cheap it is to produce a change. An agent absorbs nothing by immersion: it has no memory between tasks, so it confidently makes a change that is correct locally but violates a wiring rule nobody told it about:
 
@@ -36,7 +36,7 @@ The two audiences read differently.
 - A person builds a mental model and benefits from narrative.
 - An agent executes instructions and benefits from short, local, unambiguous rules placed where its work begins.
 
-Keeping the layers separate — this record complements [003](<https://aureliusenterprise.github.io/main/architecture/adr/003-every-project-documents-itself/index.md>), it does not repeat it — keeps both honest: neither layer can hide the other's drift. The safety net is unchanged: an agent-authored change passes the same gate as a human-authored one ([014](<https://aureliusenterprise.github.io/main/architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/index.md>)). The instruction layer exists so agents arrive with the right context, not so they can be trusted without evidence.
+Keeping the layers separate — this record complements [003](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/003-every-project-documents-itself/index.md>), it does not repeat it — keeps both honest: neither layer can hide the other's drift. The safety net is unchanged: an agent-authored change passes the same gate as a human-authored one ([014](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/014-the-gate-is-defined-once-and-runs-everywhere/index.md>)). The instruction layer exists so agents arrive with the right context, not so they can be trusted without evidence.
 
 ## Requirements
 
@@ -74,11 +74,11 @@ Any acceptable arrangement must deliver:
 
 - Every directory carries a maintenance artifact: the instruction files age, and **a stale one actively misleads an agent that follows it faithfully.**
 - The nearest-first rule needs judgement about what belongs at which level; a rule written at the wrong level is ignored or over-applied.
-- No gate can check an instruction's truth, so R5 rests on review discipline — [003](<https://aureliusenterprise.github.io/main/architecture/adr/003-every-project-documents-itself/index.md>)'s obligation, now with a second, less forgiving reader.
+- No gate can check an instruction's truth, so R5 rests on review discipline — [003](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/003-every-project-documents-itself/index.md>)'s obligation, now with a second, less forgiving reader.
 
 ### Watch
 
-- The recipes for admitting new technologies ([021](<https://aureliusenterprise.github.io/main/architecture/adr/021-a-new-technology-joins-by-recipe/index.md>)) naturally live in this layer: keep the two practices consistent as they grow.
+- The recipes for admitting new technologies ([021](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/adr/021-a-new-technology-joins-by-recipe/index.md>)) naturally live in this layer: keep the two practices consistent as they grow.
 - If agents author changes at materially higher volume than people, the review burden shifts to the gate, and the standing obligation becomes encoding more wiring rules as checks rather than prose.
 - The root file stays small by design: growth there signals a rule that belongs one level down — a review judgement, not an automation.
 

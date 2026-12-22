@@ -1,6 +1,6 @@
 # Alerting
 
-This page describes the conditions worth announcing, where they are sent, and how to see one fire (ADR 040). The rules are Grafana-managed: `infra/observability/config/grafana/alerting/rules.yaml`, byte-copied into the observability chart. Every rule is labelled `team: maintainers`, the owner of the response ([Operations Ownership](<https://aureliusenterprise.github.io/main/contributor-guide/operations-ownership/index.md>)).
+This page describes the conditions worth announcing, where they are sent, and how to see one fire (ADR 040). The rules are Grafana-managed: `infra/observability/config/grafana/alerting/rules.yaml`, byte-copied into the observability chart. Every rule is labelled `team: maintainers`, the owner of the response ([Operations Ownership](<https://aureliusenterprise.github.io/aurelius-atlas/main/contributor-guide/operations-ownership/index.md>)).
 
 ## The conditions
 
@@ -16,7 +16,7 @@ This page describes the conditions worth announcing, where they are sent, and ho
 | Snapshot overdue | critical | the store's last successful snapshot is more than two hours old | 15m |
 | Keycloak backup overdue | critical | the last Keycloak database dump is more than two days old | 15m |
 
-Three of them watch silence: the server, every other part, and the collector itself. A part added later inherits "Part silent" as soon as it exports through the collector. Each rule's description in Grafana says what to check first. Its runbook link opens its section of [Incident Management](<https://aureliusenterprise.github.io/main/architecture/platform/resilience/incident-management/index.md>), with the steps that follow. The [Monitoring](<https://aureliusenterprise.github.io/main/architecture/platform/observability/monitoring/index.md>) dashboards hold the evidence.
+Three of them watch silence: the server, every other part, and the collector itself. A part added later inherits "Part silent" as soon as it exports through the collector. Each rule's description in Grafana says what to check first. Its runbook link opens its section of [Incident Management](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/resilience/incident-management/index.md>), with the steps that follow. The [Monitoring](<https://aureliusenterprise.github.io/aurelius-atlas/main/architecture/platform/observability/monitoring/index.md>) dashboards hold the evidence.
 
 ## The destination
 
