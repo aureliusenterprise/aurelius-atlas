@@ -380,6 +380,26 @@ def test__mcp_location_proxies_streams_and_verifies(webapp_docs: list[dict[str, 
     assert "limit_req_zone $atlas_api_limit_addr zone=atlas_mcp:10m rate=600r/m;" in template
 
 
+@pytest.mark.covers(rules=["MCP-46"])
+def test__mcp_metadata_location_reaches_the_apps_well_known_root(webapp_docs: list[dict[str, Any]]) -> None:
+    """The RFC 9728 path form of https://<host>/mcp reaches the app's root form (21.7, MCP-46).
+
+    An exact match, so no other /.well-known path changes; the upstream is the
+    front door's, verified as /mcp's is (DD-894's reason), under the same
+    limiter. nginx forwards the browser's Host, which selects the resource the
+    app answers with (DD-1061).
+    """
+    template = find(webapp_docs, "ConfigMap", "atlas-webapp-nginx")["data"]["nginx.conf.template"]
+    body = template.split("location = /.well-known/oauth-protected-resource/mcp {")[1].split("\n    }")[0]
+    assert "set $mcp_upstream ${AURELIUS_ATLAS_WEBAPP_MCP_UPSTREAM};" in body
+    assert "rewrite ^ /.well-known/oauth-protected-resource break;" in body
+    assert "proxy_set_header Host $host;" in body
+    assert "proxy_ssl_verify on;" in body
+    assert "proxy_ssl_name ${AURELIUS_ATLAS_WEBAPP_MCP_UPSTREAM_NAME};" in body
+    assert "limit_req zone=atlas_mcp burst=100 nodelay;" in body
+    assert template.count("location = /.well-known/") == 1
+
+
 @pytest.mark.covers(rules=["CHT-100"])
 def test__otel_location_carries_its_own_limiter(webapp_docs: list[dict[str, Any]]) -> None:
     """The browser-leg zone beside /api/'s, in the shipped asset and its e2e twin (CHT-100)."""

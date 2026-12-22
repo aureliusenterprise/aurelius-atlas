@@ -74,6 +74,13 @@ spec:
                         {{- $validateEntity := include "atlas-mcp.siblingService" (dict "name" "atlas-validate-entity" "release" .Release.Name "override" .Values.validateEntity.service) }}
                         - name: {{ .Values.componentEnvPrefix }}VALIDATE_ENTITY_BASE_URL
                           value: {{ printf "https://%s:%d" $validateEntity (int .Values.validateEntity.port) | quote }}
+                        {{- /* MCP-44/MCP-47 (DD-1061): the public URLs the OAuth
+                        metadata and the 401 challenge name; absent, the app
+                        serves no metadata. */}}
+                        {{- with include "atlas-mcp.resourceUrls" . }}
+                        - name: {{ $.Values.componentEnvPrefix }}RESOURCE_URLS
+                          value: {{ . | quote }}
+                        {{- end }}
                         {{- with .Values.config }}
                         {{- range $key, $value := . }}
                         - name: {{ $key }}

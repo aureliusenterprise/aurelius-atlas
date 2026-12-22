@@ -90,6 +90,12 @@ validateEntity:
     service: ""
     port: 21003
 
+# The public MCP URLs an OAuth client connects to (21.7, MCP-47, DD-1061),
+# the fallback first. Empty derives them from the umbrella's globals:
+# https://<app host>/mcp, plus https://<mcp host>/ while global.hosts.mcp is
+# enabled. Set a list to name them yourself.
+resourceUrls: []
+
 service:
     type: ClusterIP
     port: 21005

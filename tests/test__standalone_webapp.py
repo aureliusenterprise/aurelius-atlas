@@ -46,7 +46,7 @@ def test__the_webapp_runs_apart_from_the_proxy_on_a_static_config(services: dict
     }
 
 
-@pytest.mark.covers(rules=["SWA-02", "SPC-04", "MCP-40"])
+@pytest.mark.covers(rules=["SWA-02", "SPC-04", "MCP-40", "MCP-46"])
 def test__the_stacks_static_config_names_every_upstream_and_holds_no_placeholder() -> None:
     """The stack's file answers every placeholder of the webapp's template with this stack's value and
     keeps no ingest token, because the proxy carries the browser's OTLP push (SWA-02; SPC-04, DD-695).
@@ -77,7 +77,12 @@ def test__the_stacks_static_config_names_every_upstream_and_holds_no_placeholder
     # The listener's own material, which the piece's cert mount supplies.
     assert "ssl_certificate /certs/aurelius-atlas-webapp.pem;" in static
     assert "ssl_certificate_key /certs/aurelius-atlas-webapp-key.pem;" in static
-    assert static.count("proxy_ssl_trusted_certificate /certs/ca.pem;") == 5
+    # Where an MCP client signs in (21.7, MCP-46): the metadata's path form reaches the app's root form.
+    metadata_leg = static.split("location = /.well-known/oauth-protected-resource/mcp {")[1].split("\n    }")[0]
+    assert "set $mcp_upstream https://proxy:21005;" in metadata_leg
+    assert "rewrite ^ /.well-known/oauth-protected-resource break;" in metadata_leg
+    assert "proxy_ssl_name aurelius-atlas-mcp;" in metadata_leg
+    assert static.count("proxy_ssl_trusted_certificate /certs/ca.pem;") == 6
     # No ingest token (DD-695): the browser's OTLP push rides the proxy, so the edge leg here is a
     # spare path and its exporter block states no bearer header.
     assert "header authorization" not in static
