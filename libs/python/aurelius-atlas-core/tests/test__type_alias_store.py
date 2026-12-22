@@ -134,13 +134,10 @@ async def test__list_pages_all_aliases_in_order_across_page_boundaries(
     assert await aliases.list() == entries
     assert [len(response["hits"]["hits"]) for response in responses] == page_lengths
     assert [request["size"] for request in requests] == [2, 2, 2]
-    assert all(
-        request["sort"] == [{"type_name": "asc"}, {"alias": "asc"}, {"guid": "asc"}, {"_id": "asc"}]
-        for request in requests
-    )
+    assert all(request["sort"] == [{"type_name": "asc"}, {"alias": "asc"}, {"guid": "asc"}] for request in requests)
     assert requests[0]["search_after"] is None
-    assert requests[1]["search_after"] == ["dataset", "Beta", entries[1].guid, str(entry_count - 2)]
-    assert requests[2]["search_after"] == ["process", "Alpha", entries[3].guid, str(entry_count - 4)]
+    assert requests[1]["search_after"] == ["dataset", "Beta", entries[1].guid]
+    assert requests[2]["search_after"] == ["process", "Alpha", entries[3].guid]
 
 
 @pytest.mark.covers(f"{S}.create", rules=["TAL-03"])

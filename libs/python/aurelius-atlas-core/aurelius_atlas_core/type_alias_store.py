@@ -118,7 +118,7 @@ class TypeAliasStore:
                 index=self._index,
                 size=ALIAS_PAGE,
                 query={"bool": {"must_not": [{"ids": {"values": [_GENERATION_ID]}}]}},
-                sort=[{"type_name": "asc"}, {"alias": "asc"}, {"guid": "asc"}, {"_id": "asc"}],
+                sort=[{"type_name": "asc"}, {"alias": "asc"}, {"guid": "asc"}],
                 search_after=after,
             )
             hits = answer["hits"]["hits"]
