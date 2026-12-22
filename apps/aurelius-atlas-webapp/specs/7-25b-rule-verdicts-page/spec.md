@@ -57,7 +57,10 @@ Not in scope:
 ## Semantics
 
 The ids continue DET; the increment's store ids (ASG-09, AVS-12, VDR-14) live
-with [part-0](../../../../libs/python/aurelius-atlas-core/specs/16-5i-rule-verdicts-door/spec.md).
+with [part-0][part-0].
+
+[part-0]: ../../../../libs/python/aurelius-atlas-core/specs/16-5i-rule-verdicts-door/spec.md
+
 "The rule page" below is what the details screen draws for an
 `m4i_gov_data_quality` entity — the new layout row; every other layout keeps
 its 7.21a–7.29 content unchanged.
