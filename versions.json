@@ -35,6 +35,11 @@
     "aliases": []
   },
   {
+    "version": "fix-helm-network-retries",
+    "title": "fix-helm-network-retries",
+    "aliases": []
+  },
+  {
     "version": "fix-header-read-n-plus-one",
     "title": "fix-header-read-n-plus-one",
     "aliases": []
