@@ -2,8 +2,8 @@ apiVersion: v2
 name: atlas-embedder
 description: "The embedder: text in, its embedding out, for search by meaning (increments 11.2 and 10.23, ADR 059)."
 type: application
-version: 0.1.0-rc.14
-appVersion: "v0.1.0-rc.14"
+version: 0.1.0-rc.15
+appVersion: "v0.1.0-rc.15"
 keywords:
     - aurelius-atlas
 home: https://aureliusenterprise.github.io/aurelius-atlas/

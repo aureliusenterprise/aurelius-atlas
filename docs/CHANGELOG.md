@@ -1,3 +1,44 @@
+## 0.1.0-rc.15 (2026-12-22)
+
+### 🚀 Features
+
+- the governance rule editor (7.68, 12.10, EDT-41..45, GQ-01, QRE-06..08, DD-1018..1020) ([#549](https://github.com/aureliusenterprise/aurelius-atlas/pull/549))
+- search by meaning on a cluster: the embedder chart, and a configurable starting search mode (10.23) ([#564](https://github.com/aureliusenterprise/aurelius-atlas/pull/564))
+- implement type aliases across Atlas workspace ([#569](https://github.com/aureliusenterprise/aurelius-atlas/pull/569))
+- **core:** the search door holds the catalogue's m4i_ types only (16.7, AVR-14, DD-1031) ([#559](https://github.com/aureliusenterprise/aurelius-atlas/pull/559))
+- **core:** the search door finds a part of a word in a name (16.8, AVR-15, DD-1032) ([#562](https://github.com/aureliusenterprise/aurelius-atlas/pull/562))
+- **core,data,webapp,helm,docs:** a data entity uses other data entities (18.9, EUS-01..10, DD-997..1001, DV-211) ([#543](https://github.com/aureliusenterprise/aurelius-atlas/pull/543))
+- **helm:** the namespace denies egress too (10.19, CHT-153..159, DD-966..969) ([#522](https://github.com/aureliusenterprise/aurelius-atlas/pull/522))
+- **helm:** the ingress allow-lists track the stock umbrella call graph (10.20, CHT-160, DD-970) ([#523](https://github.com/aureliusenterprise/aurelius-atlas/pull/523))
+- **keycloak:** a tenant signs in with Entra ID, and Keycloak reaches the providers it brokers (10.22, CHT-172..174, DD-1028) ([#551](https://github.com/aureliusenterprise/aurelius-atlas/pull/551))
+- **server:** the docs site publishes the REST API as OpenAPI (0.7, OAS-01..04, DD-1029) ([#554](https://github.com/aureliusenterprise/aurelius-atlas/pull/554))
+- **webapp:** the type facet offers the aliases a catalogue carries (7.63, VSR-11..13, SDX-12..14, DD-971..974) ([#528](https://github.com/aureliusenterprise/aurelius-atlas/pull/528))
+- **webapp:** the entity editor opens in a modal, not a drawer (7.64, UIC-45/46, DD-985..987) ([#541](https://github.com/aureliusenterprise/aurelius-atlas/pull/541))
+- **webapp:** admins create, rename, and delete classifications (7.66) ([#544](https://github.com/aureliusenterprise/aurelius-atlas/pull/544))
+- **webapp:** editor fields ride a static order, side by side (7.67, EDT-03/13/39/40, DD-1014..1017) ([#548](https://github.com/aureliusenterprise/aurelius-atlas/pull/548))
+- **webapp:** editor pickers match the mockups' order and plain pills (7.69, EDT-13/14/33/34, UIC-46, DD-1022..1027) ([#550](https://github.com/aureliusenterprise/aurelius-atlas/pull/550))
+- **webapp:** an Admin menu left of the settings gear holds Classifications (7.70, ADN-01..05, DD-1030) ([#557](https://github.com/aureliusenterprise/aurelius-atlas/pull/557))
+
+### 🩹 Fixes
+
+- resolve all pentest findings (9 issues) ([#553](https://github.com/aureliusenterprise/aurelius-atlas/pull/553))
+- the 20 audit findings (WP-01..WP-20) as one pass ([#556](https://github.com/aureliusenterprise/aurelius-atlas/pull/556))
+- adjust typos in Dutch localization strings ([#565](https://github.com/aureliusenterprise/aurelius-atlas/pull/565))
+- **aux:** address auxiliary service review findings ([#567](https://github.com/aureliusenterprise/aurelius-atlas/pull/567))
+- **core:** drop _id sort from type alias list query ([#572](https://github.com/aureliusenterprise/aurelius-atlas/pull/572))
+- **helm:** deploy-aks.sh upgrades a changed checkout chart; propose ADR 074 ([#524](https://github.com/aureliusenterprise/aurelius-atlas/pull/524))
+- **helm:** deploy-aks.sh refuses a Helm older than 3.13 ([#560](https://github.com/aureliusenterprise/aurelius-atlas/pull/560))
+- **sonar:** close the BLOCKER issues (WP-2) ([#533](https://github.com/aureliusenterprise/aurelius-atlas/pull/533))
+- **sonar:** use \d with re.ASCII in the ported Java parsers (WP-6) ([#534](https://github.com/aureliusenterprise/aurelius-atlas/pull/534))
+- **sonar:** clear all 68 S7503 sites via protocol bases and seam reasons (WP-4) ([#535](https://github.com/aureliusenterprise/aurelius-atlas/pull/535))
+- **sonar:** hoist support calls out of pytest.raises blocks (WP-3) ([#536](https://github.com/aureliusenterprise/aurelius-atlas/pull/536))
+- **sonar:** split complex functions into named helpers (WP-5) ([#537](https://github.com/aureliusenterprise/aurelius-atlas/pull/537))
+- **sonar:** fix the small SonarQube rules (WP-7) ([#538](https://github.com/aureliusenterprise/aurelius-atlas/pull/538))
+- **sonar:** floor certifi in the three scanned images (WP-1) ([#539](https://github.com/aureliusenterprise/aurelius-atlas/pull/539))
+- **webapp:** one sign-in navigation per load; firefox e2e green ([#555](https://github.com/aureliusenterprise/aurelius-atlas/pull/555))
+- **webapp:** the 20 review findings (WR-01..WR-20) as one pass ([#563](https://github.com/aureliusenterprise/aurelius-atlas/pull/563))
+- **webapp:** use grey relationship pills in the editor picker ([#573](https://github.com/aureliusenterprise/aurelius-atlas/pull/573))
+
 ## 0.1.0-rc.14 (2026-12-04)
 
 ### 🚀 Features
