@@ -2,6 +2,8 @@ import { createNodesFromFiles, CreateNodesResult, CreateNodes } from "@nx/devkit
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, posix } from "node:path";
 
+import { retryCommand } from "./retry";
+
 export interface HelmPluginOptions {
     readonly lintTargetName?: string;
     readonly templateTargetName?: string;
@@ -213,7 +215,9 @@ function createNodesInternal(
             command:
                 `helm dep update ${chartDir} >/dev/null && OUT=$(mktemp -d) && ` +
                 `helm package ${chartDir} --version {args.version} -d "$OUT" && ` +
-                `helm push "$OUT/${chartName}-{args.version}.tgz" oci://{args.namespace}`,
+                retryCommand(`helm push "$OUT/${chartName}-{args.version}.tgz" oci://{args.namespace}`, {
+                    label: `helm push ${chartName}`,
+                }),
             dependsOn: [
                 { target: templateTargetName },
                 { target: publishTargetName, dependencies: true, params: "forward" },
@@ -232,7 +236,9 @@ function createNodesInternal(
         // workflow signs and verifies right after helm-publish, under the
         // same id-token identity as the image chain.
         [signTargetName]: {
-            command: `cosign sign --yes {args.namespace}/${chartName}:{args.version}`,
+            command: retryCommand(`cosign sign --yes {args.namespace}/${chartName}:{args.version}`, {
+                label: `helm sign ${chartName}`,
+            }),
             options: {
                 namespace: "ghcr.io/aureliusenterprise/charts",
                 version: "0.0.0-local",
@@ -244,10 +250,12 @@ function createNodesInternal(
             parallelism: false,
         },
         [verifyTargetName]: {
-            command:
+            command: retryCommand(
                 `cosign verify {args.namespace}/${chartName}:{args.version} ` +
-                `--certificate-identity-regexp '{args.identity}' ` +
-                `--certificate-oidc-issuer-regexp '{args.issuer}'`,
+                    `--certificate-identity-regexp '{args.identity}' ` +
+                    `--certificate-oidc-issuer-regexp '{args.issuer}'`,
+                { label: `helm verify ${chartName}` },
+            ),
             options: {
                 identity: ".*",
                 issuer: ".*",
