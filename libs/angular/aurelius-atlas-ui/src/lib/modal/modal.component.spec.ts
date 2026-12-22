@@ -198,20 +198,17 @@ describe("Modal", () => {
             fixture.componentRef.setInput("size", "wide");
             fixture.detectChanges();
 
-            // jsdom resolves no layout, so each declared length comes back as
-            // written — the three are what the rule states (DD-986, DD-995,
+            // jsdom 31 resolves the computed lengths to pixels against the
+            // viewport — the three are what the rule states (DD-986, DD-995,
             // DD-1027). The wide card is a triple, not one number: the width
             // is the floor the drawer carried, the minimum is the
             // three-quarter-viewport growth, and the maximum holds the ceiling
-            // on a wide screen and the mobile margins on a narrow one. A
-            // single clamp() could not be pinned here: jsdom drops a width it
-            // cannot evaluate, and an unasserted property is a property no one
-            // notices going missing.
+            // on a wide screen and the mobile margins on a narrow one.
             expect(card.classList.contains("is-wide")).toBe(true);
             const style = getComputedStyle(card);
-            expect(style.width).toBe("44rem");
-            expect(style.minWidth).toBe("min(75vw, 60rem)");
-            expect(style.maxWidth).toBe("min(60rem, 100vw - 2.5rem)");
+            expect(style.width).toBe("704px");
+            expect(style.minWidth).toBe("768px");
+            expect(style.maxWidth).toBe("960px");
         });
 
         it("CLD-23: sizes the card extra-wide on request, for a table (DD-1013)", () => {
@@ -223,9 +220,9 @@ describe("Modal", () => {
             expect(card.classList.contains("is-extra-wide")).toBe(true);
             expect(card.classList.contains("is-wide")).toBe(false);
             const style = getComputedStyle(card);
-            expect(style.width).toBe("44rem");
-            expect(style.minWidth).toBe("min(80vw, 80rem)");
-            expect(style.maxWidth).toBe("min(80rem, 100vw - 2.5rem)");
+            expect(style.width).toBe("704px");
+            expect(style.minWidth).toBe("819.2px");
+            expect(style.maxWidth).toBe("984px");
         });
 
         it("projects modal-subhead content below the head and modal-footer content into the foot (UIC-46, DD-986)", () => {

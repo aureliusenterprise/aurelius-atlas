@@ -11,12 +11,12 @@ import pytest
 from aurelius_atlas_otel.ingest import ClientCredentialsTokenSource, build_otlp_log_processor, build_otlp_pipeline
 from aurelius_atlas_otel.telemetry import bridge_logging, build_providers, setup_telemetry
 from opentelemetry import metrics, trace
-from opentelemetry._logs import _internal as logs_internal
 from opentelemetry.exporter.otlp.proto.http.metric_exporter import OTLPMetricExporter
 from opentelemetry.instrumentation.logging.handler import LoggingHandler
+from opentelemetry.logs import _internal as logs_internal
 from opentelemetry.metrics import _internal as metrics_internal
-from opentelemetry.sdk._logs._internal import SynchronousMultiLogRecordProcessor
-from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
+from opentelemetry.sdk.logs import SynchronousMultiLogRecordProcessor
+from opentelemetry.sdk.logs.export import BatchLogRecordProcessor
 from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
 from opentelemetry.sdk.trace import SynchronousMultiSpanProcessor
 from opentelemetry.sdk.trace.export import BatchSpanProcessor

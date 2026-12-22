@@ -137,15 +137,12 @@ function styleBlock(): string {
  * below name this window.
  */
 function eventWindow(): EventTarget {
-    const implSymbol = Object.getOwnPropertySymbols(document).find((symbol) => String(symbol) === "Symbol(impl)");
-    const impl = implSymbol
-        ? (document as unknown as Record<symbol, { _defaultView?: { _globalProxy?: unknown } }>)[implSymbol]
-        : undefined;
-    const realWindow = impl?._defaultView?._globalProxy;
-    if (typeof (realWindow as EventTarget | undefined)?.addEventListener !== "function") {
+    const jsdomWindow = (globalThis as unknown as { jsdom?: { window?: Window } }).jsdom?.window;
+    const view = jsdomWindow ?? document.defaultView;
+    if (typeof view?.addEventListener !== "function") {
         throw new Error("the jsdom window behind the test environment is not reachable");
     }
-    return realWindow as EventTarget;
+    return view as EventTarget;
 }
 
 /** jsdom never implements the SVG width/height baseVal d3 reads — hand them over. */
@@ -532,11 +529,11 @@ describe("ModelViewer over an archimate document (LDG-33..LDG-36, DD-418)", () =
         ]);
         const closed = markers.find((marker) => marker.id === "generic-arrow");
         expect(closed?.querySelector("path")?.getAttribute("stroke-dasharray")).toBe("999");
-        expect(closed?.querySelector("path")?.style.fill).toBe("#000000");
+        expect(closed?.querySelector("path")?.style.fill).toBe("rgb(0, 0, 0)");
         expect(closed?.querySelector("path")?.style.stroke).toBe("");
         const open = markers.find((marker) => marker.id === "generic-arrow-open");
         expect(open?.querySelector("path")?.style.fill).toBe("none");
-        expect(open?.querySelector("path")?.style.stroke).toBe("#000000");
+        expect(open?.querySelector("path")?.style.stroke).toBe("rgb(0, 0, 0)");
     });
 
     it("LDG-33/LDG-34/LDG-35: an archimate node draws its shape, fill class, and glyph", () => {
@@ -575,12 +572,12 @@ describe("ModelViewer over an archimate document (LDG-33..LDG-36, DD-418)", () =
         const flow = pathFor("flow");
         expect(flow.getAttribute("marker-end")).toBe("url(#generic-arrow)");
         expect(flow.getAttribute("marker-start")).toBeNull();
-        expect(flow.style.strokeDasharray).toBe("4,2");
+        expect(flow.style.strokeDasharray).toBe("4, 2");
 
         const access = pathFor("access");
         expect(access.getAttribute("marker-start")).toBe("url(#access-read)");
         expect(access.getAttribute("marker-end")).toBe("url(#generic-arrow-open)");
-        expect(access.style.strokeDasharray).toBe("2,2");
+        expect(access.style.strokeDasharray).toBe("2, 2");
 
         const lost = pathFor("c-lost");
         expect(lost.getAttribute("marker-start")).toBeNull();
@@ -639,14 +636,14 @@ describe("ModelViewer's colour view (UIC-30, DD-420)", () => {
         // The first dataset's concept is DATASET_ONE; the second (ds-2) has
         // no category and keeps its class fill (null binding, empty style).
         const shapes = [...compiled.querySelectorAll<SVGPathElement>("g.node path.node-shape")];
-        expect(shapes[0].style.fill).toBe("#3366cc");
-        expect(shapes[1].style.fill).toBe("#dc3912");
+        expect(shapes[0].style.fill).toBe("rgb(51, 102, 204)");
+        expect(shapes[1].style.fill).toBe("rgb(220, 57, 18)");
         expect(shapes[2].style.fill).toBe("");
 
         // The connection mirror (the legacy's stroke): rel-1 rides gold, the
         // untabled concept keeps the black class stroke.
         const paths = [...compiled.querySelectorAll<SVGPathElement>("path.connection-path")];
-        expect(paths[0].style.stroke).toBe("#3366cc");
+        expect(paths[0].style.stroke).toBe("rgb(51, 102, 204)");
         expect(paths[1].style.stroke).toBe("");
     });
 
@@ -657,9 +654,9 @@ describe("ModelViewer's colour view (UIC-30, DD-420)", () => {
         created.detectChanges();
 
         const shapes = [...compiled.querySelectorAll<SVGPathElement>("g.node path.node-shape")];
-        expect(shapes[0].style.fill).toBe("#ff0000");
-        expect(shapes[2].style.fill).toBe("#ff0000");
-        expect(shapes[1].style.fill).toBe("#dc3912");
+        expect(shapes[0].style.fill).toBe("rgb(255, 0, 0)");
+        expect(shapes[2].style.fill).toBe("rgb(255, 0, 0)");
+        expect(shapes[1].style.fill).toBe("rgb(220, 57, 18)");
     });
 
     it("UIC-30: the lookup answers the view id first and the concept second", () => {
@@ -669,7 +666,7 @@ describe("ModelViewer's colour view (UIC-30, DD-420)", () => {
         created.detectChanges();
 
         const shapes = [...compiled.querySelectorAll<SVGPathElement>("g.node path.node-shape")];
-        expect(shapes[1].style.fill).toBe("#3366cc");
-        expect(shapes[2].style.fill).toBe("#dc3912");
+        expect(shapes[1].style.fill).toBe("rgb(51, 102, 204)");
+        expect(shapes[2].style.fill).toBe("rgb(220, 57, 18)");
     });
 });

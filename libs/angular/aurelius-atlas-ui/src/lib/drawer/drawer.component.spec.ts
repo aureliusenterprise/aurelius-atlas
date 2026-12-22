@@ -277,10 +277,10 @@ describe("Drawer", () => {
         const panel = fixture.nativeElement.querySelector(".aurelius-drawer-panel") as HTMLElement;
 
         expect(panel.classList.contains("is-wide")).toBe(false);
-        // jsdom resolves no layout, so the declared width comes back as
-        // written — the number is what the rule states (DD-712).
-        expect(getComputedStyle(panel).width).toBe("28rem");
-        expect(getComputedStyle(panel).maxWidth).toBe("min(28rem, 100vw)");
+        // jsdom 31 resolves the computed width to pixels against the
+        // viewport — the values are the rule's declared sizes (DD-712).
+        expect(getComputedStyle(panel).width).toBe("448px");
+        expect(getComputedStyle(panel).maxWidth).toBe("448px");
     });
 
     it("widens the panel when the caller asks for the wide size (UIC-43)", () => {
@@ -290,8 +290,8 @@ describe("Drawer", () => {
         const panel = fixture.nativeElement.querySelector(".aurelius-drawer-panel") as HTMLElement;
 
         expect(panel.classList.contains("is-wide")).toBe(true);
-        expect(getComputedStyle(panel).width).toBe("44rem");
-        expect(getComputedStyle(panel).maxWidth).toBe("min(44rem, 100vw)");
+        expect(getComputedStyle(panel).width).toBe("704px");
+        expect(getComputedStyle(panel).maxWidth).toBe("704px");
     });
 
     it("moves focus into the panel on open and back to the opener on close (SPL-02)", () => {

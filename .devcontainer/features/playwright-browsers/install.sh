@@ -6,7 +6,7 @@ set -euo pipefail
 # The browser set is fixed (chromium, firefox, webkit) to match the test matrix;
 # the system packages the browsers need come from the playwright-deps feature.
 
-VERSION="${VERSION:-1.64.0}"
+VERSION="${VERSION:-1.66.0}"
 BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-/opt/playwright-browsers}"
 
 export PLAYWRIGHT_BROWSERS_PATH="$BROWSERS_PATH"
