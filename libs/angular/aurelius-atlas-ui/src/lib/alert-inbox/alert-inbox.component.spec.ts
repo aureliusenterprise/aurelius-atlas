@@ -224,7 +224,7 @@ describe("AlertInbox (ALR-11, ALR-12)", () => {
         const badge = fixture.nativeElement.querySelector(".aurelius-alert-inbox-count") as HTMLElement;
         const style = getComputedStyle(badge);
         expect(style.height).toBe("auto");
-        expect(style.lineHeight).toBe("1");
+        expect(style.lineHeight).toBe("16px");
     });
 
     it("projects the caller's action into the strip (DD-180)", async () => {

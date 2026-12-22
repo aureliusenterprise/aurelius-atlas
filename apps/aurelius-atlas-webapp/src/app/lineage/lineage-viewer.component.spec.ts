@@ -87,15 +87,12 @@ function styleBlock(): string {
  * the way jsdom itself crosses realms.
  */
 function eventWindow(): EventTarget {
-    const implSymbol = Object.getOwnPropertySymbols(document).find((symbol) => String(symbol) === "Symbol(impl)");
-    const impl = implSymbol
-        ? (document as unknown as Record<symbol, { _defaultView?: { _globalProxy?: unknown } }>)[implSymbol]
-        : undefined;
-    const realWindow = impl?._defaultView?._globalProxy;
-    if (typeof (realWindow as EventTarget | undefined)?.addEventListener !== "function") {
+    const jsdomWindow = (globalThis as unknown as { jsdom?: { window?: Window } }).jsdom?.window;
+    const view = jsdomWindow ?? document.defaultView;
+    if (typeof view?.addEventListener !== "function") {
         throw new Error("the jsdom window behind the test environment is not reachable");
     }
-    return realWindow as EventTarget;
+    return view as EventTarget;
 }
 
 /**

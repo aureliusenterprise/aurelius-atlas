@@ -197,20 +197,19 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         // 1.25rem between-field beat repeats down every grid row and reads
         // too airy. The rows sit at Bulma's own field rhythm (0.75rem);
         // the columns keep the wider gutter, which no control reads across.
-        // jsdom resolves no layout, so the declared gaps come back as
-        // written — the numbers are what the rule states (the modal's
-        // width pin, UIC-46's shape).
+        // jsdom 31 resolves the computed gaps to pixels — the numbers are
+        // what the rule states (the modal's width pin, UIC-46's shape).
         const { fixture, compiled, httpMock } = setup();
         arrive(fixture, httpMock);
 
         const grid = compiled.querySelector<HTMLElement>('[data-section="general"]')!;
-        expect(getComputedStyle(grid).rowGap).toBe("0.75rem");
-        expect(getComputedStyle(grid).columnGap).toBe("1.25rem");
+        expect(getComputedStyle(grid).rowGap).toBe("12px");
+        expect(getComputedStyle(grid).columnGap).toBe("20px");
         // The heading outside a grid keeps the same beat under it, so a
         // heading and a row boundary do not weigh differently.
         const classification = compiled.querySelector<HTMLElement>('[data-section="classification"]')!;
         const title = classification.querySelector<HTMLElement>(".aurelius-editor-section-title")!;
-        expect(getComputedStyle(title).marginBottom).toBe("0.75rem");
+        expect(getComputedStyle(title).marginBottom).toBe("12px");
     });
 
     it("gives the create picker, alone on the bare route, the whole row (EDT-40, DD-991)", () => {
