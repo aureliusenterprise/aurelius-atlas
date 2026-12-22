@@ -163,8 +163,10 @@ spec:
                           value: {{ printf "%s/tls.crt" (trimSuffix "/" .Values.tls.mountPath) | quote }}
                         - name: KC_HTTPS_CERTIFICATE_KEY_FILE
                           value: {{ printf "%s/tls.key" (trimSuffix "/" .Values.tls.mountPath) | quote }}
-                        - name: JAVA_OPTS
-                          value: {{ include "atlas-keycloak.javaOpts" . | quote }}
+                        - name: JAVA_OPTS_KC_HEAP
+                          value: {{ include "atlas-keycloak.javaOptsHeap" . | quote }}
+                        - name: JAVA_OPTS_APPEND
+                          value: {{ include "atlas-keycloak.javaOptsAppend" . | quote }}
                         {{- /* Realm placeholders resolved at import (DD-256). The demo users are the master asset's only (CHT-80): the hardened realm seeds no users, so its env — and the users Secret behind it — render for master alone. */}}
                         {{- if eq (include "atlas-keycloak.realmName" .) "master" }}
                         - name: DEV_USER_WRITER_PASSWORD

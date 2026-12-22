@@ -239,7 +239,31 @@ def test__realm_mounts_at_import_dir_with_placeholder_flag(kc_docs: list[dict[st
     volumes = {v["name"]: v for v in pod_spec(ss)["volumes"]}
     assert volumes["realm"]["configMap"]["name"] == "atlas-keycloak-realm"
     envs = env_map(container(ss, "keycloak"))
-    assert "-Dkeycloak.migration.replace-placeholders=true" in env_value(envs, "JAVA_OPTS")
+    assert "-Dkeycloak.migration.replace-placeholders=true" in env_value(envs, "JAVA_OPTS_APPEND")
+
+
+@pytest.mark.covers(rules=["CHT-16"])
+def test__jvm_flags_keep_keycloaks_defaults_and_fit_the_limit(kc_docs: list[dict[str, Any]]) -> None:
+    """The heap and extra flags ride JAVA_OPTS_KC_HEAP and JAVA_OPTS_APPEND, never JAVA_OPTS.
+
+    kc.sh drops its own defaults (the 256m metaspace cap, exit on OOM, G1) once JAVA_OPTS is set,
+    and the uncapped JVM outgrew a 1Gi limit until the kernel killed it (exit 137). The limit leaves
+    room beside the heap for metaspace, code caches and thread stacks.
+    """
+    keycloak = container(find(kc_docs, "StatefulSet", "atlas-keycloak"), "keycloak")
+    envs = env_map(keycloak)
+    assert "JAVA_OPTS" not in envs
+    assert env_value(envs, "JAVA_OPTS_KC_HEAP") == "-Xms512m -Xmx512m"
+    assert env_value(envs, "JAVA_OPTS_APPEND") == "-Dkeycloak.migration.replace-placeholders=true"
+    assert keycloak["resources"]["requests"]["memory"] == "1Gi"
+    assert keycloak["resources"]["limits"]["memory"] == "1536Mi"
+
+    extra = ("heap=768m", "extraJavaOpts=-XX:+HeapDumpOnOutOfMemoryError")
+    tuned = env_map(container(find(helm_render(KC_CHART, sets=extra), "StatefulSet", "atlas-keycloak"), "keycloak"))
+    assert env_value(tuned, "JAVA_OPTS_KC_HEAP") == "-Xms768m -Xmx768m"
+    assert env_value(tuned, "JAVA_OPTS_APPEND") == (
+        "-Dkeycloak.migration.replace-placeholders=true -XX:+HeapDumpOnOutOfMemoryError"
+    )
 
 
 @pytest.mark.covers(rules=["CHT-16"])

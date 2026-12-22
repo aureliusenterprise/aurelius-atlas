@@ -343,17 +343,21 @@ serviceAccount:
     create: true
     name: ""
 
+# The limit is the heap plus what lives outside it: metaspace (capped at 256m
+# by kc.sh's defaults), the compiled-code caches (~100m), thread stacks and
+# native buffers. A 512m heap measured ~810m at rest on AKS, so a 1Gi limit
+# left no headroom and the kernel killed the pod every few hours (exit 137).
 resources:
     requests:
         cpu: 250m
-        memory: 768Mi
-    limits:
         memory: 1Gi
+    limits:
+        memory: 1536Mi
 
-# Quarkus heap (the JAVA_OPTS -Xms/-Xmx pair — leaving it unset lets Quarkus
-# size to 25% of the node, the dev compose's CI-cap lesson). extraJavaOpts
-# appends after the chart's base flags (the replace-placeholders import flag,
-# the RSS query).
+# Quarkus heap (JAVA_OPTS_KC_HEAP's -Xms/-Xmx pair — leaving it unset lets
+# Quarkus size to 25% of the node, the dev compose's CI-cap lesson).
+# extraJavaOpts lands in JAVA_OPTS_APPEND after the chart's base flag (the
+# replace-placeholders import flag); kc.sh's own defaults stay in force.
 heap: 512m
 extraJavaOpts: ""
 
