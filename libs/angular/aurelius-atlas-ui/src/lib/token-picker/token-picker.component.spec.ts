@@ -57,12 +57,11 @@ describe("TokenPicker (UIC-44, DD-713)", () => {
 
         expect(compiled.querySelectorAll(".aurelius-token-box aurelius-atlas-ui-classification-chip")).toHaveLength(2);
         expect(compiled.querySelector(".aurelius-token-input")).toBeTruthy();
-        // The chip is a plain pill (DD-1021): the label tag is the chip's
-        // only tag besides its delete — no lead tag before it.
+        // The chip is a grey pill: no lead tag or colour modifier (DD-1024).
         const chip = compiled.querySelector(".aurelius-token-chip")!;
         expect(chip.querySelectorAll(".tag")).toHaveLength(1);
         expect(chip.querySelector(".tag")?.textContent?.trim()).toBe("load_events");
-        expect(chip.querySelector(".tag")?.classList.contains("is-info")).toBe(true);
+        expect(chip.querySelector(".tag")?.classList.contains("is-info")).toBe(false);
     });
 
     it("marks the box as typed-into with a search icon (DD-1025)", () => {
