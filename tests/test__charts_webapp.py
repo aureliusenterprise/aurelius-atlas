@@ -355,21 +355,21 @@ def test__validate_entity_location_proxies_and_verifies(webapp_docs: list[dict[s
     assert "limit_req_zone $atlas_api_limit_addr zone=atlas_validate_entity:10m rate=600r/m;" in template
 
 
-@pytest.mark.covers(rules=["MCP-19"])
+@pytest.mark.covers(rules=["MCP-19", "MCP-40"])
 def test__mcp_location_proxies_streams_and_verifies(webapp_docs: list[dict[str, Any]]) -> None:
     """/mcp proxies to the front door with the CA verified, buffering off (21.2, MCP-19, DD-894).
 
     The fifth location beside /api/, /otel/, /lineage-model/ and
-    /validate-entity/ — and the only one that keeps its prefix: the MCP app
-    serves /mcp itself (21.1's URL), so no rewrite. An agent streams its
-    session's responses as they land, so the leg buffers nothing and its read
-    timeout outlives a long tool call; the CA verification is the DD-142
-    posture the bearer-carrying legs all share.
+    /validate-entity/ — the legacy /mcp path strips its prefix because the
+    MCP app serves at its root, while the dedicated mcp.<domain> host reaches
+    that root directly. An agent streams its session's responses as they land,
+    so the leg buffers nothing and its read timeout outlives a long tool call;
+    the CA verification is the DD-142 posture the bearer-carrying legs all share.
     """
     template = find(webapp_docs, "ConfigMap", "atlas-webapp-nginx")["data"]["nginx.conf.template"]
     body = template.split("location /mcp {")[1].split("\n    }")[0]
     assert "proxy_pass $mcp_upstream;" in body
-    assert "rewrite" not in body  # the prefix is kept (DD-894)
+    assert "rewrite ^/mcp(?:/(.*))?$ /$1 break;" in body
     assert "proxy_buffering off;" in body
     assert "proxy_read_timeout 3600s;" in body
     assert "proxy_http_version 1.1;" in body

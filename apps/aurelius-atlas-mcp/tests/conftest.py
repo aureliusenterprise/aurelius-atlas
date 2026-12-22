@@ -166,7 +166,7 @@ async def _mcp_session(app: Any, token: str | None) -> AsyncIterator[ClientSessi
     async with (
         httpx.AsyncClient(transport=transport, base_url="http://mcp.test", headers=headers) as http_client,
         app.inner.router.lifespan_context(app.inner),
-        streamable_http_client("http://mcp.test/mcp", http_client=http_client) as (read, write),
+        streamable_http_client("http://mcp.test/", http_client=http_client) as (read, write),
         ClientSession(read, write) as session,
     ):
         await session.initialize()

@@ -3,14 +3,14 @@
 - **Status:** in progress
 - **Pull request:** —
 - **Records:** [ADR 072](../../../../docs/architecture/adr/072-the-catalogue-answers-agents-through-mcp.md),
-  DD-887 to DD-892 (in [design.md](./design.md)), DV-208
+  DD-887 to DD-892 and DD-1057 (in [design.md](./design.md)), DV-208
 
 ## Scope
 
 `apps/aurelius-atlas-mcp` is a new auxiliary API ([ADR 055](../../../../docs/architecture/adr/055-the-lineage-chain-is-a-named-data-surface.md))
 that speaks the [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) over
 Streamable HTTP, built with [FastMCP](https://gofastmcp.com/). An MCP client — an agent
-runtime, an IDE assistant, the MCP inspector — connects to `POST /mcp` and finds a small
+runtime, an IDE assistant, the MCP inspector — connects to `POST /` and finds a small
 set of catalogue tools: search, read, lineage, glossary, type system, write, and the
 governance verdicts of `aurelius-atlas-validate-entity`.
 
@@ -23,7 +23,7 @@ This increment delivers:
 
 | Surface      | It answers                                                                                 |
 | ------------ | ------------------------------------------------------------------------------------------ |
-| `POST /mcp`  | The MCP Streamable HTTP endpoint: tools, and the liveness custom route beside it           |
+| `POST /`     | The MCP Streamable HTTP endpoint: tools, and the liveness custom route beside it           |
 | 16 tools     | The discovery, read, lineage, glossary, typedef, type alias, write and verdict tools below |
 | Gate         | The caller's Keycloak bearer token, verified for this app's audience                       |
 | Dev surfaces | Nothing beyond MCP — the app answers no OpenAPI document                                   |
@@ -42,7 +42,8 @@ This increment does not deliver:
 
 | Id     | Rule                                                                                                                                                                                                                                                                                                                              |
 | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| MCP-01 | `POST /mcp` answers the MCP Streamable HTTP protocol. The endpoint is mounted at `/mcp` on the app's port.                                                                                                                                                                                                                        |
+| MCP-01 | `POST /` answers the MCP Streamable HTTP protocol. The endpoint is mounted at `/` on the app's port; the webapp keeps a legacy `/mcp` proxy that strips its prefix.                                                                                                                                                               |
+| MCP-40 | The webapp's legacy `/mcp` proxy strips its prefix so both `/mcp` and `/mcp/...` reach the MCP app's root (DD-1057).                                                                                                                                                                                                              |
 | MCP-02 | Every MCP request carries a bearer token that verifies for the app's audience through `aurelius-atlas-auth` (AUX-02..AUX-05). A missing or bad token is refused before any tool runs; the catalogue is never called anonymously.                                                                                                  |
 | MCP-03 | Every catalogue call a tool makes carries the caller's own token, never a service identity of the app (the validate-entity leg's VEV-04 posture deliberately does not hold here, DV-208).                                                                                                                                         |
 | MCP-04 | Tools advertise through MCP: `search_entities`, `get_entity`, `get_lineage`, `search_glossary`, `get_type`, `list_types`, `list_type_aliases`, `create_type_alias`, `rename_type_alias`, `delete_type_alias`, `save_entity`, `add_classifications`, `remove_classification`, `delete_entity`, `validate_entity`, `server_status`. |

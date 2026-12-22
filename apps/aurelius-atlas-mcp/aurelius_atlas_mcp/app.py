@@ -13,7 +13,7 @@ tests the auth verifier and the relayed clients. The factory wires:
 The pools close in FastMCP's lifespan — uvicorn drives the gate, the gate forwards the
 lifespan scope to the app FastMCP built, and FastMCP drives the lifespan registered here.
 
-This is a **headless** service (DD-887): FastMCP's own ``/mcp`` is the API, and the only
+This is a **headless** service (DD-887): FastMCP's own ``/`` is the API, and the only
 hand-written HTTP route is the liveness probe — no ``/api``, no OpenAPI, no Swagger UI.
 """
 

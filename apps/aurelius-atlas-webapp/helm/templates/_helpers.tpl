@@ -110,7 +110,7 @@ LDG-06, DD-384). */}}
 {{- end -}}
 
 {{/* The MCP front door this nginx proxies /mcp to (21.2, MCP-19, DD-894 —
-the aux sibling that keeps its prefix: the app serves /mcp itself). */}}
+the legacy path strips its prefix because the app serves at its root). */}}
 {{- define "atlas-webapp.mcpService" -}}
 {{- include "atlas-webapp.siblingService" (dict "name" "atlas-mcp" "release" .Release.Name "override" .Values.mcp.service) -}}
 {{- end -}}

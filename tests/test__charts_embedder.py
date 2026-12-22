@@ -11,6 +11,7 @@ import json
 from typing import Any
 
 import pytest
+import yaml
 from conftest import (
     SERVER_CHART,
     UMBRELLA_CHART,
@@ -68,7 +69,8 @@ def test__the_embedder_serves_tls_on_its_port_with_its_readiness(embedder_docs: 
     """Port 21004 over TLS from the leaf Secret; readiness is the model loaded, liveness the process."""
     app = _app(embedder_docs)
     envs = env_map(app)
-    assert app["image"] == "ghcr.io/aureliusenterprise/aurelius-atlas-embedder:v0.1.0-rc.14"
+    chart = yaml.safe_load((EMBEDDER_CHART / "Chart.yaml").read_text())
+    assert app["image"] == f"ghcr.io/aureliusenterprise/aurelius-atlas-embedder:{chart['appVersion']}"
     assert app["ports"] == [{"name": "https", "containerPort": 21004, "protocol": "TCP"}]
     assert env_value(envs, "AURELIUS_ATLAS_EMBEDDER_HOST") == "0.0.0.0"  # noqa: S104 - the pod listens on its interface
     assert env_value(envs, "AURELIUS_ATLAS_EMBEDDER_PORT") == "21004"

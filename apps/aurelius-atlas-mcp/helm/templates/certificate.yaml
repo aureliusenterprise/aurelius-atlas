@@ -4,7 +4,7 @@ umbrella's issuer into the Secret the Deployment mounts whole — tls.crt,
 tls.key, and ca.crt all present, which is what closes DD-294's first finding
 (the AUTH_CA_FILE setting named a ca.crt the skeleton never mounted). SANs
 cover every name a peer dials: the ClusterIP Service and its FQDNs — the
-webapp's nginx /mcp leg pins this name as proxy_ssl_name (DD-894).
+webapp's legacy nginx /mcp leg pins this name as proxy_ssl_name (DD-894).
 cert-manager is a cluster prerequisite (runbook), never installed by the
 chart; tls.secretName brings your own and this renders nothing.
 */}}

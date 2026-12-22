@@ -46,7 +46,7 @@ def test__the_webapp_runs_apart_from_the_proxy_on_a_static_config(services: dict
     }
 
 
-@pytest.mark.covers(rules=["SWA-02", "SPC-04"])
+@pytest.mark.covers(rules=["SWA-02", "SPC-04", "MCP-40"])
 def test__the_stacks_static_config_names_every_upstream_and_holds_no_placeholder() -> None:
     """The stack's file answers every placeholder of the webapp's template with this stack's value and
     keeps no ingest token, because the proxy carries the browser's OTLP push (SWA-02; SPC-04, DD-695).
@@ -65,12 +65,12 @@ def test__the_stacks_static_config_names_every_upstream_and_holds_no_placeholder
     assert "proxy_ssl_name aurelius-atlas-lineage-model;" in static
     assert "set $validate_entity_upstream https://proxy:21003;" in static
     assert "proxy_ssl_name aurelius-atlas-validate-entity;" in static
-    # The MCP front door (21.2, MCP-19, DD-894): the app serves /mcp itself,
-    # so this leg keeps the prefix (no rewrite) and streams (no buffering).
+    # The MCP front door (21.2, MCP-19, DD-894): the app serves at its root,
+    # so this legacy /mcp leg strips its prefix and streams (no buffering).
     assert "set $mcp_upstream https://proxy:21005;" in static
     assert "proxy_ssl_name aurelius-atlas-mcp;" in static
     mcp_leg = static[static.index("    location /mcp {") :]
-    assert "rewrite" not in mcp_leg[: mcp_leg.index("}")]
+    assert "rewrite ^/mcp(?:/(.*))?$ /$1 break;" in mcp_leg[: mcp_leg.index("}")]
     assert "proxy_buffering off;" in mcp_leg
     assert "proxy_read_timeout 3600s;" in mcp_leg
     assert "resolver 127.0.0.11 valid=10s ipv6=off;" in static

@@ -183,8 +183,8 @@ validateEntity:
     service: ""
     port: 21003
 # The MCP front door this nginx proxies /mcp to (21.2, MCP-19, DD-894):
-# the agent data path (MCP-01). The prefix is kept — the app serves /mcp
-# itself, unlike the aux siblings that serve at their root.
+# the agent data path (MCP-01). The legacy /mcp path strips its prefix because
+# the app serves at its root; the dedicated mcp.<domain> host reaches that root directly.
 mcp:
     service: ""
     port: 21005

@@ -43,7 +43,7 @@ write_role, alias_role)`: the sixteen tools (MCP-04..MCP-13, MCP-39). Each build
 - `docker/compose.yaml` — this project's piece of the standalone stack (ADR
   065, MCP-17): proxy service network, no published ports, folder-guarded
   `/certs` mount (`MCP_CERTS_DIR`). The webapp's `/mcp` location reaches it
-  (DD-894).
+  after stripping the legacy prefix (DD-894).
 - `specs/21-2-mcp-deployment/` — the deployment spec and design (MCP-17..24,
   DD-893..DD-897), beside the 21.1 pair.
 - `e2e/compose.mcp.yaml` — the e2e layer over the stack piece (MCP-25): proxy
@@ -82,12 +82,12 @@ acting.
   through the tls plugin). The SANs already cover the compose service name and
   localhost, so the standalone piece (`docker/compose.yaml`) reuses the same
   certificate folder; the manifest line lives in `docker/certs.txt`.
-- The webapp is the only ingress: its nginx `/mcp` location (static
+- The webapp is the legacy ingress: its nginx `/mcp` location (static
   `docker/webapp/nginx.conf`, chart template in
   `apps/aurelius-atlas-webapp/nginx.conf.template`) proxies the path with
-  buffering off and hour-long reads — no prefix rewrite, because the app serves
-  `/mcp` itself (DD-894). The chart's NetworkPolicy admits the webapp pod only
-  (MCP-19). Agents never dial this app directly.
+  buffering off and hour-long reads, and strips the prefix because the app
+  serves at `/` (DD-894). The dedicated `mcp.<domain>` host reaches that root
+  directly. The chart's NetworkPolicy admits the webapp pod only (MCP-19).
 - `Dockerfile` — installs the wheel `nx build` makes (workspace libs bundled),
   nonroot, liveness healthcheck that follows the cert pair.
 - The caller gate is the shared lib (`aurelius-atlas-auth`): `BearerGate` wraps

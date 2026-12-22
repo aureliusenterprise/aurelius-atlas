@@ -113,7 +113,8 @@ secretRefs: []
 extraEnv: []
 
 # Network segmentation (21.2, MCP-19, DD-894): the ingress allow for this
-# Service — the webapp only (its /mcp proxy, the one path an agent uses).
+# Service — the webapp only (its /mcp proxy strips the legacy prefix; the dedicated
+# mcp.<domain> host reaches the root directly).
 # peers.<peer> renames a peer's pods for a diverging deployment.
 networkPolicy:
     enabled: true

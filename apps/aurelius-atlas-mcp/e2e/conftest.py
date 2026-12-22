@@ -4,7 +4,7 @@ The chain stands a real Atlas server and the real verdicts API beside the app un
 (the aux chain pattern, DD-200's sibling): every tool forwards the caller's own bearer
 token to those upstreams (MCP-03), so the suite needs the whole chain live — no fake
 upstream can prove the relay. Seeding rides the writer's password-grant token through
-the catalogue directly; the tokens the suite presents at ``/mcp`` are the browser's own,
+the catalogue directly; the tokens the suite presents at ``/`` are the browser's own,
 minted for the public ``aurelius`` client (AUX-04, DV-75) — exactly what an agent mints.
 
 The writer's catalogue write role rides the catalogue client's ``resource_access`` entry,
@@ -188,7 +188,7 @@ def _password_grant(settings: Settings, keycloak: DockerCompose, username: str, 
 
 
 def _writer_grant(settings: Settings, keycloak: DockerCompose) -> str:
-    """A fresh access token as the dev writer, presented at /mcp."""
+    """A fresh access token as the dev writer, presented at the MCP root."""
     return _password_grant(settings, keycloak, settings.username, settings.password.get_secret_value())
 
 
@@ -280,7 +280,7 @@ async def writer(keycloak: DockerCompose, settings: Settings) -> AsyncIterator[A
 
 @pytest.fixture
 def token(keycloak: DockerCompose, settings: Settings) -> str:
-    """A writer bearer for /mcp, minted as the browser mints (the public client, MCP-02).
+    """A writer bearer for the MCP root, minted as the browser mints (the public client, MCP-02).
 
     Minted per test, not per session: the realm issues 60-second access tokens
     (`accessTokenLifespan` in import/master.json) and the suite runs longer than that, so
@@ -291,7 +291,7 @@ def token(keycloak: DockerCompose, settings: Settings) -> str:
 
 @pytest.fixture
 def reader_token(keycloak: DockerCompose, settings: Settings) -> str:
-    """A reader bearer for /mcp: atlas-read only, so the write gate must refuse it (MCP-30)."""
+    """A reader bearer for the MCP root: atlas-read only, so the write gate must refuse it (MCP-30)."""
     return _reader_grant(settings, keycloak)
 
 
@@ -311,7 +311,7 @@ async def mcp_session(stack: str) -> Callable[[str], AbstractAsyncContextManager
         http_client = httpx.AsyncClient(base_url=stack, verify=str(CA_FILE), headers=headers, timeout=30.0)
         async with (
             http_client,
-            streamable_http_client(f"{stack}/mcp", http_client=http_client) as (read, write),
+            streamable_http_client(f"{stack}/", http_client=http_client) as (read, write),
             ClientSession(read, write) as session,
         ):
             await session.initialize()

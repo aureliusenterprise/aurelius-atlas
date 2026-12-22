@@ -140,3 +140,32 @@ an omission:
 
 MCP-14's failure text is asserted against a crafted upstream answer, because the whole
 point is the mapping of a server error into a tool error without inventing an empty result.
+
+### DD-1057. The MCP endpoint serves at the root path
+
+- **Status:** Proposed
+- **Increment:** 21.1
+- **Date:** 2026-12-22
+- **Supersedes:** DD-894's proxy-path clause. DD-960 already superseded
+  DD-894's dedicated-host rejection.
+
+**Decision.** FastMCP mounts the Streamable HTTP endpoint at `/` instead of
+`/mcp`. The webapp keeps the legacy `/mcp` proxy and strips that prefix before
+forwarding to the root. The dedicated `mcp.<domain>` host reaches the root
+directly.
+
+**Reason.** The dedicated MCP hostname is a machine door with one surface. A
+trailing `/mcp` adds no meaning on that host and makes the configured URL less
+direct. Keeping the legacy proxy preserves existing app-host URLs while the
+dedicated host uses the root.
+
+**Alternatives.** Keep `/mcp` on every surface: preserves the old URL directly,
+but leaves the redundant path on the dedicated host. Redirect `/mcp` to `/`:
+works, but adds an unnecessary redirect on the machine endpoint. Keep both
+native app routes: the app would serve two paths for the same protocol without
+a compatibility need.
+
+**Consequences.** The MCP app has routes `/` and `/liveness`. The webapp proxy
+must strip the legacy `/mcp` prefix and rewrite `/mcp/...` to `/...`. The
+dedicated-host smoke check posts to `https://mcp.<domain>/`. Clients using the
+old app-host URL continue to work through the proxy.
