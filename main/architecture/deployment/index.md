@@ -21,11 +21,11 @@ flowchart LR
         d2m[atlas-data2model]
         lm[atlas-lineage-model]
         ve[atlas-validate-entity]
-        mcp[atlas-mcp<br/>/mcp front door]
+        mcp[atlas-mcp<br/>/ front door]
     end
     aux --> keycloak
     d2m & lm & ve --> es
-    webapp -->|"/lineage-model, /validate-entity, /mcp"| aux
+    webapp -->|"/lineage-model, /validate-entity, /mcp legacy"| aux
     mcp -->|caller's token| server
     mcp --> ve
     server --> coll[atlas-observability<br/>collector]
@@ -46,7 +46,7 @@ The table lists the components and their charts.
 | `atlas-data2model` | Natural-language → model API | 21001 | audience/client per chart values |
 | `atlas-lineage-model` | Lineage graph API | 21002 | as above |
 | `atlas-validate-entity` | Entity validation API | 21003 | as above |
-| `atlas-mcp` | MCP front door for agents (ADR 072) | 21005 | no service identity (DV-208); the webapp proxies `/mcp` (DD-894) |
+| `atlas-mcp` | MCP front door for agents (ADR 072) | 21005 | no service identity (DV-208); serves `/`; the webapp proxies legacy `/mcp` (DD-894) |
 | `atlas-elasticsearch` | Elasticsearch 9 — the system's one store | 9200/TLS | single-node now, HA later |
 | `atlas-keycloak` | Keycloak — the one issuer (ADR 007), bundled Postgres | 8443 | issuer URL is immutable once entities exist |
 | `atlas-observability` | OTel collector + Prometheus, Loki, Tempo, Grafana | 4317–4321 | the three ingest legs (DD-193/196/202) |

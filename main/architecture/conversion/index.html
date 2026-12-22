@@ -9731,7 +9731,7 @@ checks a PR must pass:</p>
 <tr>
 <td>21.2</td>
 <td>The front door deploys with the cluster and the stack</td>
-<td>The app joins the standalone stack as a piece and the Helm umbrella as a chart: the webapp's nginx answers /mcp for agents with buffering off (DD-894), the chart is the aux shape without a credential join (DD-893), and every roster that names the aux set extends (MCP-17 to MCP-24)</td>
+<td>The app joins the standalone stack as a piece and the Helm umbrella as a chart: the webapp's nginx answers legacy /mcp for agents after stripping the prefix to the MCP root with buffering off (DD-894), the chart is the aux shape without a credential join (DD-893), and every roster that names the aux set extends (MCP-17 to MCP-24)</td>
 <td>none (Aurelius-native surface)</td>
 <td>in progress</td>
 </tr>
@@ -9745,7 +9745,7 @@ checks a PR must pass:</p>
 <tr>
 <td>21.4</td>
 <td>The front door answers agents on its own host</td>
-<td>The MCP host joins the edge roster like auth and observability: one enable flag earns the listener, the hostname-pinned route with its BackendTLSPolicy, the edge-cert SAN, the /liveness health check, and the gateway allow (MCP-33 to MCP-37, DD-960, DD-961). The apex /mcp proxy stays for the webapp's own use.</td>
+<td>The MCP host joins the edge roster like auth and observability: one enable flag earns the listener, the hostname-pinned route with its BackendTLSPolicy, the edge-cert SAN, the /liveness health check, and the gateway allow (MCP-33 to MCP-37, DD-960, DD-961). The legacy apex /mcp proxy stays and strips its prefix to the MCP root.</td>
 <td>none (Aurelius-native surface)</td>
 <td>in progress</td>
 </tr>

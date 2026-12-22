@@ -7701,11 +7701,11 @@ edge, on one OIDC issuer:</p>
         d2m[atlas-data2model]
         lm[atlas-lineage-model]
         ve[atlas-validate-entity]
-        mcp[atlas-mcp&lt;br/&gt;/mcp front door]
+        mcp[atlas-mcp&lt;br/&gt;/ front door]
     end
     aux --&gt; keycloak
     d2m &amp; lm &amp; ve --&gt; es
-    webapp --&gt;|"/lineage-model, /validate-entity, /mcp"| aux
+    webapp --&gt;|"/lineage-model, /validate-entity, /mcp legacy"| aux
     mcp --&gt;|caller's token| server
     mcp --&gt; ve
     server --&gt; coll[atlas-observability&lt;br/&gt;collector]
@@ -7760,7 +7760,7 @@ edge, on one OIDC issuer:</p>
 <td><code>atlas-mcp</code></td>
 <td>MCP front door for agents (ADR 072)</td>
 <td>21005</td>
-<td>no service identity (DV-208); the webapp proxies <code>/mcp</code> (DD-894)</td>
+<td>no service identity (DV-208); serves <code>/</code>; the webapp proxies legacy <code>/mcp</code> (DD-894)</td>
 </tr>
 <tr>
 <td><code>atlas-elasticsearch</code></td>
