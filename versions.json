@@ -35,6 +35,11 @@
     "aliases": []
   },
   {
+    "version": "fix-type-alias-list-sort",
+    "title": "fix-type-alias-list-sort",
+    "aliases": []
+  },
+  {
     "version": "fix-header-read-n-plus-one",
     "title": "fix-header-read-n-plus-one",
     "aliases": []
