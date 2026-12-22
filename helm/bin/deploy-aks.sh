@@ -78,6 +78,7 @@ fi
 SERVER_IMAGE_TAG=${SERVER_IMAGE_TAG:-}
 WEBAPP_IMAGE_TAG=${WEBAPP_IMAGE_TAG:-}
 EMBEDDER_IMAGE_TAG=${EMBEDDER_IMAGE_TAG:-}
+MCP_IMAGE_TAG=${MCP_IMAGE_TAG:-}
 
 EG_NS=envoy-gateway-system
 GATEWAY_CLASS=envoy-gateway
@@ -241,6 +242,9 @@ atlas-embedder:
     enabled: $EMBEDDER_ENABLED
     image:
         tag: "$EMBEDDER_IMAGE_TAG"
+atlas-mcp:
+    image:
+        tag: "$MCP_IMAGE_TAG"
 atlas-keycloak:
     networkPolicy:
         egress:
