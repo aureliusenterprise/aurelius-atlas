@@ -26,11 +26,11 @@ flowchart LR
         d2m[atlas-data2model]
         lm[atlas-lineage-model]
         ve[atlas-validate-entity]
-        mcp[atlas-mcp<br/>/mcp front door]
+        mcp[atlas-mcp<br/>/ front door]
     end
     aux --> keycloak
     d2m & lm & ve --> es
-    webapp -->|"/lineage-model, /validate-entity, /mcp"| aux
+    webapp -->|"/lineage-model, /validate-entity, /mcp legacy"| aux
     mcp -->|caller's token| server
     mcp --> ve
     server --> coll[atlas-observability<br/>collector]
@@ -44,18 +44,18 @@ flowchart LR
 
 The table lists the components and their charts.
 
-| Chart                   | Component                                               | Port      | Notes                                                                       |
-| ----------------------- | ------------------------------------------------------- | --------- | --------------------------------------------------------------------------- |
-| `atlas-server`          | The Atlas REST API (FastAPI)                            | 21000/TLS | TLS mandatory in-cluster (SRV-06)                                           |
-| `atlas-webapp`          | The Atlas dashboard (nginx serving the Angular build)   | 8080/TLS  | TLS to the last hop (DD-270); `/config.json` resolved at bootstrap (SHL-02) |
-| `atlas-data2model`      | Natural-language → model API                            | 21001     | audience/client per chart values                                            |
-| `atlas-lineage-model`   | Lineage graph API                                       | 21002     | as above                                                                    |
-| `atlas-validate-entity` | Entity validation API                                   | 21003     | as above                                                                    |
-| `atlas-mcp`             | MCP front door for agents (ADR 072)                     | 21005     | no service identity (DV-208); the webapp proxies `/mcp` (DD-894)            |
-| `atlas-elasticsearch`   | Elasticsearch 9 — the system's one store                | 9200/TLS  | single-node now, HA later                                                   |
-| `atlas-keycloak`        | Keycloak — the one issuer (ADR 007), bundled Postgres   | 8443      | issuer URL is immutable once entities exist                                 |
-| `atlas-observability`   | OTel collector + Prometheus, Loki, Tempo, Grafana       | 4317–4321 | the three ingest legs (DD-193/196/202)                                      |
-| `aurelius-atlas`        | Umbrella: edge, trust, secrets, the `global.*` contract | 443       | composes the nine charts above                                              |
+| Chart                   | Component                                               | Port      | Notes                                                                               |
+| ----------------------- | ------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------- |
+| `atlas-server`          | The Atlas REST API (FastAPI)                            | 21000/TLS | TLS mandatory in-cluster (SRV-06)                                                   |
+| `atlas-webapp`          | The Atlas dashboard (nginx serving the Angular build)   | 8080/TLS  | TLS to the last hop (DD-270); `/config.json` resolved at bootstrap (SHL-02)         |
+| `atlas-data2model`      | Natural-language → model API                            | 21001     | audience/client per chart values                                                    |
+| `atlas-lineage-model`   | Lineage graph API                                       | 21002     | as above                                                                            |
+| `atlas-validate-entity` | Entity validation API                                   | 21003     | as above                                                                            |
+| `atlas-mcp`             | MCP front door for agents (ADR 072)                     | 21005     | no service identity (DV-208); serves `/`; the webapp proxies legacy `/mcp` (DD-894) |
+| `atlas-elasticsearch`   | Elasticsearch 9 — the system's one store                | 9200/TLS  | single-node now, HA later                                                           |
+| `atlas-keycloak`        | Keycloak — the one issuer (ADR 007), bundled Postgres   | 8443      | issuer URL is immutable once entities exist                                         |
+| `atlas-observability`   | OTel collector + Prometheus, Loki, Tempo, Grafana       | 4317–4321 | the three ingest legs (DD-193/196/202)                                              |
+| `aurelius-atlas`        | Umbrella: edge, trust, secrets, the `global.*` contract | 443       | composes the nine charts above                                                      |
 
 Each component chart lives next to the project it deploys
 (`apps/<app>/helm/`, `infra/<name>/helm/`, DD-290, ADR-066). The umbrella

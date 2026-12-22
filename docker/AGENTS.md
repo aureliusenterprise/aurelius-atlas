@@ -30,7 +30,7 @@ page, included by it.
   `aurelius-atlas-mcp` from each project's `docker/` (DD-674, MCP-17),
   each in the proxy's network with the stack's issuer and realm (the front
   door carries no credential, DD-893; the webapp's nginx reaches it under
-  `/mcp`, DD-894); the
+  `/mcp` after stripping the legacy prefix, DD-894); the
   `embedder` from `apps/aurelius-atlas-embedder/docker/`; the telemetry piece
   (collector, Prometheus, Loki, Tempo, Grafana, the `jwks-fetch` one shot) from
   `observability/compose.yaml`, which extends the infra observability slice

@@ -308,17 +308,18 @@ server {
 
     # The MCP front door (21.2, MCP-19, DD-894): an agent opens one Streamable
     # HTTP session here and reads responses as they land, so this leg buffers
-    # nothing and never times out a long tool call mid-stream. The prefix is
-    # kept, not stripped — the MCP app serves /mcp itself (21.1's URL), unlike
-    # the aux siblings that serve at their root. The app verifies the bearer
-    # token itself (MCP-08) — nginx adds no auth of its own, an anonymous
-    # request reaches the gate's 401. The prefix carries user bearer tokens,
-    # so the upstream certificate is verified exactly as /api/'s is
+    # nothing and never times out a long tool call mid-stream. The MCP app
+    # serves at its root, so this legacy /mcp path strips its prefix while the
+    # dedicated mcp.<domain> host reaches the root directly. The app verifies
+    # the bearer token itself (MCP-08) — nginx adds no auth of its own, an
+    # anonymous request reaches the gate's 401. The prefix carries user bearer
+    # tokens, so the upstream certificate is verified exactly as /api/'s is
     # (DD-142's reason: unverified, a path attacker harvests tokens).
     location /mcp {
         limit_req zone=atlas_mcp burst=100 nodelay;
 
         set $mcp_upstream ${AURELIUS_ATLAS_WEBAPP_MCP_UPSTREAM};
+        rewrite ^/mcp(?:/(.*))?$ /$1 break;
         proxy_pass $mcp_upstream;
         proxy_http_version 1.1;
         proxy_set_header Connection "";

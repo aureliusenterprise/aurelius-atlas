@@ -1,6 +1,6 @@
 """MCP-01, MCP-02 and MCP-15: the Streamable HTTP endpoint, the bearer gate, the open liveness.
 
-The gate is tested at the HTTP boundary it stands on (DD-888): a raw POST to ``/mcp``
+The gate is tested at the HTTP boundary it stands on (DD-888): a raw POST to ``/``
 without a verified token is refused there, before any MCP message is read and before the
 catalogue sees a request (MCP-02). The endpoint itself is proven by a real client session
 over the in-process transport (the harness the conftest builds).
@@ -14,7 +14,7 @@ import pytest
 
 @pytest.mark.covers("aurelius_atlas_mcp.app.create_app", rules=["MCP-01", "MCP-04"])
 async def test__mcp_answers_the_protocol(mcp_session: Any, token: Any) -> None:  # noqa: ANN401 - the session factory, the minter
-    """``POST /mcp`` speaks MCP: a client initialises and the sixteen tools are advertised (MCP-01, MCP-04)."""
+    """``POST /`` speaks MCP: a client initialises and the sixteen tools are advertised (MCP-01, MCP-04)."""
     async with mcp_session(token()) as session:
         tools = await session.list_tools()
     names = {tool.name for tool in tools.tools}
@@ -38,15 +38,20 @@ async def test__mcp_answers_the_protocol(mcp_session: Any, token: Any) -> None: 
     }
 
 
-@pytest.mark.covers("aurelius_atlas_mcp.app.create_app", rules=["MCP-01"])
-async def test__nothing_is_mounted_at_the_root(app: Any, token: Any) -> None:  # noqa: ANN401 - the gate app, the minter
-    """The app is headless (DD-887): no OpenAPI, no UI — only ``/mcp`` and ``/liveness`` exist."""
-    headers = {"authorization": f"Bearer {token()}"}  # behind the gate, so a 404 is a route answer
+@pytest.mark.covers("aurelius_atlas_mcp.app.create_app", rules=["MCP-01", "MCP-40"])
+async def test__the_mcp_endpoint_is_the_root(app: Any, token: Any) -> None:  # noqa: ANN401 - the gate app, the minter
+    """The app is headless (DD-887): ``/`` answers the streamable HTTP protocol; no UI or docs page."""
+    headers = {"authorization": f"Bearer {token()}"}  # behind the gate, so a route answer is visible
     transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(transport=transport, base_url="http://mcp.test", headers=headers) as client:
-        root = await client.get("/")
+    async with (
+        app.inner.router.lifespan_context(app.inner),
+        httpx.AsyncClient(transport=transport, base_url="http://mcp.test", headers=headers) as client,
+    ):
+        root = await client.post("/", json={"jsonrpc": "2.0", "id": 1, "method": "initialize"})
+        legacy = await client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "initialize"})
         docs = await client.get("/docs")
-    assert root.status_code == 404
+    assert root.status_code != 404
+    assert legacy.status_code == 404
     assert docs.status_code == 404
 
 
@@ -58,7 +63,7 @@ async def test__a_missing_bearer_is_refused_before_the_catalogue_sees_anything(
     """No token: 401 with the bearer challenge, and the upstream never called (MCP-02, MCP-03)."""
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://mcp.test") as client:
-        answer = await client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "initialize"})
+        answer = await client.post("/", json={"jsonrpc": "2.0", "id": 1, "method": "initialize"})
     assert answer.status_code == 401
     assert answer.headers["www-authenticate"] == "Bearer"
     assert upstream.requests == []
@@ -73,7 +78,7 @@ async def test__a_bad_bearer_is_refused(
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://mcp.test") as client:
         answer = await client.post(
-            "/mcp",
+            "/",
             json={"jsonrpc": "2.0", "id": 1, "method": "initialize"},
             headers={"authorization": "Bearer not-a-token"},
         )
@@ -87,7 +92,7 @@ async def test__a_wrong_audience_is_refused(app: Any, token: Any) -> None:  # no
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://mcp.test") as client:
         answer = await client.post(
-            "/mcp",
+            "/",
             json={"jsonrpc": "2.0", "id": 1, "method": "initialize"},
             headers={"authorization": f"Bearer {token(azp='someone-else', audience='someone-else')}"},
         )
@@ -109,6 +114,6 @@ async def test__liveness_answers_200_without_a_token(app: Any) -> None:  # noqa:
 
 @pytest.mark.covers("aurelius_atlas_mcp.app.create_app", rules=["MCP-01"])
 def test__create_app_builds_the_gate_over_the_mcp_app(app: Any) -> None:  # noqa: ANN401 - the gate app
-    """The composition root: the gate wraps FastMCP's app, whose routes are /mcp and /liveness."""
+    """The composition root: the gate wraps FastMCP's app, whose routes are / and /liveness."""
     paths = {route.path for route in app.inner.routes}
-    assert {"/mcp", "/liveness"} <= paths
+    assert {"/", "/liveness"} <= paths

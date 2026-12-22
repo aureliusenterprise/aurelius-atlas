@@ -31,7 +31,7 @@ services:
             # Keycloak stack (as every aux suite reaches it).
             - keycloak.localhost:host-gateway
         environment:
-            # The e2e issuer (infra/keycloak, TLS listener): POST /mcp verifies the
+            # The e2e issuer (infra/keycloak, TLS listener): POST / verifies the
             # caller's bearer token against it (MCP-02). The audience stays the
             # browser's public client: the suite mints exactly what an agent mints
             # (AUX-04, DV-75). The write role rides the catalogue client (MCP-28),

@@ -56,4 +56,4 @@ names MCP-38 and asserts 200. `uv run pytest apps/aurelius-atlas-mcp/e2e` over
 the image asserts 200. Deploy check on atlas-dev (manual, recorded in the PR):
 `gcloud compute backend-services get-health <mcp-backend>` reports
 `healthState: HEALTHY` for port 21005, and `curl -i -X POST
-https://mcp.<domain>/mcp` answers `401` (not 503).
+https://mcp.<domain>/` answers `401` (not 503).

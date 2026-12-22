@@ -94,7 +94,7 @@ def run() -> str:
 )
 async def test__the_wire_gate_and_liveness(anonymous_client: httpx.AsyncClient) -> None:
     """Over the image: no bearer is the 401 with the challenge; liveness is open (MCP-02, MCP-15)."""
-    refused = await anonymous_client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "initialize"})
+    refused = await anonymous_client.post("/", json={"jsonrpc": "2.0", "id": 1, "method": "initialize"})
     alive = await anonymous_client.get("/liveness")
 
     assert refused.status_code == 401

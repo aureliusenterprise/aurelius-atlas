@@ -17,7 +17,7 @@ managed edge gateway (GKE) treats a non-200 health response as unhealthy
 LIVENESS_PATH = "/liveness"
 """The one HTTP route beside the MCP endpoint, and the one path the gate lets through anonymously."""
 
-MCP_PATH = "/mcp"
+MCP_PATH = "/"
 """The path the MCP Streamable HTTP endpoint answers on (MCP-01)."""
 
 SERVER_ERROR = 500

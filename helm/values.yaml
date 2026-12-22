@@ -217,7 +217,7 @@ global:
             port: 3000
         mcp:
             # The MCP front door for agents (21.4, DD-960). Off by default:
-            # the apex /mcp proxy (DD-894) already answers, so a deployment
+            # the legacy apex /mcp proxy (DD-894) already answers, so a deployment
             # opts in when it creates the DNS record for this host.
             enabled: false
             # "" defaults to mcp.<domain> (ADR 069's label rule).

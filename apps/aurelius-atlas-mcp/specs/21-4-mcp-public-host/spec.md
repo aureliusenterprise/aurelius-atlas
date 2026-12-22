@@ -36,7 +36,7 @@ health-check policy, and an edge NetworkPolicy allow. The DNS record for
 | MCP-34 | The edge Certificate `<release>-edge-tls` carries the mcp host as a SAN exactly when the listener renders (one derivation with the listener set, CHT-29).                                                                                                                                                                                         |
 | MCP-35 | With `global.gateway.healthCheck.enabled`, the mcp listener gets an HTTPS HealthCheckPolicy on `/liveness` — the same path the pod's own readiness probe answers (DD-645, MCP-15).                                                                                                                                                                |
 | MCP-36 | With `networkPolicy.enabled`, the umbrella renders `atlas-edge-mcp` admitting the Gateway data plane to the MCP pods on 21005; the MCP chart's own NetworkPolicy keeps its webapp-pod peer and gains nothing (the umbrella-only gateway precedent, DD-271).                                                                                       |
-| MCP-37 | The webapp's `/mcp` proxy on the app host keeps working unchanged: the dedicated host is additive, and the apex path stays reserved for the webapp's own AI features (DD-894's proxy stays; this increment touches no webapp file).                                                                                                               |
+| MCP-37 | The webapp's legacy `/mcp` proxy on the app host keeps working: the dedicated host is additive, and the legacy path strips its prefix to the MCP root so both addresses remain usable (DD-894's proxy stays; this change updates its rewrite).                                                                                                    |
 
 ## Java origin
 
@@ -60,5 +60,5 @@ MCP-33 to MCP-37 via `@pytest.mark.covers`. Default renders stay
 byte-identical: the host is off by default, so the existing edge assertions
 proving that are the regression gate for MCP-37's "additive" claim. Deploy
 check on atlas-dev (manual, recorded in the PR): `curl -i -X POST
-https://mcp.<domain>/mcp` answers `401` with `www-authenticate: Bearer`, and
+https://mcp.<domain>/` answers `401` with `www-authenticate: Bearer`, and
 the Gateway lists the `mcp` listener as `Accepted`/`Programmed`.

@@ -22,7 +22,7 @@ bad token is refused before any tool runs (MCP-02). Entity write tools require
 
 | Endpoint        | Auth            | Answers                                                            |
 | --------------- | --------------- | ------------------------------------------------------------------ |
-| `POST /mcp`     | Keycloak bearer | The MCP Streamable HTTP protocol; tools answer as MCP tool results |
+| `POST /`        | Keycloak bearer | The MCP Streamable HTTP protocol; tools answer as MCP tool results |
 | `GET /liveness` | –               | `200` while the app runs (container healthcheck, MCP-15/MCP-38)    |
 
 There is no OpenAPI document and no other route: the protocol itself describes
@@ -36,7 +36,7 @@ uv run pytest apps/aurelius-atlas-mcp/tests   # the unit suite (offline)
 ```
 
 `nx serve` starts the dev Keycloak; point an MCP client (for example the MCP
-inspector) at `https://localhost:21005/mcp` with a bearer token minted for the
+inspector) at `https://localhost:21005/` with a bearer token minted for the
 webapp's `aurelius` client. The tools call the dev server
 (`https://localhost:21000`) and validate-entity (`https://localhost:21003`);
 start those with `nx serve` if you want the catalogue answers behind the tools.
@@ -56,13 +56,14 @@ The app deploys with the cluster and the standalone stack (increment
 
 - **Kubernetes**: the `atlas-mcp` chart (next to this README, DD-290) joins the
   umbrella like the aux siblings, with one difference — no credential join
-  anywhere (DD-893). Agents reach it through the webapp's nginx under
-  `/mcp/`, which proxies with buffering off so streamed responses flow
-  (DD-894).
+  anywhere (DD-893). Agents reach it through the dedicated `mcp.<domain>` host
+  at `/` or the legacy webapp `/mcp/` proxy, which strips its prefix and buffers
+  nothing so streamed responses flow (DD-894).
 - **Standalone stack**: `docker/compose.yaml` is the stack's piece — the
   proxy's network, the stack's issuer/realm/audience, no published port.
   `docker compose -f docker/docker-compose.yaml up -d` starts it with the
-  rest of the stack; agents post to `https://localhost:9000/mcp`.
+  rest of the stack; agents post to `https://localhost:9000/mcp` or directly
+  to `https://localhost:21005/` when it is published.
 - There is **no Keycloak realm client** and none is planned: the app has no
   service identity (DV-208), the caller's token is the only credential.
 
