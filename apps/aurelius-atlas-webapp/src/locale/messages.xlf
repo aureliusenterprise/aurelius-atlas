@@ -90,9 +90,149 @@
         <source>Admin sections</source>
         <note priority="1" from="description">Aurelius dictionary key: admin.navigation</note>
       </trans-unit>
+      <trans-unit id="admin.searchRanking.balance" datatype="html">
+        <source>Words and meaning</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.balance</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.cancel" datatype="html">
+        <source>Cancel</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.cancel</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.close" datatype="html">
+        <source>Close</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.close</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.default" datatype="html">
+        <source>Default</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.default</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.discard" datatype="html">
+        <source>Discard changes</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.discard</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.exactNameBonus" datatype="html">
+        <source>Exact name bonus</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.exactNameBonus</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.exactNameBonusHelp" datatype="html">
+        <source>Added, times the word match weight, when a name equals the search, ignoring case.</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.exactNameBonusHelp</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.intro" datatype="html">
+        <source>How a search by Both orders its results for this tenant. A result's score is its type's multiplier times its word match and meaning, weighed as below.</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.intro</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.leave" datatype="html">
+        <source>The search ranking has unsaved changes. Leave without saving?</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.leave</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.loadFailed" datatype="html">
+        <source>The search ranking could not be loaded.</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.loadFailed</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.loading" datatype="html">
+        <source>Loading the search ranking…</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.loading</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.moreTypes" datatype="html">
+        <source><x id="types" equiv-text="{{types}}"/> + <x id="count" equiv-text="{{count}}"/> more</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.moreTypes</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.noTypes" datatype="html">
+        <source>No types</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.noTypes</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.number" datatype="html">
+        <source>Enter a number from 0 to <x id="max" equiv-text="{{max}}"/>.</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.number</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.reset" datatype="html">
+        <source>Reset to defaults</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.reset</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.resetBody" datatype="html">
+        <source>The tenant's own factors are removed, and searches rank with the defaults again.</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.resetBody</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.resetConfirm" datatype="html">
+        <source>Reset to defaults</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.resetConfirm</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.resetTitle" datatype="html">
+        <source>Reset the search ranking?</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.resetTitle</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.retry" datatype="html">
+        <source>Try again</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.retry</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.save" datatype="html">
+        <source>Save</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.save</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.saveFailed" datatype="html">
+        <source>The search ranking could not be saved. Please try again.</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.saveFailed</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.saved" datatype="html">
+        <source>Saved. Searches use the new ranking within 30 seconds.</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.saved</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.semanticCandidates" datatype="html">
+        <source>Meaning candidates</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.semanticCandidates</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.semanticCandidatesHelp" datatype="html">
+        <source>How many records closest in meaning a search by Both considers. 0 searches by words only.</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.semanticCandidatesHelp</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.semanticMinimum" datatype="html">
+        <source>Meaning minimum</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.semanticMinimum</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.semanticMinimumHelp" datatype="html">
+        <source>A candidate without the words joins the answer only from this closeness on, from 0 (the farthest) to 1 (the closest).</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.semanticMinimumHelp</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.semanticWeight" datatype="html">
+        <source>Meaning weight</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.semanticWeight</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.semanticWeightHelp" datatype="html">
+        <source>How much closeness in meaning counts. The closest candidate scores this much.</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.semanticWeightHelp</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.textWeight" datatype="html">
+        <source>Word match weight</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.textWeight</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.textWeightHelp" datatype="html">
+        <source>How much matching the words counts. The best word match scores this much.</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.textWeightHelp</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.tierHelp" datatype="html">
+        <source>Multiplies the whole score of these types. 0 hides them from a search by Both.</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.tierHelp</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.tiers" datatype="html">
+        <source>Types</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.tiers</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.title" datatype="html">
+        <source>Search ranking</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.title</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.wholeNumber" datatype="html">
+        <source>Enter a whole number from 0 to <x id="max" equiv-text="{{max}}"/>.</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.wholeNumber</note>
+      </trans-unit>
       <trans-unit id="admin.tab.classifications" datatype="html">
         <source>Classifications</source>
         <note priority="1" from="description">Aurelius dictionary key: admin.tab.classifications</note>
+      </trans-unit>
+      <trans-unit id="admin.tab.searchRanking" datatype="html">
+        <source>Search ranking</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.tab.searchRanking</note>
       </trans-unit>
       <trans-unit id="admin.tab.typeAliases" datatype="html">
         <source>Type aliases</source>
@@ -701,6 +841,10 @@
       <trans-unit id="m4i_dataset" datatype="html">
         <source>Dataset</source>
         <note priority="1" from="description">Aurelius dictionary key: m4i_dataset</note>
+      </trans-unit>
+      <trans-unit id="m4i_dq_score" datatype="html">
+        <source>Quality Score</source>
+        <note priority="1" from="description">Aurelius dictionary key: m4i_dq_score</note>
       </trans-unit>
       <trans-unit id="m4i_field" datatype="html">
         <source>Data Field</source>

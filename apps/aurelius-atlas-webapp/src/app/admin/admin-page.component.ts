@@ -4,7 +4,7 @@ import { NavigationEnd, PRIMARY_OUTLET, Router, RouterLink, RouterLinkActive, Ro
 import { Hero } from "aurelius-atlas-ui";
 import { filter, map } from "rxjs";
 
-import { canManageClassifications, canManageTypeAliases } from "../atlas-roles";
+import { canManageClassifications, canManageTypeAliases, canTuneSearchRanking } from "../atlas-roles";
 
 /** One admin tab: its route segment, label, and whether the person may use it. */
 export interface AdminTab {
@@ -39,6 +39,9 @@ export class AdminPage {
     /** Whether the person may manage type aliases (7.73, TAL-06). */
     private readonly canManageTypeAliases = canManageTypeAliases();
 
+    /** Whether the person may tune the search ranking (16.9b, RKW-01). */
+    private readonly canTuneSearchRanking = canTuneSearchRanking();
+
     /** The current URL, so the active tab follows navigation. */
     private readonly url = toSignal(
         this.router.events.pipe(
@@ -60,6 +63,11 @@ export class AdminPage {
                 id: "type-aliases",
                 label: $localize`:@@admin.tab.typeAliases:Type aliases`,
                 allowed: this.canManageTypeAliases(),
+            },
+            {
+                id: "search-ranking",
+                label: $localize`:@@admin.tab.searchRanking:Search ranking`,
+                allowed: this.canTuneSearchRanking(),
             },
         ];
 

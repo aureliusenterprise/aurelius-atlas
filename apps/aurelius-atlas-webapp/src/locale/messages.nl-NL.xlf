@@ -112,10 +112,185 @@
         <target>Beheersecties</target>
         <note priority="1" from="description">Aurelius dictionary key: admin.navigation</note>
       </trans-unit>
+      <trans-unit id="admin.searchRanking.balance" datatype="html">
+        <source>Words and meaning</source>
+        <target>Woorden en betekenis</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.balance</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.cancel" datatype="html">
+        <source>Cancel</source>
+        <target>Annuleren</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.cancel</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.close" datatype="html">
+        <source>Close</source>
+        <target>Sluiten</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.close</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.default" datatype="html">
+        <source>Default</source>
+        <target>Standaard</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.default</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.discard" datatype="html">
+        <source>Discard changes</source>
+        <target>Wijzigingen verwerpen</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.discard</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.exactNameBonus" datatype="html">
+        <source>Exact name bonus</source>
+        <target>Bonus exacte naam</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.exactNameBonus</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.exactNameBonusHelp" datatype="html">
+        <source>Added, times the word match weight, when a name equals the search, ignoring case.</source>
+        <target>Opgeteld, maal het gewicht woordovereenkomst, wanneer een naam gelijk is aan de zoekopdracht, ongeacht hoofdletters.</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.exactNameBonusHelp</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.intro" datatype="html">
+        <source>How a search by Both orders its results for this tenant. A result's score is its type's multiplier times its word match and meaning, weighed as below.</source>
+        <target>Hoe een zoekopdracht met Beide de resultaten voor deze tenant ordent. De score van een resultaat is de vermenigvuldiger van zijn type maal zijn woordovereenkomst en betekenis, gewogen zoals hieronder.</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.intro</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.leave" datatype="html">
+        <source>The search ranking has unsaved changes. Leave without saving?</source>
+        <target>De zoekrangschikking heeft niet-opgeslagen wijzigingen. Verlaten zonder op te slaan?</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.leave</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.loadFailed" datatype="html">
+        <source>The search ranking could not be loaded.</source>
+        <target>De zoekrangschikking kon niet worden geladen.</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.loadFailed</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.loading" datatype="html">
+        <source>Loading the search ranking…</source>
+        <target>De zoekrangschikking wordt geladen…</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.loading</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.moreTypes" datatype="html">
+        <source><x id="types" equiv-text="{{types}}"/> + <x id="count" equiv-text="{{count}}"/> more</source>
+        <target><x id="types"/> + <x id="count"/> meer</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.moreTypes</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.noTypes" datatype="html">
+        <source>No types</source>
+        <target>Geen typen</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.noTypes</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.number" datatype="html">
+        <source>Enter a number from 0 to <x id="max" equiv-text="{{max}}"/>.</source>
+        <target>Voer een getal van 0 tot en met <x id="max"/> in.</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.number</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.reset" datatype="html">
+        <source>Reset to defaults</source>
+        <target>Standaardwaarden herstellen</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.reset</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.resetBody" datatype="html">
+        <source>The tenant's own factors are removed, and searches rank with the defaults again.</source>
+        <target>De eigen factoren van de tenant worden verwijderd en zoekopdrachten rangschikken weer met de standaardwaarden.</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.resetBody</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.resetConfirm" datatype="html">
+        <source>Reset to defaults</source>
+        <target>Standaardwaarden herstellen</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.resetConfirm</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.resetTitle" datatype="html">
+        <source>Reset the search ranking?</source>
+        <target>De zoekrangschikking herstellen?</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.resetTitle</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.retry" datatype="html">
+        <source>Try again</source>
+        <target>Opnieuw proberen</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.retry</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.save" datatype="html">
+        <source>Save</source>
+        <target>Opslaan</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.save</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.saveFailed" datatype="html">
+        <source>The search ranking could not be saved. Please try again.</source>
+        <target>De zoekrangschikking kon niet worden opgeslagen. Probeer het opnieuw.</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.saveFailed</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.saved" datatype="html">
+        <source>Saved. Searches use the new ranking within 30 seconds.</source>
+        <target>Opgeslagen. Zoekopdrachten gebruiken de nieuwe rangschikking binnen 30 seconden.</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.saved</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.semanticCandidates" datatype="html">
+        <source>Meaning candidates</source>
+        <target>Kandidaten op betekenis</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.semanticCandidates</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.semanticCandidatesHelp" datatype="html">
+        <source>How many records closest in meaning a search by Both considers. 0 searches by words only.</source>
+        <target>Hoeveel records die het dichtst in betekenis liggen een zoekopdracht met Beide bekijkt. 0 zoekt alleen op woorden.</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.semanticCandidatesHelp</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.semanticMinimum" datatype="html">
+        <source>Meaning minimum</source>
+        <target>Minimum betekenis</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.semanticMinimum</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.semanticMinimumHelp" datatype="html">
+        <source>A candidate without the words joins the answer only from this closeness on, from 0 (the farthest) to 1 (the closest).</source>
+        <target>Een kandidaat zonder de woorden komt pas vanaf deze nabijheid in het antwoord, van 0 (de verste) tot 1 (de dichtstbijzijnde).</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.semanticMinimumHelp</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.semanticWeight" datatype="html">
+        <source>Meaning weight</source>
+        <target>Gewicht betekenis</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.semanticWeight</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.semanticWeightHelp" datatype="html">
+        <source>How much closeness in meaning counts. The closest candidate scores this much.</source>
+        <target>Hoeveel nabijheid in betekenis telt. De dichtstbijzijnde kandidaat scoort zoveel.</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.semanticWeightHelp</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.textWeight" datatype="html">
+        <source>Word match weight</source>
+        <target>Gewicht woordovereenkomst</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.textWeight</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.textWeightHelp" datatype="html">
+        <source>How much matching the words counts. The best word match scores this much.</source>
+        <target>Hoeveel de overeenkomst met de woorden telt. De beste woordovereenkomst scoort zoveel.</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.textWeightHelp</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.tierHelp" datatype="html">
+        <source>Multiplies the whole score of these types. 0 hides them from a search by Both.</source>
+        <target>Vermenigvuldigt de hele score van deze typen. 0 verbergt ze bij zoeken met Beide.</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.tierHelp</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.tiers" datatype="html">
+        <source>Types</source>
+        <target>Typen</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.tiers</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.title" datatype="html">
+        <source>Search ranking</source>
+        <target>Zoekrangschikking</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.title</note>
+      </trans-unit>
+      <trans-unit id="admin.searchRanking.wholeNumber" datatype="html">
+        <source>Enter a whole number from 0 to <x id="max" equiv-text="{{max}}"/>.</source>
+        <target>Voer een geheel getal van 0 tot en met <x id="max"/> in.</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.searchRanking.wholeNumber</note>
+      </trans-unit>
       <trans-unit id="admin.tab.classifications" datatype="html">
         <source>Classifications</source>
         <target>Classificaties</target>
         <note priority="1" from="description">Aurelius dictionary key: admin.tab.classifications</note>
+      </trans-unit>
+      <trans-unit id="admin.tab.searchRanking" datatype="html">
+        <source>Search ranking</source>
+        <target>Zoekrangschikking</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.tab.searchRanking</note>
       </trans-unit>
       <trans-unit id="admin.tab.typeAliases" datatype="html">
         <source>Type aliases</source>
@@ -876,6 +1051,11 @@
         <source>Dataset</source>
         <target>Dataset</target>
         <note priority="1" from="description">Aurelius dictionary key: m4i_dataset</note>
+      </trans-unit>
+      <trans-unit id="m4i_dq_score" datatype="html">
+        <source>Quality Score</source>
+        <target>Kwaliteitsscore</target>
+        <note priority="1" from="description">Aurelius dictionary key: m4i_dq_score</note>
       </trans-unit>
       <trans-unit id="m4i_field" datatype="html">
         <source>Data Field</source>

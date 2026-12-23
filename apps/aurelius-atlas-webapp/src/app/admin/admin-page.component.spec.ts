@@ -67,6 +67,25 @@ describe("AdminPage (7.71)", () => {
         expect(tabs[0].getAttribute("href")).toBe("/admin/type-aliases");
     });
 
+    it("RKW-01: shows the Search ranking tab for a holder of atlas-admin", () => {
+        const only = render(["atlas-admin"]);
+        const onlyTabs = [...only.element.querySelectorAll<HTMLAnchorElement>("nav[role=tablist] a[role=tab]")];
+
+        expect(onlyTabs.map((tab) => tab.textContent?.trim())).toEqual(["Search ranking"]);
+        expect(onlyTabs[0].getAttribute("href")).toBe("/admin/search-ranking");
+    });
+
+    it("RKW-01: lists Search ranking last beside the other tabs", () => {
+        const { element } = render(["atlas-classifications", "atlas-aliases", "atlas-admin"]);
+        const tabs = [...element.querySelectorAll<HTMLAnchorElement>("nav[role=tablist] a[role=tab]")];
+
+        expect(tabs.map((tab) => tab.textContent?.trim())).toEqual([
+            "Classifications",
+            "Type aliases",
+            "Search ranking",
+        ]);
+    });
+
     it("APN-01: the active tab follows the URL", async () => {
         const { fixture, element } = render(["atlas-classifications"]);
         await TestBed.inject(Router).navigateByUrl("/admin/classifications");

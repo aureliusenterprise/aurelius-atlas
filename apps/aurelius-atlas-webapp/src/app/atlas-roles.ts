@@ -14,7 +14,7 @@ import { APP_CONFIG } from "./tokens";
  * (`authorization.py`), so the webapp shows a control to exactly the people
  * the server lets use it.
  */
-export type AtlasRole = "atlas-write" | "atlas-types" | "atlas-classifications" | "atlas-aliases";
+export type AtlasRole = "atlas-write" | "atlas-types" | "atlas-classifications" | "atlas-aliases" | "atlas-admin";
 
 /**
  * Whether the signed-in token holds an Atlas role (EDT-09, CLD-03).
@@ -89,8 +89,8 @@ export const canManageClassificationsGuard: CanActivateFn = () =>
     canManageClassifications()() || inject(Router).createUrlTree(["/search/browse"]);
 
 /**
- * Whether the person may use at least one admin tab (7.71): today that is
- * Classifications. The header's Admin button and the `/admin` route use this
+ * Whether the person may use at least one admin tab (7.71): Classifications,
+ * Type aliases, or Search ranking (16.9b, RKW-01). The header's Admin button and the `/admin` route use this
  * gate, so the button never opens onto nothing.
  *
  * @returns a signal holding whether the person may use an admin tab
@@ -98,8 +98,9 @@ export const canManageClassificationsGuard: CanActivateFn = () =>
 export function canUseAdmin(): Signal<boolean> {
     const classifications = canManageClassifications();
     const aliases = canManageTypeAliases();
+    const ranking = canTuneSearchRanking();
 
-    return computed(() => classifications() || aliases());
+    return computed(() => classifications() || aliases() || ranking());
 }
 
 /**
@@ -123,6 +124,26 @@ export const canManageTypeAliasesGuard: CanActivateFn = () =>
     canManageTypeAliases()() || inject(Router).createUrlTree(["/search/browse"]);
 
 /**
+ * Whether the signed-in token may tune the tenant's search ranking (16.9b,
+ * RKW-01, RNK-06): it holds `atlas-admin`, read in the tenant's groups as the
+ * other admin gates read them. Call inside an injection context.
+ *
+ * @returns a signal holding whether the token holds the role
+ */
+export function canTuneSearchRanking(): Signal<boolean> {
+    return holdsAtlasRole("atlas-admin");
+}
+
+/**
+ * The Search ranking tab's guard (16.9b, RKW-01): a token without
+ * `atlas-admin` is sent to the search page. The server stays the real gate.
+ *
+ * @returns true, or the search page's URL
+ */
+export const canTuneSearchRankingGuard: CanActivateFn = () =>
+    canTuneSearchRanking()() || inject(Router).createUrlTree(["/search/browse"]);
+
+/**
  * The `/admin` home guard (7.71, APN-03): sends the person to the first admin
  * tab they may use, or to the search page when they may use none.
  *
@@ -135,6 +156,9 @@ export const adminHomeGuard: CanActivateFn = () => {
     }
     if (canManageTypeAliases()()) {
         return router.createUrlTree(["/admin", "type-aliases"]);
+    }
+    if (canTuneSearchRanking()()) {
+        return router.createUrlTree(["/admin", "search-ranking"]);
     }
 
     return router.createUrlTree(["/search/browse"]);

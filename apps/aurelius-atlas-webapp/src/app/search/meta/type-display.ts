@@ -32,6 +32,7 @@ export const NAME_DISPLAY: Record<string, string> = {
     m4i_data_field: $localize`:@@m4i_data_field:Data Field`,
     m4i_data_quality: $localize`:@@m4i_data_quality:Data Quality`,
     m4i_dataset: $localize`:@@m4i_dataset:Dataset`,
+    m4i_dq_score: $localize`:@@m4i_dq_score:Quality Score`,
     m4i_field: $localize`:@@m4i_field:Data Field`,
     m4i_generic_process: $localize`:@@m4i_generic_process:Generic Process`,
     m4i_gov_data_quality: $localize`:@@m4i_gov_data_quality:Gov. Quality`,

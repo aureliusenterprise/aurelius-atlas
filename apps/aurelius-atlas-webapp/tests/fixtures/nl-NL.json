@@ -129,6 +129,7 @@
     "m4i_data_field": "Dataveld",
     "m4i_data_quality": "Datakwaliteit",
     "m4i_dataset": "Dataset",
+    "m4i_dq_score": "Kwaliteitsscore",
     "m4i_field": "Dataveld",
     "m4i_generic_process": "Generiek proces",
     "m4i_gov_data_quality": "Gov. Kwaliteit",
@@ -966,7 +967,8 @@
         "title": "Beheer",
         "tab": {
             "classifications": "Classificaties",
-            "typeAliases": "Type-aliassen"
+            "typeAliases": "Type-aliassen",
+            "searchRanking": "Zoekrangschikking"
         },
         "typeAliases": {
             "title": "Type-aliassen",
@@ -996,6 +998,42 @@
                 "hint": "De vriendelijke naam die op het badge van een entiteit wordt getoond. Vergeleken zonder hoofdlettergevoeligheid."
             }
         },
-        "navigation": "Beheersecties"
+        "navigation": "Beheersecties",
+        "searchRanking": {
+            "title": "Zoekrangschikking",
+            "intro": "Hoe een zoekopdracht met Beide de resultaten voor deze tenant ordent. De score van een resultaat is de vermenigvuldiger van zijn type maal zijn woordovereenkomst en betekenis, gewogen zoals hieronder.",
+            "loading": "De zoekrangschikking wordt geladen…",
+            "retry": "Opnieuw proberen",
+            "loadFailed": "De zoekrangschikking kon niet worden geladen.",
+            "saveFailed": "De zoekrangschikking kon niet worden opgeslagen. Probeer het opnieuw.",
+            "saved": "Opgeslagen. Zoekopdrachten gebruiken de nieuwe rangschikking binnen 30 seconden.",
+            "tiers": "Typen",
+            "balance": "Woorden en betekenis",
+            "save": "Opslaan",
+            "discard": "Wijzigingen verwerpen",
+            "reset": "Standaardwaarden herstellen",
+            "resetTitle": "De zoekrangschikking herstellen?",
+            "resetConfirm": "Standaardwaarden herstellen",
+            "resetBody": "De eigen factoren van de tenant worden verwijderd en zoekopdrachten rangschikken weer met de standaardwaarden.",
+            "cancel": "Annuleren",
+            "close": "Sluiten",
+            "default": "Standaard",
+            "leave": "De zoekrangschikking heeft niet-opgeslagen wijzigingen. Verlaten zonder op te slaan?",
+            "number": "Voer een getal van 0 tot en met {{max}} in.",
+            "wholeNumber": "Voer een geheel getal van 0 tot en met {{max}} in.",
+            "noTypes": "Geen typen",
+            "moreTypes": "{{types}} + {{count}} meer",
+            "textWeight": "Gewicht woordovereenkomst",
+            "exactNameBonus": "Bonus exacte naam",
+            "semanticWeight": "Gewicht betekenis",
+            "semanticCandidates": "Kandidaten op betekenis",
+            "semanticMinimum": "Minimum betekenis",
+            "tierHelp": "Vermenigvuldigt de hele score van deze typen. 0 verbergt ze bij zoeken met Beide.",
+            "textWeightHelp": "Hoeveel de overeenkomst met de woorden telt. De beste woordovereenkomst scoort zoveel.",
+            "exactNameBonusHelp": "Opgeteld, maal het gewicht woordovereenkomst, wanneer een naam gelijk is aan de zoekopdracht, ongeacht hoofdletters.",
+            "semanticWeightHelp": "Hoeveel nabijheid in betekenis telt. De dichtstbijzijnde kandidaat scoort zoveel.",
+            "semanticCandidatesHelp": "Hoeveel records die het dichtst in betekenis liggen een zoekopdracht met Beide bekijkt. 0 zoekt alleen op woorden.",
+            "semanticMinimumHelp": "Een kandidaat zonder de woorden komt pas vanaf deze nabijheid in het antwoord, van 0 (de verste) tot 1 (de dichtstbijzijnde)."
+        }
     }
 }
