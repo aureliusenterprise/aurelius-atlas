@@ -6,8 +6,10 @@ import {
     adminHomeGuard,
     canManageClassificationsGuard,
     canManageTypeAliasesGuard,
+    canTuneSearchRankingGuard,
     canUseAdminGuard,
 } from "./atlas-roles";
+import { leaveSearchRankingGuard } from "./admin/search-ranking-leave.guard";
 import { signInOnce } from "./keycloak-login";
 import { NO_TENANCY, SIGN_IN_SCOPE, TENANCY } from "./tenancy";
 
@@ -141,6 +143,14 @@ export const routes: Routes = [
                         canActivate: [canManageTypeAliasesGuard],
                         loadComponent: () => import("./admin/type-aliases-tab.component").then((m) => m.TypeAliasesTab),
                         data: { title: $localize`:@@admin.tab.typeAliases:Type aliases` },
+                    },
+                    {
+                        path: "search-ranking",
+                        canActivate: [canTuneSearchRankingGuard],
+                        canDeactivate: [leaveSearchRankingGuard],
+                        loadComponent: () =>
+                            import("./admin/search-ranking-tab.component").then((m) => m.SearchRankingTab),
+                        data: { title: $localize`:@@admin.tab.searchRanking:Search ranking` },
                     },
                 ],
             },

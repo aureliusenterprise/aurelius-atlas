@@ -1,0 +1,136 @@
+<!--
+  The Search ranking tab (16.9b, RKW-01..RKW-09): the tenant's factors for a
+  search by Both. The tier section names each tier after its types (RKW-03);
+  the balance section weighs words against meaning (RKW-04). Each field shows
+  its default and is checked as it is edited (RKW-05).
+-->
+<ng-template #field let-row>
+    <div class="field aurelius-search-ranking-field" [attr.data-ranking-field]="row.key">
+        <label class="label" [attr.for]="'ranking-' + row.key">{{ row.label }}</label>
+        @if (row.types) {
+            <p class="help aurelius-search-ranking-types" [attr.data-ranking-types]="row.key">{{ row.types }}</p>
+        }
+        <div class="aurelius-search-ranking-controls">
+            <input
+                class="input aurelius-search-ranking-number"
+                type="number"
+                [id]="'ranking-' + row.key"
+                [class.is-danger]="row.problem"
+                min="0"
+                [attr.max]="row.bounds.max"
+                [attr.step]="row.bounds.step"
+                [value]="row.text"
+                (input)="edit(row.key, $any($event.target).value)"
+            />
+            <input
+                class="aurelius-search-ranking-slider"
+                type="range"
+                min="0"
+                [attr.max]="row.bounds.max"
+                [attr.step]="row.bounds.step"
+                [value]="row.text"
+                [attr.aria-label]="row.label"
+                tabindex="-1"
+                (input)="edit(row.key, $any($event.target).value)"
+            />
+            <span class="tag aurelius-search-ranking-default" [class.is-warning]="row.changed">
+                <span i18n="@@admin.searchRanking.default">Default</span>&nbsp;{{ row.defaultValue }}
+            </span>
+        </div>
+        @if (row.problem) {
+            <p class="help is-danger" role="alert">{{ row.problem }}</p>
+        }
+        <p class="help">{{ row.help }}</p>
+    </div>
+</ng-template>
+
+<div class="box aurelius-search-ranking">
+    <h2 class="title is-3" i18n="@@admin.searchRanking.title">Search ranking</h2>
+    <p class="aurelius-search-ranking-intro" i18n="@@admin.searchRanking.intro">
+        How a search by Both orders its results for this tenant. A result's score is its type's multiplier times its
+        word match and meaning, weighed as below.
+    </p>
+
+    @if (loadErrors().length > 0) {
+        <div class="notification is-danger is-light" role="alert">
+            @for (message of loadErrors(); track $index) {
+                <p>{{ message }}</p>
+            }
+        </div>
+        <button type="button" class="button" (click)="load()" i18n="@@admin.searchRanking.retry">Try again</button>
+    } @else if (form() === undefined) {
+        <p class="has-text-grey" i18n="@@admin.searchRanking.loading">Loading the search ranking…</p>
+    } @else {
+        <form novalidate (submit)="$event.preventDefault(); save()">
+            @if (saveErrors().length > 0) {
+                <div class="notification is-danger is-light aurelius-search-ranking-errors" role="alert">
+                    @for (message of saveErrors(); track $index) {
+                        <p>{{ message }}</p>
+                    }
+                </div>
+            }
+            @if (saved()) {
+                <div class="notification is-success is-light" role="status" i18n="@@admin.searchRanking.saved">
+                    Saved. Searches use the new ranking within 30 seconds.
+                </div>
+            }
+
+            <section class="aurelius-search-ranking-section" data-section="tiers">
+                <h3 class="title is-5" i18n="@@admin.searchRanking.tiers">Types</h3>
+                @for (row of tierRows(); track row.key) {
+                    <ng-container *ngTemplateOutlet="field; context: { $implicit: row }" />
+                }
+            </section>
+
+            <section class="aurelius-search-ranking-section" data-section="balance">
+                <h3 class="title is-5" i18n="@@admin.searchRanking.balance">Words and meaning</h3>
+                @for (row of balanceRows(); track row.key) {
+                    <ng-container *ngTemplateOutlet="field; context: { $implicit: row }" />
+                }
+            </section>
+
+            <div class="buttons aurelius-search-ranking-actions">
+                <button
+                    type="submit"
+                    class="button is-primary"
+                    [class.is-loading]="pending()"
+                    [disabled]="!canSave()"
+                    i18n="@@admin.searchRanking.save"
+                >
+                    Save
+                </button>
+                <button
+                    type="button"
+                    class="button"
+                    [disabled]="!dirty() || pending()"
+                    (click)="discard()"
+                    i18n="@@admin.searchRanking.discard"
+                >
+                    Discard changes
+                </button>
+                <button
+                    type="button"
+                    class="button is-danger is-outlined"
+                    [disabled]="pending()"
+                    (click)="askReset()"
+                    i18n="@@admin.searchRanking.reset"
+                >
+                    Reset to defaults
+                </button>
+            </div>
+        </form>
+    }
+</div>
+
+<aurelius-atlas-ui-modal
+    [(active)]="confirmingReset"
+    [title]="resetTitle"
+    [ariaLabel]="closeLabel"
+    [confirmLabel]="resetConfirm"
+    [cancelLabel]="resetCancel"
+    (confirmRequested)="reset()"
+>
+    <p i18n="@@admin.searchRanking.resetBody">
+        The tenant's own factors are removed, and searches rank with the defaults again.
+    </p>
+</aurelius-atlas-ui-modal>

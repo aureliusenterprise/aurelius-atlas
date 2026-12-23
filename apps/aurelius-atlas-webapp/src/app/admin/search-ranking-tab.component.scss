@@ -1,0 +1,33 @@
+// The Search ranking tab (16.9b): each field's number, slider and default sit
+// on one line; the sections stand apart.
+.aurelius-search-ranking-intro {
+    margin-bottom: 1.5rem;
+}
+
+.aurelius-search-ranking-section {
+    margin-bottom: 2rem;
+}
+
+.aurelius-search-ranking-field {
+    max-width: 40rem;
+}
+
+.aurelius-search-ranking-controls {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+
+    .aurelius-search-ranking-number {
+        flex: 0 0 7rem;
+    }
+
+    .aurelius-search-ranking-slider {
+        flex: 1 1 12rem;
+        min-width: 0;
+    }
+}
+
+.aurelius-search-ranking-types {
+    margin-top: -0.25rem;
+}

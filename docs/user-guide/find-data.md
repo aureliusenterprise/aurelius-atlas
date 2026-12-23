@@ -54,7 +54,8 @@ cover all of them. The list puts these first:
   other kinds. Data quality rules come last, so you can still find them.
 - A type name alone matches nothing in Both: search `m4i_field` in Words to list every field.
 
-Your administrator can tune how much each kind of record and the meaning count for your tenant.
+Your administrator can tune how much each kind of record and the meaning count for your tenant, on the
+admin panel's Search ranking tab.
 
 ## What a result card states
 

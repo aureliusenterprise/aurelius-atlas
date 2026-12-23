@@ -53,15 +53,28 @@ describe("routes", () => {
         await expect(loadComponent()).resolves.toBe(SettingsPanel);
     });
 
-    it("APN-01, APN-03: routes the admin panel as a primary page with URL-driven tabs, and the old path to it", async () => {
+    it("APN-01, APN-03, RKW-01: routes the admin panel as a primary page with URL-driven tabs, and the old path to it", async () => {
         const children = routes[0].children ?? [];
         const admin = children.find((route) => route.path === "admin" && route.outlet === undefined);
         const old = children.find((route) => route.path === "classifications" && route.outlet === undefined);
 
         expect(admin?.canActivate?.length).toBe(1);
-        expect(admin?.children?.map((child) => child.path)).toEqual(["", "classifications", "type-aliases"]);
+        expect(admin?.children?.map((child) => child.path)).toEqual([
+            "",
+            "classifications",
+            "type-aliases",
+            "search-ranking",
+        ]);
         expect(admin?.children?.[0]?.canActivate?.length).toBe(1);
         expect(old?.redirectTo).toBe("/admin/classifications");
+
+        // RKW-01, RKW-08: the Search ranking tab has its gate and its leave guard.
+        const ranking = admin?.children?.find((child) => child.path === "search-ranking");
+        expect(ranking?.canActivate?.length).toBe(1);
+        expect(ranking?.canDeactivate?.length).toBe(1);
+        const loadRanking = ranking?.loadComponent as unknown as () => Promise<unknown>;
+        const { SearchRankingTab } = await import("./admin/search-ranking-tab.component");
+        await expect(loadRanking()).resolves.toBe(SearchRankingTab);
 
         const loadComponent = admin?.loadComponent as unknown as () => Promise<unknown>;
         const { AdminPage } = await import("./admin/admin-page.component");

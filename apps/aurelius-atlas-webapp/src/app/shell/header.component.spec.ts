@@ -485,10 +485,16 @@ describe("ShellHeader with tenancy on (TNW-06, DD-635)", () => {
             expect(adminLink(render())).not.toBeNull();
         });
 
-        it("ADN-02: with neither the /atlas-classifications nor the /atlas-aliases group, shows no Admin link, whatever the client roles say", () => {
-            setupTenancy("acme", URL, ["/atlas-read", "/atlas-write", "/atlas-admin", "/atlas-types"]);
+        it("ADN-02: with none of the /atlas-classifications, /atlas-aliases and /atlas-admin groups, shows no Admin link, whatever the client roles say", () => {
+            setupTenancy("acme", URL, ["/atlas-read", "/atlas-write", "/atlas-types"]);
 
             expect(adminLink(render())).toBeNull();
+        });
+
+        it("RKW-01: the tenant's /atlas-admin group alone shows the Admin link", () => {
+            setupTenancy("acme", URL, ["/atlas-read", "/atlas-admin"]);
+
+            expect(adminLink(render())).not.toBeNull();
         });
 
         it("ADN-03: the account menu no longer offers Classifications; Dashboards follows Switch tenant", () => {

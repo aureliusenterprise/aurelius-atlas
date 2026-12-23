@@ -129,6 +129,7 @@
     "m4i_data_field": "Data Field",
     "m4i_data_quality": "Data Quality",
     "m4i_dataset": "Dataset",
+    "m4i_dq_score": "Quality Score",
     "m4i_field": "Data Field",
     "m4i_generic_process": "Generic Process",
     "m4i_gov_data_quality": "Gov. Quality",
@@ -966,7 +967,8 @@
         "title": "Admin",
         "tab": {
             "classifications": "Classifications",
-            "typeAliases": "Type aliases"
+            "typeAliases": "Type aliases",
+            "searchRanking": "Search ranking"
         },
         "typeAliases": {
             "title": "Type aliases",
@@ -996,6 +998,42 @@
                 "hint": "The friendly name shown on an entity's badge. Compared ignoring case."
             }
         },
-        "navigation": "Admin sections"
+        "navigation": "Admin sections",
+        "searchRanking": {
+            "title": "Search ranking",
+            "intro": "How a search by Both orders its results for this tenant. A result's score is its type's multiplier times its word match and meaning, weighed as below.",
+            "loading": "Loading the search ranking…",
+            "retry": "Try again",
+            "loadFailed": "The search ranking could not be loaded.",
+            "saveFailed": "The search ranking could not be saved. Please try again.",
+            "saved": "Saved. Searches use the new ranking within 30 seconds.",
+            "tiers": "Types",
+            "balance": "Words and meaning",
+            "save": "Save",
+            "discard": "Discard changes",
+            "reset": "Reset to defaults",
+            "resetTitle": "Reset the search ranking?",
+            "resetConfirm": "Reset to defaults",
+            "resetBody": "The tenant's own factors are removed, and searches rank with the defaults again.",
+            "cancel": "Cancel",
+            "close": "Close",
+            "default": "Default",
+            "leave": "The search ranking has unsaved changes. Leave without saving?",
+            "number": "Enter a number from 0 to {{max}}.",
+            "wholeNumber": "Enter a whole number from 0 to {{max}}.",
+            "noTypes": "No types",
+            "moreTypes": "{{types}} + {{count}} more",
+            "textWeight": "Word match weight",
+            "exactNameBonus": "Exact name bonus",
+            "semanticWeight": "Meaning weight",
+            "semanticCandidates": "Meaning candidates",
+            "semanticMinimum": "Meaning minimum",
+            "tierHelp": "Multiplies the whole score of these types. 0 hides them from a search by Both.",
+            "textWeightHelp": "How much matching the words counts. The best word match scores this much.",
+            "exactNameBonusHelp": "Added, times the word match weight, when a name equals the search, ignoring case.",
+            "semanticWeightHelp": "How much closeness in meaning counts. The closest candidate scores this much.",
+            "semanticCandidatesHelp": "How many records closest in meaning a search by Both considers. 0 searches by words only.",
+            "semanticMinimumHelp": "A candidate without the words joins the answer only from this closeness on, from 0 (the farthest) to 1 (the closest)."
+        }
     }
 }

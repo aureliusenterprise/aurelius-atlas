@@ -8,6 +8,8 @@ import {
     canManageClassificationsGuard,
     canManageTypeAliases,
     canManageTypeAliasesGuard,
+    canTuneSearchRanking,
+    canTuneSearchRankingGuard,
     canUseAdmin,
     holdsAtlasRole,
     holdsInTenant,
@@ -160,6 +162,47 @@ describe("the type alias role (7.73, TAL-06)", () => {
     });
 });
 
+describe("the search ranking gate (16.9b, RKW-01)", () => {
+    it("RKW-01: atlas-admin alone lets a person tune the ranking and use the admin panel", () => {
+        configure({ hasResourceRole: (role: string) => role === "atlas-admin" });
+
+        expect(TestBed.runInInjectionContext(() => canTuneSearchRanking())()).toBe(true);
+        expect(TestBed.runInInjectionContext(() => canUseAdmin())()).toBe(true);
+    });
+
+    it("RKW-01: with tenancy on, the tenant's /atlas-admin group does too", () => {
+        configure({ tokenParsed: token("acme", ["/atlas-read", "/atlas-admin"]) }, TENANCY_ON);
+
+        expect(TestBed.runInInjectionContext(() => canTuneSearchRanking())()).toBe(true);
+    });
+
+    it("RKW-01: an operator outside the operator organization does not hold it", () => {
+        configure({ tokenParsed: token("acme", ["/atlas-admin"], ["atlas-operator"]) }, TENANCY_ON);
+
+        expect(TestBed.runInInjectionContext(() => canTuneSearchRanking())()).toBe(false);
+    });
+
+    it("RKW-01: atlas-aliases alone does not let a person tune the ranking", () => {
+        configure({ hasResourceRole: (role: string) => role === "atlas-aliases" });
+
+        expect(TestBed.runInInjectionContext(() => canTuneSearchRanking())()).toBe(false);
+    });
+
+    it("RKW-01: the Search ranking guard sends anyone else to the search page", () => {
+        configure({ hasResourceRole: () => false });
+
+        const answer = TestBed.runInInjectionContext(() =>
+            canTuneSearchRankingGuard(
+                {} as Parameters<typeof canTuneSearchRankingGuard>[0],
+                {} as Parameters<typeof canTuneSearchRankingGuard>[1],
+            ),
+        );
+
+        expect(answer).toBeInstanceOf(UrlTree);
+        expect(TestBed.inject(Router).serializeUrl(answer as UrlTree)).toBe("/search/browse");
+    });
+});
+
 describe("adminHomeGuard (7.71, APN-03)", () => {
     const run = () =>
         TestBed.runInInjectionContext(() =>
@@ -180,6 +223,14 @@ describe("adminHomeGuard (7.71, APN-03)", () => {
         const answer = run();
 
         expect(TestBed.inject(Router).serializeUrl(answer as UrlTree)).toBe("/admin/type-aliases");
+    });
+
+    it("RKW-01: sends a person who only tunes the ranking to the Search ranking tab", () => {
+        configure({ hasResourceRole: (role: string) => role === "atlas-admin" });
+
+        const answer = run();
+
+        expect(TestBed.inject(Router).serializeUrl(answer as UrlTree)).toBe("/admin/search-ranking");
     });
 
     it("APN-03: sends anyone else to the search page", () => {

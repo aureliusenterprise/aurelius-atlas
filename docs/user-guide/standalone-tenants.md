@@ -147,6 +147,17 @@ tenant's group `atlas-aliases` can manage the vocabulary. A person added with th
 group. To let someone else manage aliases, add them to the tenant's `atlas-aliases` group in Keycloak's
 admin console, under the tenant's organization. They see the tab at their next sign-in.
 
+## Who tunes the search ranking
+
+The tenant's Search ranking tab, on the admin panel page, sets how a search by Both orders its results.
+Each kind of record has a multiplier, and the tab names each kind by its types: "Data Entity, Dataset"
+rank highest by default and "Data Quality, Gov. Quality, Quality Score" lowest. Other fields weigh a word
+match against closeness in meaning. Each field shows its default. **Save** stores the whole set, and
+searches use it within 30 seconds. **Reset to defaults** removes the tenant's own set. Members of the
+tenant's group `atlas-admin` can tune the ranking. A person added with the role `atlas` is in the group.
+To let someone else tune it, add them to the tenant's `atlas-admin` group in Keycloak's admin console,
+under the tenant's organization.
+
 ## Remove a tenant
 
 ```bash
