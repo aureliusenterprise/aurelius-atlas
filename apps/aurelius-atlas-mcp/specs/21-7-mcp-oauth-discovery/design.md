@@ -104,3 +104,48 @@ cannot check.
 
 **Consequences.** A new public address for the front door needs its URL in the list; the umbrella derives
 the two it knows (MCP-47).
+
+## DD-1062 — The MCP client may hold offline tokens
+
+- **Status:** proposed
+- **Date:** 2026-12-23
+- **Relates to:** MCP-49, DD-1059
+
+The first sign-in from the Claude app on AKS failed after the person had signed in: Keycloak refused the
+code exchange with "Offline tokens not allowed for the user or client". The Claude app asks for
+`offline_access`, to keep a refresh token and stay connected. `aurelius-mcp` has full scope off, like the
+webapp's client, so a realm role reaches its tokens only through a scope mapping; without one, Keycloak
+refuses the whole exchange, not only the refresh token.
+
+The client's scope carries the realm role `offline_access`.
+
+**Alternatives.** Full scope on: every realm role of the person would reach the token. Dropping
+`offline_access` from the client's optional scopes: the app's request would still name it and fail.
+
+**Consequences.** A connector stays signed in across Keycloak's session timeouts, until the offline session
+idles out (the realm's offline idle timeout) or the person revokes it in the account console. That is how
+the person expects a connector to behave; the token still carries only the person's own rights.
+
+## DD-1063 — MCP sign-ins skip the browser session
+
+- **Status:** proposed
+- **Date:** 2026-12-23
+- **Relates to:** MCP-49, MCP-51, MCP-52
+
+On AKS the person had one account for Aurelius Atlas and another signed in to their browser. Keycloak's
+browser flow starts with the SSO cookie, so Connect reused the browser's session and signed the connector
+in as the wrong account, without a page to choose on.
+
+`aurelius-mcp` overrides its browser flow with `browser-mcp`: Keycloak's own browser flow of 26.7 for a realm
+with organizations, less the cookie step. The identity-provider redirector, the organization step and the
+forms stay Keycloak's, so a tenant with its own identity provider still routes there. The realm's browser
+flow is unchanged, so the webapp keeps its single sign-on. The realm files carry the flow written out (the
+only flows they carry, CHT-75's exception); `add_mcp_client.py` copies the live realm's browser flow, so a
+realm whose flow was customised keeps its customisation.
+
+**Alternatives.** `prompt=login` on the authorization request: the Claude app does not let a person add
+parameters. Telling people to sign out first: it works once, and it is the first thing a person forgets.
+
+**Consequences.** Every Connect asks for the account, even when the browser's session is the right one. An
+identity provider such as Entra ID can still pick its own cached account; its own prompt setting
+(`select_account`) governs that, outside this flow.

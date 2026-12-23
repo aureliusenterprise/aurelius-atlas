@@ -248,3 +248,24 @@ def test__the_mcp_client_signs_a_person_in_with_their_tenant(path: Any) -> None:
     # The catalogue's client roles reach the token as they reach the webapp's (non-tenant installs).
     (mapping,) = [m for m in realm_["clientScopeMappings"]["aurelius-atlas-server"] if m["client"] == "aurelius-mcp"]
     assert mapping["roles"] == ROLES
+    # Claude asks for offline_access to keep a refresh token; with full scope off, the realm role
+    # must be mapped or Keycloak refuses the whole code exchange (DD-1062).
+    assert {"client": "aurelius-mcp", "roles": ["offline_access"]} in realm_["scopeMappings"]
+
+
+@pytest.mark.covers(rules=["MCP-49"])
+@pytest.mark.parametrize("path", [PROD_REALM, DEMO_REALM], ids=["prod", "demo"])
+def test__every_mcp_sign_in_asks_who_signs_in(path: Any) -> None:  # noqa: ANN401 - a path
+    """aurelius-mcp signs in through browser-mcp: Keycloak's browser flow without the SSO cookie (DD-1063).
+
+    A browser session of another account must not pick the account Claude acts as; the rest of
+    the flow (the identity-provider redirector, the organization step, the forms) is Keycloak's own.
+    """
+    realm_ = realm(path)
+    flows = {flow["alias"]: flow for flow in realm_["authenticationFlows"]}
+    mcp_flow = flows["browser-mcp"]
+    assert client(realm_, "aurelius-mcp")["authenticationFlowBindingOverrides"] == {"browser": mcp_flow["id"]}
+    steps = [e.get("authenticator") or e.get("flowAlias") for e in mcp_flow["authenticationExecutions"]]
+    assert steps == ["auth-spnego", "identity-provider-redirector", "MCP Organization", "MCP forms"]
+    assert "auth-cookie" not in json.dumps(realm_["authenticationFlows"])
+    assert realm_.get("browserFlow", "browser") == "browser"  # the webapp keeps its single sign-on

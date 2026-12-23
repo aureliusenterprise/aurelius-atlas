@@ -954,7 +954,12 @@ def test__prod_asset_carries_only_the_application_surface(kc_docs: list[dict[str
     # realm's defaults name, as the dev realm defines it.
     assert [s["name"] for s in asset["clientScopes"]] == ["email", "profile", "otel-ingest", "roles", *DEV_SCOPES]
     assert not asset.get("components")
-    assert not asset.get("authenticationFlows")
+    # The one flow family the asset carries is the application's own (MCP-49, 21.7): browser-mcp,
+    # Keycloak's browser flow without the SSO cookie, bound to aurelius-mcp. No built-in rides along.
+    flows = asset.get("authenticationFlows", [])
+    assert {f["alias"] for f in flows if f["topLevel"]} == {"browser-mcp"}
+    assert all(f["alias"] == "browser-mcp" or f["alias"].startswith("MCP ") for f in flows)
+    assert not [f["alias"] for f in flows if f["builtIn"]]
     roles = asset["roles"]["client"]
     assert {r["name"] for r in roles["aurelius"]} == {"aurelius-write"}
     assert {r["name"] for r in roles["grafana"]} == {"admin", "editor"}  # CHT-81
