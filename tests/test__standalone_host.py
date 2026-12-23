@@ -54,7 +54,7 @@ def _commands(script: str) -> str:
     return "\n".join(line for line in script.splitlines() if not line.lstrip().startswith("#"))
 
 
-@pytest.mark.covers(rules=["SPC-02", "SPC-05"])
+@pytest.mark.covers(rules=["SPC-02", "SPC-05", "MCP-41", "MCP-42"])
 def test__every_app_dials_localhost(services: dict[str, Any]) -> None:
     """Keycloak's hostname, every issuer URL and token URL the stack hands an app, and the sample
     import's URLs carry the literal host the stack serves (SPC-02, DD-694). No piece carries a host
@@ -83,6 +83,7 @@ def test__every_app_dials_localhost(services: dict[str, Any]) -> None:
     # URL beside it — it has no ingest identity to mint with (MCP-18, DD-893).
     mcp = services["aurelius-atlas-mcp"]["environment"]
     assert mcp["AURELIUS_ATLAS_MCP_AUTH_SERVER_URL"] == f"{issuer}/"
+    assert mcp["AURELIUS_ATLAS_MCP_RESOURCE_URL"] == "https://localhost:9000/mcp"
     assert "AURELIUS_ATLAS_MCP_OTEL_TOKEN_URL" not in mcp
     # SPC-02: the stack names the variable nowhere, and declares no render service (SPC-05 drops
     # the Keycloak build one shot too).

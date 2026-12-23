@@ -4,3 +4,8 @@
 global:
     domain: atlas.example
     namespace: atlas
+atlas-mcp:
+    # MCP-41/MCP-42: explicit non-production placeholder, not a production
+    # default or fallback. Real deployments replace it with their own full
+    # absolute resource URL; a legacy /mcp deployment supplies that URL.
+    resourceUrl: https://mcp.atlas.test/

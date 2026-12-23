@@ -90,16 +90,35 @@ def run() -> str:
 # impact=critical, likelihood=high (the deployed gate; MCP-02's live twin)
 @pytest.mark.high
 @pytest.mark.covers(
-    "aurelius_atlas_mcp.app.create_app", "aurelius_atlas_mcp.auth.BearerGate.__call__", rules=["MCP-32", "MCP-38"]
+    "aurelius_atlas_mcp.app.create_app",
+    "aurelius_atlas_mcp.auth.BearerGate.__call__",
+    rules=["MCP-02", "MCP-15", "MCP-32", "MCP-38", "MCP-41"],
 )
 async def test__the_wire_gate_and_liveness(anonymous_client: httpx.AsyncClient) -> None:
-    """Over the image: no bearer is the 401 with the challenge; liveness is open (MCP-02, MCP-15)."""
+    """Over the image: no bearer gets the exact discovery challenge; liveness stays open (MCP-02, MCP-41)."""
     refused = await anonymous_client.post("/", json={"jsonrpc": "2.0", "id": 1, "method": "initialize"})
     alive = await anonymous_client.get("/liveness")
 
     assert refused.status_code == 401
-    assert refused.headers["www-authenticate"] == "Bearer"
+    assert refused.headers["www-authenticate"] == (
+        'Bearer resource_metadata="https://localhost:21005/.well-known/oauth-protected-resource"'
+    )
     assert alive.status_code == 200  # 200 so the managed edge marks it healthy (MCP-38, DD-962)
+
+
+# impact=critical, likelihood=high (the deployed discovery document; MCP-42)
+@pytest.mark.high
+@pytest.mark.covers("aurelius_atlas_mcp.app.create_app", rules=["MCP-42"])
+async def test__the_wire_publishes_protected_resource_metadata(anonymous_client: httpx.AsyncClient) -> None:
+    """The anonymous document keeps the configured root resource and its trailing slash (MCP-42)."""
+    metadata = await anonymous_client.get("/.well-known/oauth-protected-resource")
+
+    assert metadata.status_code == 200
+    assert metadata.headers["content-type"] == "application/json"
+    assert metadata.json() == {
+        "resource": "https://localhost:21005/",
+        "authorization_servers": ["https://keycloak.localhost:8443/realms/master"],
+    }
 
 
 # impact=major, likelihood=high (the deployed pair's purpose; young, churn on its path)

@@ -14,6 +14,9 @@ object per call, so a concurrent agent's credential cannot reach another agent's
 
 The bypass list is an allow-list, not a deny-list: a route added later is anonymous until
 someone names it, which is the safe direction to fail in.
+
+A refusal names the configured RFC 9728 metadata document in its bearer challenge (MCP-41),
+so an OAuth client can discover the authorization server without guessing a URL.
 """
 
 from __future__ import annotations
@@ -35,7 +38,8 @@ ISSUER_DOWN = {"error": "unavailable", "message": "the issuer cannot be reached"
 
 ANONYMOUS_PATHS = frozenset({LIVENESS_PATH})
 """The paths the gate lets through without a token (MCP-15). FastMCP keeps its custom
-routes outside its own auth gate for the same reason: an operational probe has no token."""
+routes outside its own auth gate for the same reason: a health probe has no token. The app
+adds its derived RFC 9728 metadata path (MCP-42, DD-1058)."""
 
 _UNAUTHORIZED = 401
 _SERVICE_UNAVAILABLE = 503
@@ -46,7 +50,9 @@ class BearerGate:
 
     :param app: the application to guard — FastMCP's ASGI app
     :param verifier: the shared Keycloak verifier, built from the app's settings
-    :param anonymous_paths: paths served without a token; defaults to the health route
+    :param anonymous_paths: paths served without a token; defaults to the health route and
+        ``create_app`` adds the derived RFC 9728 metadata path (MCP-42)
+    :param resource_metadata_url: the configured RFC 9728 metadata URL for 401 challenges (MCP-41)
     """
 
     def __init__(
@@ -54,10 +60,13 @@ class BearerGate:
         app: ASGIApp,
         verifier: KeycloakAuth,
         anonymous_paths: frozenset[str] = ANONYMOUS_PATHS,
+        *,
+        resource_metadata_url: str,
     ) -> None:
         self._app = app
         self._verifier = verifier
         self._anonymous = anonymous_paths
+        self._resource_metadata_url = resource_metadata_url
 
     @property
     def inner(self) -> ASGIApp:
@@ -65,14 +74,20 @@ class BearerGate:
         return self._app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        """Guard the scope: pass the health route, verify everything else, refuse the rest."""
+        """Guard the scope: pass the anonymous routes, verify everything else, refuse the rest."""
         if scope["type"] != "http" or scope.get("path", "") in self._anonymous:
             await self._app(scope, receive, send)
             return
 
         token = _bearer_of(Request(scope, receive))
         if token is None:
-            await _refuse(scope, receive, send, body=UNAUTHENTICATED)
+            await _refuse(
+                scope,
+                receive,
+                send,
+                body=UNAUTHENTICATED,
+                resource_metadata_url=self._resource_metadata_url,
+            )
             return
 
         try:
@@ -85,7 +100,13 @@ class BearerGate:
                 await _refuse(scope, receive, send, status=_SERVICE_UNAVAILABLE, body=ISSUER_DOWN, challenge=False)
                 return
             LOGGER.info("Refused an MCP request: %s", error)
-            await _refuse(scope, receive, send, body=UNAUTHENTICATED)
+            await _refuse(
+                scope,
+                receive,
+                send,
+                body=UNAUTHENTICATED,
+                resource_metadata_url=self._resource_metadata_url,
+            )
             return
 
         # The verified credential for the tools (DD-890): written into the scope's own
@@ -113,9 +134,15 @@ async def _refuse(  # noqa: PLR0913 - the ASGI triple plus what to answer with
     status: int = _UNAUTHORIZED,
     body: dict[str, str],
     challenge: bool = True,
+    resource_metadata_url: str | None = None,
 ) -> None:
-    """One refusal answer; a 401 names the scheme so a client knows to send a token."""
-    headers = {"WWW-Authenticate": "Bearer"} if challenge else {}
+    """One refusal answer; a 401 names the scheme and its configured metadata document (MCP-41)."""
+    headers = {}
+    if challenge:
+        challenge_value = "Bearer"
+        if resource_metadata_url is not None:
+            challenge_value += f' resource_metadata="{resource_metadata_url}"'
+        headers["WWW-Authenticate"] = challenge_value
     await JSONResponse(body, status_code=status, headers=headers)(scope, receive, send)
 
 

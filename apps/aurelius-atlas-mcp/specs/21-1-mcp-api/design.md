@@ -2,7 +2,7 @@
 
 ## DD-887 — FastMCP speaks HTTP only, on its own port
 
-- **Status:** accepted
+- **Status:** accepted, with only the route-count clause superseded by DD-1058 (21.7). The rest stands
 - **Date:** 2026-11-26
 - **Relates to:** MCP-01, MCP-16, ADR 072, ADR 045, DD-197
 

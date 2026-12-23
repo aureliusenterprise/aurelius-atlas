@@ -22,6 +22,7 @@ from conftest import (
     find,
     find_all,
     helm_render,
+    helm_render_fails,
     names,
     peer_labels,
     pod_spec,
@@ -376,6 +377,53 @@ def test__mcp_verifies_the_browser_client() -> None:
     envs = env_map(_app(docs))
     assert env_value(envs, "AURELIUS_ATLAS_MCP_AUTH_AUDIENCE") == "aurelius"
     assert "AURELIUS_ATLAS_MCP_AUTH_EXTRA_AUDIENCES" not in envs
+
+
+@pytest.mark.covers(rules=["MCP-41", "MCP-42"])
+def test__mcp_resource_url_is_the_configured_carrier_value() -> None:
+    """The chart passes its configured full resource URL to RESOURCE_URL verbatim (MCP-41/MCP-42).
+
+    The approved test value is a dedicated-root non-production placeholder with
+    its trailing slash intact; changing global.domain does not retarget it.
+    """
+    chart = AUX_CHARTS["mcp"]
+    docs = helm_render(chart, value_files=(chart / "tests/values.test.yaml",))
+    envs = env_map(_app(docs))
+    assert env_value(envs, "AURELIUS_ATLAS_MCP_RESOURCE_URL") == "https://mcp.atlas.test/"
+
+    docs = helm_render(
+        chart,
+        value_files=(chart / "tests/values.test.yaml",),
+        sets=("global.domain=other.example",),
+    )
+    envs = env_map(_app(docs))
+    assert env_value(envs, "AURELIUS_ATLAS_MCP_RESOURCE_URL") == "https://mcp.atlas.test/"
+
+
+@pytest.mark.covers(rules=["MCP-41", "MCP-42"])
+def test__mcp_resource_url_override_is_verbatim() -> None:
+    """A legacy /mcp override reaches RESOURCE_URL exactly, with no domain fallback (MCP-41/MCP-42)."""
+    chart = AUX_CHARTS["mcp"]
+    legacy = "https://app.atlas.test/mcp"
+    docs = helm_render(
+        chart,
+        value_files=(chart / "tests/values.test.yaml",),
+        sets=(f"resourceUrl={legacy}",),
+    )
+    envs = env_map(_app(docs))
+    assert env_value(envs, "AURELIUS_ATLAS_MCP_RESOURCE_URL") == legacy
+
+
+@pytest.mark.covers(rules=["MCP-41", "MCP-42"])
+def test__mcp_empty_resource_url_fails_the_render() -> None:
+    """An empty resourceUrl fails rendering, even when global.domain is set (MCP-41/MCP-42)."""
+    chart = AUX_CHARTS["mcp"]
+    error = helm_render_fails(
+        chart,
+        value_files=(chart / "tests/values.test.yaml",),
+        sets=("resourceUrl=",),
+    )
+    assert "resourceUrl is required" in error
 
 
 @pytest.mark.covers(rules=["MCP-21"])

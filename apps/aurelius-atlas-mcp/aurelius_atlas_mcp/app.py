@@ -7,14 +7,16 @@ tests the auth verifier and the relayed clients. The factory wires:
 - :func:`aurelius_atlas_mcp.tools.register_tools` — the sixteen tools;
 - ``GET /liveness`` (200, open like every aux API's health path — 200 so the
   managed edge probe marks it healthy, DD-962);
+- ``GET`` at the configured resource's RFC 9728 metadata path, publishing its canonical
+  resource identifier and authorization servers anonymously (MCP-42, DD-1058);
 - :class:`aurelius_atlas_mcp.auth.BearerGate` wrapped around FastMCP's own streamable-HTTP
   app (DD-888), so the shared verifier answers 401 before any MCP message is read.
 
 The pools close in FastMCP's lifespan — uvicorn drives the gate, the gate forwards the
 lifespan scope to the app FastMCP built, and FastMCP drives the lifespan registered here.
 
-This is a **headless** service (DD-887): FastMCP's own ``/`` is the API, and the only
-hand-written HTTP route is the liveness probe — no ``/api``, no OpenAPI, no Swagger UI.
+This is a **headless** service (DD-887): FastMCP's own ``/`` is the API, with only the liveness
+probe and the RFC 9728 metadata route beside it — no ``/api``, no OpenAPI, no Swagger UI.
 """
 
 import ssl
@@ -28,9 +30,9 @@ from aurelius_atlas_server_client.client import AtlasClient
 from aurelius_atlas_validate_entity_client.client import ValidateEntityClient
 from fastmcp import FastMCP
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.responses import JSONResponse, Response
 
-from aurelius_atlas_mcp.auth import BearerGate
+from aurelius_atlas_mcp.auth import ANONYMOUS_PATHS, BearerGate
 from aurelius_atlas_mcp.globals import LIVENESS_PATH, LIVENESS_STATUS, MCP_PATH, NAME
 from aurelius_atlas_mcp.relay import AtlasClients
 from aurelius_atlas_mcp.settings import McpSettings
@@ -86,9 +88,26 @@ def create_app(
         del request  # the route's signature, decided by Starlette
         return Response(status_code=LIVENESS_STATUS)
 
+    @mcp.custom_route(settings.resource_metadata_path, methods=["GET"])
+    async def _protected_resource_metadata(request: Request) -> Response:
+        """Publish the configured resource without a token or any upstream call (MCP-42)."""
+        del request  # the route's signature, decided by Starlette
+        return JSONResponse(
+            {
+                "resource": settings.canonical_resource,
+                "authorization_servers": settings.authorization_servers,
+            }
+        )
+
     # The lifespan uvicorn drives is FastMCP's own (the gate forwards it), which drives
-    # _lifespan above; the gate adds auth in front of every MCP message (MCP-02).
-    return BearerGate(mcp.http_app(path=MCP_PATH), verifier)
+    # _lifespan above; the gate adds auth in front of every MCP message (MCP-02). Only the
+    # operational routes are anonymous (DD-1058).
+    return BearerGate(
+        mcp.http_app(path=MCP_PATH),
+        verifier,
+        anonymous_paths=ANONYMOUS_PATHS | frozenset({settings.resource_metadata_path}),
+        resource_metadata_url=settings.resource_metadata_url,
+    )
 
 
 def _issuer(settings: McpSettings) -> KeycloakAuth:

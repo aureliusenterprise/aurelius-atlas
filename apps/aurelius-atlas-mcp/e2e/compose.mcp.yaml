@@ -38,6 +38,9 @@ services:
             # the setting's default — named nowhere here on purpose.
             AURELIUS_ATLAS_MCP_AUTH_SERVER_URL: https://keycloak.localhost:8443/
             AURELIUS_ATLAS_MCP_AUTH_REALM: master
+            # The public root MCP surface (MCP-41/MCP-42). The root slash is
+            # part of the advertised resource identifier (RFC 9728).
+            AURELIUS_ATLAS_MCP_RESOURCE_URL: https://localhost:21005/
             # The two catalogue legs (MCP-03): both ride this stack, in-network — the
             # aliases on the store network are the names in their certificates (the
             # server base and the verdicts layer mount their own project's cert

@@ -2,9 +2,12 @@
 
 from pathlib import Path
 from typing import Literal, Self
+from urllib.parse import urlsplit, urlunsplit
 
-from pydantic import Field, FilePath, HttpUrl, model_validator
+from pydantic import Field, FilePath, HttpUrl, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from aurelius_atlas_mcp.globals import PROTECTED_RESOURCE_METADATA_PATH
 
 ENV_PREFIX = "AURELIUS_ATLAS_MCP_"
 """Every setting is an environment variable with this prefix, so other projects' variables never set it."""
@@ -37,14 +40,18 @@ type LogLevel = Literal["trace", "debug", "info", "warning", "error"]
 TLS_PAIR_ERROR = (
     f"{ENV_PREFIX}TLS_CERT_FILE and {ENV_PREFIX}TLS_KEY_FILE must both be set, or both be unset, to configure TLS"
 )
+RESOURCE_URL_HTTPS_ERROR = f"{ENV_PREFIX}RESOURCE_URL must use https"
+RESOURCE_URL_HOST_ERROR = f"{ENV_PREFIX}RESOURCE_URL must include a host"
+RESOURCE_URL_FRAGMENT_ERROR = f"{ENV_PREFIX}RESOURCE_URL must not include a fragment"
 
 
 class McpSettings(BaseSettings):
-    """How the app runs, who issues its tokens, and where its two upstreams are.
+    """How the app runs, who issues its tokens, the resource it advertises, and where the two upstreams are.
 
     The app is a protocol adapter (DD-887): it holds no catalogue of its own, so its
     settings are only the listen surface, the issuer the caller's token verifies
-    against, and the two catalogue services the tools forward to. There is no
+    against, the public resource URL advertised for RFC 9728 discovery (MCP-41, MCP-42),
+    and the two catalogue services the tools forward to. There is no
     service identity here — the caller's token is the only credential that ever
     travels upstream (MCP-03, DD-890).
     """
@@ -68,6 +75,9 @@ class McpSettings(BaseSettings):
 
     auth_server_url: HttpUrl
     """The issuer root (Keycloak), which the caller's token verifies against (MCP-02)."""
+
+    resource_url: HttpUrl
+    """The one public MCP resource (MCP-41, MCP-42): required, with no default or request-derived fallback."""
 
     auth_realm: str = "master"
     """The realm the tokens are issued from."""
@@ -104,12 +114,71 @@ class McpSettings(BaseSettings):
     upstream_timeout_seconds: float = Field(default=10.0, gt=0)
     """How long a catalogue call may take before the relay gives up on it."""
 
+    @field_validator("resource_url", mode="before")
+    @classmethod
+    def _resource_is_an_https_identifier(cls, value: object) -> object:
+        """Check the configured text before Pydantic can repair a missing host (RFC 9728)."""
+        if isinstance(value, (bytes, bytearray)):
+            try:
+                value = value.decode()
+            except UnicodeDecodeError:
+                return value  # Pydantic reports the malformed URL
+        if not isinstance(value, (str, HttpUrl)):
+            return value
+        text = str(value)
+        try:
+            parsed = urlsplit(text)
+            hostname = parsed.hostname
+        except ValueError:
+            return value  # Pydantic reports the malformed URL
+        if parsed.scheme != "https":
+            raise ValueError(RESOURCE_URL_HTTPS_ERROR)
+        if not hostname:
+            raise ValueError(RESOURCE_URL_HOST_ERROR)
+        if parsed.fragment or "#" in text:
+            raise ValueError(RESOURCE_URL_FRAGMENT_ERROR)
+        return value
+
+    @field_validator("resource_url", mode="after")
+    @classmethod
+    def _resource_url_is_an_https_identifier(cls, value: HttpUrl) -> HttpUrl:
+        """Re-check the parsed URL so every input form Pydantic accepts keeps the RFC 9728 rules (MCP-42)."""
+        if value.scheme != "https":
+            raise ValueError(RESOURCE_URL_HTTPS_ERROR)
+        if not value.host:
+            raise ValueError(RESOURCE_URL_HOST_ERROR)
+        if value.fragment is not None:
+            raise ValueError(RESOURCE_URL_FRAGMENT_ERROR)
+        return value
+
     @model_validator(mode="after")
     def _tls_pair(self) -> Self:
         """TLS is configured by a pair, never by one half of it."""
         if (self.tls_cert_file is None) != (self.tls_key_file is None):
             raise ValueError(TLS_PAIR_ERROR)
         return self
+
+    @property
+    def canonical_resource(self) -> str:
+        """The advertised resource string, preserving Pydantic's normalized root trailing slash (MCP-42)."""
+        return str(self.resource_url)
+
+    @property
+    def resource_metadata_url(self) -> str:
+        """The RFC 9728 metadata URL, with the well-known path inserted before path/query (MCP-41)."""
+        parsed = urlsplit(self.canonical_resource)
+        path = "" if parsed.path == "/" else parsed.path
+        return urlunsplit((parsed.scheme, parsed.netloc, f"{PROTECTED_RESOURCE_METADATA_PATH}{path}", parsed.query, ""))
+
+    @property
+    def resource_metadata_path(self) -> str:
+        """The metadata route path, including the configured resource path but excluding its query (MCP-42)."""
+        return urlsplit(self.resource_metadata_url).path
+
+    @property
+    def authorization_servers(self) -> list[str]:
+        """The issuer identifier, derived exactly as ``KeycloakAuth.base_url`` derives it (MCP-42)."""
+        return [f"{str(self.auth_server_url).rstrip('/')}/realms/{self.auth_realm}"]
 
     @property
     def tls(self) -> tuple[Path, Path] | None:

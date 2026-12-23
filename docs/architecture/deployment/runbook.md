@@ -10,9 +10,10 @@ the shorter guided path, see
 
 - **kubectl** + a cluster context. Minikube: start it and run
   `minikube tunnel` in a second terminal (the Gateway gets an external IP
-  through it). Add `atlas.test` (the product), `auth.atlas.test` (and
-  `dashboard.atlas.test`, `observability.atlas.test` if enabled) to `/etc/hosts`
-  pointing at `127.0.0.1` (CHT-135, ADR 069).
+  through it). Add `atlas.test` (the product), `auth.atlas.test`,
+  `observability.atlas.test`, and `mcp.atlas.test` to `/etc/hosts` pointing at
+  `127.0.0.1` (CHT-135, ADR 069). The shipped overlay enables the MCP host. Add
+  `dashboard.atlas.test` only when you enable that optional host.
 - **cert-manager** installed (CRDs + controller):
 
     ```bash
@@ -44,9 +45,9 @@ the shorter guided path, see
   cluster's managed-Gateway TLS APIs. On GKE, enable the Certificate Manager
   API. The Gateway refuses TLS and health-check features without it. Create a
   DNS-01 `ClusterIssuer`. Let's Encrypt needs public DNS for every enabled
-  browser host: `app`, `auth`, and any `dashboard` or `o11y` host. Set
-  `global.gateway.healthCheck.enabled=true` on GKE, where the plain-HTTP
-  default probe never passes a TLS-only backend. The overlay
+  browser host: `app`, `auth`, and any enabled `dashboard`, `o11y`, or `mcp`
+  host. Set `global.gateway.healthCheck.enabled=true` on GKE, where the
+  plain-HTTP default probe never passes a TLS-only backend. The overlay
   `helm/environments/gke.yaml` sets all three. A stock or on-cluster CA
   deployment needs none of this.
 
@@ -201,6 +202,16 @@ helm install atlas oci://ghcr.io/aureliusenterprise/charts/aurelius-atlas \
 From a repository checkout instead of the registry, resolve the component
 charts first, then install the local chart: `helm dep update helm`, followed
 by `helm install atlas helm -f …`.
+
+Configure one public MCP resource before install. The dedicated MCP host and the
+deprecated legacy path-based surface are alternatives, not simultaneous
+identifiers. The shipped non-production overlays provide explicit placeholders
+that real deployments replace.
+
+The legacy webapp proxy does not forward the RFC 9728 metadata path. That legacy
+surface retains the known follow-up described in the guides. See
+[Deploy to Kubernetes](../../user-guide/deployment.md#choose-an-environment) and
+[Deploy to AKS](../../user-guide/deployment-aks.md) for the required settings.
 
 Before installing a version, verify the chart artifact carries this
 project's publish-workflow signature (CHT-95, the same keyless identity

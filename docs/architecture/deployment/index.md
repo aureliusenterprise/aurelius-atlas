@@ -63,6 +63,21 @@ Each component chart lives next to the project it deploys
 workspace root in `helm/` (DD-292). Helpers are chart-local. The naming
 convention avoids duplication. There are no library charts.
 
+## The MCP public surface
+
+Each deployment has one public MCP resource identifier. An OAuth client uses a
+`401` discovery challenge and an anonymous RFC 9728 metadata document to find the
+authorization server (MCP-41, MCP-42). DD-1058 records the additional anonymous
+route as Proposed.
+
+The deployment selects either the dedicated MCP host or the deprecated legacy
+path-based surface. It must not advertise both identifiers at the same time. The
+current webapp proxy does not forward the legacy surface's metadata path. That
+surface retains a known deployment follow-up.
+
+The [deploy to Kubernetes guide](../../user-guide/deployment.md) and
+[AKS guide](../../user-guide/deployment-aks.md) give the configuration steps.
+
 ## Scanner charts install on their own
 
 The three batch scanner charts are standalone. A deployment installs each one

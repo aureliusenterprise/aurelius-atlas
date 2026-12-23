@@ -89,6 +89,12 @@ DD-290 — each chart duplicates the join it makes): "" derives
 {{- $issuer -}}
 {{- end -}}
 
+{{/* The deployment's one full absolute public MCP resource URL (MCP-41/MCP-42):
+no global.domain fallback; the configured value passes through unchanged. */}}
+{{- define "atlas-mcp.resourceUrl" -}}
+{{- required "resourceUrl is required (the full absolute URL of this deployment's MCP surface, MCP-41/MCP-42)" .Values.resourceUrl -}}
+{{- end -}}
+
 {{- define "atlas-mcp.requireValues" -}}
 {{- $missing := list -}}
 {{- with .values.required }}

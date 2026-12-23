@@ -59,6 +59,7 @@ source "$SETTINGS"
 : "${KUBE_CONTEXT:?} ${AKS_RESOURCE_GROUP:?} ${AKS_CLUSTER:?} ${NAMESPACE:?} ${RELEASE:?}"
 : "${CHART:?} ${CHART_VERSION:?} ${DOMAIN:?} ${STORAGE_CLASS:?} ${PUBLIC_IP_NAME:?}"
 : "${CLUSTER_ISSUER:?} ${ENVOY_GATEWAY_VERSION:?} ${TRUST_MANAGER_VERSION:?} ${CERT_MANAGER_VERSION:?}"
+: "${MCP_RESOURCE_URL:?MCP_RESOURCE_URL must be the full absolute URL of the one public MCP surface (MCP-41/MCP-42)}"
 HELM=${HELM:-helm}
 # A chart in this checkout names its own version: CHART_VERSION would go stale
 # with every release of main.
@@ -241,6 +242,8 @@ atlas-embedder:
     enabled: $EMBEDDER_ENABLED
     image:
         tag: "$EMBEDDER_IMAGE_TAG"
+atlas-mcp:
+    resourceUrl: "$MCP_RESOURCE_URL"
 atlas-keycloak:
     networkPolicy:
         egress:

@@ -13,6 +13,7 @@ from typing import Any
 from unittest.mock import ANY
 
 import pytest
+import yaml
 from conftest import (
     UMBRELLA_CHART,
     WORKSPACE,
@@ -302,6 +303,7 @@ def test__edge_issuer_splits_browser_trust_from_internal(umbrella_docs: list[dic
     docs = helm_render(
         UMBRELLA_CHART,
         value_files=(WORKSPACE / "helm/environments/gke.yaml", *TEST_VALUES),
+        sets=("atlas-mcp.resourceUrl=https://mcp.atlas.example.com/",),
     )
     edge = find(docs, "Certificate", "atlas-edge-tls")
     assert edge["spec"]["issuerRef"] == {"name": "atlas-public", "kind": "ClusterIssuer"}
@@ -317,6 +319,9 @@ def test__edge_issuer_splits_browser_trust_from_internal(umbrella_docs: list[dic
         cert = find(docs, "Certificate", name)
         assert cert["spec"]["secretName"].endswith("-tls"), name
         assert cert["spec"]["issuerRef"]["name"] == "aurelius-atlas-selfsigned", name
+    # The GKE overlay's dedicated-root placeholder survives the later test-values file.
+    mcp_envs = env_map(container(find(docs, "Deployment", "atlas-mcp"), "mcp"))
+    assert env_value(mcp_envs, "AURELIUS_ATLAS_MCP_RESOURCE_URL") == "https://mcp.atlas.example.com/"
     # And the private CA chain itself still renders (createIssuer stays on).
     assert find(docs, "Issuer", "aurelius-atlas-selfsigned")
     # Stock (no edge issuer): no companion, keycloak listener reuses its own leaf.
@@ -496,6 +501,57 @@ def test__gateway_namespaces_pin_admits_only_them() -> None:
     assert edge_atlas["spec"]["ingress"][0]["from"] == [
         {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "envoy-gateway"}}}
     ]
+
+
+@pytest.mark.covers(rules=["MCP-41", "MCP-42", "CHT-04"])
+def test__environment_overlays_select_the_dedicated_mcp_surface_with_placeholders() -> None:
+    """minikube/GKE opt into the dedicated root host and carry exact non-production resource URLs."""
+    stock = yaml.safe_load((UMBRELLA_CHART / "values.yaml").read_text())
+    assert stock["atlas-mcp"]["resourceUrl"] == ""
+    assert stock["global"]["hosts"]["mcp"]["enabled"] is False
+
+    for overlay_name, expected in (
+        ("helm/environments/minikube.yaml", "https://mcp.atlas.test/"),
+        ("helm/environments/gke.yaml", "https://mcp.atlas.example.com/"),
+    ):
+        overlay_path = WORKSPACE / overlay_name
+        overlay = yaml.safe_load(overlay_path.read_text())
+        assert overlay["global"]["hosts"]["mcp"]["enabled"] is True, overlay_name
+        assert overlay["atlas-mcp"]["resourceUrl"] == expected, overlay_name
+        assert "non-production" in overlay_path.read_text().lower(), overlay_name
+
+        docs = helm_render(UMBRELLA_CHART, value_files=(overlay_path,))
+        envs = env_map(container(find(docs, "Deployment", "atlas-mcp"), "mcp"))
+        assert env_value(envs, "AURELIUS_ATLAS_MCP_RESOURCE_URL") == expected, overlay_name
+        listeners = {lst["name"] for lst in find(docs, "Gateway", "atlas")["spec"]["listeners"]}
+        assert "mcp" in listeners, overlay_name
+
+
+@pytest.mark.covers(rules=["MCP-41", "MCP-42", "CHT-04"])
+def test__environment_overlays_with_test_values_keep_the_exact_placeholders() -> None:
+    """Overlay + intended test values renders each placeholder, with GKE's explicit later override."""
+    minikube = helm_render(
+        UMBRELLA_CHART,
+        value_files=(WORKSPACE / "helm/environments/minikube.yaml", *TEST_VALUES),
+    )
+    envs = env_map(container(find(minikube, "Deployment", "atlas-mcp"), "mcp"))
+    assert env_value(envs, "AURELIUS_ATLAS_MCP_RESOURCE_URL") == "https://mcp.atlas.test/"
+
+    # Regression: Helm's later file wins when gke.yaml is followed by the shared test values.
+    precedence = helm_render(
+        UMBRELLA_CHART,
+        value_files=(WORKSPACE / "helm/environments/gke.yaml", *TEST_VALUES),
+    )
+    envs = env_map(container(find(precedence, "Deployment", "atlas-mcp"), "mcp"))
+    assert env_value(envs, "AURELIUS_ATLAS_MCP_RESOURCE_URL") == "https://mcp.atlas.test/"
+
+    gke = helm_render(
+        UMBRELLA_CHART,
+        value_files=(WORKSPACE / "helm/environments/gke.yaml", *TEST_VALUES),
+        sets=("atlas-mcp.resourceUrl=https://mcp.atlas.example.com/",),
+    )
+    envs = env_map(container(find(gke, "Deployment", "atlas-mcp"), "mcp"))
+    assert env_value(envs, "AURELIUS_ATLAS_MCP_RESOURCE_URL") == "https://mcp.atlas.example.com/"
 
 
 @pytest.mark.covers(rules=["CHT-32"])

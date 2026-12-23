@@ -33,6 +33,7 @@ from mcp.client.streamable_http import streamable_http_client
 ISSUER = "http://issuer.test"
 CATALOGUE = "http://catalogue.test"
 VERDICTS = "http://verdicts.test"
+RESOURCE = "https://mcp.test/"
 REALM = "master"
 BASE_URL = f"{ISSUER}/realms/{REALM}"
 KID = "test-key"
@@ -116,10 +117,12 @@ def upstream() -> FakeUpstream:
 
 
 @pytest.fixture
-def settings() -> McpSettings:
+def settings(request: pytest.FixtureRequest) -> McpSettings:
     """The app's settings: fake issuer, fake upstreams, no TLS."""
+    resource = getattr(request, "param", RESOURCE)
     return McpSettings(
         auth_server_url=ISSUER,  # pyright: ignore[reportArgumentType] - pydantic parses the URL text
+        resource_url=resource,  # pyright: ignore[reportArgumentType] - pydantic parses the URL text
         auth_audience=AUDIENCE,
         write_role=WRITE_ROLE,
         server_base_url=CATALOGUE,  # pyright: ignore[reportArgumentType] - pydantic parses the URL text

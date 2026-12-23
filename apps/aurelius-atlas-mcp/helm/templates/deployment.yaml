@@ -55,6 +55,10 @@ spec:
                           value: {{ int .Values.port | quote }}
                         - name: {{ .Values.componentEnvPrefix }}AUTH_SERVER_URL
                           value: {{ include "atlas-mcp.issuerUrl" . | quote }}
+                        {{- /* The one configured public MCP surface (MCP-41/MCP-42):
+                        no value is derived from global.domain or request headers. */}}
+                        - name: {{ .Values.componentEnvPrefix }}RESOURCE_URL
+                          value: {{ include "atlas-mcp.resourceUrl" . | quote }}
                         {{- /* CHT-111's rule, as the aux siblings: the realm is
                         the CHT-74 one fact — an env join, never a static
                         config literal. It names where the CALLER's token was
