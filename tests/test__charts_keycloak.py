@@ -927,6 +927,7 @@ def test__prod_asset_carries_only_the_application_surface(kc_docs: list[dict[str
         client_ids
         == {
             "aurelius",
+            "aurelius-mcp",
             "aurelius-atlas-server",
             "grafana",
             "aurelius-atlas-provisioning",
@@ -937,6 +938,7 @@ def test__prod_asset_carries_only_the_application_surface(kc_docs: list[dict[str
         }
         | otel
     )  # grafana: CHT-81; server client: CHT-110, both realms; the provisioning client: TRM-11;
+    # the MCP sign-in client: MCP-49 (21.7);
     # the admin client: DD-666; the validator client: CHT-113 (12.7, VEV-04);
     # the account pair: IRT-06 (the live 403: Keycloak makes its built-ins before
     # importing a file's client scopes, so an unnamed console gets none, its token
@@ -989,7 +991,12 @@ def test__prod_asset_carries_only_the_application_surface(kc_docs: list[dict[str
     # realm's defaults name, as the dev realm defines it.
     assert [s["name"] for s in asset["clientScopes"]] == ["email", "profile", "otel-ingest", "roles", *DEV_SCOPES]
     assert not asset.get("components")
-    assert not asset.get("authenticationFlows")
+    # The one flow family the asset carries is the application's own (MCP-49, 21.7): browser-mcp,
+    # Keycloak's browser flow without the SSO cookie, bound to aurelius-mcp. No built-in rides along.
+    flows = asset.get("authenticationFlows", [])
+    assert {f["alias"] for f in flows if f["topLevel"]} == {"browser-mcp"}
+    assert all(f["alias"] == "browser-mcp" or f["alias"].startswith("MCP ") for f in flows)
+    assert not [f["alias"] for f in flows if f["builtIn"]]
     roles = asset["roles"]["client"]
     assert {r["name"] for r in roles["aurelius"]} == {"aurelius-write"}
     assert {r["name"] for r in roles["grafana"]} == {"admin", "editor"}  # CHT-81
@@ -1188,6 +1195,12 @@ def test__grafana_host_token_follows_the_host_rule() -> None:
     assert "https://foo.localhost/login/generic_oauth" in text
 
 
+def _without_mcp_client(realm: dict[str, Any]) -> list[dict[str, Any]]:
+    """The catalogue roles' client scope mappings, less the prod-own MCP sign-in client's (MCP-49)."""
+    mappings = realm["clientScopeMappings"]["aurelius-atlas-server"]
+    return [mapping for mapping in mappings if mapping["client"] != "aurelius-mcp"]
+
+
 @pytest.mark.covers(rules=["CHT-79", "CHT-110", "AUZ-15", "CHT-137"])
 def test__prod_asset_stays_peer_faithful_to_the_dev_asset() -> None:
     """The two-realm drift guard (CHT-79): application peers must match.
@@ -1210,6 +1223,7 @@ def test__prod_asset_stays_peer_faithful_to_the_dev_asset() -> None:
 
     own = {
         "aurelius",
+        "aurelius-mcp",  # MCP-49 (21.7): the dev realm's agents mint tokens of "aurelius" directly
         "aurelius-atlas-server",
         "grafana",
         "aurelius-atlas-provisioning",
@@ -1291,7 +1305,8 @@ def test__prod_asset_stays_peer_faithful_to_the_dev_asset() -> None:
     # 6.2c (DD-300): the server client's four atlas roles, and their mapping into
     # the aurelius client's scope, are dev's exactly; no user holds them in prod.
     assert prod["roles"]["client"]["aurelius-atlas-server"] == dev["roles"]["client"]["aurelius-atlas-server"]
-    assert prod["clientScopeMappings"]["aurelius-atlas-server"] == dev["clientScopeMappings"]["aurelius-atlas-server"]
+    # MCP-49 (21.7): the prod-own MCP sign-in client carries the same mapping as aurelius.
+    assert _without_mcp_client(prod) == dev["clientScopeMappings"]["aurelius-atlas-server"]
 
 
 @pytest.mark.covers(rules=["IRT-06", "CHT-79"])

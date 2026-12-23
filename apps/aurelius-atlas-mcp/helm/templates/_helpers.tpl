@@ -119,3 +119,27 @@ DD-290 — each chart duplicates the join it makes): "" derives
 {{- $node -}}
 {{- end -}}
 {{- end -}}
+
+{{/*
+The public MCP URLs an OAuth client connects to (21.7, MCP-47, DD-1061): the
+apex proxy's https://<app host>/mcp first — the fallback, and what nginx's
+forwarded Host matches — then https://<mcp host>/ while the dedicated host is
+on. An explicit resourceUrls list wins; no domain and no list renders nothing,
+and the app then serves no OAuth metadata (MCP-44). The host defaults mirror
+the umbrella's appHost/mcpHost helpers (ADR 069).
+*/}}
+{{- define "atlas-mcp.resourceUrls" -}}
+{{- $urls := .Values.resourceUrls | default list -}}
+{{- if not $urls -}}
+{{- $domain := trimSuffix "/" (default "" .Values.global.domain) -}}
+{{- if $domain -}}
+{{- $hosts := .Values.global.hosts | default dict -}}
+{{- $app := default $domain (dig "app" "host" "" $hosts) -}}
+{{- $urls = list (printf "https://%s/mcp" $app) -}}
+{{- if dig "mcp" "enabled" false $hosts -}}
+{{- $urls = append $urls (printf "https://%s/" (default (printf "mcp.%s" $domain) (dig "mcp" "host" "" $hosts))) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- if $urls -}}{{- toJson $urls -}}{{- end -}}
+{{- end -}}

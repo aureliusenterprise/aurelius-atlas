@@ -11,6 +11,7 @@ from aurelius_atlas_mcp.settings import (
     DEFAULT_VALIDATE_ENTITY_URL,
     DEFAULT_WRITE_ROLE,
     DEFAULT_WRITE_ROLE_CLIENT,
+    RESOURCE_SCHEME_ERROR,
     TLS_PAIR_ERROR,
     McpSettings,
 )
@@ -71,6 +72,26 @@ def test__tls_needs_the_pair(tmp_path: Any) -> None:  # noqa: ANN401 - pytest's 
     paired = _settings(tls_cert_file=certificate, tls_key_file=key)
     assert paired.tls == (certificate, key)
     assert _settings().tls is None
+
+
+@pytest.mark.covers("aurelius_atlas_mcp.settings.McpSettings.resources", rules=["MCP-44"])
+def test__resource_urls_are_a_json_list_of_https_urls(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The public URLs arrive as a JSON list, keep their text, default to none, and refuse plain HTTP."""
+    assert _settings().resources == ()
+    monkeypatch.setenv(
+        "AURELIUS_ATLAS_MCP_RESOURCE_URLS", '["https://atlas.example.com/mcp", "https://mcp.atlas.example.com/"]'
+    )
+    assert _settings().resources == ("https://atlas.example.com/mcp", "https://mcp.atlas.example.com/")
+    with pytest.raises(ValueError, match=RESOURCE_SCHEME_ERROR):
+        _settings(resource_urls=["http://atlas.example.com/mcp"])
+
+
+@pytest.mark.covers("aurelius_atlas_mcp.settings.McpSettings.issuer", rules=["MCP-45"])
+def test__the_issuer_is_the_realm_the_gate_verifies_against() -> None:
+    """The one authorization server is the issuer root joined with the realm."""
+    assert _settings(auth_server_url="https://auth.example.com/", auth_realm="aurelius-atlas").issuer == (
+        "https://auth.example.com/realms/aurelius-atlas"
+    )
 
 
 @pytest.mark.covers(rules=["MCP-15"])

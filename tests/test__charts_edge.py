@@ -9,6 +9,7 @@ matrix renders are the interesting part — each render here is a scenario.
 """
 
 import base64
+import json
 from typing import Any
 from unittest.mock import ANY
 
@@ -258,6 +259,23 @@ def test__mcp_host_joins_the_edge_as_a_tls_backend() -> None:
     assert "mcp" not in stock_listeners
     assert "atlas-mcp" not in names(stock, "HTTPRoute")
     assert "atlas-edge-mcp" not in names(stock, "NetworkPolicy")
+
+
+@pytest.mark.covers(rules=["MCP-48", "MCP-47"])
+def test__mcp_host_carries_its_oauth_metadata() -> None:
+    """The dedicated host reaches the app's well-known root, and the app names that host (21.7, MCP-48).
+
+    21.4's route matches the whole host, so a client that connected to
+    https://mcp.<domain>/ fetches /.well-known/oauth-protected-resource from
+    the app itself; the app's resource list carries the host after the apex
+    URL, so the Host the route forwards selects it (DD-1061).
+    """
+    docs = helm_render(UMBRELLA_CHART, value_files=TEST_VALUES, sets=("global.hosts.mcp.enabled=true",))
+    route = find(docs, "HTTPRoute", "atlas-mcp")
+    assert all("matches" not in rule for rule in route["spec"]["rules"])
+    envs = env_map(container(find(docs, "Deployment", "atlas-mcp"), "mcp"))
+    urls = json.loads(env_value(envs, "AURELIUS_ATLAS_MCP_RESOURCE_URLS"))
+    assert urls == ["https://atlas.example/mcp", "https://mcp.atlas.example/"]
 
 
 @pytest.mark.covers(rules=["MCP-33", "MCP-35"])

@@ -306,6 +306,30 @@ server {
         proxy_redirect off;
     }
 
+    # Where an MCP client signs in (21.7, MCP-46, DD-1061): the RFC 9728
+    # metadata of the resource https://<host>/mcp lives at this path form, and
+    # the app serves it at its own well-known root. Exact match, so no other
+    # /.well-known path changes. Anonymous by design: a client reads it before
+    # it has a token. The upstream is verified as /mcp's is (DD-894's reason).
+    location = /.well-known/oauth-protected-resource/mcp {
+        limit_req zone=atlas_mcp burst=100 nodelay;
+
+        set $mcp_upstream ${AURELIUS_ATLAS_WEBAPP_MCP_UPSTREAM};
+        rewrite ^ /.well-known/oauth-protected-resource break;
+        proxy_pass $mcp_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_ssl_server_name on;
+        proxy_ssl_verify on;
+        proxy_ssl_trusted_certificate ${AURELIUS_ATLAS_WEBAPP_TLS_CA_FILE};
+        proxy_ssl_name ${AURELIUS_ATLAS_WEBAPP_MCP_UPSTREAM_NAME};
+        proxy_redirect off;
+    }
+
     # The MCP front door (21.2, MCP-19, DD-894): an agent opens one Streamable
     # HTTP session here and reads responses as they land, so this leg buffers
     # nothing and never times out a long tool call mid-stream. The MCP app

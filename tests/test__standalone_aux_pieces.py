@@ -75,6 +75,8 @@ def test__each_aux_piece_states_the_standalone_posture() -> None:
     assert mcp_env["AURELIUS_ATLAS_MCP_SERVER_BASE_URL"] == "https://localhost:21000"
     assert mcp_env["AURELIUS_ATLAS_MCP_VALIDATE_ENTITY_BASE_URL"] == "https://localhost:21003"
     assert not [k for k in mcp_env if "CLIENT_SECRET" in k or k.endswith("TOKEN_URL") or "OTEL_" in k]
+    # The OAuth metadata names the gateway's /mcp, where a client connects (MCP-44, 21.7).
+    assert mcp_env["AURELIUS_ATLAS_MCP_RESOURCE_URLS"] == '["https://localhost:9000/mcp"]'
 
 
 @pytest.mark.covers(rules=["IRT-10"])
