@@ -55,10 +55,6 @@ spec:
                           value: {{ int .Values.port | quote }}
                         - name: {{ .Values.componentEnvPrefix }}AUTH_SERVER_URL
                           value: {{ include "atlas-mcp.issuerUrl" . | quote }}
-                        {{- /* The one configured public MCP surface (MCP-41/MCP-42):
-                        no value is derived from global.domain or request headers. */}}
-                        - name: {{ .Values.componentEnvPrefix }}RESOURCE_URL
-                          value: {{ include "atlas-mcp.resourceUrl" . | quote }}
                         {{- /* CHT-111's rule, as the aux siblings: the realm is
                         the CHT-74 one fact — an env join, never a static
                         config literal. It names where the CALLER's token was
@@ -78,6 +74,13 @@ spec:
                         {{- $validateEntity := include "atlas-mcp.siblingService" (dict "name" "atlas-validate-entity" "release" .Release.Name "override" .Values.validateEntity.service) }}
                         - name: {{ .Values.componentEnvPrefix }}VALIDATE_ENTITY_BASE_URL
                           value: {{ printf "https://%s:%d" $validateEntity (int .Values.validateEntity.port) | quote }}
+                        {{- /* MCP-44/MCP-47 (DD-1061): the public URLs the OAuth
+                        metadata and the 401 challenge name; absent, the app
+                        serves no metadata. */}}
+                        {{- with include "atlas-mcp.resourceUrls" . }}
+                        - name: {{ $.Values.componentEnvPrefix }}RESOURCE_URLS
+                          value: {{ . | quote }}
+                        {{- end }}
                         {{- with .Values.config }}
                         {{- range $key, $value := . }}
                         - name: {{ $key }}

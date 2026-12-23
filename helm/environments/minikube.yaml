@@ -7,10 +7,6 @@ global:
     domain: atlas.test
     gateway:
         className: envoy-gateway
-    hosts:
-        mcp:
-            # MCP-41/MCP-42: select the dedicated root MCP surface.
-            enabled: true
     storageClass: ""
 
 # Client-IP trust for the two-hop edge (DD-261/CHT-32): minikube's pod
@@ -27,7 +23,3 @@ atlas-webapp:
             - 10.244.0.0/16
 atlas-server:
     forwardedAllowIps: "10.244.0.0/16"
-atlas-mcp:
-    # MCP-41/MCP-42: explicit non-production placeholder, not a production
-    # default or fallback. Replace it with the deployment's full absolute URL.
-    resourceUrl: https://mcp.atlas.test/

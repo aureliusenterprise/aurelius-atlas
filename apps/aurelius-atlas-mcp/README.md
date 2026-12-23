@@ -20,26 +20,17 @@ bad token is refused before any tool runs (MCP-02). Entity write tools require
 
 ## Surface
 
-| Endpoint                                    | Auth            | Answers                                                            |
-| ------------------------------------------- | --------------- | ------------------------------------------------------------------ |
-| `POST /`                                    | Keycloak bearer | The MCP Streamable HTTP protocol. Tools answer as MCP tool results |
-| `GET /liveness`                             | None            | `200` while the app runs (container healthcheck, MCP-15/MCP-38)    |
-| `GET /.well-known/oauth-protected-resource` | None            | The RFC 9728 protected-resource metadata document (MCP-42)         |
+| Endpoint                                    | Auth            | Answers                                                                                              |
+| ------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------- |
+| `POST /`                                    | Keycloak bearer | The MCP Streamable HTTP protocol; tools answer as MCP tool results                                   |
+| `GET /liveness`                             | –               | `200` while the app runs (container healthcheck, MCP-15/MCP-38)                                      |
+| `GET /.well-known/oauth-protected-resource` | –               | The RFC 9728 document naming Keycloak as where to sign in (MCP-41); `404` while no public URL is set |
 
-A resource with another public path serves its metadata below
-`/.well-known/oauth-protected-resource`. For example, a resource at
-`https://app.example.com/mcp` serves its document at
-`https://app.example.com/.well-known/oauth-protected-resource/mcp`.
-
-A missing or invalid bearer token receives `401` with the existing JSON body and
-`WWW-Authenticate: Bearer resource_metadata="<metadata URL>"` (MCP-41). The metadata
-document answers anonymously with `resource` and `authorization_servers`. It never
-checks a token or calls a catalogue upstream. The extra anonymous route beside
-`/` and `/liveness` is DD-1058 (Proposed) in
-[`design.md`](specs/21-7-mcp-auth-discovery/design.md).
-
-There is no OpenAPI document. The MCP protocol describes the `POST /` surface
-(DD-887).
+A refused request's `401` names that document in `WWW-Authenticate`
+(`resource_metadata`, MCP-43), so an MCP client such as the Claude app finds
+the sign-in by the URL alone ([21.7](specs/21-7-mcp-oauth-discovery/spec.md)).
+There is no OpenAPI document and no other route: the protocol itself describes
+the surface (DD-887).
 
 ## Run
 
@@ -59,27 +50,10 @@ start those with `nx serve` if you want the catalogue answers behind the tools.
 Every setting is an `AURELIUS_ATLAS_MCP_`-prefixed environment variable read
 through pydantic-settings (MCP-16). The dev values live in `.env` (decrypted
 from `.env.enc`); `aurelius_atlas_mcp/settings.py` documents each field. The
-two required settings are `AURELIUS_ATLAS_MCP_AUTH_SERVER_URL` and
-`AURELIUS_ATLAS_MCP_RESOURCE_URL`. The two upstream URLs default to the dev
-services.
-
-`AURELIUS_ATLAS_MCP_RESOURCE_URL` names the deployment's one public MCP resource.
-It is a full absolute HTTPS URL with no default. The app refuses to start when it
-is missing, and it never derives the value from `Host` or forwarded headers. A
-deployment configures either its dedicated host root, such as
-`https://mcp.example.com/`, or the full URL of its deprecated legacy `/mcp`
-surface, such as `https://app.example.com/mcp`. It configures one surface, not
-both at the same time.
-
-Pydantic keeps `McpSettings.resource_url` as a normalized `HttpUrl`. A separate
-`canonical_resource` string property keeps the normalized trailing slash on a root
-URL for the advertised `resource`. The metadata URL follows RFC 9728 section 3.1.
-The app removes the root slash after the host only for this derivation and inserts
-`/.well-known/oauth-protected-resource` between the host and the resource path or
-query. For example, `https://mcp.example.com/` produces
-`https://mcp.example.com/.well-known/oauth-protected-resource`. The development
-value is `https://localhost:21005/`. The standalone stack configures its legacy
-public URL, `https://localhost:9000/mcp`.
+auth block (`AURELIUS_ATLAS_MCP_AUTH_SERVER_URL`) is the only required setting;
+the two upstream URLs default to the dev services. `AURELIUS_ATLAS_MCP_RESOURCE_URLS`
+(a JSON list of the public MCP URLs, the fallback first) turns on the OAuth
+metadata; the chart derives it from the domain (MCP-47).
 
 ## Deployment
 
@@ -87,30 +61,21 @@ The app deploys with the cluster and the standalone stack (increment
 [21.2](specs/21-2-mcp-deployment/spec.md)):
 
 - **Kubernetes**: the `atlas-mcp` chart (next to this README, DD-290) joins the
-  umbrella like the aux siblings, with no credential join anywhere (DD-893).
-  Agents reach it through the dedicated `mcp.<domain>` host at `/` or the
-  deprecated legacy webapp `/mcp/` proxy, which strips its prefix and buffers
+  umbrella like the aux siblings, with one difference — no credential join
+  anywhere (DD-893). Agents reach it through the dedicated `mcp.<domain>` host
+  at `/` or the legacy webapp `/mcp/` proxy, which strips its prefix and buffers
   nothing so streamed responses flow (DD-894).
 - **Standalone stack**: `docker/compose.yaml` is the stack's piece — the
   proxy's network, the stack's issuer/realm/audience, no published port.
   `docker compose -f docker/docker-compose.yaml up -d` starts it with the
   rest of the stack; agents post to `https://localhost:9000/mcp` or directly
   to `https://localhost:21005/` when it is published.
-- There is **no Keycloak realm client** and none is planned: the app has no
-  service identity (DV-208), the caller's token is the only credential.
-
-The component chart requires `resourceUrl` with no automatic fallback. The
-umbrella requires `atlas-mcp.resourceUrl`. Its stock value is an empty required
-placeholder. Every render path supplies the full absolute URL explicitly. Neither
-chart derives the value from `global.domain`. See the
-[Helm README](../../helm/README.md) for the required values in each render path.
-Real deployments replace the non-production values in the shipped overlays with
-their own resource URL.
-
-The legacy `/mcp` surface remains a deprecated configurable surface. Its metadata
-path is not forwarded by the current webapp nginx. A deployment that uses this
-legacy surface must configure its full `/mcp` resource URL and handle discovery
-without that forwarded metadata path.
+- The app has **no service identity** and no client of its own (DV-208): the
+  caller's token is the only credential. The realm's public client
+  `aurelius-mcp` (21.7, MCP-49) is what an MCP client signs a person in
+  through; its tokens carry the browser's audience, so the app accepts them
+  unchanged (DD-1060). Setup for people: the user guide's
+  "Connect Claude to Aurelius Atlas".
 
 ## Testing
 

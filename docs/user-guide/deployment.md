@@ -43,7 +43,7 @@ A cluster must carry a few things before the first install:
 - Pull Secrets for the private registries (`dhi.io` and `ghcr.io`) when the
   cluster cannot pull them anonymously.
 - Public DNS records for each browser host when a public Let's Encrypt edge
-  signs them, including `mcp.<domain>` when the dedicated MCP host is enabled.
+  signs them.
 
 !!! WARNING "Pick the domain now, because you cannot change it later"
 
@@ -70,42 +70,20 @@ two tested overlays. Copy one, then set `global.domain` to your real domain.
 | `minikube.yaml` | `envoy-gateway`                  | chart self-signed          | `atlas.test` + subdomains | local/dev, in devcontainer  |
 | `gke.yaml`      | `gke-l7-global-external-managed` | Let's Encrypt + private CA | your domain               | GKE (the documented target) |
 
-The minikube and GKE overlays enable the dedicated MCP host. They contain these
-explicit non-production placeholders:
-
-- Minikube: `atlas-mcp.resourceUrl: https://mcp.atlas.test/`.
-- GKE: `atlas-mcp.resourceUrl: https://mcp.atlas.example.com/`.
-
-These are not production URLs. Real deployments replace them with their own full
-absolute resource URLs. When you render GKE with the umbrella test values after
-the overlay, later values win. Pass
-`--set atlas-mcp.resourceUrl=https://mcp.atlas.example.com/` after those files to
-keep the GKE placeholder. The stock umbrella value is empty and requires input.
-
 On AKS, `helm/bin/deploy-aks.sh` prepares the cluster and installs the chart
 from one settings file instead of an overlay. See [Deploy to AKS](deployment-aks.md).
 
 On minikube, start `minikube tunnel` in a second terminal and point your hosts
-file (`atlas.test` for the product, `auth.atlas.test`, `observability.atlas.test`,
-and `mcp.atlas.test`) at `127.0.0.1`. The shipped overlay enables the MCP host.
-On GKE, enable the
+file (`atlas.test` for the product, `auth.atlas.test`, and
+`observability.atlas.test` if enabled) at `127.0.0.1`. On GKE, enable the
 managed Gateway TLS APIs first: the Certificate Manager API is required or the
 edge refuses TLS and health checks. The `gke.yaml` overlay already sets the
 health check and the edge certificate key type GKE needs.
 
 ## Install
 
-Install the published umbrella with your overlay. Set
-`atlas-mcp.resourceUrl` to your full absolute MCP resource URL when `atlas-mcp`
-is enabled. The chart requires this value and fails the render when it is empty.
-It does not derive the value from `global.domain`.
-
-Use the root URL of the dedicated MCP host, or the full URL of the deprecated
-legacy `/mcp` surface. Do not configure both surfaces at the same time. The
-current webapp nginx does not forward the legacy surface's metadata path. That
-remains a known follow-up for a legacy deployment.
-
-The published chart carries its component charts, so no extra step is needed.
+Install the published umbrella with your overlay. The published chart carries
+its component charts, so no extra step is needed.
 
 ```bash
 helm install atlas oci://ghcr.io/aureliusenterprise/charts/aurelius-atlas \

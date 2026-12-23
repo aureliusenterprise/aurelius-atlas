@@ -40,11 +40,6 @@ fullnameOverride: ""
 replicaCount: 1
 port: 21005
 
-# The deployment's one full absolute public MCP resource URL (MCP-41/MCP-42).
-# Required with no fallback: the chart never derives it from global.domain.
-# A legacy /mcp deployment sets that surface's full URL instead.
-resourceUrl: ""
-
 image:
     name: aurelius-atlas-mcp
     tag: ""
@@ -94,6 +89,12 @@ atlas:
 validateEntity:
     service: ""
     port: 21003
+
+# The public MCP URLs an OAuth client connects to (21.7, MCP-47, DD-1061),
+# the fallback first. Empty derives them from the umbrella's globals:
+# https://<app host>/mcp, plus https://<mcp host>/ while global.hosts.mcp is
+# enabled. Set a list to name them yourself.
+resourceUrls: []
 
 service:
     type: ClusterIP
@@ -148,6 +149,6 @@ securityContext:
         drop:
             - ALL
 
-# Render-time guards (CHT-02): AUTH_SERVER_URL may arrive as global.issuer.url
-# (the umbrella) or derive from global.domain. resourceUrl has no fallback.
+# The issuer guard is the chart's own (validate.yaml): AUTH_SERVER_URL may
+# arrive as global.issuer.url (the umbrella) or derive from global.domain.
 required: []

@@ -48,8 +48,6 @@ cp helm/environments/aks.env.example helm/environments/aks.env
 | `KUBE_CONTEXT`                         | Your kubectl context; the script never switches your current one                                                                                               |
 | `AKS_RESOURCE_GROUP`, `AKS_CLUSTER`    | Where the cluster lives in Azure                                                                                                                               |
 | `DOMAIN`                               | The final domain; `auth.` and `observability.` are added to it                                                                                                 |
-| `MCP_RESOURCE_URL`                     | Required full absolute URL of the deployment's one public MCP surface. The script copies it to `atlas-mcp.resourceUrl` without a `DOMAIN` fallback             |
-| `MCP_HOST_ENABLED`                     | `true` publishes the dedicated `mcp.<domain>` host and needs its DNS record. Use `false` with an explicit legacy `/mcp` resource URL                           |
 | `CHART_VERSION`                        | The published chart version to install; ignored when `CHART=helm`                                                                                              |
 | `CLUSTER_ISSUER`                       | The name of your Let's Encrypt ClusterIssuer                                                                                                                   |
 | `DHI_USER`, `DHI_TOKEN`                | A Docker Hub username and access token, for the hardened base images                                                                                           |
@@ -57,24 +55,8 @@ cp helm/environments/aks.env.example helm/environments/aks.env
 | `SERVER_IMAGE_TAG`, `WEBAPP_IMAGE_TAG` | Optional image tags for the server and the webapp; empty takes the chart's version                                                                             |
 | `EMBEDDER_ENABLED`                     | `true` runs the embedder, so the search can search by meaning (the Meaning and Both modes); it takes 2 to 4 GiB of memory. Off, those modes fall back to Words |
 | `EMBEDDER_IMAGE_TAG`                   | Optional image tag for the embedder; empty takes the chart's version                                                                                           |
+| `MCP_IMAGE_TAG`                        | Optional image tag for the MCP front door; empty takes the chart's version                                                                                     |
 | `DEFAULT_SEARCH_MODE`                  | The search mode a browser starts with: `words`, `semantic` (Meaning) or `hybrid` (Both). Empty follows the embedder: `hybrid` when it runs, `words` otherwise  |
-
-`MCP_RESOURCE_URL` is required. The example sets this placeholder and enables the
-dedicated host:
-
-```bash
-MCP_RESOURCE_URL=https://mcp.azure.aurelius-atlas.com/
-MCP_HOST_ENABLED=true
-```
-
-The resource URL is a non-production placeholder, not a production URL. Replace it
-with your deployment's full absolute MCP resource URL. Use the dedicated host root
-when `MCP_HOST_ENABLED=true`. For the deprecated legacy `/mcp` surface, supply that
-surface's full URL and set `MCP_HOST_ENABLED=false`. Configure one surface, not
-both. The script never derives the URL from `DOMAIN`.
-
-The current webapp nginx does not forward the legacy surface's metadata path.
-That remains a known follow-up for a legacy `/mcp` deployment.
 
 `aks.env` is gitignored because it holds the registry tokens. The script uses
 the tokens only to create a pull Secret that is missing.

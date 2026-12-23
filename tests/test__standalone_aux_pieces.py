@@ -51,7 +51,7 @@ def test__the_umbrella_includes_each_aux_piece_always_on(services: dict[str, Any
         assert name in services, name
 
 
-@pytest.mark.covers(rules=["IRT-10", "MCP-41", "MCP-42"])
+@pytest.mark.covers(rules=["IRT-10"])
 def test__each_aux_piece_states_the_standalone_posture() -> None:
     """Each piece runs in the proxy's network against the stack's issuer and realm, with the chart's
     audience (the lineage pair keeps `aurelius` as its extra, DD-385) (IRT-10).
@@ -72,10 +72,11 @@ def test__each_aux_piece_states_the_standalone_posture() -> None:
     # names both catalogue legs without any credential (MCP-18, DD-893).
     mcp_env = _piece_env("aurelius-atlas-mcp")
     assert mcp_env["AURELIUS_ATLAS_MCP_AUTH_AUDIENCE"] == "aurelius"
-    assert mcp_env["AURELIUS_ATLAS_MCP_RESOURCE_URL"] == "https://localhost:9000/mcp"
     assert mcp_env["AURELIUS_ATLAS_MCP_SERVER_BASE_URL"] == "https://localhost:21000"
     assert mcp_env["AURELIUS_ATLAS_MCP_VALIDATE_ENTITY_BASE_URL"] == "https://localhost:21003"
     assert not [k for k in mcp_env if "CLIENT_SECRET" in k or k.endswith("TOKEN_URL") or "OTEL_" in k]
+    # The OAuth metadata names the gateway's /mcp, where a client connects (MCP-44, 21.7).
+    assert mcp_env["AURELIUS_ATLAS_MCP_RESOURCE_URLS"] == '["https://localhost:9000/mcp"]'
 
 
 @pytest.mark.covers(rules=["IRT-10"])

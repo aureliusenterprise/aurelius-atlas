@@ -15,13 +15,10 @@ managed edge gateway (GKE) treats a non-200 health response as unhealthy
 (DD-962)."""
 
 LIVENESS_PATH = "/liveness"
-"""The health route beside the MCP endpoint and one of the paths the gate lets through anonymously (DD-1058)."""
+"""The one HTTP route beside the MCP endpoint, and the one path the gate lets through anonymously."""
 
 MCP_PATH = "/"
 """The path the MCP Streamable HTTP endpoint answers on (MCP-01)."""
-
-PROTECTED_RESOURCE_METADATA_PATH = "/.well-known/oauth-protected-resource"
-"""The RFC 9728 well-known path inserted between the resource host and its path/query (MCP-41, MCP-42)."""
 
 SERVER_ERROR = 500
 """The status from which a catalogue answer is an outage for the relay's wording (MCP-14)."""

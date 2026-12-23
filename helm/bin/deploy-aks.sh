@@ -59,7 +59,6 @@ source "$SETTINGS"
 : "${KUBE_CONTEXT:?} ${AKS_RESOURCE_GROUP:?} ${AKS_CLUSTER:?} ${NAMESPACE:?} ${RELEASE:?}"
 : "${CHART:?} ${CHART_VERSION:?} ${DOMAIN:?} ${STORAGE_CLASS:?} ${PUBLIC_IP_NAME:?}"
 : "${CLUSTER_ISSUER:?} ${ENVOY_GATEWAY_VERSION:?} ${TRUST_MANAGER_VERSION:?} ${CERT_MANAGER_VERSION:?}"
-: "${MCP_RESOURCE_URL:?MCP_RESOURCE_URL must be the full absolute URL of the one public MCP surface (MCP-41/MCP-42)}"
 HELM=${HELM:-helm}
 # A chart in this checkout names its own version: CHART_VERSION would go stale
 # with every release of main.
@@ -79,6 +78,16 @@ fi
 SERVER_IMAGE_TAG=${SERVER_IMAGE_TAG:-}
 WEBAPP_IMAGE_TAG=${WEBAPP_IMAGE_TAG:-}
 EMBEDDER_IMAGE_TAG=${EMBEDDER_IMAGE_TAG:-}
+MCP_IMAGE_TAG=${MCP_IMAGE_TAG:-}
+# Keycloak's memory: empty keeps the chart's defaults (heap 384m from 128m,
+# MALLOC_ARENA_MAX 2, request 768Mi, limit 1Gi). Raise the heap and the limit
+# together; the limit needs about 450Mi beside the heap (metaspace, code
+# caches, thread stacks, native buffers).
+KEYCLOAK_HEAP=${KEYCLOAK_HEAP:-}
+KEYCLOAK_HEAP_INITIAL=${KEYCLOAK_HEAP_INITIAL:-}
+KEYCLOAK_MALLOC_ARENA_MAX=${KEYCLOAK_MALLOC_ARENA_MAX:-}
+KEYCLOAK_MEMORY_REQUEST=${KEYCLOAK_MEMORY_REQUEST:-}
+KEYCLOAK_MEMORY_LIMIT=${KEYCLOAK_MEMORY_LIMIT:-}
 
 EG_NS=envoy-gateway-system
 GATEWAY_CLASS=envoy-gateway
@@ -199,8 +208,17 @@ check_preflight() {
 
 # ── render ───────────────────────────────────────────────────────────────
 write_overlay() {
-    local tenants="" t
+    local tenants="" t kc_tuning=""
     for t in ${TENANTS:-}; do tenants+="            - alias: $t"$'\n'; done
+    # Only the Keycloak memory settings that are set, so an empty one keeps the chart's default.
+    [[ -n $KEYCLOAK_HEAP ]] && kc_tuning+="    heap: \"$KEYCLOAK_HEAP\""$'\n'
+    [[ -n $KEYCLOAK_HEAP_INITIAL ]] && kc_tuning+="    heapInitial: \"$KEYCLOAK_HEAP_INITIAL\""$'\n'
+    [[ -n $KEYCLOAK_MALLOC_ARENA_MAX ]] && kc_tuning+="    mallocArenaMax: $KEYCLOAK_MALLOC_ARENA_MAX"$'\n'
+    if [[ -n $KEYCLOAK_MEMORY_REQUEST || -n $KEYCLOAK_MEMORY_LIMIT ]]; then
+        kc_tuning+="    resources:"$'\n'
+        [[ -n $KEYCLOAK_MEMORY_REQUEST ]] && kc_tuning+="        requests: { cpu: 250m, memory: \"$KEYCLOAK_MEMORY_REQUEST\" }"$'\n'
+        [[ -n $KEYCLOAK_MEMORY_LIMIT ]] && kc_tuning+="        limits: { memory: \"$KEYCLOAK_MEMORY_LIMIT\" }"$'\n'
+    fi
     cat > "$WORK/values.yaml" << EOF
 global:
     namespace: $NAMESPACE
@@ -243,9 +261,10 @@ atlas-embedder:
     image:
         tag: "$EMBEDDER_IMAGE_TAG"
 atlas-mcp:
-    resourceUrl: "$MCP_RESOURCE_URL"
+    image:
+        tag: "$MCP_IMAGE_TAG"
 atlas-keycloak:
-    networkPolicy:
+${kc_tuning}    networkPolicy:
         egress:
             identityProviders:
                 enabled: ${KEYCLOAK_IDP_EGRESS:-false}

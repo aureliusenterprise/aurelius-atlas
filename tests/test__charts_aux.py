@@ -22,7 +22,6 @@ from conftest import (
     find,
     find_all,
     helm_render,
-    helm_render_fails,
     names,
     peer_labels,
     pod_spec,
@@ -379,53 +378,6 @@ def test__mcp_verifies_the_browser_client() -> None:
     assert "AURELIUS_ATLAS_MCP_AUTH_EXTRA_AUDIENCES" not in envs
 
 
-@pytest.mark.covers(rules=["MCP-41", "MCP-42"])
-def test__mcp_resource_url_is_the_configured_carrier_value() -> None:
-    """The chart passes its configured full resource URL to RESOURCE_URL verbatim (MCP-41/MCP-42).
-
-    The approved test value is a dedicated-root non-production placeholder with
-    its trailing slash intact; changing global.domain does not retarget it.
-    """
-    chart = AUX_CHARTS["mcp"]
-    docs = helm_render(chart, value_files=(chart / "tests/values.test.yaml",))
-    envs = env_map(_app(docs))
-    assert env_value(envs, "AURELIUS_ATLAS_MCP_RESOURCE_URL") == "https://mcp.atlas.test/"
-
-    docs = helm_render(
-        chart,
-        value_files=(chart / "tests/values.test.yaml",),
-        sets=("global.domain=other.example",),
-    )
-    envs = env_map(_app(docs))
-    assert env_value(envs, "AURELIUS_ATLAS_MCP_RESOURCE_URL") == "https://mcp.atlas.test/"
-
-
-@pytest.mark.covers(rules=["MCP-41", "MCP-42"])
-def test__mcp_resource_url_override_is_verbatim() -> None:
-    """A legacy /mcp override reaches RESOURCE_URL exactly, with no domain fallback (MCP-41/MCP-42)."""
-    chart = AUX_CHARTS["mcp"]
-    legacy = "https://app.atlas.test/mcp"
-    docs = helm_render(
-        chart,
-        value_files=(chart / "tests/values.test.yaml",),
-        sets=(f"resourceUrl={legacy}",),
-    )
-    envs = env_map(_app(docs))
-    assert env_value(envs, "AURELIUS_ATLAS_MCP_RESOURCE_URL") == legacy
-
-
-@pytest.mark.covers(rules=["MCP-41", "MCP-42"])
-def test__mcp_empty_resource_url_fails_the_render() -> None:
-    """An empty resourceUrl fails rendering, even when global.domain is set (MCP-41/MCP-42)."""
-    chart = AUX_CHARTS["mcp"]
-    error = helm_render_fails(
-        chart,
-        value_files=(chart / "tests/values.test.yaml",),
-        sets=("resourceUrl=",),
-    )
-    assert "resourceUrl is required" in error
-
-
 @pytest.mark.covers(rules=["MCP-21"])
 def test__mcp_catalogue_legs_are_joins() -> None:
     """The two catalogue legs join the co-deployed Services (21.2, MCP-21, DD-895).
@@ -473,6 +425,34 @@ def test__mcp_renders_no_credential_even_with_telemetry_on() -> None:
         rendered = yaml.dump(docs)
         assert "secretKeyRef" not in rendered, sets  # tls mounts are `secret:`, not refs
         assert "otel-clients" not in rendered, sets
+
+
+@pytest.mark.covers(rules=["MCP-47", "MCP-44"])
+def test__mcp_derives_its_public_urls_from_the_globals() -> None:
+    """The OAuth metadata names the addresses a client connects to (21.7, MCP-47, DD-1061).
+
+    The apex proxy's URL comes first — nginx forwards the browser's Host, and the
+    first URL is the fallback — then the dedicated host's while it is on. An
+    explicit list wins, and a render with neither a domain nor a list names none,
+    so the app serves no metadata (MCP-44).
+    """
+    chart = AUX_CHARTS["mcp"]
+    test_values = (chart / "tests/values.test.yaml",)
+
+    def urls(*sets: str) -> Any:  # noqa: ANN401 - the decoded JSON list, or None
+        envs = env_map(_app(helm_render(chart, value_files=test_values, sets=sets)))
+        name = "AURELIUS_ATLAS_MCP_RESOURCE_URLS"
+        return yaml.safe_load(env_value(envs, name)) if name in envs else None
+
+    assert urls() == ["https://atlas.test/mcp"]
+    assert urls("global.hosts.mcp.enabled=true") == ["https://atlas.test/mcp", "https://mcp.atlas.test/"]
+    custom = ("global.hosts.mcp.host=agents.example.com", "global.hosts.app.host=www.example.com")
+    assert urls("global.hosts.mcp.enabled=true", *custom) == [
+        "https://www.example.com/mcp",
+        "https://agents.example.com/",
+    ]
+    assert urls("resourceUrls[0]=https://front.example.com/mcp") == ["https://front.example.com/mcp"]
+    assert urls("global.domain=", "global.issuer.url=https://auth.example.com") is None
 
 
 @pytest.mark.covers(rules=["LDG-06"])

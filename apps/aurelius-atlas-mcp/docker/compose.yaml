@@ -38,13 +38,14 @@ services:
             AURELIUS_ATLAS_MCP_AUTH_REALM: aurelius-atlas
             AURELIUS_ATLAS_MCP_AUTH_AUDIENCE: aurelius
             AURELIUS_ATLAS_MCP_AUTH_CA_FILE: /certs/ca.pem
-            # The legacy public MCP surface (MCP-41, MCP-42): the proxy strips /mcp before forwarding.
-            AURELIUS_ATLAS_MCP_RESOURCE_URL: https://localhost:9000/mcp
             # The two catalogue legs (MCP-03): both ride the stack's services, in the proxy's network
             # on 127.0.0.1 — the name localhost is in their certificates. Each call carries the
             # caller's own token; there is no secret here to name (DV-208, DD-893), and no OTel
             # identity to mint: the app exports no OTLP (ADR 072).
             AURELIUS_ATLAS_MCP_SERVER_BASE_URL: https://localhost:21000
             AURELIUS_ATLAS_MCP_VALIDATE_ENTITY_BASE_URL: https://localhost:21003
+            # The public URL an OAuth client connects to (21.7, MCP-44): the
+            # gateway's /mcp, whose metadata the gateway proxies (MCP-46).
+            AURELIUS_ATLAS_MCP_RESOURCE_URLS: '["https://localhost:9000/mcp"]'
         volumes:
             - ${MCP_CERTS_DIR:?name the MCP certificate folder}:/certs:ro

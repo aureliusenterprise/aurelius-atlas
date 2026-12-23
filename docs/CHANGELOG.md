@@ -1,3 +1,9 @@
+## 0.1.0-rc.16 (2026-12-22)
+
+### 🩹 Fixes
+
+- **ci:** retry Helm network operations ([#575](https://github.com/aureliusenterprise/aurelius-atlas/pull/575))
+
 ## 0.1.0-rc.15 (2026-12-22)
 
 ### 🚀 Features

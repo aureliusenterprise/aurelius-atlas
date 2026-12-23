@@ -2,6 +2,3 @@
 {{- if not (include "atlas-mcp.issuerUrl" .) -}}
 {{- fail "global.issuer.url (or, as its fallback, global.domain) is required — AUTH_SERVER_URL: the tokens this API verifies are issued by it" -}}
 {{- end -}}
-{{- if not .Values.resourceUrl -}}
-{{- fail "resourceUrl is required — RESOURCE_URL: the full absolute URL of this deployment's one MCP surface (MCP-41/MCP-42), with no global.domain fallback" -}}
-{{- end -}}

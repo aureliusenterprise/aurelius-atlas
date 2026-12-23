@@ -25,70 +25,10 @@ from conftest import (
     find,
     find_all,
     helm_render,
-    helm_render_fails,
     names,
 )
 
 TEST_VALUES = (UMBRELLA_CHART / "tests/values.test.yaml",)
-
-
-@pytest.mark.covers(rules=["MCP-41", "MCP-42"])
-def test__umbrella_stock_resource_url_is_an_empty_required_placeholder() -> None:
-    """The stock umbrella carrier requires resourceUrl with no production default (MCP-41/MCP-42).
-
-    The empty value is an input placeholder, not a cross-domain fallback; the
-    test values carry the approved non-production dedicated-root placeholder.
-    """
-    text = (UMBRELLA_CHART / "values.yaml").read_text()
-    values = yaml.safe_load(text)
-    assert values["atlas-mcp"]["resourceUrl"] == ""
-    assert values["global"]["hosts"]["mcp"]["enabled"] is False
-    assert "https://atlas.localhost/mcp" not in text
-    assert "not a production default or" in text
-
-    test_values = yaml.safe_load((UMBRELLA_CHART / "tests/values.test.yaml").read_text())
-    assert test_values["atlas-mcp"]["resourceUrl"] == "https://mcp.atlas.test/"
-
-
-@pytest.mark.covers(rules=["MCP-41", "MCP-42"])
-def test__umbrella_mcp_resource_url_renders_the_exact_placeholder(umbrella_docs: list[dict[str, Any]]) -> None:
-    """The umbrella passes its test carrier URL unchanged, independent of global.domain (MCP-41/MCP-42)."""
-    envs = env_map(container(find(umbrella_docs, "Deployment", "atlas-mcp"), "mcp"))
-    assert env_value(envs, "AURELIUS_ATLAS_MCP_RESOURCE_URL") == "https://mcp.atlas.test/"
-
-    docs = helm_render(
-        UMBRELLA_CHART,
-        value_files=TEST_VALUES,
-        sets=("global.domain=other.example",),
-    )
-    envs = env_map(container(find(docs, "Deployment", "atlas-mcp"), "mcp"))
-    assert env_value(envs, "AURELIUS_ATLAS_MCP_RESOURCE_URL") == "https://mcp.atlas.test/"
-
-
-@pytest.mark.covers(rules=["MCP-41", "MCP-42"])
-def test__umbrella_empty_resource_url_fails_the_render() -> None:
-    """An empty umbrella carrier value fails the template render (MCP-41/MCP-42)."""
-    error = helm_render_fails(
-        UMBRELLA_CHART,
-        value_files=TEST_VALUES,
-        sets=("atlas-mcp.resourceUrl=",),
-    )
-    assert "resourceUrl is required" in error
-
-
-@pytest.mark.covers(rules=["MCP-41", "MCP-42"])
-def test__umbrella_legacy_mcp_override_renders_with_host_disabled() -> None:
-    """An explicit legacy /mcp URL renders verbatim while the dedicated host stays off (MCP-41/MCP-42)."""
-    legacy = "https://app.atlas.test/mcp"
-    docs = helm_render(
-        UMBRELLA_CHART,
-        value_files=TEST_VALUES,
-        sets=("global.hosts.mcp.enabled=false", f"atlas-mcp.resourceUrl={legacy}"),
-    )
-    envs = env_map(container(find(docs, "Deployment", "atlas-mcp"), "mcp"))
-    assert env_value(envs, "AURELIUS_ATLAS_MCP_RESOURCE_URL") == legacy
-    listeners = {lst["name"] for lst in find(docs, "Gateway", "atlas")["spec"]["listeners"]}
-    assert "mcp" not in listeners
 
 
 @pytest.mark.covers(rules=["CHT-19"])
@@ -802,9 +742,6 @@ def test__every_consumer_names_the_imported_realm(umbrella_docs: list[dict[str, 
         workload = find(umbrella_docs, kind, name)
         auth_realm = env_value(env_map(container(workload, container_name)), f"{prefix}AUTH_REALM")
         assert auth_realm == realm, name
-
-    mcp_envs = env_map(container(find(umbrella_docs, "Deployment", "atlas-mcp"), "mcp"))
-    assert env_value(mcp_envs, "AURELIUS_ATLAS_MCP_RESOURCE_URL") == "https://mcp.atlas.test/"
 
     named = set()
     for doc in umbrella_docs:

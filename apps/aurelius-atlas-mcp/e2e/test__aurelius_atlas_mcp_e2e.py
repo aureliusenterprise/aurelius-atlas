@@ -1,4 +1,4 @@
-"""E2E: the MCP front door live over the chain (MCP-25..MCP-32).
+"""E2E: the MCP front door live over the chain (MCP-25..MCP-32, MCP-41..MCP-45).
 
 The suite drives the deployed app on the stack of ``e2e/docker-compose.yaml``: the
 sixteen tools forward the caller's own bearer to a real Atlas server and the real
@@ -90,35 +90,35 @@ def run() -> str:
 # impact=critical, likelihood=high (the deployed gate; MCP-02's live twin)
 @pytest.mark.high
 @pytest.mark.covers(
-    "aurelius_atlas_mcp.app.create_app",
-    "aurelius_atlas_mcp.auth.BearerGate.__call__",
-    rules=["MCP-02", "MCP-15", "MCP-32", "MCP-38", "MCP-41"],
+    "aurelius_atlas_mcp.app.create_app", "aurelius_atlas_mcp.auth.BearerGate.__call__", rules=["MCP-32", "MCP-38"]
 )
 async def test__the_wire_gate_and_liveness(anonymous_client: httpx.AsyncClient) -> None:
-    """Over the image: no bearer gets the exact discovery challenge; liveness stays open (MCP-02, MCP-41)."""
+    """Over the image: no bearer is the 401 with the challenge; liveness is open (MCP-02, MCP-15)."""
     refused = await anonymous_client.post("/", json={"jsonrpc": "2.0", "id": 1, "method": "initialize"})
     alive = await anonymous_client.get("/liveness")
 
     assert refused.status_code == 401
+    # The challenge names where to sign in (MCP-43): the piece's public URL, which the
+    # e2e layer inherits, matches this client's host (localhost) by name (DD-1061).
     assert refused.headers["www-authenticate"] == (
-        'Bearer resource_metadata="https://localhost:21005/.well-known/oauth-protected-resource"'
+        'Bearer resource_metadata="https://localhost:9000/.well-known/oauth-protected-resource/mcp", '
+        'scope="openid organization"'
     )
     assert alive.status_code == 200  # 200 so the managed edge marks it healthy (MCP-38, DD-962)
 
 
-# impact=critical, likelihood=high (the deployed discovery document; MCP-42)
+# impact=major, likelihood=medium (an MCP client's first request; a broken answer blocks every sign-in)
 @pytest.mark.high
-@pytest.mark.covers("aurelius_atlas_mcp.app.create_app", rules=["MCP-42"])
-async def test__the_wire_publishes_protected_resource_metadata(anonymous_client: httpx.AsyncClient) -> None:
-    """The anonymous document keeps the configured root resource and its trailing slash (MCP-42)."""
-    metadata = await anonymous_client.get("/.well-known/oauth-protected-resource")
+@pytest.mark.covers("aurelius_atlas_mcp.app.create_app", rules=["MCP-41", "MCP-45"])
+async def test__the_image_tells_a_client_where_to_sign_in(anonymous_client: httpx.AsyncClient) -> None:
+    """Over the image: the RFC 9728 document names the resource and the issuer the gate verifies against."""
+    answer = await anonymous_client.get("/.well-known/oauth-protected-resource")
 
-    assert metadata.status_code == 200
-    assert metadata.headers["content-type"] == "application/json"
-    assert metadata.json() == {
-        "resource": "https://localhost:21005/",
-        "authorization_servers": ["https://keycloak.localhost:8443/realms/master"],
-    }
+    assert answer.status_code == 200
+    document = answer.json()
+    assert document["resource"] == "https://localhost:9000/mcp"
+    assert document["authorization_servers"] == ["https://keycloak.localhost:8443/realms/master"]
+    assert document["scopes_supported"] == ["openid", "organization"]
 
 
 # impact=major, likelihood=high (the deployed pair's purpose; young, churn on its path)

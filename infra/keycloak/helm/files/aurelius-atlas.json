@@ -19,6 +19,179 @@
         "parRequestUriLifespan": "60",
         "realmReusableOtpCode": "false"
     },
+    "authenticationFlows": [
+        {
+            "alias": "browser-mcp",
+            "authenticationExecutions": [
+                {
+                    "authenticator": "auth-spnego",
+                    "authenticatorFlow": false,
+                    "autheticatorFlow": false,
+                    "priority": 20,
+                    "requirement": "DISABLED",
+                    "userSetupAllowed": false
+                },
+                {
+                    "authenticator": "identity-provider-redirector",
+                    "authenticatorFlow": false,
+                    "autheticatorFlow": false,
+                    "priority": 25,
+                    "requirement": "ALTERNATIVE",
+                    "userSetupAllowed": false
+                },
+                {
+                    "authenticatorFlow": true,
+                    "autheticatorFlow": true,
+                    "flowAlias": "MCP Organization",
+                    "priority": 26,
+                    "requirement": "ALTERNATIVE",
+                    "userSetupAllowed": false
+                },
+                {
+                    "authenticatorFlow": true,
+                    "autheticatorFlow": true,
+                    "flowAlias": "MCP forms",
+                    "priority": 30,
+                    "requirement": "ALTERNATIVE",
+                    "userSetupAllowed": false
+                }
+            ],
+            "builtIn": false,
+            "description": "The browser flow without the SSO cookie, for aurelius-mcp: every MCP sign-in asks who signs in (21.7).",
+            "id": "baae913f-9e37-5b8b-8f6b-412a3823ad79",
+            "providerId": "basic-flow",
+            "topLevel": true
+        },
+        {
+            "alias": "MCP Browser - Conditional 2FA",
+            "authenticationExecutions": [
+                {
+                    "authenticator": "conditional-user-configured",
+                    "authenticatorFlow": false,
+                    "autheticatorFlow": false,
+                    "priority": 10,
+                    "requirement": "REQUIRED",
+                    "userSetupAllowed": false
+                },
+                {
+                    "authenticator": "conditional-credential",
+                    "authenticatorConfig": "MCP browser-conditional-credential",
+                    "authenticatorFlow": false,
+                    "autheticatorFlow": false,
+                    "priority": 20,
+                    "requirement": "REQUIRED",
+                    "userSetupAllowed": false
+                },
+                {
+                    "authenticator": "auth-otp-form",
+                    "authenticatorFlow": false,
+                    "autheticatorFlow": false,
+                    "priority": 30,
+                    "requirement": "ALTERNATIVE",
+                    "userSetupAllowed": false
+                },
+                {
+                    "authenticator": "webauthn-authenticator",
+                    "authenticatorFlow": false,
+                    "autheticatorFlow": false,
+                    "priority": 40,
+                    "requirement": "DISABLED",
+                    "userSetupAllowed": false
+                },
+                {
+                    "authenticator": "auth-recovery-authn-code-form",
+                    "authenticatorFlow": false,
+                    "autheticatorFlow": false,
+                    "priority": 50,
+                    "requirement": "DISABLED",
+                    "userSetupAllowed": false
+                }
+            ],
+            "builtIn": false,
+            "description": "Flow to determine if any 2FA is required for the authentication",
+            "id": "ab320c76-c35c-5b45-9e4d-132a384b9de1",
+            "providerId": "basic-flow",
+            "topLevel": false
+        },
+        {
+            "alias": "MCP Browser - Conditional Organization",
+            "authenticationExecutions": [
+                {
+                    "authenticator": "conditional-user-configured",
+                    "authenticatorFlow": false,
+                    "autheticatorFlow": false,
+                    "priority": 10,
+                    "requirement": "REQUIRED",
+                    "userSetupAllowed": false
+                },
+                {
+                    "authenticator": "organization",
+                    "authenticatorFlow": false,
+                    "autheticatorFlow": false,
+                    "priority": 20,
+                    "requirement": "ALTERNATIVE",
+                    "userSetupAllowed": false
+                }
+            ],
+            "builtIn": false,
+            "description": "Flow to determine if the organization identity-first login is to be used",
+            "id": "dbae82c8-8800-5834-a276-a09b462164ac",
+            "providerId": "basic-flow",
+            "topLevel": false
+        },
+        {
+            "alias": "MCP Organization",
+            "authenticationExecutions": [
+                {
+                    "authenticatorFlow": true,
+                    "autheticatorFlow": true,
+                    "flowAlias": "MCP Browser - Conditional Organization",
+                    "priority": 10,
+                    "requirement": "CONDITIONAL",
+                    "userSetupAllowed": false
+                }
+            ],
+            "builtIn": false,
+            "id": "60095a80-98d5-5c5c-9d5a-940983564a8f",
+            "providerId": "basic-flow",
+            "topLevel": false
+        },
+        {
+            "alias": "MCP forms",
+            "authenticationExecutions": [
+                {
+                    "authenticator": "auth-username-password-form",
+                    "authenticatorFlow": false,
+                    "autheticatorFlow": false,
+                    "priority": 10,
+                    "requirement": "REQUIRED",
+                    "userSetupAllowed": false
+                },
+                {
+                    "authenticatorFlow": true,
+                    "autheticatorFlow": true,
+                    "flowAlias": "MCP Browser - Conditional 2FA",
+                    "priority": 20,
+                    "requirement": "CONDITIONAL",
+                    "userSetupAllowed": false
+                }
+            ],
+            "builtIn": false,
+            "description": "Username, password, otp and other auth forms.",
+            "id": "29fbe098-74fb-50f0-92cf-b28df3587e24",
+            "providerId": "basic-flow",
+            "topLevel": false
+        }
+    ],
+    "authenticatorConfig": [
+        {
+            "alias": "MCP browser-conditional-credential",
+            "config": {
+                "credentials": "webauthn-passwordless"
+            },
+            "id": "2f446c22-1599-57f2-aac0-ff2a8007b6f5"
+        }
+    ],
     "browserFlow": "browser",
     "browserSecurityHeaders": {
         "contentSecurityPolicy": "frame-src 'self'; frame-ancestors 'self'; object-src 'none';",
@@ -46,6 +219,17 @@
         "aurelius-atlas-server": [
             {
                 "client": "aurelius",
+                "roles": [
+                    "atlas-read",
+                    "atlas-write",
+                    "atlas-types",
+                    "atlas-admin",
+                    "atlas-classifications",
+                    "atlas-aliases"
+                ]
+            },
+            {
+                "client": "aurelius-mcp",
                 "roles": [
                     "atlas-read",
                     "atlas-write",
@@ -549,6 +733,59 @@
             "standardFlowEnabled": true,
             "surrogateAuthRequired": false,
             "webOrigins": ["https://__APP_HOST__", "https://__DASHBOARD_HOST__"]
+        },
+        {
+            "attributes": {
+                "display.on.consent.screen": "false",
+                "oauth2.device.authorization.grant.enabled": "false",
+                "oidc.ciba.grant.enabled": "false",
+                "pkce.code.challenge.method": "S256",
+                "standard.token.exchange.enabled": "false"
+            },
+            "authenticationFlowBindingOverrides": {
+                "browser": "baae913f-9e37-5b8b-8f6b-412a3823ad79"
+            },
+            "clientId": "aurelius-mcp",
+            "defaultClientScopes": ["acr", "roles", "profile", "basic", "email", "organization"],
+            "description": "The public client an MCP client such as the Claude app signs a person in through (authorization code with PKCE, 21.7, MCP-49); its tokens carry the person's tenant and the browser's audience.",
+            "directAccessGrantsEnabled": false,
+            "enabled": true,
+            "frontchannelLogout": true,
+            "fullScopeAllowed": false,
+            "implicitFlowEnabled": false,
+            "name": "aurelius-mcp",
+            "optionalClientScopes": ["offline_access"],
+            "protocol": "openid-connect",
+            "protocolMappers": [
+                {
+                    "config": {
+                        "access.token.claim": "true",
+                        "id.token.claim": "true",
+                        "userinfo.token.claim": "true"
+                    },
+                    "consentRequired": false,
+                    "name": "organization groups",
+                    "protocol": "openid-connect",
+                    "protocolMapper": "oidc-organization-group-membership-mapper"
+                },
+                {
+                    "config": {
+                        "access.token.claim": "true",
+                        "id.token.claim": "false",
+                        "included.client.audience": "aurelius",
+                        "introspection.token.claim": "true"
+                    },
+                    "consentRequired": false,
+                    "name": "aurelius audience",
+                    "protocol": "openid-connect",
+                    "protocolMapper": "oidc-audience-mapper"
+                }
+            ],
+            "publicClient": true,
+            "redirectUris": ["https://claude.ai/api/mcp/auth_callback", "https://claude.com/api/mcp/auth_callback"],
+            "serviceAccountsEnabled": false,
+            "standardFlowEnabled": true,
+            "webOrigins": []
         },
         {
             "attributes": {
@@ -1267,6 +1504,10 @@
         {
             "client": "aurelius",
             "roles": ["atlas-operator"]
+        },
+        {
+            "client": "aurelius-mcp",
+            "roles": ["offline_access"]
         }
     ],
     "sslRequired": "all",
