@@ -42,7 +42,7 @@ Not in scope, with the increment that will:
 
 > [!NOTE]
 > 16.9 replaces ASV-05 for the door's `hybrid` mode: see
-> [HYB-01 to HYB-08](../16-9-hybrid-ranking/spec.md). The rule above stays as written.
+> [HYB-01 to HYB-08](../16-9a-hybrid-ranking/spec.md). The rule above stays as written.
 
 ## Aurelius origin
 
