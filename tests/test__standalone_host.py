@@ -163,7 +163,7 @@ def test__the_realm_names_localhost_written_in() -> None:
     assert server["attributes"]["post.logout.redirect.uris"] == "https://localhost:9000/atlas2/"
     assert "${STANDALONE_HOST}" not in json.dumps(realm)
     keycloak = standalone_compose()["services"]["keycloak"]
-    assert "replace-placeholders" not in keycloak["environment"]["JAVA_OPTS"]
+    assert "replace-placeholders" not in keycloak["environment"]["JAVA_OPTS_APPEND"]
 
 
 @pytest.mark.covers(rules=["SPS-02", "SPS-03"])
