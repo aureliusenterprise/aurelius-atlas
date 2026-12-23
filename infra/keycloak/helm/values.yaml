@@ -343,6 +343,14 @@ serviceAccount:
     create: true
     name: ""
 
+# Memory: the limit is the maximum heap plus what Keycloak needs outside it,
+# which stays about the same however many people sign in: metaspace (~160m,
+# capped at 256m by kc.sh's defaults), the compiled-code caches (50-100m),
+# compressed class space (~20m), thread stacks (~1m each, up to ~70) and
+# native buffers. Measured on AKS over 14 days: heap peak 231m, non-heap peak
+# 300m. A heap fixed at 512m inside a 1Gi limit left no headroom, and the
+# kernel killed the pod every few hours (exit 137). Raise heap and the limit
+# together for an install with many concurrent sessions: the heap holds them.
 resources:
     requests:
         cpu: 250m
@@ -350,11 +358,17 @@ resources:
     limits:
         memory: 1Gi
 
-# Quarkus heap (the JAVA_OPTS -Xms/-Xmx pair — leaving it unset lets Quarkus
-# size to 25% of the node, the dev compose's CI-cap lesson). extraJavaOpts
-# appends after the chart's base flags (the replace-placeholders import flag,
-# the RSS query).
-heap: 512m
+# The heap, in JAVA_OPTS_KC_HEAP: -Xmx<heap> -Xms<heapInitial>. Left unset,
+# Quarkus would size it to 25% of the node (the dev compose's CI-cap lesson).
+# heapInitial below heap lets the heap grow only when it is needed, so the
+# pod's memory follows its use; an empty heapInitial pins it to heap.
+heap: 384m
+heapInitial: 128m
+# MALLOC_ARENA_MAX: glibc's per-thread malloc arenas fragment a JVM's native
+# memory as threads come and go; 2 caps them. 0 leaves glibc's default.
+mallocArenaMax: 2
+# Extra JVM flags, in JAVA_OPTS_APPEND after the chart's base flag (the
+# replace-placeholders import flag). kc.sh's own defaults stay in force.
 extraJavaOpts: ""
 
 nodeSelector: {}

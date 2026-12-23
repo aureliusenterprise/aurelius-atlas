@@ -200,8 +200,12 @@ def test__the_stacks_keycloak_keeps_the_production_topology(services: dict[str, 
     assert keycloak["environment"]["KC_FEATURES"] == "opentelemetry-metrics,preview"
     assert keycloak["environment"]["KC_HTTPS_ENABLED"] == "false"
     # The JVM options hold the truststore and the heap cap, and no realm placeholder flag (SPC-02).
-    assert "-Djavax.net.ssl.trustStore=/certs/truststore.p12" in keycloak["environment"]["JAVA_OPTS"]
-    assert "replace-placeholders" not in keycloak["environment"]["JAVA_OPTS"]
+    # They ride kc.sh's JAVA_OPTS_APPEND and JAVA_OPTS_KC_HEAP: a set JAVA_OPTS would drop its defaults.
+    environment = keycloak["environment"]
+    assert "JAVA_OPTS" not in environment
+    assert "-Djavax.net.ssl.trustStore=/certs/truststore.p12" in environment["JAVA_OPTS_APPEND"]
+    assert "replace-placeholders" not in environment["JAVA_OPTS_APPEND"]
+    assert environment["JAVA_OPTS_KC_HEAP"] == "-Xms128m -Xmx384m"
     postgres = services["postgres-keycloak"]
     assert postgres["image"] == base["postgres-keycloak"]["image"]
     assert postgres["entrypoint"] == base["postgres-keycloak"]["entrypoint"]

@@ -359,11 +359,20 @@ verify-full pin to the issuer CA; external supplies its own. */}}
 {{- end -}}
 {{- end -}}
 
-{{/* JAVA_OPTS: the pinned heap (the dev compose's CI-cap lesson), the realm
-placeholder resolution (DD-256), then extras. No truststore flags — the CA
-mount is the trust path (CHT-16). */}}
-{{- define "atlas-keycloak.javaOpts" -}}
-{{- $opts := printf "-Xms%s -Xmx%s -Dkeycloak.migration.replace-placeholders=true" .Values.heap .Values.heap -}}
+{{/* The JVM flags, in the two variables kc.sh adds to its own defaults. Setting
+JAVA_OPTS itself would replace those defaults wholesale — the metaspace cap
+(256m), -XX:+ExitOnOutOfMemoryError, G1 and UTF-8 — and an uncapped JVM
+outgrows the container until the kernel kills it (exit 137, OOMKilled).
+JAVA_OPTS_KC_HEAP: the heap, starting at heapInitial and capped at heap (the
+dev compose's CI-cap lesson).
+JAVA_OPTS_APPEND: the realm placeholder resolution (DD-256), then extras.
+No truststore flags — the CA mount is the trust path (CHT-16). */}}
+{{- define "atlas-keycloak.javaOptsHeap" -}}
+{{- printf "-Xms%s -Xmx%s" (.Values.heapInitial | default .Values.heap) .Values.heap -}}
+{{- end -}}
+
+{{- define "atlas-keycloak.javaOptsAppend" -}}
+{{- $opts := "-Dkeycloak.migration.replace-placeholders=true" -}}
 {{- with .Values.extraJavaOpts -}}
 {{- $opts = printf "%s %s" $opts . -}}
 {{- end -}}
