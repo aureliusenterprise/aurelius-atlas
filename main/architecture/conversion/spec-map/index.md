@@ -159,4 +159,5 @@ This table is the reference for a move: it fixes the home before files are touch
 | 21.5 | The liveness answers 200 so the edge can probe it | `apps/aurelius-atlas-mcp` | MCP |
 | 21.6 | MCP type alias tools | `apps/aurelius-atlas-mcp` | MCP |
 | 21.7 | MCP sign-in discovery | `apps/aurelius-atlas-mcp` | MCP |
+| 21.8 | MCP write gates read the tenant's groups | `apps/aurelius-atlas-mcp` | MCP |
 | 23.2 | Store type aliases as vocabulary GUIDs | `specs/23-2-guid-type-aliases/` + `apps/aurelius-atlas-kafka-scanner` + `apps/aurelius-atlas-db-scanner` + `libs/python/aurelius-atlas-core` + `apps/aurelius-atlas-server` + `apps/aurelius-atlas-webapp` | TGA |
