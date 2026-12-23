@@ -23,6 +23,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from aurelius_atlas_mcp.discovery import METADATA_PATH, challenge, resource_for
 from aurelius_atlas_mcp.globals import LIVENESS_PATH, LOGGER
 from aurelius_atlas_mcp.relay import BEARER_STATE_KEY, CLAIMS_STATE_KEY
 from aurelius_atlas_mcp.tenancy import OFF, Tenancy, tenant_roles
@@ -34,9 +35,10 @@ from its own mint, not from this endpoint's error text."""
 ISSUER_DOWN = {"error": "unavailable", "message": "the issuer cannot be reached"}
 """The 503 body: an issuer outage is not the caller's fault and must not read as one."""
 
-ANONYMOUS_PATHS = frozenset({LIVENESS_PATH})
-"""The paths the gate lets through without a token (MCP-15). FastMCP keeps its custom
-routes outside its own auth gate for the same reason: an operational probe has no token."""
+ANONYMOUS_PATHS = frozenset({LIVENESS_PATH, METADATA_PATH})
+"""The paths the gate lets through without a token: the health route (MCP-15) and the OAuth
+metadata (MCP-41), which a client reads before it has a token. FastMCP keeps its custom
+routes outside its own auth gate for the same reason."""
 
 _UNAUTHORIZED = 401
 _SERVICE_UNAVAILABLE = 503
@@ -47,7 +49,8 @@ class BearerGate:
 
     :param app: the application to guard — FastMCP's ASGI app
     :param verifier: the shared Keycloak verifier, built from the app's settings
-    :param anonymous_paths: paths served without a token; defaults to the health route
+    :param anonymous_paths: paths served without a token; defaults to the health route and the metadata
+    :param resources: the public MCP URLs a 401 points at (MCP-43); empty keeps the bare challenge
     """
 
     def __init__(
@@ -55,10 +58,12 @@ class BearerGate:
         app: ASGIApp,
         verifier: KeycloakAuth,
         anonymous_paths: frozenset[str] = ANONYMOUS_PATHS,
+        resources: tuple[str, ...] = (),
     ) -> None:
         self._app = app
         self._verifier = verifier
         self._anonymous = anonymous_paths
+        self._resources = resources
 
     @property
     def inner(self) -> ASGIApp:
@@ -71,9 +76,12 @@ class BearerGate:
             await self._app(scope, receive, send)
             return
 
-        token = _bearer_of(Request(scope, receive))
+        request = Request(scope, receive)
+        # The challenge names the metadata of the address the client used (MCP-43, DD-1061).
+        www_authenticate = challenge(resource_for(self._resources, request.headers.get("host")))
+        token = _bearer_of(request)
         if token is None:
-            await _refuse(scope, receive, send, body=UNAUTHENTICATED)
+            await _refuse(scope, receive, send, body=UNAUTHENTICATED, challenge=www_authenticate)
             return
 
         try:
@@ -83,10 +91,10 @@ class BearerGate:
             # app's refusal, and its 503 — the issuer unreachable or its circuit open —
             # travels unchanged, because an outage must not read as a bad credential.
             if getattr(error, "status_code", _UNAUTHORIZED) == _SERVICE_UNAVAILABLE:
-                await _refuse(scope, receive, send, status=_SERVICE_UNAVAILABLE, body=ISSUER_DOWN, challenge=False)
+                await _refuse(scope, receive, send, status=_SERVICE_UNAVAILABLE, body=ISSUER_DOWN, challenge=None)
                 return
             LOGGER.info("Refused an MCP request: %s", error)
-            await _refuse(scope, receive, send, body=UNAUTHENTICATED)
+            await _refuse(scope, receive, send, body=UNAUTHENTICATED, challenge=www_authenticate)
             return
 
         # The verified credential for the tools (DD-890): written into the scope's own
@@ -113,10 +121,10 @@ async def _refuse(  # noqa: PLR0913 - the ASGI triple plus what to answer with
     *,
     status: int = _UNAUTHORIZED,
     body: dict[str, str],
-    challenge: bool = True,
+    challenge: str | None,
 ) -> None:
-    """One refusal answer; a 401 names the scheme so a client knows to send a token."""
-    headers = {"WWW-Authenticate": "Bearer"} if challenge else {}
+    """One refusal answer; a 401 carries the challenge so a client knows where to get a token."""
+    headers = {"WWW-Authenticate": challenge} if challenge else {}
     await JSONResponse(body, status_code=status, headers=headers)(scope, receive, send)
 
 

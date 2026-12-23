@@ -78,6 +78,7 @@ fi
 SERVER_IMAGE_TAG=${SERVER_IMAGE_TAG:-}
 WEBAPP_IMAGE_TAG=${WEBAPP_IMAGE_TAG:-}
 EMBEDDER_IMAGE_TAG=${EMBEDDER_IMAGE_TAG:-}
+MCP_IMAGE_TAG=${MCP_IMAGE_TAG:-}
 # Keycloak's memory: empty keeps the chart's defaults (heap 384m from 128m,
 # MALLOC_ARENA_MAX 2, request 768Mi, limit 1Gi). Raise the heap and the limit
 # together; the limit needs about 450Mi beside the heap (metaspace, code
@@ -259,6 +260,9 @@ atlas-embedder:
     enabled: $EMBEDDER_ENABLED
     image:
         tag: "$EMBEDDER_IMAGE_TAG"
+atlas-mcp:
+    image:
+        tag: "$MCP_IMAGE_TAG"
 atlas-keycloak:
 ${kc_tuning}    networkPolicy:
         egress:

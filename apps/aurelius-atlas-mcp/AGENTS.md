@@ -18,7 +18,8 @@ auth=None, clients=None)` builds the issuer verifier, the two upstream pools,
   tests.
 - `aurelius_atlas_mcp/auth.py` — `BearerGate`: ASGI middleware in front of the
   FastMCP app (FastMCP cannot mount auth itself, DD-888). Missing/bad bearer →
-  401 with `WWW-Authenticate: Bearer`; issuer down → 503; the liveness path is
+  401 with `WWW-Authenticate: Bearer`, naming `resource_metadata` when public
+  URLs are set (MCP-43); issuer down → 503; the liveness and metadata paths are
   the allow-list. `token_roles`/`may_write` mirror the claim rule of
   `aurelius-atlas-auth` for the write gate (MCP-11).
 - `aurelius_atlas_mcp/relay.py` — per-request plumbing: `bearer_token()` reads
@@ -33,6 +34,10 @@ write_role, alias_role)`: the sixteen tools (MCP-04..MCP-13, MCP-39). Each build
 - `aurelius_atlas_mcp/settings.py` — `McpSettings`
   (`AURELIUS_ATLAS_MCP_` prefix; the auth block required, MCP-16). There is no
   service identity anywhere (DD-890).
+- `aurelius_atlas_mcp/discovery.py` — the pure parts of the OAuth discovery
+  (21.7, DD-1058): which configured public URL a request's `Host` selects
+  (never one built from it, DD-1061), its RFC 9728 metadata URL, the document,
+  and the challenge text. `app.py` serves the document as a custom route.
 - `aurelius_atlas_mcp/globals.py` — `NAME`, `LOGGER`, the ports/paths, the two
   upstream error texts.
 - `aurelius_atlas_mcp/__main__.py` — the uvicorn entry point (port 21005, TLS
@@ -56,7 +61,7 @@ write_role, alias_role)`: the sixteen tools (MCP-04..MCP-13, MCP-39). Each build
   infra and leaves it running (DD-223).
 - `sonar-project.properties` — key `aureliusenterprise_aurelius-atlas-mcp`
   (DD-897). `tests/` and `e2e/` are the tests paths.
-- `tests/` — the unit suite (42 tests, offline): a fake RSA issuer,
+- `tests/` — the unit suite (offline): a fake RSA issuer,
   `FakeUpstream`/`call_tool` in `fake_upstream.py`, and a real MCP client
   session driven through an `ASGITransport` over the gated app (DD-892).
 

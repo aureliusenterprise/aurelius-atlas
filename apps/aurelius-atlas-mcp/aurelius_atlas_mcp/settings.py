@@ -38,6 +38,8 @@ TLS_PAIR_ERROR = (
     f"{ENV_PREFIX}TLS_CERT_FILE and {ENV_PREFIX}TLS_KEY_FILE must both be set, or both be unset, to configure TLS"
 )
 
+RESOURCE_SCHEME_ERROR = f"{ENV_PREFIX}RESOURCE_URLS must hold https URLs only"
+
 
 class McpSettings(BaseSettings):
     """How the app runs, who issues its tokens, and where its two upstreams are.
@@ -104,12 +106,34 @@ class McpSettings(BaseSettings):
     upstream_timeout_seconds: float = Field(default=10.0, gt=0)
     """How long a catalogue call may take before the relay gives up on it."""
 
+    resource_urls: list[HttpUrl] = Field(default_factory=list)
+    """The public URLs an MCP client connects to, the fallback first (MCP-44, DD-1061): a JSON list
+    in the environment, ``https`` only. Empty, the app serves no OAuth metadata and its challenge
+    stays a bare ``Bearer``."""
+
     @model_validator(mode="after")
     def _tls_pair(self) -> Self:
         """TLS is configured by a pair, never by one half of it."""
         if (self.tls_cert_file is None) != (self.tls_key_file is None):
             raise ValueError(TLS_PAIR_ERROR)
         return self
+
+    @model_validator(mode="after")
+    def _https_resources(self) -> Self:
+        """A client sends its token to the resource URL, so the URL must be HTTPS (RFC 9728, MCP-44)."""
+        if any(url.scheme != "https" for url in self.resource_urls):
+            raise ValueError(RESOURCE_SCHEME_ERROR)
+        return self
+
+    @property
+    def resources(self) -> tuple[str, ...]:
+        """The public URLs as the text a client compares, the fallback first (MCP-42)."""
+        return tuple(str(url) for url in self.resource_urls)
+
+    @property
+    def issuer(self) -> str:
+        """The realm the gate verifies tokens against: the one authorization server (MCP-45, DD-888)."""
+        return f"{str(self.auth_server_url).rstrip('/')}/realms/{self.auth_realm}"
 
     @property
     def tls(self) -> tuple[Path, Path] | None:

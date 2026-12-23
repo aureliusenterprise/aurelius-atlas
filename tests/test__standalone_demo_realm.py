@@ -62,7 +62,9 @@ def test__the_realm_holds_the_server_client_and_its_roles(realm: dict[str, Any])
     assert public["webOrigins"] == ["https://localhost:9000"]
     assert "STANDALONE_HOST" not in json.dumps([public, server])
     mapped = realm["clientScopeMappings"][SERVER_CLIENT]
-    assert mapped == [{"client": "aurelius", "roles": sorted(roles, key=list(ROLE_PRIVILEGES).index)}]
+    # The webapp's client and the MCP sign-in client (MCP-49, 21.7) carry the same roles.
+    ordered = sorted(roles, key=list(ROLE_PRIVILEGES).index)
+    assert mapped == [{"client": "aurelius", "roles": ordered}, {"client": "aurelius-mcp", "roles": ordered}]
 
 
 @pytest.mark.covers(rules=["DMO-02", "IRT-06"])
