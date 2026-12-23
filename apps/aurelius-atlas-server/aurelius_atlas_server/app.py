@@ -6,6 +6,7 @@ from collections.abc import AsyncGenerator, Callable, Sequence
 from contextlib import asynccontextmanager
 from importlib.metadata import version
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx2 as httpx
 from aurelius_atlas_auth import AuthConfig, KeycloakAuth
@@ -22,18 +23,27 @@ from aurelius_atlas_otel import (
 )
 from aurelius_atlas_store_es import ElasticsearchStore
 from aurelius_atlas_store_es.snapshots import SnapshotStatus, prepare_snapshots, snapshot_status
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from opentelemetry import metrics
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 
 from aurelius_atlas_server.app_search import DeriveBeforeAnsweringMiddleware
 from aurelius_atlas_server.authentication import AuthenticationMiddleware, SessionStore
+from aurelius_atlas_server.discovery import (
+    METADATA_PATH,
+    metadata_document,
+    metadata_url,
+    path_form_matches,
+    resource_for,
+)
 from aurelius_atlas_server.embedding import EmbeddingClient, embedding_http
 from aurelius_atlas_server.errors import AtlasError, AtlasJSONResponse, atlas_error_handler
 from aurelius_atlas_server.oidc_client import OidcClient
 from aurelius_atlas_server.openapi import install as install_openapi
 from aurelius_atlas_server.request_context import RequestContextMiddleware
+from aurelius_atlas_server.root_path import site_path
 from aurelius_atlas_server.routes import (
     ADMIN,
     APP_SEARCH,
@@ -280,11 +290,34 @@ def _mount(app: FastAPI, settings: ServerSettings) -> None:
         dev_docs_enabled=settings.is_development,
     )
     app.add_exception_handler(AtlasError, atlas_error_handler)
+    _mount_metadata(app, settings)
     for router in ROUTERS:
         app.include_router(router)
     install_openapi(app)
     if settings.dashboard_dir is not None:
         mount_dashboards(app, settings.dashboard_dir)
+
+
+def _mount_metadata(app: FastAPI, settings: ServerSettings) -> None:
+    """The anonymous RFC 9728 routes, outside the REST routers and the published document (AUT-11, OAS-01 to OAS-04)."""
+
+    async def metadata(request: Request) -> Response:
+        """Answer only a configured resource's exact metadata address, never one built from its Host."""
+        path = site_path(request.scope)
+        host = request.headers.get("host")
+        resource = (
+            resource_for(settings.resources, host)
+            if path == METADATA_PATH or path_form_matches(settings.resources, host, path)
+            else None
+        )
+        if resource is None:
+            return Response(status_code=404)
+        return JSONResponse(metadata_document(resource, settings.issuer, tenancy_enabled=settings.tenancy_enabled))
+
+    app.add_api_route(METADATA_PATH, metadata, methods=["GET"], include_in_schema=False)
+    path_forms = {urlsplit(metadata_url(resource)).path for resource in settings.resources}
+    for path in sorted(path_forms - {METADATA_PATH}):
+        app.add_api_route(path, metadata, methods=["GET"], include_in_schema=False)
 
 
 def _ingest_source(settings: ServerSettings) -> ClientCredentialsTokenSource | None:
