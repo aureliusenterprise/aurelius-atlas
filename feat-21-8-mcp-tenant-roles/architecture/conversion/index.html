@@ -532,6 +532,8 @@
       
         
       
+        
+      
     
     
     
@@ -753,6 +755,33 @@
     
   
   Add a Client to a Tenant
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/connect-claude/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Connect Claude to Aurelius Atlas
 
     
   </span>
@@ -9762,6 +9791,13 @@ checks a PR must pass:</p>
 <td>The MCP front door gains <code>list_type_aliases</code>, <code>create_type_alias</code>, <code>rename_type_alias</code> and <code>delete_type_alias</code> (MCP-39, DD-1043), forwarding the caller's token to the server's type alias routes; alias writes require the dedicated <code>atlas-aliases</code> role</td>
 <td>none (Aurelius-native surface)</td>
 <td>in progress</td>
+</tr>
+<tr>
+<td>21.7</td>
+<td>MCP sign-in discovery</td>
+<td>The MCP front door serves its OAuth protected resource metadata and names it in the bearer challenge, so an MCP client such as the Claude app finds Keycloak by the URL alone; the realm gains the public client <code>aurelius-mcp</code> (MCP-41..MCP-52, DD-1058..DD-1061)</td>
+<td>none (Aurelius-native surface)</td>
+<td>planned</td>
 </tr>
 <tr>
 <td>21.8</td>
