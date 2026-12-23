@@ -500,3 +500,74 @@ async def test__a_knn_search_answers_the_nearest_its_filter_allows_and_adds_the_
     assert {hit["_id"]: hit["_score"] for hit in boosted["hits"]["hits"]} == {"a": 10.0, "b": 5.0}
     assert {hit["_id"] for hit in joined["hits"]["hits"]} == {"a", "b", "d"}
     assert {hit["_id"] for hit in excluded["hits"]["hits"]} == {"b", "c"}
+
+
+@pytest.mark.covers("aurelius_atlas_store_es.testing.fake.FakeClient.search", rules=["QRY-02"])
+async def test__ids_match_none_and_case_insensitive_terms_match() -> None:
+    """``ids`` lists the documents it matches, ``match_none`` matches none, a ``term`` with ``case_insensitive``
+    matches a held string in any case, and one without matches only the exact value (16.9a, DD-1067).
+    """  # noqa: D205 - one sentence
+    fake = FakeClient()
+    await fake.index(index="docs", id="a", document={"name": "Afvalbak", "n": 3})
+    await fake.index(index="docs", id="b", document={"name": "Boom", "n": 4})
+
+    def hits(answer: dict) -> list[str]:
+        return sorted(hit["_id"] for hit in answer["hits"]["hits"])
+
+    listed = await fake.search(index="docs", query={"ids": {"values": ["b", "z"]}})
+    nothing = await fake.search(index="docs", query={"match_none": {}})
+    folded = await fake.search(index="docs", query={"term": {"name": {"value": "AFVALBAK", "case_insensitive": True}}})
+    exact = await fake.search(index="docs", query={"term": {"name": {"value": "AFVALBAK"}}})
+    number = await fake.search(index="docs", query={"term": {"n": {"value": 4, "case_insensitive": True}}})
+
+    assert hits(listed) == ["b"]
+    assert hits(nothing) == []
+    assert hits(folded) == ["a"]
+    assert hits(exact) == []
+    assert hits(number) == ["b"]
+
+
+@pytest.mark.covers("aurelius_atlas_store_es.testing.fake.FakeClient.search", rules=["QRY-02"])
+async def test__constant_and_function_scores_weigh_boost_and_cut_by_min_score() -> None:
+    """A ``constant_score`` gives its ``boost`` to what its filter matches; a ``bool`` and a
+    ``simple_query_string`` multiply by their ``boost``; a ``function_score`` multiplies its query's score by the
+    weight of the first function whose filter matches, keeps its query's score when none does, and leaves out
+    what scores below ``min_score`` (16.9a, DD-1067).
+    """  # noqa: D205 - one sentence
+    fake = FakeClient()
+    documents = {
+        "entity": {"typeName": "m4i_data_entity", "name": "Afvalbak"},
+        "field": {"typeName": "m4i_field", "name": "afvalbak id"},
+        "rule": {"typeName": "m4i_gov_data_quality", "name": "Afvalbak"},
+        "other": {"typeName": "m4i_process", "name": "Legen"},
+    }
+    for document_id, document in documents.items():
+        await fake.index(index="docs", id=document_id, document=document)
+    text = {"simple_query_string": {"query": "afvalbak", "fields": ["name.text"], "boost": 2.0}}
+    exact = {"constant_score": {"filter": {"term": {"name": {"value": "afvalbak", "case_insensitive": True}}}}}
+    scored = {
+        "bool": {
+            "should": [{"bool": {"must": [text], "boost": 0.5}}, exact],
+            "boost": 1.0,
+        }
+    }
+    ranked = {
+        "function_score": {
+            "query": scored,
+            "functions": [
+                {"filter": {"terms": {"typeName": ["m4i_data_entity"]}}, "weight": 3.0},
+                {"filter": {"terms": {"typeName": ["m4i_gov_data_quality"]}}, "weight": 0.0},
+            ],
+            "score_mode": "first",
+            "boost_mode": "multiply",
+            "min_score": 1e-9,
+        }
+    }
+    boosted = {"constant_score": {"filter": {"ids": {"values": ["other"]}}, "boost": 4.0}}
+
+    answer = await fake.search(index="docs", query=ranked, sort=[{"_score": {"order": "desc"}}], track_scores=True)
+    constant = await fake.search(index="docs", query=boosted, track_scores=True)
+
+    # entity: (0.5 * 2 + 1) * 3; field: the words only, no function matches; rule: weight 0, left out
+    assert [(hit["_id"], hit["_score"]) for hit in answer["hits"]["hits"]] == [("entity", 6.0), ("field", 1.0)]
+    assert [(hit["_id"], hit["_score"]) for hit in constant["hits"]["hits"]] == [("other", 4.0)]
