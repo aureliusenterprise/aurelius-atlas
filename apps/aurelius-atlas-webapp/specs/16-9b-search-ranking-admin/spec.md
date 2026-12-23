@@ -1,6 +1,6 @@
 # 16.9b The admin menu's Search ranking tab
 
-- **Status:** planned
+- **Status:** in progress
 - **Pull request:** pending
 - **Records:** relies on RNK-01 to RNK-07 and HYB-01 to HYB-05 (16.9a), DD-1068, DD-1070, APN-03 (7.71), and the
   admin tab pattern of 7.73 (TAL-02 to TAL-05)
