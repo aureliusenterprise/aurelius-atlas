@@ -12,6 +12,9 @@ import httpx2 as httpx
 from fastmcp.exceptions import ToolError
 from mcp import ClientSession
 
+TENANCY_PATH = "/api/aurelius/v1/tenancy"
+"""The server's tenancy answer, which the write gates read first (MCP-53)."""
+
 
 class FakeUpstream:
     """The Atlas server and the verdicts API: recorded, and answered per path.
@@ -23,7 +26,8 @@ class FakeUpstream:
 
     def __init__(self) -> None:
         self.requests: list[httpx.Request] = []
-        self.answers: dict[str, tuple[int, Any]] = {}
+        self.answers: dict[str, tuple[int, Any]] = {TENANCY_PATH: (200, {"enabled": False})}
+        """The server's tenancy answer is off unless a test says otherwise (MCP-53)."""
         self.fail: Exception | None = None
         """When set, the transport raises it instead of answering: the unreachable-upstream probe."""
 
@@ -52,6 +56,10 @@ class FakeUpstream:
         """The bearer credential a recorded request carried."""
         header = request.headers.get("authorization", "")
         return header.removeprefix("Bearer ") or None
+
+    def catalogue_calls(self) -> list[httpx.Request]:
+        """The recorded requests other than the tenancy read: what the gates must keep from the catalogue."""
+        return [r for r in self.requests if r.url.path.rstrip("/") != TENANCY_PATH]
 
     def for_path(self, suffix: str) -> httpx.Request | None:
         """The first recorded request whose path ends with ``suffix``."""
