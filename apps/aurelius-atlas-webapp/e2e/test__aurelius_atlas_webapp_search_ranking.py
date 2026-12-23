@@ -42,7 +42,7 @@ def test__an_admin_tunes_and_resets_the_search_ranking(authenticated: Page, root
         # RKW-06: save a changed multiplier; it is stored.
         _quality_multiplier(page).fill("0.2")
         page.get_by_role("button", name="Save").click()
-        expect(page.get_by_role("status")).to_contain_text("within 30 seconds")
+        expect(page.get_by_role("status").filter(has_text="within 30 seconds")).to_be_visible()
         page.reload()
         expect(_quality_multiplier(page)).to_have_value("0.2")
 
