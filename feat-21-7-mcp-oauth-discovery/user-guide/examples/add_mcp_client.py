@@ -11,7 +11,10 @@ administrator (the ``master`` realm, client ``admin-cli``), asks for the user an
    token names the person's tenant and groups;
 3. adds the Organization Group Membership mapper and an audience mapper that puts ``aurelius`` in the
    token, so the MCP front door and the server accept it;
-4. maps the catalogue's client roles into the client's tokens, as for the webapp's client.
+4. maps the catalogue's client roles into the client's tokens, as for the webapp's client, and the realm
+   role ``offline_access``, which Claude asks for to stay connected;
+5. binds the client to ``browser-mcp``, a copy of the realm's browser flow without the SSO cookie, so every
+   sign-in asks who signs in instead of reusing a browser session of another account.
 
     python add_mcp_client.py --auth-host https://auth.example.com
 
@@ -39,6 +42,7 @@ CATALOGUE_CLIENT = "aurelius-atlas-server"
 CATALOGUE_ROLES = ("atlas-read", "atlas-write", "atlas-types", "atlas-admin", "atlas-classifications", "atlas-aliases")
 DEFAULT_SCOPES = ("acr", "roles", "profile", "basic", "email", "organization")
 CONFLICT = 409
+MCP_FLOW = "browser-mcp"
 
 SETTINGS: dict[str, Any] = {
     "clientId": CLIENT_ID,
@@ -185,6 +189,32 @@ def ensure_role_mapping(admin: Admin, uuid: str) -> None:
     print(f"  roles of {CATALOGUE_CLIENT}: {', '.join(role['name'] for role in wanted)}")
 
 
+def ensure_offline_access(admin: Admin, uuid: str) -> None:
+    """Map the realm role offline_access into the client's tokens: Claude asks for a refresh token."""
+    role = admin.call("GET", "/roles/offline_access")
+    admin.call("POST", f"/clients/{uuid}/scope-mappings/realm", [role])
+    print("  realm role offline_access")
+
+
+def ensure_browser_flow(admin: Admin, uuid: str) -> None:
+    """Bind the client to a copy of the browser flow without the SSO cookie step."""
+    flows = {flow["alias"]: flow for flow in admin.call("GET", "/authentication/flows")}
+    if MCP_FLOW not in flows:
+        admin.call("POST", "/authentication/flows/browser/copy", {"newName": MCP_FLOW})
+        flows = {flow["alias"]: flow for flow in admin.call("GET", "/authentication/flows")}
+        print(f"  copied the browser flow as {MCP_FLOW}")
+    if MCP_FLOW not in flows:
+        fail(f"the flow {MCP_FLOW} was not created")
+    for execution in admin.call("GET", f"/authentication/flows/{MCP_FLOW}/executions"):
+        if execution.get("providerId") == "auth-cookie":
+            admin.call("DELETE", f"/authentication/executions/{execution['id']}")
+            print(f"  removed the cookie step from {MCP_FLOW}")
+    current = admin.call("GET", f"/clients/{uuid}")
+    current["authenticationFlowBindingOverrides"] = {"browser": flows[MCP_FLOW]["id"]}
+    admin.call("PUT", f"/clients/{uuid}", current)
+    print(f"  browser flow {MCP_FLOW}")
+
+
 def main() -> None:
     """Parse the command line, sign in, and create or update the client."""
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
@@ -200,6 +230,8 @@ def main() -> None:
     ensure_scopes(admin, uuid)
     ensure_mappers(admin, uuid)
     ensure_role_mapping(admin, uuid)
+    ensure_offline_access(admin, uuid)
+    ensure_browser_flow(admin, uuid)
     print(f"done: MCP clients sign in with the client ID {CLIENT_ID}")
 
 

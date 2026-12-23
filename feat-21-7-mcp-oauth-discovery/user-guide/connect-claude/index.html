@@ -7820,6 +7820,18 @@ your groups allow the change. Reading works.</p>
 <td>The install runs a release before 21.7, or its front door has no public URL set: <code>curl -i https://&lt;domain&gt;/mcp</code> should name <code>resource_metadata</code></td>
 </tr>
 <tr>
+<td>Claude says it couldn't register with the sign-in service</td>
+<td>The connector was added without the client ID: remove it and add it again with <code>aurelius-mcp</code> under <strong>Advanced settings</strong></td>
+</tr>
+<tr>
+<td>You signed in, but Claude says the sign-in failed</td>
+<td>Keycloak refused the token: its log shows <code>CODE_TO_TOKEN_ERROR</code> with the reason. "Offline tokens not allowed" means the client lacks the realm role <code>offline_access</code>; the script adds it</td>
+</tr>
+<tr>
+<td>Claude connects as another account of yours</td>
+<td>Your browser's session picked the account: the client's <code>browser-mcp</code> flow asks every time; for Entra ID, set the provider's <strong>Prompt</strong> to <code>select_account</code> so Microsoft asks too</td>
+</tr>
+<tr>
 <td>Keycloak answers <code>Client not found</code></td>
 <td>The realm lacks <code>aurelius-mcp</code>: run the script below</td>
 </tr>
@@ -7851,7 +7863,10 @@ Secret <code>&lt;release&gt;-keycloak-admin</code>, in the <code>master</code> r
 <li>the default scopes, <code>organization</code> among them, and the mapper <code>organization groups</code>, so the token names the
   tenant;</li>
 <li>the mapper <code>aurelius audience</code>, so the front door and the server accept the token;</li>
-<li>the catalogue's client roles in the client's tokens, as the webapp's client has them.</li>
+<li>the catalogue's client roles in the client's tokens, as the webapp's client has them, and the realm role
+  <code>offline_access</code>, so Claude can stay connected;</li>
+<li>the browser flow <code>browser-mcp</code>, a copy of the realm's browser flow without the SSO cookie, so every
+  sign-in asks who signs in.</li>
 </ul>
 
 
