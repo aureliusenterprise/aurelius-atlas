@@ -463,6 +463,8 @@ class AtlasErrorCode(Enum):
     INTERNAL_ERROR = (500, "ATLAS-500-00-001", "Internal server error {0}")
     # Aurelius's own, for its endpoints beside Atlas's: none of Atlas's answers them (SBM-05, SBM-06, DD-440).
     VIEW_REFUSED = (400, "AURELIUS-400-00-001", "The view door refuses the request: {0}")
+    # Aurelius's own, for the tenant's search ranking factors (16.9a, RNK-04).
+    RANKING_REFUSED = (400, "AURELIUS-400-00-002", "The search ranking refuses the factors: {0}")
     EMBEDDING_OFF = (404, "AURELIUS-404-00-001", "Search by meaning is off: no embedding service is configured")
     # Aurelius's own, for the tenant's dashboards link: Atlas has no Grafana (TDL-07).
     NO_DASHBOARDS = (404, "AURELIUS-404-00-002", "Tenant {0} has no dashboards to show")

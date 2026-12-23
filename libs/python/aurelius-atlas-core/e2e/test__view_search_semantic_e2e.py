@@ -1,9 +1,10 @@
-"""The semantic door on the dev Elasticsearch (ASV-03, ASV-04, ASV-05), in an index of its own per test.
+"""The semantic door on the dev Elasticsearch (ASV-03, ASV-04, HYB-03..06), in an index of its own per test.
 
 The sample entities get two-dimension embeddings, so the nearest are known: ``t`` at ``[1, 0]``, ``c1`` near
 it, ``c3`` between, ``c2`` across, ``d`` opposite. What only a real Elasticsearch shows: the door's kNN clause
-carrying its filters inside, its hits paged by ``from`` and faceted over, and the hybrid score of text plus
-weighted similarity (DD-596, DD-597, DD-598 — 11.4's e2e draws the same vectors).
+carrying its filters inside, its hits paged by ``from`` and faceted over (DD-596, DD-597, DD-598 — 11.4's e2e
+draws the same vectors), and the hybrid query's ``function_score``, ``constant_score`` and case-insensitive
+``term`` scoring the tiers and the exact names (HYB-03..06, DD-1067).
 """
 
 from typing import Any
@@ -12,10 +13,15 @@ import pytest
 from aurelius_atlas_core.documents_es import ElasticsearchEntityDocuments
 from aurelius_atlas_core.entity_embedding import source_hash
 from aurelius_atlas_core.entity_store import EntityChange, EntityStore
-from aurelius_atlas_core.stored_entity import StoredEmbedding
+from aurelius_atlas_core.model_loader import BUILTIN_MODELS_DIR, M4I_MODELS_DIR, ModelLoader
+from aurelius_atlas_core.search_ranking import RankingFactors
+from aurelius_atlas_core.stored_entity import StoredEmbedding, StoredEntity
 from aurelius_atlas_core.testing.entity_samples import sample_entities, sample_registry
+from aurelius_atlas_core.testing.memory import MemoryTypedefDocument
+from aurelius_atlas_core.typedef_store import TypedefStore
 from aurelius_atlas_core.view_search import ViewSearchEngine
 from aurelius_atlas_store_es import ElasticsearchStore
+from aurelius_atlas_typesystem.registry import TypeRegistry
 
 # The async fixtures run on the module loop (asyncio_default_fixture_loop_scope); so must async tests.
 pytestmark = pytest.mark.asyncio(loop_scope="module")
@@ -69,18 +75,72 @@ async def test__the_nearest_come_first_filtered_paged_and_faceted(
     assert cards(paged) == ["c1", "c3"]
 
 
+async def m4i_registry() -> TypeRegistry:
+    """Atlas's and the data dictionary's models, as the server loads them (ADR 058)."""
+    types = TypedefStore(TypeRegistry(), MemoryTypedefDocument())
+    await types.load()
+    for models_dir in (BUILTIN_MODELS_DIR, M4I_MODELS_DIR):
+        await ModelLoader(types).load(models_dir)
+    return types.registry
+
+
+AFVALBAK: dict[str, tuple[str, dict[str, str], list[float]]] = {
+    "entity": ("m4i_data_entity", {"name": "Afvalbak"}, [0.0, 1.0]),
+    "dataset": ("m4i_dataset", {"name": "Afvalbak"}, [-0.2, 1.0]),
+    "field-a": ("m4i_field", {"name": "type_afval", "description": "Soort afvalbak"}, [0.9, 0.3]),
+    "field-b": ("m4i_field", {"name": "bak_id", "description": "Nummer van de afvalbak"}, [0.8, 0.5]),
+    "process": ("m4i_generic_process", {"name": "Legen"}, [1.0, 0.0]),
+    "rule": ("m4i_gov_data_quality", {"name": "Afvalbak"}, [-1.0, 0.0]),
+    "other": ("m4i_data_entity", {"name": "Boom"}, [-0.9, -0.4]),
+}
+"""16.9a's case: two concepts named the query but far by meaning, fields mentioning it nearer, a quality rule
+named it, a process near by meaning only, and one entity far from everything (HYB-04)."""
+
+
+async def afvalbak_door(dev_store: ElasticsearchStore, prefix: str) -> ViewSearchEngine:
+    """The door over :data:`AFVALBAK` in indices of ``prefix``, each entity with its embedding."""
+    registry = await m4i_registry()
+    documents = ElasticsearchEntityDocuments(dev_store.client, prefix, embedding_dimensions=2)
+    store = EntityStore(registry, documents)
+    await store.prepare()
+    entities = []
+    for guid, (type_name, values, _) in AFVALBAK.items():
+        entity_type = registry.entity_type(type_name)
+        assert entity_type is not None
+        attributes: dict[str, Any] = {"Referenceable.qualifiedName": guid}
+        for name, value in values.items():
+            defining = entity_type.attribute(name)
+            assert defining is not None
+            attributes[defining.qualified_name] = value
+        entities.append(StoredEntity(guid=guid, type_name=type_name, attributes=attributes))
+    await store.write([EntityChange(entity) for entity in entities])
+    for guid, (_, _, vector) in AFVALBAK.items():
+        found = (await documents.get([guid]))[guid]
+        embedding = StoredEmbedding(vector=vector, model="m", source_hash=source_hash(found.entity))
+        await documents.write([(found.entity.model_copy(update={"embedding": embedding}), found.version)])
+    return ViewSearchEngine(documents, registry)
+
+
 @pytest.mark.critical
-@pytest.mark.covers(rules=["ASV-05"])
-async def test__hybrid_adds_the_text_s_matches_and_weighs_the_vector(
+@pytest.mark.covers(rules=["HYB-03", "HYB-04", "HYB-05", "HYB-06"])
+async def test__hybrid_ranks_the_exact_names_first_and_counts_every_answer(
     dev_store: ElasticsearchStore, entity_prefix: str
 ) -> None:
-    """``db``'s match joins the two nearest; weighed, the nearest lead; unweighed, the match does."""
-    door = await embedded_door(dev_store, entity_prefix)
-    asked = {"query": "db", "mode": "hybrid", "limit": 2}
+    """With the defaults the two concepts named ``Afvalbak`` lead and the rule trails; a tier factor turns the
+    order; the total and facets count every answered entity on every page.
+    """  # noqa: D205 - one sentence
+    door = await afvalbak_door(dev_store, entity_prefix)
+    asked = {"query": "afvalbak", "mode": "hybrid", "limit": 10, "facets": ["typeName"]}
 
-    weighed = await door.search(asked, vector=NEAR, weight=10.0)
-    unweighed = await door.search(asked, vector=NEAR, weight=0.0)
+    ranked = await door.search(asked, vector=NEAR)
+    tuned = await door.search(asked, vector=NEAR, ranking=RankingFactors(tier_multipliers=(1.0, 5.0, 0.4, 0.1)))
+    page = await door.search(asked | {"limit": 2, "offset": 4}, vector=NEAR)
 
-    assert cards(weighed) == ["t", "c1"]
-    assert cards(unweighed)[0] == "d"  # the text's match, unweighed, beats every similarity
-    assert weighed["total"] == 3  # the nearest and the text's match d, counted together (ASV-05)
+    assert sorted(cards(ranked)[:2]) == ["dataset", "entity"]
+    assert sorted(cards(ranked)[2:4]) == ["field-a", "field-b"]  # their order is the text and meaning's
+    assert cards(ranked)[4:] == ["process", "rule"]
+    assert "other" not in cards(ranked)  # far below the minimum, and no word of the query (HYB-05)
+    assert sorted(cards(tuned)[:2]) == ["field-a", "field-b"]
+    assert ranked["total"] == page["total"] == 6
+    assert ranked["facets"] == page["facets"]
+    assert cards(page) == ["process", "rule"]

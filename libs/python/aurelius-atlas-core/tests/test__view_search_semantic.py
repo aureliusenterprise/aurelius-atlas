@@ -1,4 +1,4 @@
-"""The semantic door: ``mode`` semantic and hybrid over the entity index (ASV-01..08).
+"""The semantic door: ``mode`` semantic and hybrid over the entity index (ASV-01..08, HYB-01..09).
 
 Every test opens the door over a fake store whose entities carry hand-picked two-dimension embeddings, so
 which are nearest is known, as in 11.4's tests: the query vector ``[1, 0]`` puts ``t`` nearest, ``c`` near
@@ -11,8 +11,9 @@ from typing import Any, cast
 import pytest
 from aurelius_atlas_core.documents_es import ElasticsearchEntityDocuments
 from aurelius_atlas_core.entity_embedding import source_hash
+from aurelius_atlas_core.search_ranking import RankingFactors
 from aurelius_atlas_core.stored_entity import StoredEmbedding
-from aurelius_atlas_core.view_search import ViewSearchEngine
+from aurelius_atlas_core.view_search import ViewSearchEngine, query_fields
 from aurelius_atlas_model.errors import AtlasError, AtlasErrorCode
 from aurelius_atlas_store_es.testing.fake import FakeClient
 from aurelius_atlas_typesystem.registry import TypeRegistry
@@ -106,22 +107,102 @@ async def test__total_and_facets_count_the_nearest_hits_only(m4i: TypeRegistry) 
     assert answer["facets"]["typeName"] == [{"value": TEST_ASSET, "count": 2}]
 
 
-@pytest.mark.covers(X, rules=["ASV-05"])
-async def test__hybrid_scores_text_and_weighted_similarity_together(m4i: TypeRegistry) -> None:
-    """The hybrid score is the text score plus the weight times the similarity; the weight turns the order (ASV-05)."""
-    door = await opened(
+async def afvalbak(m4i: TypeRegistry) -> ViewSearchEngine:
+    """The ``afvalbak`` case of 16.9a: two concepts named it but far by meaning, fields that mention it and lie
+    nearer, a quality rule named it, and a process only near by meaning (HYB-04).
+    """  # noqa: D205 - one sentence
+    return await opened(
         m4i,
-        embedded(hold(m4i, "near", TEST_ASSET, name="Billing ledger"), [1.0, 0.0]),
-        embedded(hold(m4i, "said", TEST_ASSET, name="Orders ledger"), [0.0, 1.0]),
+        embedded(hold(m4i, "entity", "m4i_data_entity", name="Afvalbak"), [0.0, 1.0]),
+        embedded(hold(m4i, "dataset", "m4i_dataset", name="Afvalbak"), [-0.2, 1.0]),
+        embedded(hold(m4i, "field-a", "m4i_field", name="type_afval", description="Soort afvalbak"), [0.9, 0.3]),
+        embedded(hold(m4i, "field-b", "m4i_field", name="bak_id", description="De afvalbak"), [0.8, 0.5]),
+        embedded(hold(m4i, "process", "m4i_generic_process", name="Legen"), [1.0, 0.0]),
+        embedded(hold(m4i, "rule", "m4i_gov_data_quality", name="Afvalbak"), [-1.0, 0.0]),
+        embedded(hold(m4i, "other", "m4i_data_entity", name="Boom"), [-0.9, -0.4]),
     )
 
-    asked = {"query": "orders", "mode": "hybrid", "limit": 5}
-    weighted = await door.search(asked, vector=QUERY_VECTOR, weight=10.0)
-    assert [card["guid"] for card in weighted["cards"]] == ["near", "said"]
-    assert weighted["total"] == 2  # the nearest and the text's matches, together (ASV-05)
 
-    unweighted = await door.search(asked, vector=QUERY_VECTOR, weight=0.0)
-    assert [card["guid"] for card in unweighted["cards"]] == ["said", "near"]
+def guids(answer: dict[str, Any]) -> list[str]:
+    """The answer's cards, by guid, in order."""
+    return [card["guid"] for card in answer["cards"]]
+
+
+AFVALBAK = {"query": "afvalbak", "mode": "hybrid", "limit": 10, "facets": ["typeName"]}
+
+
+@pytest.mark.covers(X, rules=["HYB-04", "HYB-05"])
+@pytest.mark.covers(f"{V}.ViewSearchEngine._hybrid_query", rules=["HYB-03", "HYB-04"])
+@pytest.mark.covers("aurelius_atlas_core.app_search_query.text_match", rules=["HYB-03"])
+async def test__the_exact_names_come_first_and_the_quality_rule_last(m4i: TypeRegistry) -> None:
+    """HYB-04: with the defaults, an exact name of tier 1 beats every nearer field, and the rule ranks last."""
+    door = await afvalbak(m4i)
+    answer = await door.search(AFVALBAK, vector=QUERY_VECTOR)
+    assert sorted(guids(answer)[:2]) == ["dataset", "entity"]
+    assert guids(answer)[2:] == ["field-a", "field-b", "process", "rule"]
+
+
+@pytest.mark.covers(X, rules=["HYB-04"])
+async def test__a_tier_multiplier_turns_the_order(m4i: TypeRegistry) -> None:
+    """HYB-04: raising tier 2's multiplier to 5 puts the fields above the exact names."""
+    door = await afvalbak(m4i)
+    tuned = RankingFactors(tier_multipliers=(1.0, 5.0, 0.4, 0.1))
+    answer = await door.search(AFVALBAK, vector=QUERY_VECTOR, ranking=tuned)
+    assert guids(answer)[:2] == ["field-a", "field-b"]
+
+
+@pytest.mark.covers(X, rules=["HYB-06", "HYB-08"])
+async def test__total_and_facets_count_every_answered_entity_on_every_page(m4i: TypeRegistry) -> None:
+    """HYB-06: the word matches and the meaning candidates are counted together, alike on every page."""
+    door = await afvalbak(m4i)
+    first = await door.search(AFVALBAK | {"limit": 2}, vector=QUERY_VECTOR)
+    later = await door.search(AFVALBAK | {"limit": 2, "offset": 4}, vector=QUERY_VECTOR)
+    beyond = await door.search(AFVALBAK | {"limit": 2, "offset": 40}, vector=QUERY_VECTOR)
+    assert first["total"] == later["total"] == beyond["total"] == 6
+    assert first["facets"] == later["facets"] == beyond["facets"]
+    assert {row["value"]: row["count"] for row in first["facets"]["typeName"]} == {
+        "m4i_data_entity": 1,
+        "m4i_dataset": 1,
+        "m4i_field": 2,
+        "m4i_generic_process": 1,
+        "m4i_gov_data_quality": 1,
+    }
+    assert guids(later) == ["process", "rule"]
+    assert guids(beyond) == []
+
+
+@pytest.mark.covers(X, rules=["HYB-05", "HYB-02"])
+async def test__a_meaning_candidate_below_the_minimum_or_scoring_zero_is_left_out(m4i: TypeRegistry) -> None:
+    """HYB-05: ``other`` is far below the minimum; a multiplier of 0 leaves the rule out of the answer and counts."""
+    door = await afvalbak(m4i)
+    hidden = RankingFactors(tier_multipliers=(1.0, 0.7, 0.4, 0.0))
+    answer = await door.search(AFVALBAK, vector=QUERY_VECTOR, ranking=hidden)
+    assert "other" not in guids(answer)
+    assert "rule" not in guids(answer)
+    assert answer["total"] == 5
+
+
+@pytest.mark.covers(X, rules=["HYB-05", "HYB-09"])
+async def test__without_meaning_candidates_the_word_matches_answer_alone(m4i: TypeRegistry) -> None:
+    """HYB-05: ``semanticCandidates`` 0 answers the word matches only, still ranked by tier."""
+    door = await afvalbak(m4i)
+    words = RankingFactors(semantic_candidates=0)
+    answer = await door.search(AFVALBAK, vector=QUERY_VECTOR, ranking=words)
+    assert sorted(guids(answer)[:2]) == ["dataset", "entity"]
+    assert guids(answer)[2:] == ["field-a", "field-b", "rule"]
+
+
+@pytest.mark.covers(X, rules=["HYB-07"])
+@pytest.mark.covers(f"{V}.query_fields", rules=["HYB-07"])
+async def test__a_word_naming_only_the_type_matches_nothing_in_hybrid(m4i: TypeRegistry) -> None:
+    """HYB-07: the keyword mode matches ``m4i_field`` on the type; the hybrid mode's words do not."""
+    door = await afvalbak(m4i)
+    keyword = await door.search({"query": "m4i_field"})
+    assert sorted(guids(keyword)) == ["field-a", "field-b"]
+    words = RankingFactors(semantic_candidates=0)
+    hybrid = await door.search({"query": "m4i_field", "mode": "hybrid"}, vector=QUERY_VECTOR, ranking=words)
+    assert guids(hybrid) == []
+    assert "typeName" not in query_fields(m4i, types=False)
 
 
 @pytest.mark.covers(X, rules=["ASV-02"])

@@ -288,6 +288,11 @@ def _text(search: Search) -> dict[str, Any]:
     return es_clauses.bool_(should=[words, *fragments], minimum_should_match=1) if fragments else words
 
 
+def text_match(search: Search) -> dict[str, Any]:
+    """The query's text clause, its words and fragments, as the search matches them; hybrid scores with it (HYB-03)."""
+    return _text(search)
+
+
 def query_body(search: Search) -> dict[str, Any]:
     """The search of the entity index: the engine's documents, the query, filters, facets, sort, page."""
     must: list[dict[str, Any]] = []

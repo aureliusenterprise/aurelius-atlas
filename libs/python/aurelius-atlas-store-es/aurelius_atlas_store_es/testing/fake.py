@@ -547,7 +547,7 @@ class FakeClient:
     ) -> dict[str, Any] | None:
         """One document's search hit, or None when it matches neither the query nor the nearest neighbours."""
         matched = (knn is None or query is not None) and _matches(source, query, document_id)
-        score = (_score(source, query) if matched else 0.0) + nearest.get(document_id, 0.0)
+        score = (_score(source, query, document_id) if matched else 0.0) + nearest.get(document_id, 0.0)
         values = [
             score if field == "_score" else _sort_value(source, field, document_id, options) for field, options in order
         ]
@@ -606,8 +606,8 @@ def _matches(source: dict[str, Any], query: dict[str, Any] | None, document_id: 
     """  # noqa: D205 - one sentence
     if query is None or "match_all" in query:
         return True
-    if "match_none" in query or "ids" in query:
-        return "ids" in query and document_id in query["ids"]["values"]
+    if {"match_none", "ids", "constant_score", "function_score"} & query.keys():
+        return _id_or_scoring_matches(source, query, document_id)
     if "bool" in query:
         clauses = query["bool"]
         required = clauses.get("filter", []) + clauses.get("must", [])
@@ -623,6 +623,21 @@ def _matches(source: dict[str, Any], query: dict[str, Any] | None, document_id: 
     ((kind, condition),) = query.items()
     ((field, operand),) = condition.items()
     return _field_matches(source, kind, field, operand)
+
+
+def _id_or_scoring_matches(source: dict[str, Any], query: dict[str, Any], document_id: str | None) -> bool:
+    """Whether ``source`` matches ``match_none`` (never), ``ids`` (its id listed), a ``constant_score`` (its filter)
+    or a ``function_score`` (its query, and a score of at least its ``min_score``).
+    """  # noqa: D205 - one sentence
+    if "match_none" in query or "ids" in query:
+        return "ids" in query and document_id in query["ids"]["values"]
+    if "constant_score" in query:
+        return _matches(source, query["constant_score"]["filter"], document_id)
+    options = query["function_score"]
+    minimum = float(options.get("min_score", float("-inf")))
+    return (
+        _matches(source, options.get("query"), document_id) and _function_score(source, options, document_id) >= minimum
+    )
 
 
 def _should_match(source: dict[str, Any], clauses: dict[str, Any], document_id: str | None) -> bool:
@@ -655,7 +670,17 @@ def _field_matches(source: dict[str, Any], kind: str, field: str, operand: Any) 
         options = operand if isinstance(operand, dict) else {"value": operand}
         pattern = _wildcard(options["value"], ignore_case=bool(options.get("case_insensitive")))
         return any(isinstance(value, str) and pattern.fullmatch(value) is not None for value in held)
-    return operand in held
+    return _term_matches(held, operand)
+
+
+def _term_matches(held: list[Any], operand: Any) -> bool:  # noqa: ANN401 - a term's value or its options
+    """A ``term``: the value held, or with ``case_insensitive`` a held string equal to it in any case."""
+    if not isinstance(operand, dict):
+        return operand in held
+    value = operand["value"]
+    if operand.get("case_insensitive") and isinstance(value, str):
+        return any(isinstance(found, str) and found.lower() == value.lower() for found in held)
+    return value in held
 
 
 def _regexp(source: dict[str, Any], field: str, options: dict[str, Any]) -> bool:
@@ -686,21 +711,39 @@ def _nearest(documents: dict[str, tuple[dict[str, Any], int]], knn: dict[str, An
     return {document_id: score for score, document_id in scored[: knn["k"]]}
 
 
-def _score(source: dict[str, Any], query: dict[str, Any] | None) -> float:
+def _score(source: dict[str, Any], query: dict[str, Any] | None, document_id: str | None = None) -> float:
     """A document's score: what its ``simple_query_string`` clauses, alone or in a ``bool``'s ``must`` or matched
-    ``should``, give it, and a matched ``wildcard`` its ``boost`` (a constant score, as Elasticsearch gives one).
+    ``should``, give it, each times its ``boost``; a matched ``wildcard`` or ``constant_score`` its ``boost`` (a
+    constant score, as Elasticsearch gives one); a ``function_score`` its query's score times the weight of the
+    first function whose filter matches (``score_mode: first``, ``boost_mode: multiply``).
     """  # noqa: D205 - one sentence
     if query is None:
         return 0.0
     if "simple_query_string" in query:
-        return _text_score(source, query["simple_query_string"])
+        options = query["simple_query_string"]
+        return _text_score(source, options) * float(options.get("boost", 1.0))
     if "wildcard" in query:
         ((field, options),) = query["wildcard"].items()
         boost = options.get("boost", 0.0) if isinstance(options, dict) else 0.0
         return float(boost) if _field_matches(source, "wildcard", field, options) else 0.0
+    if "constant_score" in query:
+        options = query["constant_score"]
+        return float(options.get("boost", 1.0)) if _matches(source, options["filter"], document_id) else 0.0
+    if "function_score" in query:
+        return _function_score(source, query["function_score"], document_id)
     clauses = query.get("bool", {})
-    should = [clause for clause in clauses.get("should", []) if _matches(source, clause)]
-    return sum((_score(source, clause) for clause in [*clauses.get("must", []), *should]), 0.0)
+    should = [clause for clause in clauses.get("should", []) if _matches(source, clause, document_id)]
+    total = sum((_score(source, clause, document_id) for clause in [*clauses.get("must", []), *should]), 0.0)
+    return total * float(clauses.get("boost", 1.0))
+
+
+def _function_score(source: dict[str, Any], options: dict[str, Any], document_id: str | None) -> float:
+    """A ``function_score``'s score: its query's, times the weight of the first function whose filter matches."""
+    inner = _score(source, options.get("query"), document_id)
+    for function in options.get("functions", []):
+        if _matches(source, function.get("filter"), document_id):
+            return inner * float(function.get("weight", 1.0))
+    return inner
 
 
 def _text_score(source: dict[str, Any], options: dict[str, Any]) -> float:

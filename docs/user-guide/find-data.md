@@ -46,6 +46,16 @@ server has no meaning index, choosing Meaning or Both shows the alert "Search by
 available on this server" and returns you to Words. The setting stays on Words, so the alert shows
 once.
 
+Both lists every record your words match, plus the records closest in meaning, and the filter counts
+cover all of them. The list puts these first:
+
+- A record whose name equals your search comes before records that only mention the words.
+- Datasets and data entities rank above data attributes and fields. Those rank above processes and the
+  other kinds. Data quality rules come last, so you can still find them.
+- A type name alone matches nothing in Both: search `m4i_field` in Words to list every field.
+
+Your administrator can tune how much each kind of record and the meaning count for your tenant.
+
 ## What a result card states
 
 The search below lists the sample dataset and the fields under it. Look at the filter column on the left

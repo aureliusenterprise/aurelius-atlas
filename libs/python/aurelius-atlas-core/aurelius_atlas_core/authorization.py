@@ -59,6 +59,8 @@ class AtlasPrivilege(StrEnum):
     """Aurelius's own: rename an alias in the tenant's vocabulary (7.73, TAL-10)."""
     TYPE_ALIAS_DELETE = "type-alias-delete"
     """Aurelius's own: remove an alias from the tenant's vocabulary (7.72, TAL-06)."""
+    SEARCH_RANKING_MANAGE = "search-ranking-manage"
+    """Aurelius's own: read and change the tenant's search ranking factors (16.9a, RNK-06, DD-1070)."""
 
 
 class Authorizer(Protocol):

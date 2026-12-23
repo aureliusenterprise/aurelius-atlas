@@ -24,7 +24,7 @@ from aurelius_atlas_typesystem.registry import TypeRegistry
 from aurelius_atlas_core import es_clauses
 from aurelius_atlas_core.app_search_answer import plain
 from aurelius_atlas_core.app_search_document import APP_SEARCH_FIELD, QUALITY_TOTALS_FIELD
-from aurelius_atlas_core.app_search_query import Facet, Search, parse_sort, query_body
+from aurelius_atlas_core.app_search_query import Facet, Search, parse_sort, query_body, text_match
 from aurelius_atlas_core.app_search_schema import (
     MAX_FACET_SIZE,
     Engine,
@@ -40,6 +40,7 @@ from aurelius_atlas_core.free_text import MAX_QUERY_LENGTH
 from aurelius_atlas_core.search_aggregator import ASSET_ENTITY_TYPE, OWNER_ATTRIBUTE
 from aurelius_atlas_core.search_fields import KEYWORD, field_name, kind_of
 from aurelius_atlas_core.search_query import FACET_SIZE, MAX_NEAREST, VectorQuery
+from aurelius_atlas_core.search_ranking import DEFAULT_FACTORS, RankingFactors, meaning_scores, type_tiers
 from aurelius_atlas_core.stored_entity import StoredEntity
 from aurelius_atlas_core.type_alias_store import StoredTypeAlias, canonical_guid
 from aurelius_atlas_core.view_derivation import (
@@ -104,6 +105,12 @@ _MATCHED = (
 )
 """The table's other text fields a query reaches: exact, as AVR-04 asks — a word matches a whole stored value."""
 
+_TYPE_FIELDS = ("typeName", "superTypeNames")
+"""The fields that name an entity's type, which a hybrid search's words never match (HYB-07)."""
+
+EXCLUDED_SCORE = 1e-9
+"""The ``min_score`` that leaves an entity scoring 0 out of a hybrid answer, its total and facets (HYB-05)."""
+
 _TOTAL_PARTS = ("score", "count", "total")
 """The quality sub-fields a filter or facet names as ``quality.<dimension>.<part>`` (AVR-03)."""
 
@@ -143,7 +150,7 @@ class DoorRequest:
     limit: int = DEFAULT_LIMIT
     offset: int = DEFAULT_OFFSET
     mode: str = "keyword"
-    """The door's mode (ASV-01): ``keyword``, or a meaning mode the caller embedded a query for (ASV-03, ASV-05)."""
+    """The door's mode (ASV-01): ``keyword``, or a meaning mode the caller embedded a query for (ASV-03, HYB-01)."""
 
 
 def name_paths(registry: TypeRegistry) -> dict[str, tuple[str, ...]]:
@@ -245,14 +252,16 @@ def _path_of(paths: tuple[str, ...], type_name: str, registry: TypeRegistry) -> 
     return None
 
 
-def query_fields(registry: TypeRegistry) -> dict[str, float]:
+def query_fields(registry: TypeRegistry, *, types: bool = True) -> dict[str, float]:
     """The fields a query's words are matched in, with their weights (AVR-04, DD-525).
 
     The words go over every type's analysed name, qualified name and description and over the classification
     names; the other text fields of the table are reached whole — a word matches a type name only by naming it
-    exactly.
+    exactly. Without ``types``, the type fields are left out: a hybrid search never matches a word on an entity's
+    type alone (HYB-07).
     """
-    fields: dict[str, float] = dict.fromkeys(_MATCHED, 1.0)
+    matched = _MATCHED if types else tuple(name for name in _MATCHED if name not in _TYPE_FIELDS)
+    fields: dict[str, float] = dict.fromkeys(matched, 1.0)
     for paths in name_paths(registry).values():
         fields.update({f"{path}.text": 1.0 for path in paths})
     return fields
@@ -443,14 +452,15 @@ class ViewSearchEngine:
         self._type_aliases = type_aliases
 
     async def search(
-        self, body: object, *, vector: Sequence[float] | None = None, weight: float = 1.0
+        self, body: object, *, vector: Sequence[float] | None = None, ranking: RankingFactors | None = None
     ) -> dict[str, Any]:
         """The answer to a search request: ``{cards, facets, total}`` (AVR-08).
 
         In a meaning mode, ``vector`` is the query's embedding and the door answers the nearest
-        among those it holds, the filters inside the kNN search (ASV-03, DD-596). ``weight`` is
-        the hybrid score's (ASV-05, DD-442), 1 in the pure semantic mode as in 11.4. The answer's
+        among those it holds, the filters inside the kNN search (ASV-03, DD-596). The answer's
         ``total`` and facets count the kNN search's hits, not the whole population (ASV-04, DD-597).
+        In the hybrid mode, ``ranking`` is the tenant's factors, the defaults when None: the word matches
+        and the meaning candidates are scored on one scale and counted together (HYB-01..08, DD-1066).
 
         Raises:
             AtlasError: ``VIEW_REFUSED`` for a request the door refuses (AVR-02, AVR-13).
@@ -466,15 +476,17 @@ class ViewSearchEngine:
             sort=request.sort,
             size=request.limit,
             start=request.offset,
-            search_fields=query_fields(self._registry),
+            search_fields=query_fields(self._registry, types=request.mode != "hybrid"),
             fragments=() if request.mode == "semantic" else fragments(request.query),
             fragment_fields=fragment_paths(self._registry),
             fragment_boost=FRAGMENT_BOOST,
             vector=None
-            if vector is None or request.mode == "keyword"
-            else VectorQuery(tuple(vector), request.offset + request.limit, weight),
+            if vector is None or request.mode != "semantic"
+            else VectorQuery(tuple(vector), request.offset + request.limit, 1.0),
         )
         asked = _asked(search, request)
+        if request.mode == "hybrid" and vector is not None:
+            asked["query"] = await self._hybrid_query(search, vector, ranking or DEFAULT_FACTORS)
         response = await self._documents.search_app_search(**asked)
         hits = response["hits"]
         aggregations = response.get("aggregations") or {}
@@ -504,6 +516,82 @@ class ViewSearchEngine:
             "facets": facets,
             "total": int(hits["total"]["value"]),
         }
+
+    async def _hybrid_query(self, search: Search, vector: Sequence[float], factors: RankingFactors) -> dict[str, Any]:
+        """The hybrid query: the word matches and the meaning candidates, scored on one scale (HYB-01..05, DD-1067).
+
+        Two small reads come first: the meaning candidates' similarities (HYB-02) and the best text score
+        (HYB-03). The query then holds every word match and every candidate whose meaning score reaches
+        ``semanticMinimum`` in its filter, which scores nothing; its ``should`` clauses add the weighted text
+        score, the exact name bonus and each candidate's weighted meaning score; and a ``function_score``
+        multiplies by the tier's multiplier, leaving out an entity that scores 0 (HYB-04, HYB-05).
+        """
+        holds = [*search.engine.holds, *search.filters]
+        text = text_match(search)
+        meaning = meaning_scores(await self._similarities(search, vector, factors, holds))
+        best = await self._best_text_score(search, text, holds) if factors.text_weight > 0 else 0.0
+        eligible = sorted(guid for guid, score in meaning.items() if score >= factors.semantic_minimum)
+        population = [text, *([{"ids": {"values": eligible}}] if eligible else [])]
+        scoring: list[dict[str, Any]] = []
+        if best > 0:
+            scoring.append({"bool": {"must": [text], "boost": factors.text_weight / best}})
+        bonus = factors.text_weight * factors.exact_name_bonus
+        names = name_paths(self._registry)["name"]
+        if bonus > 0 and names:
+            query = search.query.strip()
+            exact = [{"term": {path: {"value": query, "case_insensitive": True}}} for path in names]
+            scoring.append({"constant_score": {"filter": es_clauses.should(exact), "boost": bonus}})
+        scoring += [
+            {"constant_score": {"filter": {"ids": {"values": [guid]}}, "boost": factors.semantic_weight * score}}
+            for guid, score in sorted(meaning.items())
+            if score > 0 and factors.semantic_weight > 0
+        ]
+        catalogue = self._registry.typedef_names(TypeCategory.ENTITY)
+        tiers = type_tiers(self._registry, (name for name in catalogue if name.startswith(CATALOGUE_TYPE_PREFIX)))
+        return {
+            "function_score": {
+                "query": {"bool": {"filter": [*holds, es_clauses.should(population)], "should": scoring}},
+                "functions": [
+                    {"filter": es_clauses.terms("typeName", names_of_tier), "weight": factors.multiplier(tier)}
+                    for tier, names_of_tier in tiers.items()
+                    if names_of_tier
+                ],
+                "score_mode": "first",
+                "boost_mode": "multiply",
+                "min_score": EXCLUDED_SCORE,
+            }
+        }
+
+    async def _similarities(
+        self, search: Search, vector: Sequence[float], factors: RankingFactors, holds: list[dict[str, Any]]
+    ) -> dict[str, float]:
+        """The meaning candidates and their kNN scores, a monotone image of the similarity (HYB-02)."""
+        if factors.semantic_candidates == 0 or factors.semantic_weight == 0:
+            return {}
+        nearest = VectorQuery(tuple(vector), factors.semantic_candidates, 1.0)
+        response = await self._documents.search_app_search(
+            query=None,
+            knn=es_clauses.knn(nearest, es_clauses.filter_(holds)),
+            sort=[{"_score": {"order": "desc"}}],
+            aggs={},
+            from_=0,
+            size=factors.semantic_candidates,
+            index=search.engine.index,
+        )
+        return {str(hit["_id"]): float(hit["_score"]) for hit in response["hits"]["hits"]}
+
+    async def _best_text_score(self, search: Search, text: dict[str, Any], holds: list[dict[str, Any]]) -> float:
+        """The highest text score of the query among the entities the filters allow; 0 when none matches (HYB-03)."""
+        response = await self._documents.search_app_search(
+            query=es_clauses.bool_(filter=holds, must=[text]),
+            sort=[{"_score": {"order": "desc"}}],
+            aggs={},
+            from_=0,
+            size=1,
+            index=search.engine.index,
+        )
+        hits = response["hits"]["hits"]
+        return float(hits[0]["_score"]) if hits else 0.0
 
     async def _pair_rows(
         self,

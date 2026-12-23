@@ -172,7 +172,8 @@ class ServerSettings(StoreAccessSettings):
     (ASU-07, DD-678)."""
 
     hybrid_vector_weight: float = Field(default=10.0, ge=0)
-    """What a hybrid search multiplies an entity's vector score by before adding its text score (SBM-03, DD-442)."""
+    """What 11.4's hybrid search multiplies an entity's vector score by before adding its text score (SBM-03,
+    DD-442). The search door's hybrid mode ranks by the tenant's factors instead (HYB-09, DD-1066)."""
 
     import_folder: Path | None = None
     """The one folder ``admin/importfile`` reads export ZIPs from; none refuses every file (IMS-06, DV-125)."""
