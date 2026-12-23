@@ -123,17 +123,15 @@ services:
             SCHEMA_REGISTRY_LISTENERS: "http://0.0.0.0:8081"
         healthcheck:
             # Tighter than the old dev-stack check (interval 30s): this stack
-            # starts per run, so up --wait rides the interval.
+            # starts per run, so up --wait rides the interval. The image ships
+            # no curl (dropped from the 8.4.1 rebuild), so python3 probes it:
+            # urlopen raises on a refused connection or a non-2xx answer.
             test:
                 [
                     "CMD",
-                    "curl",
-                    "--output",
-                    "/dev/null",
-                    "--silent",
-                    "--head",
-                    "--fail",
-                    "http://schema-registry:8081/subjects",
+                    "python3",
+                    "-c",
+                    "import urllib.request; urllib.request.urlopen('http://localhost:8081/subjects', timeout=5)",
                 ]
             interval: 10s
             timeout: 10s
