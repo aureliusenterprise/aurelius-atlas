@@ -40,6 +40,10 @@ Not in scope, with the increment that will:
 | ASV-09 | Without an embedding service configured, the two meaning modes answer 404 `AURELIUS-404-00-001`, and an embedder that cannot be reached or answers otherwise answers 503 `AURELIUS-503-00-001` (both SBM-06's codes). The keyword mode needs no embedding. The door's gate stays the same in every mode: `ENTITY_READ` (AVR-01), and the mode never changes which entities a request answers |
 | ASV-10 | No answer of Apache Atlas's API, no App Search answer, and no answer of 11.4's `POST /api/aurelius/v1/search/semantic` changes (AVR-12, SBM-08)                                                                                                                                                                                                                                              |
 
+> [!NOTE]
+> 16.9 replaces ASV-05 for the door's `hybrid` mode: see
+> [HYB-01 to HYB-08](../16-9-hybrid-ranking/spec.md). The rule above stays as written.
+
 ## Aurelius origin
 
 - ADR 064's door family (the modes were named there as the search door's, delivered by this
