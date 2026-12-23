@@ -1,3 +1,15 @@
+## 0.1.0-rc.17 (2026-12-23)
+
+### 🚀 Features
+
+- **mcp:** serve MCP endpoint at root ([#574](https://github.com/aureliusenterprise/aurelius-atlas/pull/574))
+- **mcp:** 21.7 an MCP client finds where to sign in ([#577](https://github.com/aureliusenterprise/aurelius-atlas/pull/577))
+- **mcp:** add OAuth protected-resource discovery ([#579](https://github.com/aureliusenterprise/aurelius-atlas/pull/579))
+
+### 🩹 Fixes
+
+- **keycloak:** keep kc.sh JVM defaults and size the heap to its use ([#576](https://github.com/aureliusenterprise/aurelius-atlas/pull/576))
+
 ## 0.1.0-rc.16 (2026-12-22)
 
 ### 🩹 Fixes
