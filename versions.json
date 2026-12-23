@@ -55,6 +55,11 @@
     "aliases": []
   },
   {
+    "version": "feat-21-8-mcp-tenant-roles",
+    "title": "feat-21-8-mcp-tenant-roles",
+    "aliases": []
+  },
+  {
     "version": "feat-21-7-mcp-oauth-discovery",
     "title": "feat-21-7-mcp-oauth-discovery",
     "aliases": []
