@@ -25,6 +25,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from aurelius_atlas_mcp.globals import LIVENESS_PATH, LOGGER
 from aurelius_atlas_mcp.relay import BEARER_STATE_KEY, CLAIMS_STATE_KEY
+from aurelius_atlas_mcp.tenancy import OFF, Tenancy, tenant_roles
 
 UNAUTHENTICATED = {"error": "unauthorized", "message": "a valid bearer token is required"}
 """The body of a refusal. It says nothing about which claim failed — a caller learns that
@@ -141,23 +142,36 @@ def token_roles(claims: dict, role_client: str) -> set[str]:
     return roles
 
 
-def may_write(claims: dict, role_client: str, write_role: str) -> bool:
-    """Whether the caller may run a write tool (MCP-11, MCP-28).
+def caller_roles(claims: dict, role_client: str, tenancy: Tenancy = OFF) -> frozenset[str]:
+    """The roles the gates read, as the server reads them (MCP-54, MCP-55).
+
+    With tenancy off, the token's realm and client roles (MCP-11, MCP-28); with it on, the tenant's
+    groups alone, where client and realm roles grant nothing (TEN-05, DD-1065).
+
+    :raises NoTenantError: with tenancy on, when the token names no tenant or several (MCP-57)
+    """
+    if tenancy.enabled:
+        return tenant_roles(claims, tenancy)
+    return frozenset(token_roles(claims, role_client))
+
+
+def may_write(claims: dict, role_client: str, write_role: str, tenancy: Tenancy = OFF) -> bool:
+    """Whether the caller may run a write tool (MCP-11, MCP-28, MCP-55).
 
     An empty ``write_role`` disables the gate — the development-only posture the shared
     library keeps (ADR 017), so the rule lives once.
     """
     if not write_role:
         return True
-    return write_role in token_roles(claims, role_client)
+    return write_role in caller_roles(claims, role_client, tenancy)
 
 
-def may_manage_type_aliases(claims: dict, role_client: str, alias_role: str) -> bool:
-    """Whether the caller may manage the tenant's type alias vocabulary (7.72, TAL-06).
+def may_manage_type_aliases(claims: dict, role_client: str, alias_role: str, tenancy: Tenancy = OFF) -> bool:
+    """Whether the caller may manage the tenant's type alias vocabulary (7.72, TAL-06, MCP-55).
 
     The server gates every alias route on ``atlas-aliases``, not ``atlas-write``. An
     empty role disables the gate, the same development-only posture as ``may_write``.
     """
     if not alias_role:
         return True
-    return alias_role in token_roles(claims, role_client)
+    return alias_role in caller_roles(claims, role_client, tenancy)

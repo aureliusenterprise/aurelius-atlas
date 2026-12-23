@@ -34,6 +34,7 @@ from aurelius_atlas_mcp.auth import BearerGate
 from aurelius_atlas_mcp.globals import LIVENESS_PATH, LIVENESS_STATUS, MCP_PATH, NAME
 from aurelius_atlas_mcp.relay import AtlasClients
 from aurelius_atlas_mcp.settings import McpSettings
+from aurelius_atlas_mcp.tenancy import TenancyReader
 from aurelius_atlas_mcp.tools import register_tools
 
 __all__ = ["create_app"]
@@ -78,6 +79,7 @@ def create_app(
         role_client=settings.write_role_client,
         write_role=settings.write_role,
         alias_role=settings.alias_role,
+        tenancy=TenancyReader(atlas_http),
     )
 
     @mcp.custom_route(LIVENESS_PATH, methods=["GET"])

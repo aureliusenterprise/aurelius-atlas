@@ -101,6 +101,11 @@ acting.
   it). A write tool must refuse before any upstream request (MCP-11). Type alias
   writes use `may_manage_type_aliases` with `alias_role` (default
   `atlas-aliases`, MCP-39).
+- With tenancy on, both gates read `caller_roles` from the tenant's groups
+  (`tenancy.py`, MCP-55, MCP-56), never client roles. Whether tenancy is on is
+  the server's answer to `GET /api/aurelius/v1/tenancy`, kept a minute
+  (`TenancyReader`, MCP-53, DD-1064); the MCP chart carries no tenancy switch.
+  `tenancy.py` mirrors the server's `tenancy.py` — change both together (DD-1065).
 - There is deliberately **no** service identity, OTLP ingest identity, client
   secret, or circuit breaker in this app (ADR 072, DV-208, DD-890). Do not add
   a mint here; upstreams see only the caller's bearer token.

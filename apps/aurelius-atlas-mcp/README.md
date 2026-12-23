@@ -17,6 +17,9 @@ signs with a service identity — so the catalogue sees the person behind the ag
 (MCP-03, [DV-208](../../docs/architecture/conversion/deviations.md)). A missing or
 bad token is refused before any tool runs (MCP-02). Entity write tools require
 `atlas-write` (MCP-11); type alias write tools require `atlas-aliases` (MCP-39).
+With tenancy on, those rights come from the groups of the caller's tenant in the
+token's `organization` claim, as the server reads them, and client roles grant
+nothing; the app asks the server whether tenancy is on (MCP-53..MCP-57).
 
 ## Surface
 

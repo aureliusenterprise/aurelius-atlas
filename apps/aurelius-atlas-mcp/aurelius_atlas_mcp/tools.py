@@ -30,6 +30,7 @@ from pydantic import Field
 from aurelius_atlas_mcp.auth import may_manage_type_aliases, may_write
 from aurelius_atlas_mcp.globals import LOGGER
 from aurelius_atlas_mcp.relay import AtlasClients, bearer_token, caller_claims, relay
+from aurelius_atlas_mcp.tenancy import OFF, Tenancy, TenancyReader
 
 DEFAULT_LIMIT = 10
 """The page a read answers when the caller names none: small enough for a context window."""
@@ -56,12 +57,14 @@ _SERVER_KINDS = {
 }
 
 
-def register_tools(  # noqa: C901, PLR0915 - the tool table: sixteen thin relays read as one surface
+def register_tools(  # noqa: C901, PLR0913, PLR0915 - the tool table: sixteen thin relays read as one surface
     mcp: FastMCP[Any],
     clients: AtlasClients,
+    *,
     role_client: str,
     write_role: str,
     alias_role: str = "atlas-aliases",
+    tenancy: TenancyReader | None = None,
 ) -> None:
     """Register every catalogue tool on the server (MCP-04).
 
@@ -70,22 +73,27 @@ def register_tools(  # noqa: C901, PLR0915 - the tool table: sixteen thin relays
     :param role_client: the client whose ``resource_access`` entry the write gate reads (MCP-28)
     :param write_role: the role a write tool requires (MCP-11)
     :param alias_role: the role a type alias write tool requires (7.72, TAL-06)
+    :param tenancy: the server's tenancy answer, read before a gate decides (MCP-53); None gates as tenancy off
     """
+
+    async def current_tenancy() -> Tenancy:
+        """Whether the server serves tenants, so the gates read rights as it does (MCP-53, MCP-55)."""
+        return OFF if tenancy is None else await tenancy.current()
 
     def atlas_client() -> AtlasClient:
         """The shared Atlas client, bound to the calling agent's token (MCP-03, DD-890)."""
         return clients.atlas.with_token(bearer_token)
 
-    def require_write(action: str) -> None:
-        """Refuse a write the caller may not run, before any upstream call (MCP-11)."""
-        if not may_write(caller_claims(), role_client, write_role):
+    async def require_write(action: str) -> None:
+        """Refuse a write the caller may not run, before any catalogue call (MCP-11, MCP-55)."""
+        if not may_write(caller_claims(), role_client, write_role, await current_tenancy()):
             LOGGER.info("Refused the write tool %s: the caller lacks %r", action, write_role)
             msg = f"the write role {write_role!r} is required to {action}"
             raise ToolError(msg)
 
-    def require_alias_write(action: str) -> None:
-        """Refuse a type alias write the caller may not run, before any upstream call (TAL-06)."""
-        if not may_manage_type_aliases(caller_claims(), role_client, alias_role):
+    async def require_alias_write(action: str) -> None:
+        """Refuse a type alias write the caller may not run, before any catalogue call (TAL-06, MCP-55)."""
+        if not may_manage_type_aliases(caller_claims(), role_client, alias_role, await current_tenancy()):
             LOGGER.info("Refused the type alias tool %s: the caller lacks %r", action, alias_role)
             msg = f"the type alias role {alias_role!r} is required to {action}"
             raise ToolError(msg)
@@ -217,7 +225,7 @@ def register_tools(  # noqa: C901, PLR0915 - the tool table: sixteen thin relays
         alias: Annotated[str, Field(description="The alias text to add.")],
     ) -> dict[str, Any]:
         """Add one alias to the tenant's vocabulary (7.72, TAL-03). Needs the alias role (TAL-06)."""
-        require_alias_write("create a type alias")
+        await require_alias_write("create a type alias")
         answer = await relay(atlas_client().type_aliases.create(type_name, alias))
         return {"aliases": [_alias(entry) for entry in answer.aliases]}
 
@@ -227,7 +235,7 @@ def register_tools(  # noqa: C901, PLR0915 - the tool table: sixteen thin relays
         alias: Annotated[str, Field(description="The new alias text.")],
     ) -> dict[str, Any]:
         """Rename one alias in the tenant's vocabulary (7.73, TAL-10). Needs the alias role (TAL-06)."""
-        require_alias_write("rename a type alias")
+        await require_alias_write("rename a type alias")
         answer = await relay(atlas_client().type_aliases.rename(guid, alias))
         return {"aliases": [_alias(entry) for entry in answer.aliases]}
 
@@ -236,7 +244,7 @@ def register_tools(  # noqa: C901, PLR0915 - the tool table: sixteen thin relays
         guid: Annotated[str, Field(description="The alias entry's GUID.")],
     ) -> dict[str, Any]:
         """Remove one alias from the tenant's vocabulary (7.72, TAL-05). Needs the alias role (TAL-06)."""
-        require_alias_write("delete a type alias")
+        await require_alias_write("delete a type alias")
         await relay(atlas_client().type_aliases.delete(guid))
         return {"guid": guid, "deleted": True}
 
@@ -270,7 +278,7 @@ def register_tools(  # noqa: C901, PLR0915 - the tool table: sixteen thin relays
         ],
     ) -> dict[str, Any]:
         """Create or update an entity, as the caller (MCP-10). Needs the write role (MCP-11)."""
-        require_write("save an entity")
+        await require_write("save an entity")
         body = AtlasEntityWithExtInfo.model_validate(entity)
         answer = await relay(atlas_client().entity.create_or_update(body))
         return answer.to_json()
@@ -283,7 +291,7 @@ def register_tools(  # noqa: C901, PLR0915 - the tool table: sixteen thin relays
         ],
     ) -> dict[str, Any]:
         """Add classifications to an entity (MCP-10). Needs the write role (MCP-11)."""
-        require_write("add classifications")
+        await require_write("add classifications")
         bodies = [AtlasClassification.model_validate(item) for item in classifications]
         await relay(atlas_client().entity.add_classifications(guid, bodies))
         return {"guid": guid, "added": [str(b.type_name) for b in bodies]}
@@ -294,7 +302,7 @@ def register_tools(  # noqa: C901, PLR0915 - the tool table: sixteen thin relays
         name: Annotated[str, Field(description="The classification's type name.")],
     ) -> dict[str, Any]:
         """Remove one classification from an entity (MCP-10). Needs the write role (MCP-11)."""
-        require_write("remove a classification")
+        await require_write("remove a classification")
         await relay(atlas_client().entity.delete_classification(guid, name))
         return {"guid": guid, "removed": name}
 
@@ -306,7 +314,7 @@ def register_tools(  # noqa: C901, PLR0915 - the tool table: sixteen thin relays
         ] = False,
     ) -> dict[str, Any]:
         """Delete an entity and what it owns (MCP-10). Needs the write role (MCP-11)."""
-        require_write("delete an entity")
+        await require_write("delete an entity")
         answer = await relay(atlas_client().entity.delete_by_guid(guid, delete_type=DeleteType.HARD if hard else None))
         return answer.to_json()
 

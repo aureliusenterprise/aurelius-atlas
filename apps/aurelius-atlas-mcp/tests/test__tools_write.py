@@ -202,7 +202,7 @@ async def test__a_type_alias_write_without_the_alias_role_is_refused(reader: Any
             await call_tool(session, "rename_type_alias", {"guid": "g-1", "alias": "Kafka Stream"})
         with pytest.raises(ToolError, match="atlas-aliases"):
             await call_tool(session, "delete_type_alias", {"guid": "g-1"})
-    assert upstream.requests == []
+    assert upstream.catalogue_calls() == []
 
 
 @pytest.mark.covers("aurelius_atlas_mcp.auth.may_manage_type_aliases", rules=["MCP-39"])
@@ -225,7 +225,7 @@ async def test__a_write_without_the_role_is_refused_with_no_upstream_call(reader
             await call_tool(session, "save_entity", {"entity": ENTITY_BODY})
         with pytest.raises(ToolError, match="atlas-write"):
             await call_tool(session, "delete_entity", {"guid": "guid-1"})
-    assert upstream.requests == []
+    assert upstream.catalogue_calls() == []
 
 
 @pytest.mark.covers("aurelius_atlas_mcp.auth.token_roles", rules=["MCP-11", "MCP-03"])
