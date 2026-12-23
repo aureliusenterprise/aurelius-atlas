@@ -10,7 +10,7 @@ from fastapi import APIRouter, Request
 
 from aurelius_atlas_server.authorization import AtlasPrivilege, is_access_allowed
 from aurelius_atlas_server.bodies import Body
-from aurelius_atlas_server.deps import Authorizer, Settings, StoreSet
+from aurelius_atlas_server.deps import Authorizer, StoreSet
 from aurelius_atlas_server.embedding import embed_query, query_embedder
 from aurelius_atlas_server.errors import AtlasError, AtlasErrorCode
 from aurelius_atlas_server.models import ViewSearchAnswer, ViewSearchRequest
@@ -24,9 +24,7 @@ VIEW_SEARCH_BODY = request_body(ViewSearchRequest, required=False, description="
 
 
 @VIEW_SEARCH.post("/search", responses=VIEW_SEARCH_RESULT, **VIEW_SEARCH_BODY)
-async def search(
-    request: Request, body: Body, found: StoreSet, settings: Settings, authorized: Authorizer
-) -> dict[str, object]:
+async def search(request: Request, body: Body, found: StoreSet, authorized: Authorizer) -> dict[str, object]:
     """The view door's search: cards, facet counts and a total over every active entity (AVR-08).
 
     In a meaning mode the query is embedded first, so a server with embedding off answers 404 before the
@@ -43,13 +41,14 @@ async def search(
         if isinstance(query, str) and query.strip():
             vector = await embed_query(embedder, query)
     await found.typedef_store.refresh()  # the cards name attributes through the registry (ERD-10, TSS-06)
+    # A hybrid search ranks by the tenant's factors (HYB-04, RNK-01); the other modes need none.
+    ranking = await found.search_ranking.factors() if mode == "hybrid" else None
     # An empty body asks for everything, as App Search's engine reads one (ASE-04); the door's own
     # refusals answer VIEW_REFUSED through the error handler (AVR-13).
-    weight = settings.hybrid_vector_weight if mode == "hybrid" else 1.0
     # The store fills each card's propagated tags with one batched read of the page (VDR-12, DD-836).
     type_aliases = (
         await found.type_aliases.cached() if is_access_allowed(authorized, AtlasPrivilege.TYPE_ALIAS_READ) else None
     )
     return await ViewSearchEngine(
         found.documents, found.registry, found.entity_store, type_aliases=type_aliases
-    ).search({} if body is None else body, vector=vector, weight=weight)
+    ).search({} if body is None else body, vector=vector, ranking=ranking)

@@ -1,4 +1,4 @@
-"""The semantic door through the server (ASV-01, ASV-03, ASV-05, ASV-09), on the fake store with a mock embedder.
+"""The semantic door through the server (ASV-01, ASV-03, ASV-09, HYB-04), on the fake store with a mock embedder.
 
 The door's three modes over HTTP: the mock embedder answers each query's embedding, so the nearest are known
 (DD-598 — the route's errors and loop live here, the real kNN in the core's e2e). The worker polls rarely, so
@@ -23,6 +23,7 @@ from test__aurelius_atlas_server_search_by_meaning import Embedder
 
 R = "aurelius_atlas_server.routes.view_search"
 SEARCH = "/api/aurelius/v1/search"
+RANKING = "/api/aurelius/v1/search/ranking"
 TYPES = "/api/atlas/v2/types/typedefs"
 VECTORS = {"orders": [1.0, 0.0], "order lines": [0.8, 0.2], "customers": [0.0, 1.0]}
 DATASET = {
@@ -102,16 +103,29 @@ async def test__the_semantic_mode_answers_the_nearest(searching: tuple[httpx.Asy
     assert guides(across.json()) == [by_name["customers"]]
 
 
-@pytest.mark.covers(f"{R}.search", rules=["ASV-05"])
-async def test__the_hybrid_mode_scores_text_and_similarity_together(
+@pytest.mark.covers(f"{R}.search", rules=["HYB-04", "HYB-05", "RNK-07"])
+async def test__the_hybrid_mode_ranks_by_the_tenant_factors(
     searching: tuple[httpx.AsyncClient, dict[str, str]],
 ) -> None:
-    """A worded entity no nearer comes first when the text outweighs the similarity (ASV-05, DD-442)."""
-    client, by_name = searching  # the configured weight of 10 turns the order of the [0.8, 0.2] and the word hit
+    """HYB-04: the word match comes first with the defaults; the tenant's stored factors rank the next search."""
+    client, by_name = searching
 
     answer = (await client.post(SEARCH, json={"query": "customers", "mode": "hybrid", "limit": 3})).json()
-    assert guides(answer)[0] == by_name["customers"]  # [0, 1] scores no similarity to [0.5, 0.5] but holds the word
-    assert answer["total"] == 3  # the text's matches and the nearest, together
+    assert guides(answer)[0] == by_name["customers"]  # the word and the exact name outweigh every neighbour
+    assert answer["total"] == 2  # the word match and the nearer candidate: the farthest rescales to 0 (HYB-02)
+
+    words_only = {
+        "tierMultipliers": {"1": 1.0, "2": 0.7, "3": 0.4, "4": 0.1},
+        "textWeight": 1.0,
+        "exactNameBonus": 1.0,
+        "semanticWeight": 0.6,
+        "semanticCandidates": 0,
+        "semanticMinimum": 0.5,
+    }
+    assert (await client.put(RANKING, json=words_only)).status_code == 200
+    tuned = (await client.post(SEARCH, json={"query": "customers", "mode": "hybrid", "limit": 3})).json()
+    assert guides(tuned) == [by_name["customers"]]  # no meaning candidates: the word match alone (HYB-05)
+    assert tuned["total"] == 1
 
 
 @pytest.mark.covers(f"{R}.search", rules=["ASV-09"])

@@ -20,6 +20,7 @@ from aurelius_atlas_core.entity_change_notifier import EntityChangeNotifier
 from aurelius_atlas_core.entity_store import EntityStore
 from aurelius_atlas_core.index_setup import GOV_QUALITY, INDEX_PREFIX, LinkedKind
 from aurelius_atlas_core.model_loader import ModelLoader
+from aurelius_atlas_core.search_ranking import SEARCH_RANKING_SUFFIX, SearchRankingStore
 from aurelius_atlas_core.task_management import TaskManagement
 from aurelius_atlas_core.type_alias_store import TYPE_ALIASES_SUFFIX, TypeAliasStore
 from aurelius_atlas_core.typedef_audit_listener import BufferedTypeDefAuditListener
@@ -58,6 +59,7 @@ STORE_SUFFIXES = (
     "entity-audits",
     "typedefs",
     TYPE_ALIASES_SUFFIX,
+    SEARCH_RANKING_SUFFIX,
 )
 """The alias of each index a store set opens, after its prefix; removal deletes what is behind them (DD-574)."""
 
@@ -79,6 +81,8 @@ class TenantStores:
     entity_audits: ElasticsearchEntityAuditRepository
     typedef_store: TypedefStore
     type_aliases: TypeAliasStore
+    search_ranking: SearchRankingStore
+    """The tenant's ranking factors for a hybrid search (RNK-01)."""
     task_management: TaskManagement
     admin_audits: AtlasAuditService
     notifier: EntityChangeNotifier
@@ -129,6 +133,8 @@ async def open_stores(
     await typedef_store.load()
     type_aliases = TypeAliasStore(client, f"{prefix}-{TYPE_ALIASES_SUFFIX}", registry)
     await type_aliases.prepare()
+    search_ranking = SearchRankingStore(client, f"{prefix}-{SEARCH_RANKING_SUFFIX}")
+    await search_ranking.prepare()
     admin_audits = AtlasAuditService(entity_store)
     await load_models(typedef_store, admin_audits, models_dirs)
     await entity_store.recover()
@@ -141,6 +147,7 @@ async def open_stores(
         entity_audits=entity_audits,
         typedef_store=typedef_store,
         type_aliases=type_aliases,
+        search_ranking=search_ranking,
         task_management=TaskManagement(entity_store, notifier=notifier, audits=entity_audits),
         admin_audits=admin_audits,
         notifier=notifier,

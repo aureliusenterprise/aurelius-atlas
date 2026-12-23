@@ -34,7 +34,7 @@ ROLE_PRIVILEGES: dict[str, frozenset[AtlasPrivilege]] = {
     ),
     "atlas-types": frozenset({P.TYPE_CREATE, P.TYPE_UPDATE, P.TYPE_DELETE, P.TYPE_READ}),
     # atlas-types changes every kind except classification definitions: those need atlas-classifications (CLD-14).
-    "atlas-admin": frozenset({P.ADMIN_EXPORT, P.ADMIN_IMPORT, P.ADMIN_PURGE, P.ADMIN_AUDITS}),
+    "atlas-admin": frozenset({P.ADMIN_EXPORT, P.ADMIN_IMPORT, P.ADMIN_PURGE, P.ADMIN_AUDITS, P.SEARCH_RANKING_MANAGE}),
     "atlas-classifications": frozenset(
         {P.CLASSIFICATION_DEF_CREATE, P.CLASSIFICATION_DEF_UPDATE, P.CLASSIFICATION_DEF_DELETE, P.TYPE_READ}
     ),

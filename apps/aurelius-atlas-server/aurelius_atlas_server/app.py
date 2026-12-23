@@ -45,6 +45,7 @@ from aurelius_atlas_server.routes import (
     QUALITY,
     RELATIONSHIP,
     SEARCH_BY_MEANING,
+    SEARCH_RANKING,
     TENANCY,
     TYPE_ALIASES,
     TYPES,
@@ -83,6 +84,7 @@ ROUTERS = (
     VIEW_RULE,
     VIEW_TYPES,
     TENANCY,
+    SEARCH_RANKING,
     TYPE_ALIASES,
 )
 """Every router the server mounts, in mounting order: the routes it serves and its published spec names (OAS-01)."""

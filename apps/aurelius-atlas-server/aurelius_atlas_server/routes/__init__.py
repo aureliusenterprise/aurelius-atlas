@@ -8,6 +8,7 @@ from aurelius_atlas_server.routes.login import LOGIN
 from aurelius_atlas_server.routes.quality import QUALITY
 from aurelius_atlas_server.routes.relationship import RELATIONSHIP
 from aurelius_atlas_server.routes.search_by_meaning import SEARCH_BY_MEANING
+from aurelius_atlas_server.routes.search_ranking import SEARCH_RANKING
 from aurelius_atlas_server.routes.tenancy import TENANCY
 from aurelius_atlas_server.routes.type_aliases import TYPE_ALIASES
 from aurelius_atlas_server.routes.types import TYPES
@@ -27,6 +28,7 @@ __all__ = [
     "QUALITY",
     "RELATIONSHIP",
     "SEARCH_BY_MEANING",
+    "SEARCH_RANKING",
     "TENANCY",
     "TYPES",
     "TYPE_ALIASES",
