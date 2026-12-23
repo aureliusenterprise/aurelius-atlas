@@ -1978,6 +1978,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#search-ranking" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Search ranking
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#type-aliases" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -7899,6 +7910,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#search-ranking" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Search ranking
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#type-aliases" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8992,6 +9014,33 @@ define the behaviour, and the Java method names point to the Apache Atlas 2.4.0 
 <td>GET</td>
 <td><code>/api/aurelius/v1/tenancy/dashboards</code></td>
 <td>The signed-in user's link to their tenant's catalogue dashboard, for its stewards, administrators and the operators its trust made members (TDL-06, TDL-07).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="search-ranking">Search ranking<a class="headerlink" href="#search-ranking" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/api/aurelius/v1/search/ranking</code></td>
+<td>The tenant's ranking factors, read fresh from its index (RNK-03, RNK-06).</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/api/aurelius/v1/search/ranking</code></td>
+<td>Store the tenant's whole set of factors (RNK-04, RNK-06).</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/aurelius/v1/search/ranking</code></td>
+<td>Remove the tenant's factors, so it ranks with the defaults again (RNK-05, RNK-06).</td>
 </tr>
 </tbody>
 </table>

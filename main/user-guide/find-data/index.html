@@ -7914,6 +7914,16 @@ match only as whole words.</p>
 server has no meaning index, choosing Meaning or Both shows the alert "Search by meaning is not
 available on this server" and returns you to Words. The setting stays on Words, so the alert shows
 once.</p>
+<p>Both lists every record your words match, plus the records closest in meaning, and the filter counts
+cover all of them. The list puts these first:</p>
+<ul>
+<li>A record whose name equals your search comes before records that only mention the words.</li>
+<li>Datasets and data entities rank above data attributes and fields. Those rank above processes and the
+  other kinds. Data quality rules come last, so you can still find them.</li>
+<li>A type name alone matches nothing in Both: search <code>m4i_field</code> in Words to list every field.</li>
+</ul>
+<p>Your administrator can tune how much each kind of record and the meaning count for your tenant, on the
+admin panel's Search ranking tab.</p>
 <h2 id="what-a-result-card-states">What a result card states<a class="headerlink" href="#what-a-result-card-states" title="Permanent link">&para;</a></h2>
 <p>The search below lists the sample dataset and the fields under it. Look at the filter column on the left
 and at one card. It carries the type badge, a quality row, and a people row.</p>

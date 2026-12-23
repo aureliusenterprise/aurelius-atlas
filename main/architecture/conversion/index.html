@@ -9611,6 +9611,20 @@ checks a PR must pass:</p>
 <td>in review</td>
 </tr>
 <tr>
+<td>16.9a</td>
+<td>A hybrid search ranks by the tenant's factors</td>
+<td>The search door's hybrid mode scores every word match and the meaning candidates on one scale: normalized text score plus an exact name bonus, balanced with a rescaled meaning score, multiplied by the type tier's factor; total and facets count every answered entity; each tenant's factors live in its own index behind <code>GET</code>/<code>PUT</code>/<code>DELETE /api/aurelius/v1/search/ranking</code> for <code>atlas-admin</code> (HYB-01..09, RNK-01..07, DD-1066..1070)</td>
+<td>–</td>
+<td>in progress</td>
+</tr>
+<tr>
+<td>16.9b</td>
+<td>The admin menu's Search ranking tab</td>
+<td>A new admin tab lets the tenant's administrator see each tier's types and tune the tier multipliers and the balance with meaning, against the defaults, with save, reset and discard (RKW-01..09)</td>
+<td>–</td>
+<td>in progress</td>
+</tr>
+<tr>
 <td>17.1</td>
 <td>Infrastructure components at the root</td>
 <td>The Elasticsearch, Keycloak and observability slices move from <code>dev/</code> to <code>infra/</code> with their project, compose and network names; the standalone stack extends their services instead of owning copies (IRT, DD-667..672, ADR 066)</td>

@@ -115,6 +115,10 @@ which keeps every tenant's organization in step. Its existing administrators are
 
 The tenant's Type aliases tab, on the admin panel page that the Admin link in the account menu opens. It lists the aliases the tenant curates by base type, adds an alias for a base type, renames one, and removes one. The entity editor's Type alias field offers the aliases for the entity's base type as suggestions. An entity's current alias stays valid even when it is not in the vocabulary. Members of the tenant's group `atlas-aliases` can manage the vocabulary. A person added with the role `atlas` is in the group. To let someone else manage aliases, add them to the tenant's `atlas-aliases` group in Keycloak's admin console, under the tenant's organization. They see the tab at their next sign-in.
 
+## Who tunes the search ranking
+
+The tenant's Search ranking tab, on the admin panel page, sets how a search by Both orders its results. Each kind of record has a multiplier, and the tab names each kind by its types: "Data Entity, Dataset" rank highest by default and "Data Quality, Gov. Quality, Quality Score" lowest. Other fields weigh a word match against closeness in meaning. Each field shows its default. **Save** stores the whole set, and searches use it within 30 seconds. **Reset to defaults** removes the tenant's own set. Members of the tenant's group `atlas-admin` can tune the ranking. A person added with the role `atlas` is in the group. To let someone else tune it, add them to the tenant's `atlas-admin` group in Keycloak's admin console, under the tenant's organization.
+
 ## Remove a tenant
 
 ```

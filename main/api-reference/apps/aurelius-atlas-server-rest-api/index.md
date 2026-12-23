@@ -246,6 +246,14 @@ Each operation description starts with its first paragraph. The rule ids point t
 | GET | `/api/aurelius/v1/tenancy` | Whether tenancy is on, with the operator organization and role when it is (TNW-01). No sign-in. |
 | GET | `/api/aurelius/v1/tenancy/dashboards` | The signed-in user's link to their tenant's catalogue dashboard, for its stewards, administrators and the operators its trust made members (TDL-06, TDL-07). |
 
+### Search ranking
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| GET | `/api/aurelius/v1/search/ranking` | The tenant's ranking factors, read fresh from its index (RNK-03, RNK-06). |
+| PUT | `/api/aurelius/v1/search/ranking` | Store the tenant's whole set of factors (RNK-04, RNK-06). |
+| DELETE | `/api/aurelius/v1/search/ranking` | Remove the tenant's factors, so it ranks with the defaults again (RNK-05, RNK-06). |
+
 ### Type aliases
 
 | Method | Path | What it does |

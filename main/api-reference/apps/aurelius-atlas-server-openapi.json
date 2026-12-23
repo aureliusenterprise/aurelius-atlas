@@ -7298,6 +7298,72 @@
                 "title": "QuickSearchParameters",
                 "type": "object"
             },
+            "RankingAnswer": {
+                "description": "The tenant's factors, the defaults, and each tier's types (RNK-03).",
+                "properties": {
+                    "defaults": {
+                        "$ref": "#/components/schemas/RankingFactorsShape"
+                    },
+                    "factors": {
+                        "$ref": "#/components/schemas/RankingFactorsShape"
+                    },
+                    "tiers": {
+                        "additionalProperties": {
+                            "items": {
+                                "type": "string"
+                            },
+                            "type": "array"
+                        },
+                        "title": "Tiers",
+                        "type": "object"
+                    }
+                },
+                "required": ["factors", "defaults", "tiers"],
+                "title": "RankingAnswer",
+                "type": "object"
+            },
+            "RankingFactorsShape": {
+                "description": "The ranking factors, as the routes take and answer them (RNK-02).",
+                "properties": {
+                    "exactNameBonus": {
+                        "title": "Exactnamebonus",
+                        "type": "number"
+                    },
+                    "semanticCandidates": {
+                        "title": "Semanticcandidates",
+                        "type": "integer"
+                    },
+                    "semanticMinimum": {
+                        "title": "Semanticminimum",
+                        "type": "number"
+                    },
+                    "semanticWeight": {
+                        "title": "Semanticweight",
+                        "type": "number"
+                    },
+                    "textWeight": {
+                        "title": "Textweight",
+                        "type": "number"
+                    },
+                    "tierMultipliers": {
+                        "additionalProperties": {
+                            "type": "number"
+                        },
+                        "title": "Tiermultipliers",
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "tierMultipliers",
+                    "textWeight",
+                    "exactNameBonus",
+                    "semanticWeight",
+                    "semanticCandidates",
+                    "semanticMinimum"
+                ],
+                "title": "RankingFactorsShape",
+                "type": "object"
+            },
             "RelatedCategories": {
                 "additionalProperties": {
                     "items": {
@@ -13859,6 +13925,82 @@
                 },
                 "summary": "Search",
                 "tags": ["View family"]
+            }
+        },
+        "/api/aurelius/v1/search/ranking": {
+            "delete": {
+                "description": "Remove the tenant's factors, so it ranks with the defaults again (RNK-05, RNK-06).",
+                "operationId": "delete_ranking_api_aurelius_v1_search_ranking_delete",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            },
+                            "application/json; charset=UTF-8": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RankingAnswer"
+                                }
+                            }
+                        },
+                        "description": "The tenant's ranking factors, the defaults and tiers."
+                    }
+                },
+                "summary": "Delete Ranking",
+                "tags": ["Search ranking"]
+            },
+            "get": {
+                "description": "The tenant's ranking factors, read fresh from its index (RNK-03, RNK-06).",
+                "operationId": "get_ranking_api_aurelius_v1_search_ranking_get",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            },
+                            "application/json; charset=UTF-8": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RankingAnswer"
+                                }
+                            }
+                        },
+                        "description": "The tenant's ranking factors, the defaults and tiers."
+                    }
+                },
+                "summary": "Get Ranking",
+                "tags": ["Search ranking"]
+            },
+            "put": {
+                "description": "Store the tenant's whole set of factors (RNK-04, RNK-06).\n\nRaises:\n    AtlasError: ``RANKING_REFUSED``, one message per problem, for a missing, unknown or out-of-bounds\n        factor; ``UNAUTHORIZED_ACCESS`` without ``SEARCH_RANKING_MANAGE``.",
+                "operationId": "put_ranking_api_aurelius_v1_search_ranking_put",
+                "requestBody": {
+                    "content": {
+                        "application/json; charset=UTF-8": {
+                            "description": "The whole set of factors to rank with.",
+                            "schema": {
+                                "$ref": "#/components/schemas/RankingFactorsShape"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            },
+                            "application/json; charset=UTF-8": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RankingAnswer"
+                                }
+                            }
+                        },
+                        "description": "The tenant's ranking factors, the defaults and tiers."
+                    }
+                },
+                "summary": "Put Ranking",
+                "tags": ["Search ranking"]
             }
         },
         "/api/aurelius/v1/search/semantic": {

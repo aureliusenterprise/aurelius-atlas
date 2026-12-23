@@ -1255,7 +1255,7 @@ Deploy the image built from the provided Dockerfile. It listens on port 21000 an
 > hybrid_vector_weight: float = 10.0
 > ```
 >
-> What a hybrid search multiplies an entity's vector score by before adding its text score (SBM-03, DD-442).
+> What 11.4's hybrid search multiplies an entity's vector score by before adding its text score (SBM-03, DD-442). The search door's hybrid mode ranks by the tenant's factors instead (HYB-09, DD-1066).
 >
 > ### import\_folder
 >
@@ -1725,6 +1725,7 @@ ROUTERS = (
     VIEW_RULE,
     VIEW_TYPES,
     TENANCY,
+    SEARCH_RANKING,
     TYPE_ALIASES,
 )
 ```
