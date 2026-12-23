@@ -4,6 +4,7 @@
 
 - [Change Data](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/change-data/index.md>)
 - [Check Data Quality](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/check-data-quality/index.md>)
+- [Connect Claude to Aurelius Atlas](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/connect-claude/index.md>)
 - [Deploy to AKS](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/deployment-aks/index.md>)
 - [Deploy to Kubernetes](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/deployment/index.md>)
 - [Find Data](<https://aureliusenterprise.github.io/aurelius-atlas/main/user-guide/find-data/index.md>)
