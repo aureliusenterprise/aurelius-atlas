@@ -37,42 +37,48 @@ Every part is a factor the tenant tunes (RNK-02), and no number of places is kep
   `semanticWeight` bound what such an entity can reach.
 - 11.6's cut-off on the raw similarity can later narrow the candidates.
 
-## DD-1067 — Three requests: the candidates, the best text score, then one scored query
+## DD-1067 — Three requests: the candidates, the best text score, one query of native clauses
 
 - **Status:** proposed
 - **Date:** 2026-12-23
 - **Relates to:** HYB-02 to HYB-08
 
 1. A kNN search with the door's holds and the request's filters, `k` set to `semanticCandidates`. It
-   answers the guids and their similarities only (`_source: false`). Skipped when `semanticCandidates` or
-   `semanticWeight` is 0.
-2. The keyword text clause alone, with the same holds and filters, at `size: 1` and `_source: false`. Its
-   `max_score` is the best text score. Skipped when `textWeight` is 0.
-3. One search of the entity index, with `filter` holding the holds and filters. The query is a
-   `script_score` over a `bool` with two `should` clauses: the keyword text clause (AVR-04, AVR-15, without
-   the type fields, HYB-07), and an `ids` clause, at boost 0, over the candidates whose meaning score
-   reaches `semanticMinimum`. The aggregations ride this query, so the facets count every answered entity
-   (HYB-06). Paging is Elasticsearch's own `from` and `size` (HYB-08), sorted by `_score` and then `guid`.
+   answers the guids and their kNN scores, `(1 + cosine) / 2`, a monotone image of the similarity, so the
+   rescale of HYB-02 gives the same meaning scores. Skipped when `semanticCandidates` or `semanticWeight` is 0.
+2. The keyword text clause alone, with the same holds and filters, at `size: 1`. Its first hit's score is
+   the best text score. Skipped when `textWeight` is 0.
+3. One search of the entity index. It is a `function_score` over a `bool`:
 
-    The script computes HYB-04 from these inputs:
+    - `filter`: the holds, the filters, and a `should` of the text clause and an `ids` clause over the
+      candidates whose meaning score reaches `semanticMinimum`. Which entities are answered is decided
+      here, and a filter adds nothing to the score.
+    - `should`: the text clause boosted by `textWeight / best text score`; a `constant_score` over a
+      case-insensitive `term` on each name path, boosted by `textWeight × exactNameBonus`; and one
+      `constant_score` per candidate, boosted by `semanticWeight × meaning score`. Elasticsearch adds the
+      scores of a `bool`'s matching `should` clauses, which gives HYB-04's sum.
+    - The `function_score` holds one function per tier: a `terms` filter on the tier's types, weighted by the
+      tier's multiplier, with `score_mode: first` and `boost_mode: multiply`. Its `min_score` leaves out an
+      entity that scores 0 (HYB-05) from the hits, the total and the aggregations alike.
 
-    - `_score`, the text score;
-    - the best text score;
-    - a parameter map of type name to multiplier, built from the registry and the tier table;
-    - the name keyword values (a parameter list of the name paths) compared with the lower-cased query;
-    - a parameter map of guid to meaning score;
-    - the factors.
+    The aggregations ride this query, so the facets count every answered entity (HYB-06). Paging is
+    Elasticsearch's own `from` and `size` (HYB-08), sorted by `_score` and then `guid`.
 
-    Its `min_score` leaves out an entity whose score is 0 (HYB-05).
+**Alternatives.**
 
-**Alternatives.** Merging and paging the answers in Python: the facets would then need yet another request
-over the union, and paging would need every word match in memory.
+- A Painless `script_score`, the first draft of this record. It is one formula in one place, but the door's
+  unit tests run on the in-memory fake client, which cannot run Painless. A script would leave the ranking
+  tested only on a live Elasticsearch. The query above uses clauses the fake can model, and the e2e suite
+  proves the same query on a real Elasticsearch.
+- Merging and paging the answers in Python: the facets would then need yet another request over the union,
+  and paging would need every word match in memory.
 
 **Consequences.**
 
 - Two more Elasticsearch requests per hybrid search, both small: a kNN of at most 200, and one hit.
-- The script reads doc values only. Every name and type field is a keyword with doc values (the
-  `search.keyword.*` template).
+- A query of up to 200 `constant_score` clauses, well under Elasticsearch's clause limit.
+- The fake client learns `constant_score`, `function_score` (filter weights, `first`, `multiply`,
+  `min_score`), the `boost` of `bool` and `simple_query_string`, and a case-insensitive `term`.
 
 ## DD-1068 — The tiers are a table in the core library; their multipliers are the tenant's
 
