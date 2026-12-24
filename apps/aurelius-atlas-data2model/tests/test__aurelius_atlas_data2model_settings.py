@@ -1,11 +1,12 @@
-"""Unit tests for the app's settings (DTM-10, DD-197)."""
+"""Unit tests for the app's settings (DTM-10, DTM-16, DTM-17, DD-197)."""
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
-from aurelius_atlas_data2model.settings import DEFAULT_PORT, Data2ModelSettings
+from aurelius_atlas_data2model.settings import DEFAULT_PORT, RESOURCE_URLS_ERROR, Data2ModelSettings
 from pydantic import ValidationError
 
 
@@ -60,3 +61,50 @@ def test__no_tls_means_plain_http(environment: pytest.MonkeyPatch) -> None:
     """With no certificate configured, tls is None."""
     _ = environment  # The issuer URL it sets: the only required setting.
     assert Data2ModelSettings().tls is None  # pyright: ignore[reportCallIssue]
+
+
+@pytest.mark.covers("aurelius_atlas_data2model.settings.Data2ModelSettings.resources", rules=["DTM-16"])
+def test__resource_urls_default_to_empty_and_preserve_the_fallback_order(
+    environment: pytest.MonkeyPatch,
+) -> None:
+    """The default and an explicit empty list disable discovery; a valid list keeps its order (DTM-16)."""
+    assert Data2ModelSettings().resources == ()  # pyright: ignore[reportCallIssue] - read from the environment
+    environment.setenv("AURELIUS_ATLAS_DATA2MODEL_RESOURCE_URLS", "[]")
+    assert Data2ModelSettings().resources == ()  # pyright: ignore[reportCallIssue] - read from the environment
+
+    environment.setenv(
+        "AURELIUS_ATLAS_DATA2MODEL_RESOURCE_URLS",
+        '["https://data2model.example.com/api", "https://localhost:21010/"]',
+    )
+    settings = Data2ModelSettings()  # pyright: ignore[reportCallIssue] - read from the environment
+    assert settings.resources == ("https://data2model.example.com/api", "https://localhost:21010/")
+    assert settings.resources[0] == "https://data2model.example.com/api"
+    assert settings.resources[1] == "https://localhost:21010/"
+
+
+@pytest.mark.covers("aurelius_atlas_data2model.settings.Data2ModelSettings.resources", rules=["DTM-16"])
+@pytest.mark.parametrize(
+    "resource_urls",
+    [
+        '["http://data2model.example.com/api"]',
+        '["https://user@data2model.example.com/api"]',
+        '["https://user:secret@data2model.example.com/api"]',
+        '["https://data2model.example.com/api?version=1"]',
+        '["https://data2model.example.com/api#fragment"]',
+        '["https://EXAMPLE.com/api", "https://example.com/other"]',
+    ],
+)
+def test__resource_urls_reject_invalid_values(environment: pytest.MonkeyPatch, resource_urls: str) -> None:
+    """Invalid schemes, userinfo, queries, fragments and duplicate hosts name the setting (DTM-16)."""
+    environment.setenv("AURELIUS_ATLAS_DATA2MODEL_RESOURCE_URLS", resource_urls)
+    with pytest.raises(ValidationError, match=re.escape(RESOURCE_URLS_ERROR)):
+        Data2ModelSettings()  # pyright: ignore[reportCallIssue] - read from the environment
+
+
+@pytest.mark.covers("aurelius_atlas_data2model.settings.Data2ModelSettings.issuer", rules=["DTM-17"])
+def test__the_issuer_is_the_realm_the_verifier_accepts(environment: pytest.MonkeyPatch) -> None:
+    """The one authorization server is the issuer root joined with the realm (DTM-17)."""
+    environment.setenv("AURELIUS_ATLAS_DATA2MODEL_AUTH_SERVER_URL", "https://keycloak.test/")
+    environment.setenv("AURELIUS_ATLAS_DATA2MODEL_AUTH_REALM", "aurelius-atlas")
+
+    assert Data2ModelSettings().issuer == "https://keycloak.test/realms/aurelius-atlas"  # pyright: ignore[reportCallIssue]
