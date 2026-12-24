@@ -54,7 +54,7 @@ def _commands(script: str) -> str:
     return "\n".join(line for line in script.splitlines() if not line.lstrip().startswith("#"))
 
 
-@pytest.mark.covers(rules=["SPC-02", "SPC-05"])
+@pytest.mark.covers(rules=["SPC-02", "SPC-05", "LM-21"])
 def test__every_app_dials_localhost(services: dict[str, Any]) -> None:
     """Keycloak's hostname, every issuer URL and token URL the stack hands an app, and the sample
     import's URLs carry the literal host the stack serves (SPC-02, DD-694). No piece carries a host
@@ -94,6 +94,10 @@ def test__every_app_dials_localhost(services: dict[str, Any]) -> None:
     lineage = services["aurelius-atlas-lineage-model"]["environment"]
     assert lineage["AURELIUS_ATLAS_LINEAGE_MODEL_ATLAS_BASE_URL"] == "https://localhost:21000"
     assert lineage["AURELIUS_ATLAS_LINEAGE_MODEL_DATA2MODEL_URL"] == "https://localhost:21001"
+    # The public resource is also the stack's literal localhost address (LM-21).
+    resource_urls = lineage["AURELIUS_ATLAS_LINEAGE_MODEL_RESOURCE_URLS"]
+    assert resource_urls == '["https://localhost:9000/lineage-model"]'
+    assert json.loads(resource_urls) == ["https://localhost:9000/lineage-model"]
     validator = services["aurelius-atlas-validate-entity"]["environment"]
     assert validator["AURELIUS_ATLAS_VALIDATE_ENTITY_SERVER_BASE_URL"] == "https://localhost:21000"
 

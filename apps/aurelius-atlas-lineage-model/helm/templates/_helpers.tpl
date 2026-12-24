@@ -129,3 +129,25 @@ otel-lineage-model
 {{- $node -}}
 {{- end -}}
 {{- end -}}
+
+{{/*
+The public lineage-model resource URL an OAuth client connects to (LM-21,
+DD-1069): the apex proxy's https://<app host>/lineage-model — the fallback,
+and what nginx's forwarded Host matches. An explicit resourceUrls list wins;
+no domain or explicit host, and no list renders nothing, and the app then
+serves no metadata (LM-19). The host default mirrors the umbrella's atlasHost
+helper (ADR 069); global.hosts is read with dig so a standalone render that
+declares no hosts map still renders.
+*/}}
+{{- define "atlas-lineage-model.resourceUrls" -}}
+{{- $urls := .Values.resourceUrls | default list -}}
+{{- if not $urls -}}
+{{- $domain := trimSuffix "/" (default "" .Values.global.domain) -}}
+{{- $hosts := .Values.global.hosts | default dict -}}
+{{- $app := default $domain (dig "app" "host" "" $hosts) -}}
+{{- if $app -}}
+{{- $urls = list (printf "https://%s/lineage-model" $app) -}}
+{{- end -}}
+{{- end -}}
+{{- if $urls -}}{{- toJson $urls -}}{{- end -}}
+{{- end -}}

@@ -88,6 +88,13 @@ data2model:
     service: ""
     port: 21001
 
+# The public lineage-model resource URL an OAuth client connects to (LM-21,
+# DD-1069), the fallback first. Empty derives it from the umbrella's globals:
+# https://<app host>/lineage-model. Set a list to name it yourself; without a
+# domain or an explicit host, and without a list nothing renders, and the app
+# serves no metadata.
+resourceUrls: []
+
 service:
     type: ClusterIP
     port: 21002

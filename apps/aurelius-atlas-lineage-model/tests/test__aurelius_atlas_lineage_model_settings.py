@@ -1,11 +1,12 @@
-"""Unit tests for the app's settings (LM-10, DD-197)."""
+"""Unit tests for the app's settings (LM-10, LM-19, LM-20, DD-197)."""
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
-from aurelius_atlas_lineage_model.settings import DEFAULT_PORT, LineageModelSettings
+from aurelius_atlas_lineage_model.settings import DEFAULT_PORT, RESOURCE_URLS_ERROR, LineageModelSettings
 from pydantic import ValidationError
 
 
@@ -95,3 +96,53 @@ def test__the_breaker_settings_have_the_auth_shape(environment: pytest.MonkeyPat
     environment.setenv("AURELIUS_ATLAS_LINEAGE_MODEL_BREAKER_FAIL_MAX", "0")
     with pytest.raises(ValidationError, match="breaker_fail_max"):
         LineageModelSettings()  # pyright: ignore[reportCallIssue]
+
+
+@pytest.mark.covers("aurelius_atlas_lineage_model.settings.LineageModelSettings.resources", rules=["LM-19"])
+def test__resource_urls_default_to_empty_and_preserve_the_fallback_order(
+    environment: pytest.MonkeyPatch,
+) -> None:
+    """The default and an explicit empty list disable discovery; a valid list keeps its order (LM-19)."""
+    assert LineageModelSettings().resources == ()  # pyright: ignore[reportCallIssue] - read from the environment
+    environment.setenv("AURELIUS_ATLAS_LINEAGE_MODEL_RESOURCE_URLS", "[]")
+    assert LineageModelSettings().resources == ()  # pyright: ignore[reportCallIssue] - read from the environment
+
+    environment.setenv(
+        "AURELIUS_ATLAS_LINEAGE_MODEL_RESOURCE_URLS",
+        '["https://lineage-model.example.com/lineage-model", "https://localhost:21002/"]',
+    )
+    settings = LineageModelSettings()  # pyright: ignore[reportCallIssue] - read from the environment
+    assert settings.resources == ("https://lineage-model.example.com/lineage-model", "https://localhost:21002/")
+    assert settings.resources[0] == "https://lineage-model.example.com/lineage-model"
+    assert settings.resources[1] == "https://localhost:21002/"
+
+
+@pytest.mark.covers("aurelius_atlas_lineage_model.settings.LineageModelSettings.resources", rules=["LM-19"])
+@pytest.mark.parametrize(
+    "resource_urls",
+    [
+        '["http://lineage-model.example.com/lineage-model"]',
+        '["ftp://lineage-model.example.com/lineage-model"]',
+        '["file:///tmp/lineage-model"]',
+        '["ws://lineage-model.example.com/lineage-model"]',
+        '["https://user@lineage-model.example.com/lineage-model"]',
+        '["https://user:secret@lineage-model.example.com/lineage-model"]',
+        '["https://lineage-model.example.com/lineage-model?version=1"]',
+        '["https://lineage-model.example.com/lineage-model#fragment"]',
+        '["https://EXAMPLE.com/lineage-model", "https://example.com/other"]',
+    ],
+)
+def test__resource_urls_reject_invalid_values(environment: pytest.MonkeyPatch, resource_urls: str) -> None:
+    """Invalid schemes, userinfo, queries, fragments and duplicate hosts name the setting (LM-19)."""
+    environment.setenv("AURELIUS_ATLAS_LINEAGE_MODEL_RESOURCE_URLS", resource_urls)
+    with pytest.raises(ValidationError, match=re.escape(RESOURCE_URLS_ERROR)):
+        LineageModelSettings()  # pyright: ignore[reportCallIssue] - read from the environment
+
+
+@pytest.mark.covers("aurelius_atlas_lineage_model.settings.LineageModelSettings.issuer", rules=["LM-20"])
+def test__the_issuer_is_the_realm_the_verifier_accepts(environment: pytest.MonkeyPatch) -> None:
+    """The one authorization server is the issuer root joined with the realm (LM-20)."""
+    environment.setenv("AURELIUS_ATLAS_LINEAGE_MODEL_AUTH_SERVER_URL", "https://keycloak.test/")
+    environment.setenv("AURELIUS_ATLAS_LINEAGE_MODEL_AUTH_REALM", "aurelius-atlas")
+
+    assert LineageModelSettings().issuer == "https://keycloak.test/realms/aurelius-atlas"  # pyright: ignore[reportCallIssue]
