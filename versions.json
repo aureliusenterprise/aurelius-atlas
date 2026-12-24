@@ -55,6 +55,11 @@
     "aliases": []
   },
   {
+    "version": "feat-24-2-data2model-auth-metadata",
+    "title": "feat-24-2-data2model-auth-metadata",
+    "aliases": []
+  },
+  {
     "version": "feat-24-1-server-auth-metadata",
     "title": "feat-24-1-server-auth-metadata",
     "aliases": []
