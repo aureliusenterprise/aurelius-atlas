@@ -104,7 +104,7 @@ LDG-06, DD-384). */}}
 {{- end -}}
 
 {{/* The validate-entity Service this nginx proxies /validate-entity/ to
-(7.24, EDT-22, DD-435 — the LDG-06 sibling). */}}
+(7.24, EDT-22, DD-445 — the LDG-06 sibling). */}}
 {{- define "atlas-webapp.validateEntityService" -}}
 {{- include "atlas-webapp.siblingService" (dict "name" "atlas-validate-entity" "release" .Release.Name "override" .Values.validateEntity.service) -}}
 {{- end -}}

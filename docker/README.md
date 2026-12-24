@@ -288,11 +288,17 @@ umbrella; the fragments are not a target of their own.
   through the proxy's catch-all (SPC-02). Its nginx forwards
   `/lineage-model/` and `/validate-entity/` to the aux services through the proxy's ports, and
   `/otel/` to the collector's browser leg, so the webapp's traces leave the browser through the
-  proxy's own port (DD-675).
+  proxy's own port (DD-675). That nginx also proxies
+  `/.well-known/oauth-protected-resource/validate-entity` by rewriting it to the validate-entity
+  app's root metadata route through the validate-entity upstream (24.4, VE-12). The gateway itself
+  adds no metadata location.
 - `aurelius-atlas-data2model`, `aurelius-atlas-lineage-model` and `aurelius-atlas-validate-entity`:
   the extractor, the lineage API and the validator (DD-674), each in the proxy's network like the
   server, so their issuer is the browser's address and their audience is the chart's posture (the
-  lineage pair keeps `aurelius` as its extra, DD-385). They publish no port of their own.
+  lineage pair keeps `aurelius` as its extra, DD-385). They publish no port of their own. The
+  validator's public resource is `https://localhost:9000/validate-entity`
+  (`AURELIUS_ATLAS_VALIDATE_ENTITY_RESOURCE_URLS`, 24.4, VE-11), and its `401` challenge names
+  `https://localhost:9000/.well-known/oauth-protected-resource/validate-entity`.
 - `docker/observability/compose.yaml`: the stack's telemetry (DD-675) — `infra/observability`'s
   collector, Prometheus, Loki, Tempo and Grafana, extended with the stack's volumes. The collector
   checks tokens against the stack's issuer, read once from Keycloak into a shared file, and the

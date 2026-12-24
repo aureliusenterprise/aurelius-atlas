@@ -2,7 +2,7 @@
 
 ## DD-893 — The deployment carries no credential, because the app has no identity
 
-- **Status:** accepted
+- **Status:** accepted; line-35 DD-435 citation superseded by DD-1075 (Proposed); no-credential decision stands
 - **Date:** 2026-11-26
 - **Relates to:** MCP-18, MCP-22, MCP-23, DV-208, ADR 072, DD-890, DD-196, CHT-109
 
@@ -45,6 +45,7 @@ of recording it here — DV-208 says the same thing about the wire.
 
 - **Status:** accepted; the rejection of a dedicated host is superseded by
   DD-960 (21.4), and the proxy-path clause is superseded by DD-1057 (21.1);
+  the two line-50/line-55 DD-435 citations are superseded by DD-1076 (Proposed);
   the proxy posture stands
 - **Date:** 2026-11-26
 - **Relates to:** MCP-19, CHT-30, DD-142, DD-270, DD-435, ADR 069, R6 (ADR 072)
@@ -179,3 +180,44 @@ reports ride `sonar.sarifReportPaths`. The project key
 `aureliusenterprise_aurelius-atlas-mcp` must exist in the org before the analysis runs —
 the token cannot create projects, so it is a one-time console step by a maintainer, the
 same gate the embedder is still waiting on.
+
+## DD-1075 — Correct the DD-893 browser-proxy citation
+
+- **Status:** Proposed
+- **Increment:** 21.2
+- **Date:** 2026-12-24
+- **Relates to:** MCP-18, MCP-22, MCP-23, DV-208, ADR 072, DD-890, DD-196, CHT-109, DD-893, DD-445, AUX-04
+- **Supersedes:** only DD-893's incorrect DD-435 citation in the validate-entity audience/proxy comparison at
+  line 35; DD-893's no-credential decision and every other clause stand.
+
+**Decision.** The validate-entity audience/proxy comparison in DD-893 cites DD-445 (with AUX-04), not DD-435.
+
+**Reason.** DD-435 is the unrelated entity source-hash record, while DD-445 governs the validate-entity browser
+path.
+
+**Alternatives.** Editing the accepted DD-893 body is prohibited. A broad supersession would unnecessarily
+change valid no-credential decisions.
+
+**Consequences.** Readers use DD-1075 for the corrected citation, with no deployment or authentication behavior
+change.
+
+## DD-1076 — Correct the DD-894 proxy citations
+
+- **Status:** Proposed
+- **Increment:** 21.2
+- **Date:** 2026-12-24
+- **Relates to:** MCP-19, CHT-30, DD-142, DD-270, ADR 069, R6 (ADR 072), DD-894, DD-384, DD-445, DD-960, DD-1057
+- **Supersedes:** only DD-894's two incorrect DD-435 proxy citations at line 50 (its `Relates to` metadata) and
+  line 55 (the proxy-pattern sentence); DD-894's surviving proxy posture and the DD-960/DD-1057 supersessions
+  stand.
+
+**Decision.** The auxiliary-API webapp proxy pattern cites DD-445 for validate-entity and DD-384 for lineage-model,
+not DD-435, in those two citations.
+
+**Reason.** DD-435 is the unrelated entity source-hash record; DD-445 and DD-384 are the respective browser-path
+records.
+
+**Alternatives.** Editing the accepted DD-894 body is prohibited, and superseding its valid streaming, TLS,
+rate-limit, or proxy decisions would exceed the confirmed correction.
+
+**Consequences.** Readers use DD-1076 for the corrected citations; no proxy behavior changes.

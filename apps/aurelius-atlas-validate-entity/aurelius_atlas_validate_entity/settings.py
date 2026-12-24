@@ -1,9 +1,10 @@
 """The app's settings, read once at start-up from the environment (VE-05, DD-197)."""
 
 from pathlib import Path
-from typing import Literal, Self
+from typing import Any, Literal, Self
+from urllib.parse import urlsplit, urlunsplit
 
-from pydantic import Field, FilePath, HttpUrl, SecretStr, model_validator
+from pydantic import Field, FilePath, HttpUrl, SecretStr, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_PREFIX = "AURELIUS_ATLAS_VALIDATE_ENTITY_"
@@ -36,6 +37,77 @@ type LogLevel = Literal["trace", "debug", "info", "warning", "error"]
 TLS_PAIR_ERROR = (
     f"{ENV_PREFIX}TLS_CERT_FILE and {ENV_PREFIX}TLS_KEY_FILE must both be set, or both be unset, to configure TLS"
 )
+
+RESOURCE_URLS_ERROR = (
+    f"{ENV_PREFIX}RESOURCE_URLS (resource_urls) must hold https URLs without userinfo, a query or fragment, "
+    "at most one per host"
+)
+"""The public resource URLs' validation error, naming the environment setting (VE-09)."""
+
+
+def _canonical_resource_url(value: str) -> str:
+    """Validate one configured resource URL and return its canonical text (VE-09).
+
+    The configured authority spelling, host case, default port, and internal path segments are
+    kept; only trailing path slashes are removed, with a root resource retaining one slash.
+    """
+    try:
+        parts = urlsplit(value)
+    except ValueError as error:
+        raise ValueError(RESOURCE_URLS_ERROR) from error
+    authority = parts.netloc
+    if (
+        parts.scheme != "https"
+        or not authority
+        or parts.hostname is None
+        or parts.username is not None
+        or parts.password is not None
+        or parts.query
+        or parts.fragment
+        or "?" in value
+        or "#" in value
+        or "\\" in authority
+        or authority.endswith(":")
+        or any(character.isspace() for character in value)
+    ):
+        raise ValueError(RESOURCE_URLS_ERROR)
+    try:
+        _ = parts.port
+    except ValueError as error:
+        raise ValueError(RESOURCE_URLS_ERROR) from error
+    path = parts.path.rstrip("/") or "/"
+    canonical = urlunsplit((parts.scheme, authority, path, "", ""))
+    try:
+        HttpUrl(canonical)
+    except ValidationError as error:
+        raise ValueError(RESOURCE_URLS_ERROR) from error
+    return canonical
+
+
+class _CanonicalHttpUrl(HttpUrl):
+    """An ``HttpUrl`` whose text retains the configured spelling (VE-09).
+
+    Pydantic's ``HttpUrl`` lowercases the host, drops a default port, and resolves dot segments
+    when rendering the URL. The settings contract preserves the configured authority spelling and
+    internal path segments and canonicalizes only trailing path slashes, so the canonical text is
+    retained beside the parsed URL used for validation.
+    """
+
+    _canonical: str
+
+    def __init__(self, canonical: str) -> None:
+        super().__init__(canonical)
+        self._canonical = canonical
+
+    def __str__(self) -> str:
+        return self._canonical
+
+    def __repr__(self) -> str:
+        return f"HttpUrl({self._canonical!r})"
+
+    def __deepcopy__(self, memo: dict[int, Any]) -> Self:
+        _ = memo
+        return type(self)(self._canonical)
 
 
 class ValidateEntitySettings(BaseSettings):
@@ -81,6 +153,10 @@ class ValidateEntitySettings(BaseSettings):
     auth_ca_file: FilePath | None = None
     """PEM CA verifying the issuer's TLS; unset uses the system trust store."""
 
+    resource_urls: list[HttpUrl] = Field(default_factory=list)
+    """The public validate-entity URLs, the fallback first (VE-09, DD-1071): a JSON list in the environment,
+    ``https`` only, without userinfo, a query or fragment, and at most one URL per host. Empty disables discovery."""
+
     server_base_url: HttpUrl = DEFAULT_SERVER_URL  # pyright: ignore[reportAssignmentType] - pydantic validates the URL text
     """The catalogue server whose search answers the governance rules (VEV-03): the upstream
     this app grew at 12.7; a setting, never a hardcoded host (DV-69's sibling)."""
@@ -124,12 +200,65 @@ class ValidateEntitySettings(BaseSettings):
     otel_ca_file: FilePath | None = None
     """PEM CA verifying the collector's TLS for the OTLP export; unset uses the system trust store."""
 
+    @field_validator("resource_urls", mode="before")
+    @classmethod
+    def _resource_url_schemes_and_paths(cls, value: object) -> object:
+        """Validate and canonicalize configured URLs before HttpUrl parses them (VE-09)."""
+        if not isinstance(value, (list, tuple)):
+            return value
+        resources: list[object] = []
+        for url in value:
+            if isinstance(url, HttpUrl):
+                text = str(url)
+            elif isinstance(url, str):
+                text = url
+            else:
+                resources.append(url)
+                continue
+            try:
+                resources.append(_CanonicalHttpUrl(_canonical_resource_url(text)))
+            except (ValidationError, ValueError) as error:
+                raise ValueError(RESOURCE_URLS_ERROR) from error
+        return resources
+
     @model_validator(mode="after")
     def _tls_pair(self) -> Self:
         """TLS is configured by a pair, never by one half of it."""
         if (self.tls_cert_file is None) != (self.tls_key_file is None):
             raise ValueError(TLS_PAIR_ERROR)
         return self
+
+    @model_validator(mode="after")
+    def _https_resources(self) -> Self:
+        """Public URLs select by host without credentials or query/fragment ambiguity (VE-09)."""
+        hosts: set[str] = set()
+        for url in self.resource_urls:
+            parts = urlsplit(str(url))
+            host = (parts.hostname or "").lower()
+            if (
+                parts.scheme != "https"
+                or not host
+                or parts.username is not None
+                or parts.password is not None
+                or parts.query
+                or parts.fragment
+                or "?" in str(url)
+                or "#" in str(url)
+                or host in hosts
+            ):
+                raise ValueError(RESOURCE_URLS_ERROR)
+            hosts.add(host)
+        return self
+
+    @property
+    def resources(self) -> tuple[str, ...]:
+        """The canonical public URLs as the text a client compares, the fallback first (VE-09)."""
+        return tuple(str(url) for url in self.resource_urls)
+
+    @property
+    def issuer(self) -> str:
+        """The realm the verifier accepts tokens from: the one authorization server (VE-10)."""
+        return f"{str(self.auth_server_url).rstrip('/')}/realms/{self.auth_realm}"
 
     @property
     def tls(self) -> tuple[Path, Path] | None:

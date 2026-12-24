@@ -103,6 +103,13 @@ spec:
                               secretKeyRef:
                                   name: {{ default (printf "%s-validate-entity-client" .Release.Name) .Values.credentialSecrets.validateEntityClient }}
                                   key: client-secret
+                        {{- /* VE-11 (DD-1071): the public URLs the OAuth
+                        metadata and the 401 challenge name; absent, the app
+                        serves no metadata. */}}
+                        {{- with include "atlas-validate-entity.resourceUrls" . }}
+                        - name: {{ $.Values.componentEnvPrefix }}RESOURCE_URLS
+                          value: {{ . | quote }}
+                        {{- end }}
                         {{- with .Values.config }}
                         {{- range $key, $value := . }}
                         - name: {{ $key }}

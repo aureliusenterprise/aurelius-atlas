@@ -289,6 +289,7 @@ async def test__a_missing_token_is_rejected(client: httpx.AsyncClient) -> None:
     response = await client.post("/", json=DRAFT)
 
     assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
 
 
 @pytest.mark.covers("aurelius_atlas_validate_entity.app.create_app", rules=["VE-03"])
@@ -301,6 +302,7 @@ async def test__a_token_minted_for_another_audience_is_rejected(
     response = await client.post("/", json=DRAFT, headers=_bearer(forged))
 
     assert response.status_code == 401
+    assert "www-authenticate" not in response.headers
 
 
 @pytest.mark.covers("aurelius_atlas_validate_entity.app.create_app", rules=["VEV-04"])

@@ -6,6 +6,7 @@ test's differences. The stack's compose is read as written, with the pieces merg
 them (DD-671).
 """
 
+import json
 from typing import Any
 
 import pytest
@@ -77,6 +78,18 @@ def test__each_aux_piece_states_the_standalone_posture() -> None:
     assert not [k for k in mcp_env if "CLIENT_SECRET" in k or k.endswith("TOKEN_URL") or "OTEL_" in k]
     # The OAuth metadata names the gateway's /mcp, where a client connects (MCP-44, 21.7).
     assert mcp_env["AURELIUS_ATLAS_MCP_RESOURCE_URLS"] == '["https://localhost:9000/mcp"]'
+
+
+@pytest.mark.covers(rules=["VE-11"])
+def test__the_validate_entity_piece_advertises_its_standalone_public_resource() -> None:
+    """The standalone validate-entity resource is the webapp's public /validate-entity/ URL (VE-11, DD-1071).
+
+    The direct e2e consumer extends this piece and overrides the inherited key with its fixed root
+    address (DD-1074); the webapp e2e consumer uses its own 18444/validate-entity address instead.
+    """
+    resource_urls = _piece_env("aurelius-atlas-validate-entity")["AURELIUS_ATLAS_VALIDATE_ENTITY_RESOURCE_URLS"]
+    assert resource_urls == '["https://localhost:9000/validate-entity"]'
+    assert json.loads(resource_urls) == ["https://localhost:9000/validate-entity"]
 
 
 @pytest.mark.covers(rules=["IRT-10"])

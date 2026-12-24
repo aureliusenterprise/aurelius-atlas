@@ -122,7 +122,7 @@ services:
         ports: !reset null
 
     # The validate-entity API behind the nginx /validate-entity/ location
-    # (7.24, EDT-22, DD-435): the editor's governance banner validates through
+    # (7.24, EDT-22, DD-445): the editor's governance banner validates through
     # this path. The caller-side audience is the browser client `aurelius` by
     # design (AUX-04, DV-75): the endpoint is the browser's from begin to end,
     # the app forwards nothing, so no extra-audiences join (unlike the lineage
@@ -140,6 +140,10 @@ services:
             # network; the base's store and collector networks merge in.
             - default
         environment:
+            # The public resource through the fixed webapp origin (24.4, VE-11):
+            # discovery and the bearer challenge use the nginx /validate-entity path,
+            # not the standalone 9000 address inherited from the stack piece.
+            AURELIUS_ATLAS_VALIDATE_ENTITY_RESOURCE_URLS: '["https://localhost:18444/validate-entity"]'
             # The shared dev ingest secret (DD-196), under this stack's .env
             # name (the base states no guard — each consumer uses its own).
             AURELIUS_ATLAS_VALIDATE_ENTITY_OTEL_CLIENT_SECRET: ${OTEL_INGEST_CLIENT_SECRET:?}

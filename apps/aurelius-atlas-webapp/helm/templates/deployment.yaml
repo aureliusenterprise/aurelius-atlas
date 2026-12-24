@@ -119,7 +119,7 @@ spec:
                     (nothing secret but the token, which rides a secretKeyRef
                     from the generated Secret — CHT-25/31). The lineage-model
                     pair joined with 7.22a (LDG-06, DD-384), the
-                    validate-entity pair with 7.24 (EDT-22, DD-435), the MCP
+                    validate-entity pair with 7.24 (EDT-22, DD-445), the MCP
                     pair with 21.2 (MCP-19, DD-894). */}}
                     env:
                         {{- range $name, $value := $placeholders }}

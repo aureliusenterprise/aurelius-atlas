@@ -82,7 +82,7 @@ def test__the_stacks_static_config_names_every_upstream_and_holds_no_placeholder
     assert "set $mcp_upstream https://proxy:21005;" in metadata_leg
     assert "rewrite ^ /.well-known/oauth-protected-resource break;" in metadata_leg
     assert "proxy_ssl_name aurelius-atlas-mcp;" in metadata_leg
-    assert static.count("proxy_ssl_trusted_certificate /certs/ca.pem;") == 6
+    assert static.count("proxy_ssl_trusted_certificate /certs/ca.pem;") == 7
     # No ingest token (DD-695): the browser's OTLP push rides the proxy, so the edge leg here is a
     # spare path and its exporter block states no bearer header.
     assert "header authorization" not in static
@@ -93,6 +93,29 @@ def test__the_stacks_static_config_names_every_upstream_and_holds_no_placeholder
     for gone in ("set_real_ip_from", "AURELIUS_ATLAS_WEBAPP_", "strict-transport-security"):
         assert gone not in directives, gone
     assert (FRAGMENT / "resolve-nginx.sh").exists() is False
+
+
+@pytest.mark.covers(rules=["VE-12"])
+def test__the_static_config_proxies_the_validate_entity_metadata_to_the_app() -> None:
+    """The validate-entity metadata path form reaches the app's root route (VE-12).
+
+    The static copy reuses the validate-entity upstream, its verified TLS name and
+    limiter, and forwards Host for resource selection, without a placeholder.
+    """
+    static = STACK_NGINX.read_text()
+    body = static.split("location = /.well-known/oauth-protected-resource/validate-entity {")[1].split("\n    }")[0]
+    assert "set $validate_entity_upstream https://proxy:21003;" in body
+    assert "rewrite ^ /.well-known/oauth-protected-resource break;" in body
+    assert "proxy_pass $validate_entity_upstream;" in body
+    assert "proxy_set_header Host $host;" in body
+    assert "proxy_ssl_server_name on;" in body
+    assert "proxy_ssl_verify on;" in body
+    assert "proxy_ssl_trusted_certificate /certs/ca.pem;" in body
+    assert "proxy_ssl_name aurelius-atlas-validate-entity;" in body
+    assert "limit_req zone=atlas_validate_entity burst=100 nodelay;" in body
+    assert static.count("location = /.well-known/oauth-protected-resource/validate-entity {") == 1
+    assert static.count("location = /.well-known/") == 2
+    assert not PLACEHOLDER.search(static)
 
 
 @pytest.mark.covers(rules=["SWA-03"])

@@ -279,7 +279,7 @@ server {
         proxy_redirect off;
     }
 
-    # The validate-entity auxiliary API (7.24, EDT-22, DD-435): the editor's
+    # The validate-entity auxiliary API (7.24, EDT-22, DD-445): the editor's
     # governance banner validates the draft entity here (EDT-21); the
     # /validate-entity prefix is stripped, as the aux API serves its route at
     # its root (DV-144: the legacy's validate_entity proxy path is not ported).
@@ -292,6 +292,30 @@ server {
 
         set $validate_entity_upstream ${AURELIUS_ATLAS_WEBAPP_VALIDATE_ENTITY_UPSTREAM};
         rewrite ^/validate-entity(/.*)$ $1 break;
+        proxy_pass $validate_entity_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_ssl_server_name on;
+        proxy_ssl_verify on;
+        proxy_ssl_trusted_certificate ${AURELIUS_ATLAS_WEBAPP_TLS_CA_FILE};
+        proxy_ssl_name ${AURELIUS_ATLAS_WEBAPP_VALIDATE_ENTITY_UPSTREAM_NAME};
+        proxy_redirect off;
+    }
+
+    # Where a validate-entity client reads its OAuth metadata (24.4, VE-12): the
+    # RFC 9728 path form of https://<host>/validate-entity reaches the app's root metadata
+    # route. Exact match, so no other /.well-known path changes. Anonymous by
+    # design: a client reads it before it has a token. The upstream and its
+    # certificate verification match /validate-entity/ (DD-142), and Host selects the resource.
+    location = /.well-known/oauth-protected-resource/validate-entity {
+        limit_req zone=atlas_validate_entity burst=100 nodelay;
+
+        set $validate_entity_upstream ${AURELIUS_ATLAS_WEBAPP_VALIDATE_ENTITY_UPSTREAM};
+        rewrite ^ /.well-known/oauth-protected-resource break;
         proxy_pass $validate_entity_upstream;
         proxy_http_version 1.1;
         proxy_set_header Connection "";

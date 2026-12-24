@@ -127,3 +127,26 @@ otel-validate-entity
 {{- $node -}}
 {{- end -}}
 {{- end -}}
+
+{{/*
+The public validate-entity resource URLs an OAuth client connects to (VE-11,
+DD-1071): https://<app host>/validate-entity — the fallback, and what nginx's
+forwarded Host matches. A non-empty explicit resourceUrls list replaces the
+derived list; the shipped empty list is the unset sentinel. Without a domain or
+explicit host, and without a list, nothing renders and the app serves no
+metadata. The host default mirrors the umbrella's atlasHost helper (ADR 069);
+global.hosts is read with dig so a standalone render that declares no hosts map
+still renders.
+*/}}
+{{- define "atlas-validate-entity.resourceUrls" -}}
+{{- $urls := .Values.resourceUrls | default list -}}
+{{- if not $urls -}}
+{{- $domain := trimSuffix "/" (default "" .Values.global.domain) -}}
+{{- $hosts := .Values.global.hosts | default dict -}}
+{{- $app := default $domain (dig "app" "host" "" $hosts) -}}
+{{- if $app -}}
+{{- $urls = list (printf "https://%s/validate-entity" $app) -}}
+{{- end -}}
+{{- end -}}
+{{- if $urls -}}{{- toJson $urls -}}{{- end -}}
+{{- end -}}
