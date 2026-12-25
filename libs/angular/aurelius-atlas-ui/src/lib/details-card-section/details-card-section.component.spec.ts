@@ -1,8 +1,9 @@
-import { Component } from "@angular/core";
+import { Component, signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { FormsModule } from "@angular/forms";
 import { faSortAlphaDown, faSortAlphaUp, type IconDefinition } from "@fortawesome/free-solid-svg-icons";
 import { CardSortOption, DetailsCardSection } from "./details-card-section.component";
+import { TableColumn, TableRow } from "../sortable-table/table-column";
 
 /** The rendered button's first svg path, or null. */
 function glyph(button: Element): string | null {
@@ -27,6 +28,44 @@ function alphaPath(icon: IconDefinition): string {
 })
 class ProjectHost {
     readonly options: CardSortOption[] = [{ key: "relevance", label: "Relevance" }];
+}
+
+type TableRowData = { name: string; type: string };
+
+/** A caller-owned table: headers and cells are content, not section models. */
+@Component({
+    imports: [DetailsCardSection, TableColumn, TableRow],
+    template: `
+        <aurelius-atlas-ui-details-card-section
+            title="Relationships"
+            viewMode="table"
+            [rows]="rows()"
+            [count]="rows().length"
+            [sortOptions]="options"
+            [allLoaded]="allLoaded()"
+            [loading]="loading()"
+            tableCaption="Related entities"
+            tableLabel="Related entities table"
+            (nextPage)="pages.set(pages() + 1)"
+        >
+            <ng-template aurelius-atlas-ui-table-column>Name</ng-template>
+            <ng-template aurelius-atlas-ui-table-column>Type</ng-template>
+            <ng-template aurelius-atlas-ui-table-row let-row>
+                <th scope="row">{{ row.name }}</th>
+                <td>{{ row.type }}</td>
+            </ng-template>
+        </aurelius-atlas-ui-details-card-section>
+    `,
+})
+class TableHost {
+    readonly options: CardSortOption[] = [{ key: "relevance", label: "Relevance" }];
+    readonly rows = signal<TableRowData[]>([
+        { name: "gene_symbol", type: "Data Element" },
+        { name: "assembly", type: "Data Element" },
+    ]);
+    readonly allLoaded = signal(false);
+    readonly loading = signal(false);
+    readonly pages = signal(0);
 }
 
 describe("DetailsCardSection", () => {
@@ -168,6 +207,50 @@ describe("DetailsCardSection", () => {
         expect(withCards.nativeElement.querySelectorAll(".aurelius-card-section-grid .column")).toHaveLength(2);
     });
 
+    it("defaults to cards and switches to caller-provided table rows (DET-70)", async () => {
+        expect(fixture.componentRef.instance.viewMode()).toBe("cards");
+        expect(fixture.nativeElement.querySelector("table")).toBeNull();
+
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ imports: [TableHost] }).compileComponents();
+        const withTable = TestBed.createComponent(TableHost);
+        withTable.detectChanges();
+        await withTable.whenStable();
+        withTable.detectChanges();
+
+        expect(withTable.nativeElement.querySelector(".aurelius-card-section-grid")).toBeNull();
+        expect(withTable.nativeElement.querySelectorAll("tbody tr")).toHaveLength(2);
+        expect(normalize(withTable.nativeElement.querySelector("tbody th")?.textContent)).toBe("gene_symbol");
+        expect(normalize(withTable.nativeElement.querySelector("tbody td")?.textContent)).toBe("Data Element");
+    });
+
+    it("keeps the title, count/reset, filters, keyword, sorting and next page in table mode (DET-71)", async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ imports: [TableHost] }).compileComponents();
+        const withTable = TestBed.createComponent(TableHost);
+        withTable.detectChanges();
+        await withTable.whenStable();
+
+        const root: HTMLElement = withTable.nativeElement;
+        expect(normalize(root.querySelector("h2")?.textContent)).toBe("Relationships");
+        expect(normalize(root.querySelector(".aurelius-card-section-count")?.textContent)).toContain("2 result(s)");
+        expect(root.querySelector(".aurelius-card-section-funnel")).toBeTruthy();
+        expect(root.querySelector("input[type='search']")).toBeTruthy();
+        expect(root.querySelector("select")).toBeTruthy();
+        expect(root.querySelector(".aurelius-card-section-direction")).toBeTruthy();
+
+        const next: HTMLButtonElement = root.querySelector("aurelius-atlas-ui-infinite-scroll-container button")!;
+        next.click();
+        expect(withTable.componentInstance.pages()).toBe(1);
+
+        withTable.componentInstance.rows.set([{ name: "variant_pos", type: "Data Element" }]);
+        withTable.componentInstance.allLoaded.set(true);
+        withTable.detectChanges();
+        await withTable.whenStable();
+        expect(root.querySelectorAll("tbody tr")).toHaveLength(1);
+        expect(root.querySelector("aurelius-atlas-ui-infinite-scroll-container button")).toBeNull();
+    });
+
     it("emits nextPage from the scroll button while more remain (UIC-27, DET-22)", () => {
         fixture.componentRef.setInput("allLoaded", false);
         fixture.componentRef.setInput("loadLabel", "Load next page...");
@@ -268,6 +351,49 @@ describe("DetailsCardSection", () => {
         fixture.componentRef.setInput("filterActive", true);
         fixture.detectChanges();
         expect(button.classList.contains("is-primary")).toBe(true);
+    });
+
+    it("uses semantic, named table markup and a labelled focusable overflow region (UIC-47)", async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ imports: [TableHost] }).compileComponents();
+        const withTable = TestBed.createComponent(TableHost);
+        withTable.detectChanges();
+        await withTable.whenStable();
+        withTable.detectChanges();
+
+        const root: HTMLElement = withTable.nativeElement;
+        const table: HTMLTableElement = root.querySelector("table")!;
+        const region: HTMLElement = root.querySelector(".aurelius-card-section-table-region")!;
+        expect(table.querySelector("thead")).toBeTruthy();
+        expect(table.querySelector("tbody")).toBeTruthy();
+        expect([...table.querySelectorAll("thead th")].map((th) => th.getAttribute("scope"))).toEqual(["col", "col"]);
+        expect(table.querySelector("caption")?.textContent?.trim()).toBe("Related entities");
+        expect(table.getAttribute("aria-label")).toBe("Related entities table");
+        expect(region.getAttribute("role")).toBe("region");
+        expect(region.getAttribute("aria-label")).toBe("Related entities table");
+        expect(region.getAttribute("tabindex")).toBe("0");
+        expect(root.querySelector("tbody th")?.getAttribute("scope")).toBe("row");
+    });
+
+    it("keeps every stacked cell associated with its column header and data label (UIC-47)", async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ imports: [TableHost] }).compileComponents();
+        const withTable = TestBed.createComponent(TableHost);
+        withTable.detectChanges();
+        await withTable.whenStable();
+        withTable.detectChanges();
+
+        const root: HTMLElement = withTable.nativeElement;
+        const headers = [...root.querySelectorAll<HTMLTableCellElement>("thead th")];
+        const cells = [
+            ...root.querySelectorAll<HTMLTableCellElement>("tbody tr:first-child > th, tbody tr:first-child > td"),
+        ];
+        expect(headers.map((header) => header.textContent?.trim())).toEqual(["Name", "Type"]);
+        expect(cells.map((cell) => cell.dataset["label"])).toEqual(["Name", "Type"]);
+        cells.forEach((cell, index) => {
+            expect(cell.getAttribute("headers")).toBe(headers[index].id);
+            expect(headers[index].id).not.toBe("");
+        });
     });
 
     it("closes the open popover on a click outside it (UIC-42, VCF-08)", () => {

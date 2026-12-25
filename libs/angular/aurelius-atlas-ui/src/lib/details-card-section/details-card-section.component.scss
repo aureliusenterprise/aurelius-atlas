@@ -19,6 +19,24 @@
     margin: 0;
 }
 
+/* The table keeps the scroll container's existing height cap. Its own
+   region is labelled and focusable so keyboard users can scroll wide
+   content without first reaching a pointer-only container. */
+.aurelius-card-section-table-cards {
+    max-height: none;
+    overflow-y: visible;
+}
+
+.aurelius-card-section-table-region {
+    max-height: 533px;
+    overflow: auto;
+}
+
+.aurelius-card-section-table-region:focus-visible {
+    outline: 2px solid hsl(var(--bulma-info-h), var(--bulma-info-s), var(--bulma-info-l));
+    outline-offset: 2px;
+}
+
 /*
  * The sort group and the search box are one control row (DD-375). Bulma
  * gives a `.field` that is not the last child a 12px bottom margin — the
@@ -106,6 +124,54 @@
 }
 
 @container aurelius-card-section (max-width: 768px) {
+    /* The report templates' stacked pattern, adapted to this section's
+       container query. Keep thead in the accessibility tree: visually
+       hiding it preserves the semantic column associations while each
+       real cell also carries its header id and visible data-label. */
+    :host ::ng-deep .aurelius-card-section-table thead {
+        border: 0;
+        clip: rect(0 0 0 0);
+        clip-path: inset(50%);
+        height: 1px;
+        overflow: hidden;
+        padding: 0;
+        position: absolute;
+        white-space: nowrap;
+        width: 1px;
+    }
+
+    :host ::ng-deep .aurelius-card-section-table,
+    :host ::ng-deep .aurelius-card-section-table tbody,
+    :host ::ng-deep .aurelius-card-section-table tr,
+    :host ::ng-deep .aurelius-card-section-table td,
+    :host ::ng-deep .aurelius-card-section-table tbody th {
+        display: block;
+        width: 100%;
+    }
+
+    :host ::ng-deep .aurelius-card-section-table tr {
+        border-bottom: 1px solid var(--bulma-border);
+        padding: 0.5rem 0;
+    }
+
+    :host ::ng-deep .aurelius-card-section-table td,
+    :host ::ng-deep .aurelius-card-section-table tbody th {
+        padding-bottom: 0.55rem;
+        padding-top: 0.55rem;
+    }
+
+    :host ::ng-deep .aurelius-card-section-table td::before,
+    :host ::ng-deep .aurelius-card-section-table tbody th::before {
+        color: var(--bulma-text-strong);
+        content: attr(data-label);
+        display: block;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        margin-bottom: 0.2rem;
+        text-transform: uppercase;
+    }
+
     .aurelius-card-section-level {
         align-items: stretch;
         flex-direction: column;

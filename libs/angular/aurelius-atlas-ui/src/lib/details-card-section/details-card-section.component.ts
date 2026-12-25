@@ -1,9 +1,13 @@
+import { NgTemplateOutlet } from "@angular/common";
 import {
+    afterRenderEffect,
     ChangeDetectionStrategy,
     Component,
     computed,
+    contentChildren,
     ElementRef,
     HostListener,
+    inject,
     input,
     model,
     output,
@@ -18,6 +22,7 @@ import { InfiniteScrollContainer } from "../infinite-scroll-container/infinite-s
 import { FacetItem, FacetList } from "../facet-list/facet-list.component";
 import { nextInstanceId } from "../next-instance-id";
 import { SearchField } from "../search-field/search-field.component";
+import { TableColumn, TableRow } from "../sortable-table/table-column";
 
 /** One sort option of the section's select: its key and its label. */
 export interface CardSortOption {
@@ -60,14 +65,28 @@ export interface CardFacetGroup {
  */
 @Component({
     selector: "aurelius-atlas-ui-details-card-section",
-    imports: [FacetList, FontAwesomeModule, FormsModule, InfiniteScrollContainer, SearchField],
+    // TableColumn/TableRow are applied by the caller's templates and queried
+    // here; they are not directives used by this component's own template.
+    imports: [FacetList, FontAwesomeModule, FormsModule, InfiniteScrollContainer, NgTemplateOutlet, SearchField],
     templateUrl: "./details-card-section.component.html",
     styleUrl: "./details-card-section.component.scss",
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DetailsCardSection {
+export class DetailsCardSection<T = unknown> {
     /** The section's title. The caller localises it. */
     readonly title = input("");
+
+    /** The presentation: projected cards (the default) or a semantic table (DET-70). */
+    readonly viewMode = input<"cards" | "table">("cards");
+
+    /** The rows supplied to the caller's row template in table mode. The store owns their order. */
+    readonly rows = input<readonly T[]>([]);
+
+    /** Accessible table caption. The caller localises it and names the section (UIC-47). */
+    readonly tableCaption = input("");
+
+    /** Accessible name of the keyboard-focusable table overflow region (UIC-47). */
+    readonly tableLabel = input("");
 
     /** The section count — the seed length (DET-17), shown beside "result(s)". */
     readonly count = input(0);
@@ -188,8 +207,54 @@ export class DetailsCardSection {
     /** The dropdown's id — unique per instance, the `aria-controls` pair. */
     protected readonly dropdownId = `aurelius-card-section-filter-${nextInstanceId()}`;
 
+    /** The table's per-instance id, used to associate narrow-layout cells with their headers. */
+    protected readonly tableId = `aurelius-card-section-table-${nextInstanceId()}`;
+
+    protected readonly headerColumns = contentChildren(TableColumn, { descendants: true });
+    protected readonly rowTemplates = contentChildren(TableRow, { descendants: true });
+    protected readonly rowTemplate = computed(() => this.rowTemplates()[0]?.templateRef);
+
+    private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+
     /** The funnel button element — focus returns here when a click outside closes. */
     private readonly funnel = viewChild<ElementRef<HTMLButtonElement>>("funnel");
+
+    constructor() {
+        // Row cells belong to the caller's template and therefore do not carry
+        // this component's style encapsulation attributes. Read the rendered
+        // headers and mirror their labels/ids onto the real cells so the stacked
+        // narrow layout retains explicit column-header associations (UIC-47).
+        afterRenderEffect(() => {
+            this.viewMode();
+            this.rows();
+            this.headerColumns();
+            this.rowTemplates();
+            if (this.viewMode() !== "table") {
+                return;
+            }
+            const table = this.element.nativeElement.querySelector<HTMLTableElement>("table");
+            const headers = Array.from(table?.querySelectorAll<HTMLTableCellElement>("thead th") ?? []);
+            headers.forEach((header, index) => {
+                header.id = `${this.tableId}-column-${index}`;
+            });
+            table?.querySelectorAll<HTMLTableRowElement>("tbody tr").forEach((row) => {
+                const cells = Array.from(row.querySelectorAll<HTMLTableCellElement>("td, th"));
+                cells.forEach((cell, index) => {
+                    const header = headers[index];
+                    if (!header) {
+                        cell.removeAttribute("data-label");
+                        cell.removeAttribute("headers");
+                        return;
+                    }
+                    cell.dataset["label"] = header.textContent?.trim() ?? "";
+                    cell.setAttribute("headers", header.id);
+                    if (index === 0 && cell.tagName === "TH") {
+                        cell.setAttribute("scope", "row");
+                    }
+                });
+            });
+        });
+    }
 
     /** A click outside the open dropdown closes it (the popover's contract). */
     @HostListener("document:click", ["$event"])
