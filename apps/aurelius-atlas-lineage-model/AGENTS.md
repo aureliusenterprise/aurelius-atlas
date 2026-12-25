@@ -11,11 +11,13 @@ collaborators, routes serve, `app.py` composes.
 
 - `aurelius_atlas_lineage_model/app.py` — the composition root:
   `create_app(settings, auth=None, atlas=None, d2m=None)` builds the verifier,
-  the upstream clients and their breakers, mounts the routers, wires the
-  upstream-error/400 handlers (LM-05/LM-07, DV-72..DV-80, LM-12's open-circuit
-  502 — the mapping is the app's own contract, kept at the root) and the
-  telemetry. The `auth`/`atlas`/`d2m` arguments are injectable for tests
-  (DD-200); the lifespan closes the httpx2 pools the app built (DD-205).
+  the upstream clients and their breakers, mounts the routers and the discovery
+  route, wires the upstream-error/400 handlers (LM-05/LM-07, DV-72..DV-80, LM-12's
+  open-circuit 502 — the mapping is the app's own contract, kept at the root) and
+  the telemetry. Its `HTTPException` handler adds `resource_metadata` to a `401`
+  from the gated lineage router when a resource URL is configured (LM-18, 24.3).
+  The `auth`/`atlas`/`d2m` arguments are injectable for tests (DD-200); the
+  lifespan closes the httpx2 pools the app built (DD-205).
 - `aurelius_atlas_lineage_model/providers/` — the factories: `auth.py` (the
   shared `aurelius-atlas-auth` verifier, DD-197), `upstreams.py` (the httpx2
   pools, the per-upstream breakers with the `is_upstream_fact` exclude, the
@@ -27,12 +29,20 @@ collaborators, routes serve, `app.py` composes.
   the gated `GET /` composes the use case — fetch → flatten → extract → answer
   verbatim (LM-01), each upstream call behind its `pybreaker` breaker via the
   `calling()` seam (8.5, DD-206), failures mapped to `UpstreamError`;
-  LM-01/LM-08), `health.py` (the anonymous liveness, LM-09).
+  LM-01/LM-08), `discovery.py` (`build_discovery_router(settings)`: the anonymous
+  `GET /.well-known/oauth-protected-resource`, LM-16), `health.py` (the anonymous
+  liveness, LM-09).
 - `aurelius_atlas_lineage_model/globals.py` / `errors.py` — the name, logger
   and wire constants; `UpstreamError` and the Atlas-shaped `atlas_error` body.
+- `aurelius_atlas_lineage_model/discovery.py` — the pure RFC 9728 helpers:
+  `METADATA_PATH`, `RESOURCE_NAME`, `resource_for`, `metadata_url`,
+  `metadata_document` and `challenge` (LM-16 to LM-20, 24.3, DD-1068).
 - `aurelius_atlas_lineage_model/settings.py` — `LineageModelSettings`
   (`AURELIUS_ATLAS_LINEAGE_MODEL_` prefix; `atlas_base_url`/`data2model_url` required, LM-10;
-  `breaker_fail_max`/`breaker_reset_timeout`, LM-15 — the auth library's issuer-breaker shape)
+  `breaker_fail_max`/`breaker_reset_timeout`, LM-15 — the auth library's issuer-breaker shape).
+  `resource_urls` (`AURELIUS_ATLAS_LINEAGE_MODEL_RESOURCE_URLS`) is a JSON list of
+  the API's public `https` URLs, one per host and empty by default. `resources` and
+  `issuer` feed the discovery document (LM-19, LM-20).
 - `aurelius_atlas_lineage_model/lineage.py` — the 12-column flattener
   (`flatten_relations`, LM-02/LM-03), the legacy `LINEAGE_RULES` document
   verbatim (LM-04); re-exports the `api/atlas/v2/lineage` contract models (the
@@ -54,7 +64,9 @@ collaborators, routes serve, `app.py` composes.
 The LM rules live in
 `apps/aurelius-atlas-lineage-model/specs/8-2-lineage-model-api/spec.md`; the circuit-breaker
 rules (LM-11..LM-15) in
-`apps/aurelius-atlas-lineage-model/specs/8-5-lineage-model-circuit-breakers/spec.md`; tests cite
+`apps/aurelius-atlas-lineage-model/specs/8-5-lineage-model-circuit-breakers/spec.md`; the discovery
+rules (LM-16..LM-22) in
+`apps/aurelius-atlas-lineage-model/specs/24-3-lineage-model-auth-metadata/spec.md`; tests cite
 them with `@pytest.mark.covers(..., rules=["LM-NN"])` (ADR 056). The legacy reference is
 `.scratch/aurelius` (`backend/m4i-lineage-model/m4i_lineage_model/lineage_model.py`):
 cite the file in any behaviour change — the 12 column names (`m4i_*_process`, LM-03)
@@ -70,6 +82,16 @@ and the `LINEAGE_RULES` ids (LM-04) are the webapp lineage screen's parser's inp
   `auth.require_bearer` on the route — the caller's **raw** token is forwarded to both
   upstreams (LM-04). Audience `aurelius` (the webapp's client id, AUX-04): the chain
   forwards browser tokens, so this app verifies them for that audience (LM-08, DV-74).
+- Discovery needs an explicit public URL (24.3, LM-16 to LM-22, DD-1068, DD-1069). Set
+  `AURELIUS_ATLAS_LINEAGE_MODEL_RESOURCE_URLS` to a JSON list of the API's public `https`
+  URLs, the fallback first, without a query or fragment and with one URL per host. The
+  anonymous `GET /.well-known/oauth-protected-resource` route answers `404` when the list
+  is empty, and the gated lineage `401` challenge then stays unchanged. The public resource
+  carries the webapp's `/lineage-model` prefix, so its metadata address is
+  `/.well-known/oauth-protected-resource/lineage-model`. The webapp's nginx rewrites that
+  path to the app root; the app registers no path-form route (LM-22). The chart derives
+  `https://<app host>/lineage-model` from the umbrella's globals, and its `resourceUrls`
+  value replaces the derived list (LM-21).
 - The upstreams are settings, never hosts (DV-69): `atlas_base_url` (the server's
   lineage feed, 5.1) and `data2model_url` (the 8.1 app).
 - Each upstream is guarded by its own `pybreaker` breaker (8.5, LM-11..LM-14, DV-77,
@@ -97,7 +119,10 @@ and the `LINEAGE_RULES` ids (LM-04) are the webapp lineage screen's parser's inp
   Keycloak through `keycloak.localhost:host-gateway`. This app's service `extends` the
   piece `../docker/compose.yaml` (DD-674), resets `network_mode` back onto its own
   network, and states only the e2e differences (the host-mapped issuer, the in-network
-  data2model and Atlas fixture addresses, the OTel leg, the published port). The
+  data2model and Atlas fixture addresses, the OTel leg, the fixed publish). It replaces the
+  inherited ephemeral publish with `127.0.0.1:21011:21002` and sets
+  `AURELIUS_ATLAS_LINEAGE_MODEL_RESOURCE_URLS` to `["https://localhost:21011/"]` (DD-1073).
+  The shared base keeps its ephemeral publish for the webapp consumer. The
   data2model service `extends` the owner's e2e base
   (`../aurelius-atlas-data2model/e2e/compose.data2model.yaml`) and states its
   default-network ride, its export cadence, and the OTel secret under this project's
@@ -106,14 +131,20 @@ and the `LINEAGE_RULES` ids (LM-04) are the webapp lineage screen's parser's inp
 - `docker/compose.yaml` — this project's piece of the standalone stack (ADR 065,
   DD-674), included by `docker/docker-compose.yaml` at the root: the app in the proxy's
   network, its issuer `https://localhost:9000/auth/`, the realm `aurelius-atlas`, the
-  audience pair of the chart (DD-385). Not runnable on its own — run the umbrella.
+  audience pair of the chart (DD-385), and the public resource
+  `https://localhost:9000/lineage-model` (LM-21). Not runnable on its own — run the umbrella.
 
 ## Helm chart
 
 `helm/` — the `atlas-lineage-model` chart (CHT-02, workloads in 10.3a):
 port 21002, probes, the `AURELIUS_ATLAS_LINEAGE_MODEL_` settings env, the
-Keycloak audience (`aurelius-atlas-lineage-model`), and the OTLP ingest
-identity. Its deployment/service/sa/pdb/certificate templates are the shipped
+Keycloak audience (`aurelius-atlas-lineage-model`), the `resourceUrls` value,
+and the OTLP ingest identity. `resourceUrls` renders
+`AURELIUS_ATLAS_LINEAGE_MODEL_RESOURCE_URLS` when it is set or derived. Empty
+derives `https://<app host>/lineage-model` from the umbrella's globals, and an
+explicit list replaces the derived value. Without a domain or an explicit host,
+and without a list, nothing renders and the app serves no metadata (LM-21,
+DD-1069). Its deployment/service/sa/pdb/certificate templates are the shipped
 aux-API shape, kept as a copy per chart by design (DD-290) — no shared
 library chart. The `Certificate` (CHT-27) carries SANs = the Service name +
 FQDNs and its whole Secret (tls.crt/key + ca.crt) mounts at

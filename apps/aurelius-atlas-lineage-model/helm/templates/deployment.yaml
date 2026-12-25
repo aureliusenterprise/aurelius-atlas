@@ -96,6 +96,13 @@ spec:
                           value: {{ printf "https://%s:%d/" $atlas (int .Values.atlas.port) | quote }}
                         - name: {{ .Values.componentEnvPrefix }}DATA2MODEL_URL
                           value: {{ printf "https://%s:%d/" $d2m (int .Values.data2model.port) | quote }}
+                        {{- /* LM-21 (DD-1069): the public URL the OAuth
+                        metadata and the 401 challenge name; absent, the app
+                        serves no metadata. */}}
+                        {{- with include "atlas-lineage-model.resourceUrls" . }}
+                        - name: {{ $.Values.componentEnvPrefix }}RESOURCE_URLS
+                          value: {{ . | quote }}
+                        {{- end }}
                         {{- with .Values.config }}
                         {{- range $key, $value := . }}
                         - name: {{ $key }}

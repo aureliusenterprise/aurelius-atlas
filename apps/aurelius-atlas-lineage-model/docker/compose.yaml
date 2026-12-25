@@ -37,6 +37,12 @@ services:
             # The audience pair is the chart's posture (DD-385): the app's own client, and the
             # browser's public client whose token the webapp's proxy forwards (AUX-04).
             AURELIUS_ATLAS_LINEAGE_MODEL_AUTH_SERVER_URL: https://localhost:9000/auth/
+            # The public resource (24.3, LM-21): the webapp's /lineage-model/ path reaches this app
+            # through the stack's proxy, so discovery and the bearer challenge use that public URL.
+            # Both e2e layers extend this piece; each must override this key with its own public URL
+            # (LM-21/DD-1073) rather than inheriting the standalone 9000 address. The webapp e2e
+            # consumer uses its own /lineage-model address instead.
+            AURELIUS_ATLAS_LINEAGE_MODEL_RESOURCE_URLS: '["https://localhost:9000/lineage-model"]'
             AURELIUS_ATLAS_LINEAGE_MODEL_AUTH_REALM: aurelius-atlas
             AURELIUS_ATLAS_LINEAGE_MODEL_AUTH_AUDIENCE: aurelius-atlas-lineage-model
             AURELIUS_ATLAS_LINEAGE_MODEL_AUTH_EXTRA_AUDIENCES: '["aurelius"]'

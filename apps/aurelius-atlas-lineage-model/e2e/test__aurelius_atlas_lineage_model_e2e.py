@@ -17,6 +17,7 @@ from uuid import UUID
 import httpx2 as httpx
 import pytest
 from aurelius_atlas_lineage_model_client import LineageModelClient
+from conftest import APP_URL, ISSUER_URL, METADATA_URL  # pyright: ignore[reportAttributeAccessIssue] - pytest adds e2e/ to sys.path
 
 # Tempo's query API on the dev observability stack (its publishes are
 # loopback-pinned, CIA-03): the chain-stitch probe reads the caller's trace
@@ -42,11 +43,42 @@ async def _fetch_trace(trace_id: str) -> str | None:
 
 
 @pytest.mark.critical
-@pytest.mark.covers("aurelius_atlas_lineage_model.app.create_app", rules=["LM-08"])
+@pytest.mark.covers("aurelius_atlas_lineage_model.app.create_app", rules=["LM-08", "LM-18"])
 async def test__a_missing_token_is_rejected(anonymous_client: httpx.AsyncClient) -> None:
-    """The container, on the dev issuer: no bearer token is a 401 (LM-08, AUX-05)."""
+    """The container, on the dev issuer: no bearer token is a 401 naming the resource metadata (LM-08, AUX-05)."""
     response = await anonymous_client.get("/", params={"guid": str(E_IN)})
     assert response.status_code == 401
+    assert response.headers["www-authenticate"] == f'Bearer resource_metadata="{METADATA_URL}"'
+
+
+@pytest.mark.critical
+@pytest.mark.covers("aurelius_atlas_lineage_model.app.create_app", rules=["LM-08", "LM-18"])
+async def test__an_invalid_token_is_rejected_with_the_same_challenge(invalid_client: httpx.AsyncClient) -> None:
+    """A bearer that fails verification carries the same resource_metadata challenge (LM-18)."""
+    response = await invalid_client.get("/", params={"guid": str(E_IN)})
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == f'Bearer resource_metadata="{METADATA_URL}"'
+
+
+@pytest.mark.critical
+@pytest.mark.covers(
+    "aurelius_atlas_lineage_model.routes.discovery.build_discovery_router",
+    rules=["LM-16", "LM-19", "LM-20"],
+)
+async def test__anonymous_metadata_names_the_fixed_resource_and_issuer(
+    anonymous_client: httpx.AsyncClient,
+) -> None:
+    """The configured root resource and dev issuer are advertised without a token (LM-16, LM-20)."""
+    response = await anonymous_client.get("/.well-known/oauth-protected-resource")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/json"
+    assert response.json() == {
+        "resource": APP_URL,
+        "authorization_servers": [ISSUER_URL],
+        "scopes_supported": ["openid", "organization"],
+        "bearer_methods_supported": ["header"],
+        "resource_name": "Aurelius Atlas lineage-model API",
+    }
 
 
 @pytest.mark.critical

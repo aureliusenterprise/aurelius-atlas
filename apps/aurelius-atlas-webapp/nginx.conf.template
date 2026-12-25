@@ -330,6 +330,30 @@ server {
         proxy_redirect off;
     }
 
+    # Where a lineage client reads the API's OAuth metadata (24.3, LM-22): the
+    # RFC 9728 path form of https://<host>/lineage-model reaches the app's root metadata
+    # route. Exact match, so no other /.well-known path changes. Anonymous by
+    # design: a client reads it before it has a token. The upstream and its
+    # certificate verification match /lineage-model/ (DD-142), and Host selects the resource.
+    location = /.well-known/oauth-protected-resource/lineage-model {
+        limit_req zone=atlas_lineage_model burst=100 nodelay;
+
+        set $lineage_model_upstream ${AURELIUS_ATLAS_WEBAPP_LINEAGE_MODEL_UPSTREAM};
+        rewrite ^ /.well-known/oauth-protected-resource break;
+        proxy_pass $lineage_model_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_ssl_server_name on;
+        proxy_ssl_verify on;
+        proxy_ssl_trusted_certificate ${AURELIUS_ATLAS_WEBAPP_TLS_CA_FILE};
+        proxy_ssl_name ${AURELIUS_ATLAS_WEBAPP_LINEAGE_MODEL_UPSTREAM_NAME};
+        proxy_redirect off;
+    }
+
     # Where an MCP client signs in (21.7, MCP-46, DD-1061): the RFC 9728
     # metadata of the resource https://<host>/mcp lives at this path form, and
     # the app serves it at its own well-known root. Exact match, so no other

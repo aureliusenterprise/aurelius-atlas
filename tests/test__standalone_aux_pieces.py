@@ -6,6 +6,7 @@ test's differences. The stack's compose is read as written, with the pieces merg
 them (DD-671).
 """
 
+import json
 from typing import Any
 
 import pytest
@@ -77,6 +78,19 @@ def test__each_aux_piece_states_the_standalone_posture() -> None:
     assert not [k for k in mcp_env if "CLIENT_SECRET" in k or k.endswith("TOKEN_URL") or "OTEL_" in k]
     # The OAuth metadata names the gateway's /mcp, where a client connects (MCP-44, 21.7).
     assert mcp_env["AURELIUS_ATLAS_MCP_RESOURCE_URLS"] == '["https://localhost:9000/mcp"]'
+
+
+@pytest.mark.covers(rules=["LM-21"])
+def test__the_lineage_model_piece_advertises_its_standalone_public_resource() -> None:
+    """The standalone lineage-model resource is the webapp's public /lineage-model/ URL (LM-21).
+
+    Both e2e layers extend this piece; each must override the inherited key with its own public URL
+    (LM-21/DD-1073) rather than inheriting the standalone 9000 address. The webapp e2e consumer uses
+    its own /lineage-model address instead.
+    """
+    resource_urls = _piece_env("aurelius-atlas-lineage-model")["AURELIUS_ATLAS_LINEAGE_MODEL_RESOURCE_URLS"]
+    assert resource_urls == '["https://localhost:9000/lineage-model"]'
+    assert json.loads(resource_urls) == ["https://localhost:9000/lineage-model"]
 
 
 @pytest.mark.covers(rules=["IRT-10"])

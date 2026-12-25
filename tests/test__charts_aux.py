@@ -473,6 +473,37 @@ def test__mcp_renders_no_credential_even_with_telemetry_on() -> None:
         assert "otel-clients" not in rendered, sets
 
 
+@pytest.mark.covers(rules=["LM-21"])
+def test__lineage_model_derives_its_resource_url_from_the_globals() -> None:
+    """The OAuth metadata names the lineage resource's public URL (LM-21, DD-1069).
+
+    The apex proxy's URL is the fallback — nginx forwards the browser's Host.
+    An explicit list replaces the derived list, and a render with neither a
+    domain nor a list names none, so the app serves no metadata. A standalone
+    render without `global.hosts` must not fail: the helper reads it with
+    `dig` over a default dict.
+    """
+    chart = AUX_CHARTS["lineage-model"]
+    test_values = (chart / "tests/values.test.yaml",)
+
+    def urls(*sets: str) -> Any:  # noqa: ANN401 - the decoded JSON list, or None
+        envs = env_map(_app(helm_render(chart, value_files=test_values, sets=sets)))
+        name = "AURELIUS_ATLAS_LINEAGE_MODEL_RESOURCE_URLS"
+        return yaml.safe_load(env_value(envs, name)) if name in envs else None
+
+    assert urls() == ["https://atlas.test/lineage-model"]
+    assert urls("global.hosts.app.host=www.example.com") == ["https://www.example.com/lineage-model"]
+    assert urls(
+        "global.domain=",
+        "global.issuer.url=https://auth.example.com",
+        "global.hosts.app.host=www.example.com",
+    ) == ["https://www.example.com/lineage-model"]
+    assert urls("resourceUrls[0]=https://front.example.com/lineage-model") == [
+        "https://front.example.com/lineage-model"
+    ]
+    assert urls("global.domain=", "global.issuer.url=https://auth.example.com") is None
+
+
 @pytest.mark.covers(rules=["MCP-47", "MCP-44"])
 def test__mcp_derives_its_public_urls_from_the_globals() -> None:
     """The OAuth metadata names the addresses a client connects to (21.7, MCP-47, DD-1061).

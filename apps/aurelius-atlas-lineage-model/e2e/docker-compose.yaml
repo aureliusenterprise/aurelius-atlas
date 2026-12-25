@@ -67,6 +67,10 @@ services:
         extends:
             file: ./compose.lineage-model.yaml
             service: aurelius-atlas-lineage-model
+        # Replace the base's ephemeral publish: this suite reads its public
+        # resource URL at start-up, so the host address must stay fixed.
+        ports: !override
+            - 127.0.0.1:21011:21002
         depends_on:
             # The base's data2model gate merges with this one.
             fixture-atlas:
@@ -75,6 +79,11 @@ services:
             # The chain's upstream: the fixture Atlas over plain http (the
             # webapp stack's difference is the real server there).
             AURELIUS_ATLAS_LINEAGE_MODEL_ATLAS_BASE_URL: http://fixture-atlas:21000
+            # The direct e2e stack has no nginx path prefix: its public
+            # resource is the root URL the client uses, fixed to the pin
+            # above (DD-1073). The webapp e2e consumer overrides this key with its own
+            # /lineage-model address instead.
+            AURELIUS_ATLAS_LINEAGE_MODEL_RESOURCE_URLS: '["https://localhost:21011/"]'
             # The app keeps its own audience and joins the browser client as
             # the extra audience (DD-385) — the suite mints its test tokens
             # for `aurelius`, the audience the chain forwards (AUX-04); both
