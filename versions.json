@@ -125,6 +125,11 @@
     "aliases": []
   },
   {
+    "version": "dependabot-uv-tokenizers-1.0.0",
+    "title": "dependabot-uv-tokenizers-1.0.0",
+    "aliases": []
+  },
+  {
     "version": "dependabot-uv-pymdown-extensions-13.0",
     "title": "dependabot-uv-pymdown-extensions-13.0",
     "aliases": []
