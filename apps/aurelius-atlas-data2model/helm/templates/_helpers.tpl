@@ -127,3 +127,15 @@ otel-data2model
 {{- $node -}}
 {{- end -}}
 {{- end -}}
+
+{{/*
+The public data2model resource URLs an OAuth client connects to (DTM-18,
+DD-1067): only the operator's explicit resourceUrls list, as JSON when
+non-empty. The chart exposes no public host or ingress, so it derives no URL
+from global.domain, the Service name, or any other internal address; an empty
+list leaves the app's metadata disabled.
+*/}}
+{{- define "atlas-data2model.resourceUrls" -}}
+{{- $urls := .Values.resourceUrls | default list -}}
+{{- if $urls -}}{{- toJson $urls -}}{{- end -}}
+{{- end -}}

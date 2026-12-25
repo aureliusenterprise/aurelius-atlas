@@ -91,6 +91,12 @@ serviceAccount:
     create: true
     name: ""
 
+# The public data2model resource URLs an OAuth client connects to (DTM-18,
+# DD-1067), the fallback first. The chart derives no public URL because it
+# exposes no public host or ingress; set an explicit list to enable metadata.
+# Empty leaves AURELIUS_ATLAS_DATA2MODEL_RESOURCE_URLS absent.
+resourceUrls: []
+
 # The per-service OTLP leg (CHT-42, DD-196): with telemetry.enabled the
 # deployment joins the collector endpoint, the issuer's realm token URL
 # (CHT-41's public URL, split-horizon-resolved — DD-265), and the ingest
