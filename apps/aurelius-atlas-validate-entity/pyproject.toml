@@ -14,7 +14,7 @@ dependencies = [
     "pybreaker>=1.4.1",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.15.0",
-    "uvicorn[standard]>=0.54.0",
+    "uvicorn[standard]>=0.58.0",
 ]
 description = "The Aurelius Atlas validate-entity API: an entity draft in, the live governance verdicts out."
 name = "aurelius-atlas-validate-entity"
