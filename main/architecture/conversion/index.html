@@ -9891,6 +9891,13 @@ checks a PR must pass:</p>
 <td>in progress</td>
 </tr>
 <tr>
+<td>24.3</td>
+<td>The lineage-model API advertises its auth metadata</td>
+<td>The lineage-model API serves its RFC 9728 metadata and names it in bearer <code>401</code> challenges; the webapp proxies its <code>/lineage-model</code> metadata path (LM-16..LM-22, DD-1068..DD-1069, DD-1073)</td>
+<td>none (Aurelius-native discovery surface)</td>
+<td>in review</td>
+</tr>
+<tr>
 <td>24.2</td>
 <td>The data2model API advertises its auth metadata</td>
 <td>The data2model API serves its RFC 9728 metadata and names it in bearer <code>401</code> challenges when a public resource URL is configured; its chart derives no public URL (DTM-13..DTM-18, DD-1066..DD-1067, DD-1072)</td>
