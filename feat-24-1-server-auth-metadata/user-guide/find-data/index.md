@@ -40,7 +40,7 @@ Both lists every record your words match, plus the records closest in meaning, a
 - Datasets and data entities rank above data attributes and fields. Those rank above processes and the other kinds. Data quality rules come last, so you can still find them.
 - A type name alone matches nothing in Both: search `m4i_field` in Words to list every field.
 
-Your administrator can tune how much each kind of record and the meaning count for your tenant.
+Your administrator can tune how much each kind of record and the meaning count for your tenant, on the admin panel's Search ranking tab.
 
 ## What a result card states
 

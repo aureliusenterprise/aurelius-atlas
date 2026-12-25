@@ -1436,7 +1436,7 @@ Deploy the image built from the provided Dockerfile. It listens on port 21000 an
 > resource_urls: list[HttpUrl]
 > ```
 >
-> The public REST API URLs, the fallback first (AUT-14, DD-1065): a JSON list in the environment, `https` only, without a query or fragment, and at most one URL per host. Empty disables discovery.
+> The public REST API URLs, the fallback first (AUT-14, DD-1065): a JSON list in the environment, `https` only, without userinfo, a query or fragment, and at most one URL per host. Empty disables discovery.
 >
 > ### resources
 >

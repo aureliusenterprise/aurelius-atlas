@@ -760,6 +760,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#who-tunes-the-search-ranking" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Who tunes the search ranking
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#remove-a-tenant" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -7694,6 +7705,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#who-tunes-the-search-ranking" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Who tunes the search ranking
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#remove-a-tenant" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -7975,6 +7997,15 @@ suggestions. An entity's current alias stays valid even when it is not in the vo
 tenant's group <code>atlas-aliases</code> can manage the vocabulary. A person added with the role <code>atlas</code> is in the
 group. To let someone else manage aliases, add them to the tenant's <code>atlas-aliases</code> group in Keycloak's
 admin console, under the tenant's organization. They see the tab at their next sign-in.</p>
+<h2 id="who-tunes-the-search-ranking">Who tunes the search ranking<a class="headerlink" href="#who-tunes-the-search-ranking" title="Permanent link">&para;</a></h2>
+<p>The tenant's Search ranking tab, on the admin panel page, sets how a search by Both orders its results.
+Each kind of record has a multiplier, and the tab names each kind by its types: "Data Entity, Dataset"
+rank highest by default and "Data Quality, Gov. Quality, Quality Score" lowest. Other fields weigh a word
+match against closeness in meaning. Each field shows its default. <strong>Save</strong> stores the whole set, and
+searches use it within 30 seconds. <strong>Reset to defaults</strong> removes the tenant's own set. Members of the
+tenant's group <code>atlas-admin</code> can tune the ranking. A person added with the role <code>atlas</code> is in the group.
+To let someone else tune it, add them to the tenant's <code>atlas-admin</code> group in Keycloak's admin console,
+under the tenant's organization.</p>
 <h2 id="remove-a-tenant">Remove a tenant<a class="headerlink" href="#remove-a-tenant" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>bash<span class="w"> </span>docker/bin/tenant.sh<span class="w"> </span>remove<span class="w"> </span>globex
 </code></pre></div>
