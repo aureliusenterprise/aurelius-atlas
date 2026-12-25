@@ -22,7 +22,7 @@
         "@nxlv/python": "^23.6.0",
         "@schematics/angular": "22.3.0",
         "@storybook/addon-docs": "10.6.6",
-        "@storybook/angular": "10.6.7",
+        "@storybook/angular": "11.1.0",
         "@storybook/test-runner": "^0.26.1",
         "@swc-node/register": "1.12.1",
         "@swc/core": "1.16.30",
