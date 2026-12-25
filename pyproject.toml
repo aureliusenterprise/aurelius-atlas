@@ -36,8 +36,8 @@ dev = [
     "aurelius-atlas-vulnerability-report",
     "mike",
     "mkdocstrings>=1.0.8",
-    "mkdocstrings-python>=2.0.11",
-    "playwright>=1.66.0",
+    "mkdocstrings-python>=2.0.12",
+    "playwright>=1.66.1",
     "pre-commit>=4.7.0",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
@@ -50,12 +50,12 @@ dev = [
     "pytest-playwright>=0.10.0",
     "pytest-sugar>=1.0.0",
     "python-dotenv>=1.2.4",
-    "ruff>=0.17.7",
+    "ruff>=0.17.8",
     "tenacity>=9.2.1",
     "testcontainers>=4.14",
     "trustme>=1.1",
-    "zensical>=0.1.6",
-    "griffe-pydantic>=1.3.2",
+    "zensical>=0.1.7",
+    "griffe-pydantic>=1.4.0",
 ]
 
 # squidfunk's mike fork with zensical support; pinned to an exact commit so a
