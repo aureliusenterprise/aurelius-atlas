@@ -92,7 +92,7 @@ def test__the_stacks_static_config_names_every_upstream_and_holds_no_placeholder
     assert "proxy_set_header Host $host;" in lineage_metadata_leg
     assert "proxy_ssl_name aurelius-atlas-lineage-model;" in lineage_metadata_leg
     assert "limit_req zone=atlas_lineage_model burst=100 nodelay;" in lineage_metadata_leg
-    assert static.count("proxy_ssl_trusted_certificate /certs/ca.pem;") == 7
+    assert static.count("proxy_ssl_trusted_certificate /certs/ca.pem;") == 8
     # No ingest token (DD-695): the browser's OTLP push rides the proxy, so the edge leg here is a
     # spare path and its exporter block states no bearer header.
     assert "header authorization" not in static
@@ -124,7 +124,30 @@ def test__the_static_config_proxies_the_lineage_model_metadata_to_the_app() -> N
     assert "proxy_ssl_name aurelius-atlas-lineage-model;" in body
     assert "limit_req zone=atlas_lineage_model burst=100 nodelay;" in body
     assert static.count("location = /.well-known/oauth-protected-resource/lineage-model {") == 1
-    assert static.count("location = /.well-known/") == 2
+    assert static.count("location = /.well-known/") == 3
+    assert not PLACEHOLDER.search(static)
+
+
+@pytest.mark.covers(rules=["AUT-16"])
+def test__the_static_config_proxies_the_rest_api_metadata_to_the_server() -> None:
+    """The REST metadata path form reaches the server's root route (AUT-16).
+
+    The static copy reuses the API upstream, its verified TLS name and the API
+    limiter, forwards Host for resource selection, and holds no placeholder.
+    """
+    static = STACK_NGINX.read_text()
+    body = static.split("location = /.well-known/oauth-protected-resource/api {")[1].split("\n    }")[0]
+    assert "set $api_upstream https://proxy:21000;" in body
+    assert "rewrite ^ /.well-known/oauth-protected-resource break;" in body
+    assert "proxy_pass $api_upstream;" in body
+    assert "proxy_set_header Host $host;" in body
+    assert "proxy_ssl_server_name on;" in body
+    assert "proxy_ssl_verify on;" in body
+    assert "proxy_ssl_trusted_certificate /certs/ca.pem;" in body
+    assert "proxy_ssl_name aurelius-atlas-server;" in body
+    assert "limit_req zone=atlas_api burst=100 nodelay;" in body
+    assert static.count("location = /.well-known/oauth-protected-resource/api {") == 1
+    assert static.count("location = /.well-known/") == 3
     assert not PLACEHOLDER.search(static)
 
 

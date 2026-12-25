@@ -397,7 +397,7 @@ def test__mcp_metadata_location_reaches_the_apps_well_known_root(webapp_docs: li
     assert "proxy_ssl_verify on;" in body
     assert "proxy_ssl_name ${AURELIUS_ATLAS_WEBAPP_MCP_UPSTREAM_NAME};" in body
     assert "limit_req zone=atlas_mcp burst=100 nodelay;" in body
-    assert template.count("location = /.well-known/") == 2
+    assert template.count("location = /.well-known/") == 3
 
 
 @pytest.mark.covers(rules=["LM-22"])
@@ -429,7 +429,7 @@ def test__lineage_model_metadata_location_reaches_the_apps_well_known_root(
         assert "proxy_ssl_name ${AURELIUS_ATLAS_WEBAPP_LINEAGE_MODEL_UPSTREAM_NAME};" in body
         assert "limit_req zone=atlas_lineage_model burst=100 nodelay;" in body
         assert template.count("location = /.well-known/oauth-protected-resource/lineage-model {") == 1
-        assert template.count("location = /.well-known/") == 2
+        assert template.count("location = /.well-known/") == 3
 
     e2e = (app / "e2e/config/nginx.conf").read_text()
     body = e2e.split("location = /.well-known/oauth-protected-resource/lineage-model {")[1].split("\n    }")[0]
@@ -442,6 +442,36 @@ def test__lineage_model_metadata_location_reaches_the_apps_well_known_root(
     assert "proxy_ssl_name aurelius-atlas-lineage-model;" in body
     assert "limit_req zone=atlas_lineage_model burst=100 nodelay;" in body
     assert e2e.count("location = /.well-known/oauth-protected-resource/lineage-model {") == 1
+
+
+@pytest.mark.covers(rules=["AUT-16"])
+def test__rest_api_metadata_location_reaches_the_servers_well_known_root(
+    webapp_docs: list[dict[str, Any]],
+) -> None:
+    """The RFC 9728 path form of https://<host>/api reaches the server's root form (AUT-16).
+
+    The exact location reuses /api/'s upstream, CA verification and Host forwarding,
+    and buckets with the API limit. The MCP and lineage-model metadata locations are
+    the other exact /.well-known locations.
+    """
+    templates = [
+        (WEBAPP_CHART.parent / "nginx.conf.template").read_text(),
+        (WEBAPP_CHART / "files/nginx.conf.template").read_text(),
+        find(webapp_docs, "ConfigMap", "atlas-webapp-nginx")["data"]["nginx.conf.template"],
+    ]
+    for template in templates:
+        body = template.split("location = /.well-known/oauth-protected-resource/api {")[1].split("\n    }")[0]
+        assert "set $api_upstream ${AURELIUS_ATLAS_WEBAPP_API_UPSTREAM};" in body
+        assert "rewrite ^ /.well-known/oauth-protected-resource break;" in body
+        assert "proxy_pass $api_upstream;" in body
+        assert "proxy_set_header Host $host;" in body
+        assert "proxy_ssl_server_name on;" in body
+        assert "proxy_ssl_verify on;" in body
+        assert "proxy_ssl_trusted_certificate ${AURELIUS_ATLAS_WEBAPP_TLS_CA_FILE};" in body
+        assert "proxy_ssl_name ${AURELIUS_ATLAS_WEBAPP_API_UPSTREAM_NAME};" in body
+        assert "limit_req zone=atlas_api burst=100 nodelay;" in body
+        assert template.count("location = /.well-known/oauth-protected-resource/api {") == 1
+        assert template.count("location = /.well-known/") == 3
 
 
 @pytest.mark.covers(rules=["CHT-100"])

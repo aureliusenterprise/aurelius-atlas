@@ -4,6 +4,7 @@ import ssl
 import time
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import dotenv
 import httpx2 as httpx
@@ -18,14 +19,21 @@ PROJECT = Path(__file__).resolve().parents[1]
 CA_FILE = PROJECT / "certs" / "ca.pem"
 """The dev CA (`nx certgen`) that signed the app's and the issuer's certificates."""
 
-SERVICE = "aurelius-atlas-data2model"
+APP_URL = "https://localhost:21010/"
+"""The fixed public resource address published by the e2e compose stack (DD-1072)."""
 
-MINT_TIMEOUT_SECONDS = 120.0
-"""How long to wait for the dev realm to serve tokens (a reused stack may be warming up)."""
+METADATA_URL = "https://localhost:21010/.well-known/oauth-protected-resource"
+"""The RFC 9728 metadata address of APP_URL (DTM-13, DTM-15)."""
 
 
 class Settings(BaseSettings):
     """Test configuration: the dev realm identity the e2e token mint signs in as."""
+
+    auth_server_url: str
+    """The issuer root the app verifies; the e2e proof uses the same configured issuer."""
+
+    auth_realm: str
+    """The realm whose issuer the metadata document names."""
 
     auth_client_id: str
     """The public realm client the tokens are minted for (the webapp's client, the app's audience)."""
@@ -40,9 +48,21 @@ class Settings(BaseSettings):
         # Same prefix as the application's settings: the project .env Nx injects
         # into the e2e task carries prefixed names.
         env_prefix="AURELIUS_ATLAS_DATA2MODEL_",
-        env_file=dotenv.find_dotenv(),
+        env_file=PROJECT / ".env",
         extra="ignore",
     )
+
+
+def _issuer_url(settings: Settings) -> str:
+    """The configured issuer root and realm, shared by the mint and metadata proof."""
+    return f"{settings.auth_server_url.rstrip('/')}/realms/{settings.auth_realm}"
+
+
+ISSUER_URL = _issuer_url(Settings())  # pyright: ignore[reportCallIssue] - values load from the environment
+"""The configured dev issuer whose metadata the e2e proof checks (DTM-17)."""
+
+MINT_TIMEOUT_SECONDS = 120.0
+"""How long to wait for the dev realm to serve tokens (a reused stack may be warming up)."""
 
 
 @pytest.fixture(scope="session")
@@ -85,12 +105,14 @@ def token(keycloak: DockerCompose, settings: Settings) -> str:
     than that, so one shared token expires mid-run.
     """
     port = keycloak.get_service_port("keycloak", 8443)
+    issuer_parts = urlsplit(_issuer_url(settings))
+    issuer = issuer_parts._replace(netloc=f"{issuer_parts.hostname}:{port}").geturl()
     deadline = time.monotonic() + MINT_TIMEOUT_SECONDS
     last_error: Exception | None = None
     while time.monotonic() < deadline:
         try:
             response = httpx.post(
-                f"https://keycloak.localhost:{port}/realms/master/protocol/openid-connect/token",
+                f"{issuer}/protocol/openid-connect/token",
                 data={
                     "client_id": settings.auth_client_id,
                     "grant_type": "password",
@@ -111,7 +133,7 @@ def token(keycloak: DockerCompose, settings: Settings) -> str:
 
 @pytest.fixture(scope="session")
 def app_url(keycloak: DockerCompose) -> Iterator[str]:
-    """The app image on the dev issuer (started by the e2e target), once healthy; yields its base URL.
+    """The app image on the dev issuer, once healthy, at its fixed public resource URL.
 
     ``docker compose up --wait`` returns when the image's healthcheck passes.
     The Keycloak stack is a session dependency: the app's /extract verifies
@@ -119,9 +141,8 @@ def app_url(keycloak: DockerCompose) -> Iterator[str]:
     """
     _ = keycloak
     context = Path(__file__).parent.absolute()
-    with DockerCompose(context=context, env_file=str(PROJECT / ".env")) as compose:
-        port = compose.get_service_port(SERVICE, 21001)
-        yield f"https://localhost:{port}"
+    with DockerCompose(context=context, env_file=str(PROJECT / ".env")):
+        yield APP_URL
 
 
 # The function loop (pytest-asyncio 1.x): the root config gives async fixtures

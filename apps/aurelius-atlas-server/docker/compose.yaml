@@ -43,6 +43,9 @@ services:
             # network namespace, so the issuer URL and the browser's address are one and the same
             # string, and the proxy answers it here.
             AURELIUS_ATLAS_SERVER_AUTH_SERVER_URL: https://localhost:9000/auth/
+            # The REST resource's public URL (24.1, AUT-16): the gateway's /api/ path reaches the
+            # server through this container's shared proxy network namespace.
+            AURELIUS_ATLAS_SERVER_RESOURCE_URLS: '["https://localhost:9000/api"]'
             AURELIUS_ATLAS_SERVER_AUTH_REALM: aurelius-atlas
             AURELIUS_ATLAS_SERVER_AUTH_CLIENT_SECRET: ${ATLAS_SERVER_CLIENT_SECRET:?}
             # The provisioning command, run in this service's image, keeps the realm's tenants (TRM-01, TRM-11).

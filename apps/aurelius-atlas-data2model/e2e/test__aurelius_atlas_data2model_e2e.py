@@ -9,6 +9,7 @@ against the real app, not a fake transport.
 import httpx2 as httpx
 import pytest
 from aurelius_atlas_data2model_client import Data2ModelClient, ExtractionRequest
+from conftest import APP_URL, ISSUER_URL, METADATA_URL  # pyright: ignore[reportMissingImports] - pytest adds e2e/ to sys.path
 
 # The lineage caller's payload (8.2), the same rules the parity scenario carries.
 _LINEAGE_BODY: dict[str, object] = {
@@ -72,11 +73,33 @@ _LINEAGE_BODY: dict[str, object] = {
 
 
 @pytest.mark.critical
-@pytest.mark.covers("aurelius_atlas_data2model.app.create_app", rules=["DTM-10"])
+@pytest.mark.covers("aurelius_atlas_data2model.app.create_app", rules=["DTM-10", "DTM-15"])
 async def test__a_missing_token_is_rejected(anonymous_client: httpx.AsyncClient) -> None:
     """The container, on the dev issuer: no bearer token is a 401 (DTM-10, AUX-05)."""
     response = await anonymous_client.post("/extract", json=_LINEAGE_BODY)
     assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == f'Bearer resource_metadata="{METADATA_URL}"'
+
+
+@pytest.mark.critical
+@pytest.mark.covers(
+    "aurelius_atlas_data2model.routes.discovery.build_discovery_router",
+    rules=["DTM-13", "DTM-14", "DTM-17"],
+)
+async def test__anonymous_metadata_names_the_fixed_resource_and_issuer(
+    anonymous_client: httpx.AsyncClient,
+) -> None:
+    """The configured resource and dev issuer are advertised without a token (DTM-13, DTM-17)."""
+    response = await anonymous_client.get("/.well-known/oauth-protected-resource")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/json"
+    assert response.json() == {
+        "resource": APP_URL,
+        "authorization_servers": [ISSUER_URL],
+        "scopes_supported": ["openid"],
+        "bearer_methods_supported": ["header"],
+        "resource_name": "Aurelius Atlas data2model API",
+    }
 
 
 @pytest.mark.critical

@@ -163,6 +163,36 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end -}}
 
 {{/*
+The public REST API URLs an OAuth client connects to (AUT-16, DD-1061): the
+apex proxy's https://<app host>/api first — the fallback, and what nginx's
+forwarded Host matches — then https://<dashboard host>/api while the
+dedicated host is on. An explicit resourceUrls list wins; no domain and no
+list renders nothing, and the server then serves no OAuth metadata (AUT-14).
+Each host renders once if the app and dashboard names coincide. The host
+defaults mirror the umbrella's atlasHost/dashboardHost helpers (ADR 069);
+global.hosts is read with dig so a standalone render that declares no hosts
+map still renders.
+*/}}
+{{- define "atlas-server.resourceUrls" -}}
+{{- $urls := .Values.resourceUrls | default list -}}
+{{- if not $urls -}}
+{{- $domain := trimSuffix "/" (default "" .Values.global.domain) -}}
+{{- if $domain -}}
+{{- $hosts := .Values.global.hosts | default dict -}}
+{{- $app := default $domain (dig "app" "host" "" $hosts) -}}
+{{- $urls = list (printf "https://%s/api" $app) -}}
+{{- if dig "dashboard" "enabled" false $hosts -}}
+{{- $dashboard := default (printf "dashboard.%s" $domain) (dig "dashboard" "host" "" $hosts) -}}
+{{- if ne $app $dashboard -}}
+{{- $urls = append $urls (printf "https://%s/api" $dashboard) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- if $urls -}}{{- toJson $urls -}}{{- end -}}
+{{- end -}}
+
+{{/*
 The tenancy settings (WPT-08): rendered only with tenancy.enabled, so a
 release without it sets nothing and the server answers as before (WPT-11).
 */}}

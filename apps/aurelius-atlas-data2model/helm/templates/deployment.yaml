@@ -81,6 +81,13 @@ spec:
                                   key: {{ include "atlas-data2model.otelClientId" . | quote }}
                                   {{- end }}
                         {{- end }}
+                        {{- /* DTM-18 (DD-1067): only the operator's explicit public
+                        resource URLs; the chart exposes no public host or ingress
+                        and derives none. */}}
+                        {{- with include "atlas-data2model.resourceUrls" . }}
+                        - name: {{ $.Values.componentEnvPrefix }}RESOURCE_URLS
+                          value: {{ . | quote }}
+                        {{- end }}
                         {{- with .Values.config }}
                         {{- range $key, $value := . }}
                         - name: {{ $key }}
