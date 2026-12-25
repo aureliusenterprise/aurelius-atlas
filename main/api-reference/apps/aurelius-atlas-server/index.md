@@ -697,6 +697,16 @@ Deploy the image built from the provided Dockerfile. It listens on port 21000 an
 >       ],
 >       "default": null,
 >       "title": "Sample Dir"
+>     },
+>     "resource_urls": {
+>       "items": {
+>         "format": "uri",
+>         "maxLength": 2083,
+>         "minLength": 1,
+>         "type": "string"
+>       },
+>       "title": "Resource Urls",
+>       "type": "array"
 >     }
 >   },
 >   "required": [
@@ -808,6 +818,11 @@ Deploy the image built from the provided Dockerfile. It listens on port 21000 an
 > - `grafana_admin_user` (`str`)
 > - `grafana_admin_password` (`SecretStr | None`)
 > - `sample_dir` (`Path | None`)
+> - `resource_urls` (`list[HttpUrl]`)
+>
+> Validators:
+>
+> - `_https_resources`
 >
 > ### app\_search\_answer\_seconds
 >
@@ -1273,6 +1288,14 @@ Deploy the image built from the provided Dockerfile. It listens on port 21000 an
 >
 > Whether `environment` is set to development: the dev-only surfaces answer, production's do not.
 >
+> ### issuer
+>
+> ```
+> issuer: str
+> ```
+>
+> The realm the verifier accepts tokens from: the one authorization server (AUT-15).
+>
 > ### lineage\_max\_node\_count
 >
 > ```
@@ -1406,6 +1429,22 @@ Deploy the image built from the provided Dockerfile. It listens on port 21000 an
 > ```
 >
 > The public base URL of the server, such as `https://atlas.example:9000`; when set, the OIDC redirect URIs are built from it instead of the request's `Host` header, preventing Host header injection. When unset, the request's base URL is used (the default, which trusts the proxy to set `Host` correctly).
+>
+> ### resource\_urls
+>
+> ```
+> resource_urls: list[HttpUrl]
+> ```
+>
+> The public REST API URLs, the fallback first (AUT-14, DD-1065): a JSON list in the environment, `https` only, without userinfo, a query or fragment, and at most one URL per host. Empty disables discovery.
+>
+> ### resources
+>
+> ```
+> resources: tuple[str, ...]
+> ```
+>
+> The public URLs as the text a client compares, the fallback first (AUT-14).
 >
 > ### revision
 >

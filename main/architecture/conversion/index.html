@@ -9877,6 +9877,13 @@ checks a PR must pass:</p>
 <td>in review</td>
 </tr>
 <tr>
+<td>24.1</td>
+<td>The REST API advertises its auth metadata</td>
+<td>The Atlas server serves RFC 9728 protected-resource metadata and adds <code>resource_metadata</code> to its API <code>401</code> challenge without changing browser sign-in or dashboard redirects (AUT-11..AUT-16, DD-1064..DD-1065)</td>
+<td>none (Aurelius-native discovery surface)</td>
+<td>in review</td>
+</tr>
+<tr>
 <td>23.2</td>
 <td>Store type aliases as vocabulary GUIDs</td>
 <td>Scanners resolve or create the tenant vocabulary entries and store their GUIDs in <code>typeAlias</code>. The view doors resolve GUIDs to labels, alias facets carry both label and GUID, and the editor saves the selected GUID (TGA-01..06, DD-1044..1046, DD-1049..1051, DD-1054..1056, DV-219)</td>
