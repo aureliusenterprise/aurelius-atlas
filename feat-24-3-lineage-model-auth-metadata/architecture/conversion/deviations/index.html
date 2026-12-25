@@ -9186,6 +9186,14 @@ report links each tolerated difference to its entry here. A difference without a
 <td>The team wants stable alias identity across vocabulary renames and scanners that can create missing entries.</td>
 <td>23.2</td>
 </tr>
+<tr>
+<td>DV-220</td>
+<td>Authentication</td>
+<td>Apache Atlas 2.4.0 has no OAuth protected-resource metadata endpoint or <code>resource_metadata</code> challenge parameter.</td>
+<td>The REST server serves RFC 9728 metadata at its root and exact configured path forms, and adds <code>resource_metadata</code> to its API <code>401</code> challenge while keeping <code>realm="atlas.com"</code> and the existing browser sign-in flow (AUT-11..AUT-16, DD-1064, DD-1065).</td>
+<td>A new API client can discover the authorization server that verifies its bearer token without changing Atlas's existing authentication behavior.</td>
+<td>24.1</td>
+</tr>
 </tbody>
 </table>
 
