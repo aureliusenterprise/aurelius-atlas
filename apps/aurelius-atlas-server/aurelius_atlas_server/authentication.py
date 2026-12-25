@@ -18,6 +18,7 @@ from fastapi.responses import PlainTextResponse, RedirectResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 
+from aurelius_atlas_server.discovery import METADATA_PATH, challenge, path_form_matches, resource_for
 from aurelius_atlas_server.errors import AtlasError, atlas_error_handler
 from aurelius_atlas_server.root_path import site_path, under_root
 from aurelius_atlas_server.tenancy import Tenancy, tenant_of, tenant_roles
@@ -52,6 +53,8 @@ OPEN_PATHS = frozenset(
         # The dev OpenAPI surface (create_app serves it only under development; these paths 404 elsewhere).
         "/api/atlas/docs",
         "/api/atlas/openapi.json",
+        # RFC 9728 discovery is read before a client has a token (AUT-11).
+        METADATA_PATH,
     }
 )
 OPEN_PREFIXES = ("/css/", "/n/css/", "/img/", "/n/img/", "/libs/", "/n/libs/", "/js/", "/n/js/")
@@ -234,13 +237,24 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
     The verifier, the OpenID client and the sessions are the application's state, so tests can replace them.
     """
 
-    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+    async def dispatch(  # noqa: PLR0911 - the metadata miss is a 404; the other exits are authentication outcomes
+        self, request: Request, call_next: RequestResponseEndpoint
+    ) -> Response:
         """Authenticate the request, then pass it on with ``request.state.user``, ``.session`` and ``.tenant``."""
         request.state.user = None
         request.state.session = None
         request.state.tenant = None
-        if is_open(site_path(request.scope)):
+        path = site_path(request.scope)
+        settings = request.app.state.settings
+        metadata_path = path == METADATA_PATH or path.startswith(f"{METADATA_PATH}/")
+        metadata_open = request.method == "GET" and (
+            path == METADATA_PATH or path_form_matches(settings.resources, request.headers.get("host"), path)
+        )
+        if (is_open(path) and not metadata_path) or metadata_open:
             return await call_next(request)
+        if metadata_path and request.method == "GET":
+            # No metadata document exists at another path; answer 404 instead of opening a sign-in flow.
+            return Response(status_code=404)
         tenancy = await current_tenancy(request)
         authorization = request.headers.get("authorization")
         if authorization is not None:
@@ -265,12 +279,12 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
         """A request with an ``Authorization`` header: its bearer token alone authenticates it (AUT-02)."""
         scheme, _, token = authorization.partition(" ")
         if scheme.lower() != "bearer" or not token.strip():
-            return _unauthorized()
+            return _unauthorized(request)
         auth: KeycloakAuth = request.app.state.auth
         try:
             claims = await run_in_threadpool(auth.verify, token.strip())
         except HTTPException as error:
-            return Response(status_code=error.status_code) if error.status_code != 401 else _unauthorized()  # noqa: PLR2004 - the issuer's outage stays 503
+            return Response(status_code=error.status_code) if error.status_code != 401 else _unauthorized(request)  # noqa: PLR2004 - the issuer's outage stays 503
         settings = request.app.state.settings
         try:
             user = user_of(
@@ -298,7 +312,7 @@ def _csrf_refused(request: Request, session: Session) -> bool:
 def _unauthenticated(request: Request, session: Session | None) -> Response:
     """``KeycloakAuthenticationEntryPoint``: 401 for an API or script, else to sign in, the page remembered (AUT-04)."""
     if site_path(request.scope).startswith("/api/") or request.headers.get("x-requested-with") == "XMLHttpRequest":
-        return _unauthorized()
+        return _unauthorized(request)
     sessions: SessionStore = request.app.state.sessions
     session = session if session is not None else sessions.create()
     query = f"?{request.url.query}" if request.url.query else ""
@@ -311,6 +325,8 @@ def _unauthenticated(request: Request, session: Session | None) -> Response:
     return response
 
 
-def _unauthorized() -> Response:
-    """401 with the bearer challenge of Atlas's realm (AUT-04, DV-106)."""
-    return Response(status_code=401, headers={"WWW-Authenticate": f'Bearer realm="{REALM}"'})
+def _unauthorized(request: Request) -> Response:
+    """401 with the bearer challenge of Atlas's realm, naming the configured resource's metadata (AUT-04, AUT-13)."""
+    settings = request.app.state.settings
+    resource = resource_for(settings.resources, request.headers.get("host"))
+    return Response(status_code=401, headers={"WWW-Authenticate": challenge(resource)})

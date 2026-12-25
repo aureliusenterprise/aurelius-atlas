@@ -397,7 +397,37 @@ def test__mcp_metadata_location_reaches_the_apps_well_known_root(webapp_docs: li
     assert "proxy_ssl_verify on;" in body
     assert "proxy_ssl_name ${AURELIUS_ATLAS_WEBAPP_MCP_UPSTREAM_NAME};" in body
     assert "limit_req zone=atlas_mcp burst=100 nodelay;" in body
-    assert template.count("location = /.well-known/") == 1
+    assert template.count("location = /.well-known/") == 2
+
+
+@pytest.mark.covers(rules=["AUT-16"])
+def test__rest_api_metadata_location_reaches_the_servers_well_known_root(
+    webapp_docs: list[dict[str, Any]],
+) -> None:
+    """The RFC 9728 path form of https://<host>/api reaches the server's root form (AUT-16).
+
+    The exact location reuses /api/'s upstream, CA verification and Host forwarding,
+    and buckets with the API limit. The MCP metadata location remains the only other
+    exact /.well-known location.
+    """
+    templates = [
+        (WEBAPP_CHART.parent / "nginx.conf.template").read_text(),
+        (WEBAPP_CHART / "files/nginx.conf.template").read_text(),
+        find(webapp_docs, "ConfigMap", "atlas-webapp-nginx")["data"]["nginx.conf.template"],
+    ]
+    for template in templates:
+        body = template.split("location = /.well-known/oauth-protected-resource/api {")[1].split("\n    }")[0]
+        assert "set $api_upstream ${AURELIUS_ATLAS_WEBAPP_API_UPSTREAM};" in body
+        assert "rewrite ^ /.well-known/oauth-protected-resource break;" in body
+        assert "proxy_pass $api_upstream;" in body
+        assert "proxy_set_header Host $host;" in body
+        assert "proxy_ssl_server_name on;" in body
+        assert "proxy_ssl_verify on;" in body
+        assert "proxy_ssl_trusted_certificate ${AURELIUS_ATLAS_WEBAPP_TLS_CA_FILE};" in body
+        assert "proxy_ssl_name ${AURELIUS_ATLAS_WEBAPP_API_UPSTREAM_NAME};" in body
+        assert "limit_req zone=atlas_api burst=100 nodelay;" in body
+        assert template.count("location = /.well-known/oauth-protected-resource/api {") == 1
+        assert template.count("location = /.well-known/") == 2
 
 
 @pytest.mark.covers(rules=["CHT-100"])

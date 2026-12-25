@@ -7,7 +7,10 @@ workspace-wide rules, including the conversion workflow, live in the root `AGENT
 
 - `aurelius_atlas_server/app.py` — `create_app`: the store's lifetime, the error handler, the routers;
   `mount_dashboards`: the built dashboards after the routers (DD-018)
-- `aurelius_atlas_server/settings.py` — `ServerSettings` (`AURELIUS_ATLAS_SERVER_` prefix)
+- `aurelius_atlas_server/settings.py` — `ServerSettings` (`AURELIUS_ATLAS_SERVER_` prefix); `resource_urls`
+  (`AURELIUS_ATLAS_SERVER_RESOURCE_URLS`) is a JSON list of HTTPS public API URLs, one per host and empty by
+  default. The URLs exclude userinfo, queries, and fragments. `resources` and `issuer` feed the discovery
+  document (AUT-14, AUT-15, DD-1065)
 - the lifespan in `app.py` opens the store, loads the type registry through `TypedefStore` (TDS-12), then
   the models of `models_dir` through `ModelLoader` (MDL-16); `app.state.type_registry` and
   `app.state.typedef_store` hold them. Tests set `models_dir` to an empty directory (`tests/conftest.py`),
@@ -54,6 +57,11 @@ list|take|restore`, reading `StoreAccessSettings` alone; the chart's restore Job
   request's user from its bearer token or browser session, the 401 or sign-in redirect, the CSRF check (6.1a,
   DD-250); `oidc_client.py` — `OidcClient`: the confidential client's code flow, refresh and sign-out;
   `routes/login.py` — `login.jsp` and `logout.html`. Tokens are verified by `aurelius-atlas-auth`
+- `aurelius_atlas_server/discovery.py` — `resource_for`, `metadata_url`, `path_form_matches`,
+  `metadata_document` and `challenge`: the pure RFC 9728 parts that select a configured resource by `Host`,
+  derive its metadata URL, match exact path forms and build the `401` challenge (24.1, AUT-11 to AUT-15,
+  DD-1064, DD-1065); `app.py` mounts the metadata routes outside the REST routers and OpenAPI document, and
+  `authentication.py` opens only those exact paths
 - `aurelius_atlas_server/root_path.py` — `site_path`, `under_root`: the server under a proxy's path prefix,
   uvicorn's `root_path` from `AURELIUS_ATLAS_SERVER_ROOT_PATH` (9.5, DD-363); the path checks read within it,
   the redirects lead under it

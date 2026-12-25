@@ -288,7 +288,10 @@ umbrella; the fragments are not a target of their own.
   through the proxy's catch-all (SPC-02). Its nginx forwards
   `/lineage-model/` and `/validate-entity/` to the aux services through the proxy's ports, and
   `/otel/` to the collector's browser leg, so the webapp's traces leave the browser through the
-  proxy's own port (DD-675).
+  proxy's own port (DD-675). That nginx also proxies
+  `/.well-known/oauth-protected-resource/api` by rewriting it to the server's root metadata route
+  `/.well-known/oauth-protected-resource` through the proxy's port (24.1, AUT-16). The gateway itself
+  adds no metadata location.
 - `aurelius-atlas-data2model`, `aurelius-atlas-lineage-model` and `aurelius-atlas-validate-entity`:
   the extractor, the lineage API and the validator (DD-674), each in the proxy's network like the
   server, so their issuer is the browser's address and their audience is the chart's posture (the
@@ -320,7 +323,9 @@ umbrella; the fragments are not a target of their own.
 - The server and the sample import run in the proxy's network (`network_mode: service:proxy`). nginx reaches
   the server on `127.0.0.1:21000` and the webapp as `aurelius-atlas-webapp:8080`, and the server reaches
   Keycloak at `https://localhost:9000/auth`, the
-  address the browser uses, so the tokens' issuer is the one the server checks.
+  address the browser uses, so the tokens' issuer is the one the server checks. The server's public REST
+  resource is `https://localhost:9000/api` (`AURELIUS_ATLAS_SERVER_RESOURCE_URLS`, 24.1, AUT-16), and its
+  `401` challenge names `https://localhost:9000/.well-known/oauth-protected-resource/api`.
 
 ## Stop
 
