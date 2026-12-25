@@ -745,7 +745,7 @@ jobs:
             # fails loudly if dist/ is missing.
             - name: Run Chromatic
               if: ${{ steps.storybook.outputs.ui-affected == 'true' }}
-              uses: chromaui/action@v18
+              uses: chromaui/action@v19
               with:
                   buildCommand: "test -d dist/storybook/aurelius-atlas-ui"
                   outputDir: "dist/storybook/aurelius-atlas-ui"
