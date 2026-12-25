@@ -205,6 +205,11 @@
     "aliases": []
   },
   {
+    "version": "dependabot-pre_commit-https--github.com-igorshubovych-markdownlint-cli-0.50.1",
+    "title": "dependabot-pre_commit-https--github.com-igorshubovych-markdownlint-cli-0.50.1",
+    "aliases": []
+  },
+  {
     "version": "dependabot-pre_commit-https--github.com-astral-sh-ruff-pre-commit-0.17.3",
     "title": "dependabot-pre_commit-https--github.com-astral-sh-ruff-pre-commit-0.17.3",
     "aliases": []
