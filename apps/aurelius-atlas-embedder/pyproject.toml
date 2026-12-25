@@ -7,7 +7,7 @@ dependencies = [
     "pydantic>=2.14.4",
     "pydantic-settings>=2.15.0",
     "tokenizers>=0.23.3",
-    "uvicorn[standard]>=0.54.0",
+    "uvicorn[standard]>=0.58.0",
 ]
 description = "The Aurelius Atlas embedder: text in, its embedding out, with a multilingual model on the CPU."
 name = "aurelius-atlas-embedder"

@@ -9,7 +9,7 @@ dependencies = [
     "opentelemetry-instrumentation-httpx>=0.65b0",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.15.0",
-    "uvicorn[standard]>=0.54.0",
+    "uvicorn[standard]>=0.58.0",
 ]
 description = "The Aurelius Atlas data2model API: tabular data and rules in, an archimate3 model out."
 name = "aurelius-atlas-data2model"
