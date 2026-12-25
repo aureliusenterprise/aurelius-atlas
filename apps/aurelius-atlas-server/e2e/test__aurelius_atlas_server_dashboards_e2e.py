@@ -20,6 +20,12 @@ SESSION = "/api/atlas/admin/session"
 USERNAME = "aurelius-writer"
 """The dev realm's writer the browser signs in as (6.1a)."""
 SIGN_IN_PAGE = re.compile(r"/realms/master/protocol/openid-connect/auth")
+RESOURCE = "https://localhost:21001/api"
+"""The public REST resource published by this suite (AUT-11, AUT-13)."""
+METADATA_URL = "https://localhost:21001/.well-known/oauth-protected-resource/api"
+"""The resource's RFC 9728 metadata address (AUT-11)."""
+ISSUER = "https://keycloak.localhost:8443/realms/master"
+"""The dev realm the server verifies tokens against (AUT-15)."""
 
 TEMPO_HOST = "127.0.0.1"
 TEMPO_PORT = 3200
@@ -281,7 +287,7 @@ async def test__the_store_calls_ride_the_server_trace(client: httpx.AsyncClient)
 @pytest.mark.high
 @pytest.mark.covers(
     "aurelius_atlas_server_client.client.AdminApi.session",
-    rules=["AUT-02", "AUT-04"],
+    rules=["AUT-02", "AUT-04", "AUT-13"],
 )
 async def test__the_api_needs_a_token_of_the_dev_realm(anonymous: httpx.AsyncClient, api: AtlasClient) -> None:
     """Without a token the API answers 401 with the bearer challenge; the writer's token names the writer.
@@ -290,8 +296,41 @@ async def test__the_api_needs_a_token_of_the_dev_realm(anonymous: httpx.AsyncCli
     ``www-authenticate`` header the assertion reads (DD-813). The session read moves to the client (CL-11).
     """
     refused = await anonymous.get(SESSION)
-    assert (refused.status_code, refused.headers["www-authenticate"]) == (401, 'Bearer realm="atlas.com"')
+    assert (refused.status_code, refused.headers["www-authenticate"]) == (
+        401,
+        f'Bearer realm="atlas.com", resource_metadata="{METADATA_URL}"',
+    )
     assert (await api.admin.session()).user_name == USERNAME
+
+
+# impact=major, likelihood=medium (an API client's first request; discovery precedes sign-in)
+@pytest.mark.high
+@pytest.mark.covers(
+    "aurelius_atlas_server.app.create_app",
+    "aurelius_atlas_server.authentication.AuthenticationMiddleware.dispatch",
+    "aurelius_atlas_server.discovery.resource_for",
+    "aurelius_atlas_server.discovery.metadata_url",
+    "aurelius_atlas_server.discovery.path_form_matches",
+    "aurelius_atlas_server.discovery.metadata_document",
+    "aurelius_atlas_server.discovery.challenge",
+    rules=["AUT-11", "AUT-12", "AUT-13", "AUT-15"],
+)
+async def test__the_image_tells_a_client_where_to_sign_in(anonymous: httpx.AsyncClient) -> None:
+    """Over the image: the anonymous 401 names the metadata URL and that URL names the dev issuer.
+
+    The metadata request uses the same credential-free client and answers from the server's configured
+    resource and issuer; it does not sign in or fetch the issuer.
+    """
+    refused = await anonymous.get(SESSION)
+    assert refused.status_code == 401
+    assert refused.headers["www-authenticate"] == (f'Bearer realm="atlas.com", resource_metadata="{METADATA_URL}"')
+
+    answer = await anonymous.get(METADATA_URL)
+    assert answer.status_code == 200
+    assert answer.headers["content-type"] == "application/json"
+    document = answer.json()
+    assert document["resource"] == RESOURCE
+    assert document["authorization_servers"] == [ISSUER]
 
 
 # impact=severe, likelihood=low (the spine path moves rarely between increments)

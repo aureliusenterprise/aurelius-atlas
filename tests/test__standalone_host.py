@@ -98,6 +98,15 @@ def test__every_app_dials_localhost(services: dict[str, Any]) -> None:
     assert validator["AURELIUS_ATLAS_VALIDATE_ENTITY_SERVER_BASE_URL"] == "https://localhost:21000"
 
 
+@pytest.mark.covers(rules=["AUT-16"])
+def test__the_server_advertises_its_public_rest_resource(services: dict[str, Any]) -> None:
+    """The standalone server's public REST resource is the gateway's `/api/` URL (AUT-16)."""
+    environment = services["aurelius-atlas-server"]["environment"]
+    resource_urls = environment["AURELIUS_ATLAS_SERVER_RESOURCE_URLS"]
+    assert resource_urls == '["https://localhost:9000/api"]'
+    assert json.loads(resource_urls) == ["https://localhost:9000/api"]
+
+
 @pytest.mark.covers(rules=["SPC-02", "SPC-08"])
 def test__the_collector_validates_localhosts_issuer() -> None:
     """The collector's one validated issuer carries the literal host in the file it ships, so the

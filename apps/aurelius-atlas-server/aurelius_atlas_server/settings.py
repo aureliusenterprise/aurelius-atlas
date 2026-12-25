@@ -1,14 +1,15 @@
 """The server's settings, read once at start-up from the environment (SRV-01, SRV-03, SRV-06)."""
 
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
+from urllib.parse import urlsplit
 
 from aurelius_atlas_core.audit_reduction_service import AuditAgingConfig
 from aurelius_atlas_core.index_setup import INDEX_PREFIX
 from aurelius_atlas_core.model_loader import BUILTIN_MODELS_DIR, M4I_MODELS_DIR
 from aurelius_atlas_store_es import StoreSettings
 from aurelius_atlas_store_es.snapshots import SnapshotPolicy
-from pydantic import DirectoryPath, Field, FilePath, HttpUrl, SecretStr
+from pydantic import DirectoryPath, Field, FilePath, HttpUrl, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from aurelius_atlas_server.tenancy import Tenancy
@@ -21,6 +22,12 @@ DEFAULT_PORT = 21000
 
 SNAPSHOT_INDICES = (f"{INDEX_PREFIX}-*",)
 """The indices a snapshot holds and a restore brings back: all the server's (SNP-01, SNP-05)."""
+
+RESOURCE_URLS_ERROR = (
+    f"{ENV_PREFIX}RESOURCE_URLS (resource_urls) must hold https URLs without userinfo, a query or fragment, "
+    "at most one per host"
+)
+"""The public resource URLs' validation error, naming the environment setting (AUT-14)."""
 
 type LogLevel = Literal["trace", "debug", "info", "warning", "error"]
 """Levels both uvicorn and the OTel console accept."""
@@ -368,6 +375,41 @@ class ServerSettings(StoreAccessSettings):
     sample_dir: Path | None = None
     """The folder of the samples ``provisioning add --sample <name>`` imports, ``<name>.zip`` each; none offers no
     sample (TAD-02, TAD-10)."""
+
+    resource_urls: list[HttpUrl] = Field(default_factory=list)
+    """The public REST API URLs, the fallback first (AUT-14, DD-1065): a JSON list in the environment,
+    ``https`` only, without userinfo, a query or fragment, and at most one URL per host. Empty disables discovery."""
+
+    @model_validator(mode="after")
+    def _https_resources(self) -> Self:
+        """The public resource URLs select by host, so they must be HTTPS, unambiguous and query-free (AUT-14)."""
+        hosts: set[str] = set()
+        for url in self.resource_urls:
+            parts = urlsplit(str(url))
+            host = (parts.hostname or "").lower()
+            if (
+                parts.scheme != "https"
+                or parts.username is not None
+                or parts.password is not None
+                or parts.query
+                or parts.fragment
+                or "?" in str(url)
+                or "#" in str(url)
+                or host in hosts
+            ):
+                raise ValueError(RESOURCE_URLS_ERROR)
+            hosts.add(host)
+        return self
+
+    @property
+    def resources(self) -> tuple[str, ...]:
+        """The public URLs as the text a client compares, the fallback first (AUT-14)."""
+        return tuple(str(url) for url in self.resource_urls)
+
+    @property
+    def issuer(self) -> str:
+        """The realm the verifier accepts tokens from: the one authorization server (AUT-15)."""
+        return f"{str(self.auth_server_url).rstrip('/')}/realms/{self.auth_realm}"
 
     def tenancy(self) -> Tenancy | None:
         """How tenancy reads a token while ``tenancy_enabled``, else None: no request has a tenant (TEN-01). The
