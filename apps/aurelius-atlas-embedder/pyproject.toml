@@ -6,7 +6,7 @@ dependencies = [
     "onnxruntime>=1.31.1; python_version < '3.15'",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.15.0",
-    "tokenizers>=0.23.3",
+    "tokenizers>=1.0.0",
     "uvicorn[standard]>=0.54.0",
 ]
 description = "The Aurelius Atlas embedder: text in, its embedding out, with a multilingual model on the CPU."
