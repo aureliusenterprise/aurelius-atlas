@@ -46,7 +46,7 @@ def test__the_webapp_runs_apart_from_the_proxy_on_a_static_config(services: dict
     }
 
 
-@pytest.mark.covers(rules=["SWA-02", "SPC-04", "MCP-40", "MCP-46"])
+@pytest.mark.covers(rules=["SWA-02", "SPC-04", "MCP-40", "MCP-46", "LM-22", "AUT-16", "VE-12"])
 def test__the_stacks_static_config_names_every_upstream_and_holds_no_placeholder() -> None:
     """The stack's file answers every placeholder of the webapp's template with this stack's value and
     keeps no ingest token, because the proxy carries the browser's OTLP push (SWA-02; SPC-04, DD-695).
@@ -82,7 +82,17 @@ def test__the_stacks_static_config_names_every_upstream_and_holds_no_placeholder
     assert "set $mcp_upstream https://proxy:21005;" in metadata_leg
     assert "rewrite ^ /.well-known/oauth-protected-resource break;" in metadata_leg
     assert "proxy_ssl_name aurelius-atlas-mcp;" in metadata_leg
-    assert static.count("proxy_ssl_trusted_certificate /certs/ca.pem;") == 7
+    # Where a lineage client reads its OAuth metadata (24.3, LM-22): the path form reaches
+    # the app's root metadata route through the webapp's /lineage-model/ upstream.
+    lineage_metadata_leg = static.split("location = /.well-known/oauth-protected-resource/lineage-model {")[1].split(
+        "\n    }"
+    )[0]
+    assert "set $lineage_model_upstream https://proxy:21002;" in lineage_metadata_leg
+    assert "rewrite ^ /.well-known/oauth-protected-resource break;" in lineage_metadata_leg
+    assert "proxy_set_header Host $host;" in lineage_metadata_leg
+    assert "proxy_ssl_name aurelius-atlas-lineage-model;" in lineage_metadata_leg
+    assert "limit_req zone=atlas_lineage_model burst=100 nodelay;" in lineage_metadata_leg
+    assert static.count("proxy_ssl_trusted_certificate /certs/ca.pem;") == 9
     # No ingest token (DD-695): the browser's OTLP push rides the proxy, so the edge leg here is a
     # spare path and its exporter block states no bearer header.
     assert "header authorization" not in static
@@ -114,7 +124,53 @@ def test__the_static_config_proxies_the_validate_entity_metadata_to_the_app() ->
     assert "proxy_ssl_name aurelius-atlas-validate-entity;" in body
     assert "limit_req zone=atlas_validate_entity burst=100 nodelay;" in body
     assert static.count("location = /.well-known/oauth-protected-resource/validate-entity {") == 1
-    assert static.count("location = /.well-known/") == 2
+    assert static.count("location = /.well-known/") == 4
+    assert not PLACEHOLDER.search(static)
+
+
+@pytest.mark.covers(rules=["LM-22"])
+def test__the_static_config_proxies_the_lineage_model_metadata_to_the_app() -> None:
+    """The lineage-model metadata path form reaches the app's root route (LM-22).
+
+    The static copy reuses the lineage-model upstream, its verified TLS name and
+    limiter, and forwards Host for resource selection, without a placeholder.
+    """
+    static = STACK_NGINX.read_text()
+    body = static.split("location = /.well-known/oauth-protected-resource/lineage-model {")[1].split("\n    }")[0]
+    assert "set $lineage_model_upstream https://proxy:21002;" in body
+    assert "rewrite ^ /.well-known/oauth-protected-resource break;" in body
+    assert "proxy_pass $lineage_model_upstream;" in body
+    assert "proxy_set_header Host $host;" in body
+    assert "proxy_ssl_server_name on;" in body
+    assert "proxy_ssl_verify on;" in body
+    assert "proxy_ssl_trusted_certificate /certs/ca.pem;" in body
+    assert "proxy_ssl_name aurelius-atlas-lineage-model;" in body
+    assert "limit_req zone=atlas_lineage_model burst=100 nodelay;" in body
+    assert static.count("location = /.well-known/oauth-protected-resource/lineage-model {") == 1
+    assert static.count("location = /.well-known/") == 4
+    assert not PLACEHOLDER.search(static)
+
+
+@pytest.mark.covers(rules=["AUT-16"])
+def test__the_static_config_proxies_the_rest_api_metadata_to_the_server() -> None:
+    """The REST metadata path form reaches the server's root route (AUT-16).
+
+    The static copy reuses the API upstream, its verified TLS name and the API
+    limiter, forwards Host for resource selection, and holds no placeholder.
+    """
+    static = STACK_NGINX.read_text()
+    body = static.split("location = /.well-known/oauth-protected-resource/api {")[1].split("\n    }")[0]
+    assert "set $api_upstream https://proxy:21000;" in body
+    assert "rewrite ^ /.well-known/oauth-protected-resource break;" in body
+    assert "proxy_pass $api_upstream;" in body
+    assert "proxy_set_header Host $host;" in body
+    assert "proxy_ssl_server_name on;" in body
+    assert "proxy_ssl_verify on;" in body
+    assert "proxy_ssl_trusted_certificate /certs/ca.pem;" in body
+    assert "proxy_ssl_name aurelius-atlas-server;" in body
+    assert "limit_req zone=atlas_api burst=100 nodelay;" in body
+    assert static.count("location = /.well-known/oauth-protected-resource/api {") == 1
+    assert static.count("location = /.well-known/") == 4
     assert not PLACEHOLDER.search(static)
 
 

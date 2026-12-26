@@ -1,8 +1,9 @@
+import re
 from pathlib import Path
 
 import pytest
 from aurelius_atlas_core.model_loader import BUILTIN_MODELS_DIR
-from aurelius_atlas_server.settings import DEFAULT_PORT, ServerSettings
+from aurelius_atlas_server.settings import DEFAULT_PORT, RESOURCE_URLS_ERROR, ServerSettings
 from pydantic import ValidationError
 
 
@@ -133,3 +134,42 @@ def test__tenancy_is_off_until_set_and_lists_no_tenants(environment: pytest.Monk
     environment.setenv("AURELIUS_ATLAS_SERVER_TENANCY_REFRESH_SECONDS", "-1")
     with pytest.raises(ValidationError, match="tenancy_refresh_seconds"):
         ServerSettings()  # pyright: ignore[reportCallIssue] - read from the environment
+
+
+@pytest.mark.covers("aurelius_atlas_server.settings.ServerSettings.resources", rules=["AUT-14"])
+@pytest.mark.parametrize(
+    "resource_urls",
+    [
+        '["http://atlas.example.com/api"]',
+        '["https://user:password@atlas.example.com/api"]',
+        '["https://atlas.example.com/api?version=1"]',
+        '["https://atlas.example.com/api#fragment"]',
+        '["https://EXAMPLE.com/api", "https://example.com/other"]',
+    ],
+)
+def test__resource_urls_are_an_https_json_list_without_queries_fragments_or_duplicate_hosts(
+    environment: pytest.MonkeyPatch, resource_urls: str
+) -> None:
+    """The public URLs are HTTPS URLs without userinfo, queries, fragments, or duplicate hosts (AUT-14)."""
+    assert ServerSettings().resources == ()  # pyright: ignore[reportCallIssue] - read from the environment
+
+    environment.setenv(
+        "AURELIUS_ATLAS_SERVER_RESOURCE_URLS",
+        '["https://atlas.example.com/api", "https://dashboard.example.com/"]',
+    )
+    settings = ServerSettings()  # pyright: ignore[reportCallIssue] - read from the environment
+    assert settings.resources == ("https://atlas.example.com/api", "https://dashboard.example.com/")
+    assert settings.resources[0] == "https://atlas.example.com/api"
+
+    environment.setenv("AURELIUS_ATLAS_SERVER_RESOURCE_URLS", resource_urls)
+    with pytest.raises(ValidationError, match=re.escape(RESOURCE_URLS_ERROR)):
+        ServerSettings()  # pyright: ignore[reportCallIssue] - read from the environment
+
+
+@pytest.mark.covers("aurelius_atlas_server.settings.ServerSettings.issuer", rules=["AUT-15"])
+def test__the_issuer_is_the_realm_the_verifier_accepts(environment: pytest.MonkeyPatch) -> None:
+    """The one authorization server is the issuer root joined with the realm (AUT-15)."""
+    environment.setenv("AURELIUS_ATLAS_SERVER_AUTH_SERVER_URL", "https://keycloak.test/")
+    environment.setenv("AURELIUS_ATLAS_SERVER_AUTH_REALM", "aurelius-atlas")
+
+    assert ServerSettings().issuer == "https://keycloak.test/realms/aurelius-atlas"  # pyright: ignore[reportCallIssue]

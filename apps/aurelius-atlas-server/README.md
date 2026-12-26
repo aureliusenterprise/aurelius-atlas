@@ -48,6 +48,27 @@ dashboards' static files. A client sends a bearer token of the identity provider
 `AURELIUS_ATLAS_SERVER_AUTH_SERVER_URL`, `_AUTH_REALM`, `_AUTH_CLIENT_ID`, `_AUTH_CLIENT_SECRET` and
 `_AUTH_AUDIENCES` name the provider, the server's client and the further clients whose tokens are accepted.
 
+API clients also discover the authorization server through RFC 9728 protected-resource metadata (24.1,
+AUT-11 to AUT-16, DD-1064, DD-1065). `GET /.well-known/oauth-protected-resource` answers with the document
+without a token, outside the user check. The document carries `resource`, `authorization_servers` (the realm
+the verifier accepts tokens from), `scopes_supported` (`["openid"]`, or `["openid", "organization"]` while
+tenancy is on), `bearer_methods_supported` (`["header"]`) and `resource_name` (`Aurelius Atlas REST API`).
+Each configured resource URL also has an exact path-form route, such as
+`/.well-known/oauth-protected-resource/api` for `https://<host>/api`. The routes sit outside the REST
+routers, are not in the published Atlas OpenAPI document, and no blanket `/.well-known/*` bypass exists.
+
+`AURELIUS_ATLAS_SERVER_RESOURCE_URLS` is a JSON list of the server's public API URLs. Each URL uses `https`,
+has no query or fragment, and each host appears once. The first URL is the fallback. The root route selects
+the configured URL whose host equals the request's `Host` header, and a path-form route answers only when
+its host and path exactly match one configured URL's metadata address. The server never builds a resource
+URL from an unconfigured `Host`. With no configured URL, the routes answer `404`.
+
+The server's `401` challenge carries `WWW-Authenticate: Bearer realm="atlas.com",
+resource_metadata="<metadata URL>"` when a resource URL is configured. The metadata URL inserts
+`/.well-known/oauth-protected-resource` between the resource's host and path. Without a configured URL, the
+challenge stays `Bearer realm="atlas.com"`. The browser redirect to `login.jsp`, the `503` for an
+unreachable issuer and every other status stay unchanged.
+
 ## Type definitions
 
 At start-up the server loads the type definitions stored in Elasticsearch (the `aurelius-atlas-typedefs`

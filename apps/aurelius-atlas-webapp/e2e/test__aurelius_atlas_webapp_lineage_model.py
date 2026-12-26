@@ -15,10 +15,14 @@ from collections.abc import Callable
 from urllib.parse import urljoin
 
 import pytest
+from conftest import KEYCLOAK_ISSUER
 from playwright.sync_api import Locator, Page, expect
 from test__aurelius_atlas_webapp import _active_edge, _purge_type, _seed_m4i_mini_graph, _wait_entity_read
 
 LINEAGE_PATH = "/lineage-model/"
+LINEAGE_RESOURCE = "https://localhost:18444/lineage-model"
+LINEAGE_METADATA_PATH = "/.well-known/oauth-protected-resource/lineage-model"
+LINEAGE_METADATA_URL = f"https://localhost:18444{LINEAGE_METADATA_PATH}"
 
 # The DET-34 seed's types: the shared dev store is never cleaned between
 # runs, so the m4i purge list the DET tests share applies here too (DD-223).
@@ -34,8 +38,27 @@ _M4I_TYPES = [
 ]
 
 
+# impact=severe, likelihood=low (discovery is the client's entry point to the chain)
+@pytest.mark.high
+@pytest.mark.covers(rules=["LM-16", "LM-17", "LM-19", "LM-20", "LM-22"])
+def test__lineage_model_metadata_is_anonymous_through_the_webapp_proxy(page: Page, root_url: str) -> None:
+    """The public lineage resource advertises its issuer and organization scope anonymously (LM-16..LM-20, LM-22)."""
+    response = page.request.get(urljoin(root_url, LINEAGE_METADATA_PATH))
+
+    assert response.status == 200
+    assert response.headers["content-type"] == "application/json"
+    assert response.json() == {
+        "resource": LINEAGE_RESOURCE,
+        "authorization_servers": [KEYCLOAK_ISSUER],
+        "scopes_supported": ["openid", "organization"],
+        "bearer_methods_supported": ["header"],
+        "resource_name": "Aurelius Atlas lineage-model API",
+    }
+
+
 # impact=severe, likelihood=low (an open aux data plane; the verifier moves rarely)
 @pytest.mark.high
+@pytest.mark.covers(rules=["LM-18"])
 def test__lineage_model_anonymous_request_reaches_the_aux_401(page: Page, root_url: str) -> None:
     """The proxy adds no auth: an anonymous call gets the aux API's own 401 (LDG-06, LM-08).
 
@@ -49,6 +72,7 @@ def test__lineage_model_anonymous_request_reaches_the_aux_401(page: Page, root_u
     )
 
     assert response.status == 401
+    assert response.headers["www-authenticate"] == f'Bearer resource_metadata="{LINEAGE_METADATA_URL}"'
 
 
 # impact=minor, likelihood=medium (the empty-lineage answer through the proxy)

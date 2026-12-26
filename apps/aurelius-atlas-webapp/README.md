@@ -214,6 +214,15 @@ it (the e2e `/api/` proxy is unlimited, as the shipped geo block leaves
 suite traffic anyway).
 
 The shipped config also carries an exact-match
+`location = /.well-known/oauth-protected-resource/api` (24.1, AUT-16). A
+client that reads its resource as `https://<host>/api` fetches the server's
+metadata at that path. The location rewrites the request to the server's root
+metadata route, `/.well-known/oauth-protected-resource`, through the `/api/`
+upstream with the same certificate verification and `atlas_api` rate limit,
+and forwards `Host $host` for resource selection. The dashboard host's path
+form reaches the server's exact path-form route directly.
+
+The shipped config also carries an exact-match
 `location = /.well-known/oauth-protected-resource/validate-entity` (24.4, VE-12).
 A client that reads its resource as `https://<host>/validate-entity` fetches
 the validate-entity API's metadata at that path. The location rewrites the

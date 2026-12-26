@@ -142,6 +142,14 @@ auth:
         - aurelius-atlas-db-scanner
         - aurelius-atlas-admin
 
+# The public REST API URLs an OAuth client connects to (AUT-16, DD-1061), the
+# fallback first. Empty derives them from the umbrella's globals:
+# https://<app host>/api, plus https://<dashboard host>/api while
+# global.hosts.dashboard is enabled (each host once). Set a list to name them
+# yourself; without a domain and without a list nothing renders, and the server
+# serves no OAuth metadata (AUT-14).
+resourceUrls: []
+
 # Client-IP trust (SRV-10, DD-238, DD-261): which peers may rewrite the client
 # address via X-Forwarded-For, passed to uvicorn. Loopback only in a stock
 # render; environment overlays name the in-cluster webapp network, so the

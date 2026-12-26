@@ -220,6 +220,30 @@ server {
         proxy_redirect off;
     }
 
+    # Where a REST client reads the server's OAuth metadata (24.1, AUT-16): the
+    # RFC 9728 path form of https://<host>/api reaches the server's root metadata
+    # route. Exact match, so no other /.well-known path changes. Anonymous by
+    # design: a client reads it before it has a token. The upstream and its
+    # certificate verification match /api/ (DD-142), and Host selects the resource.
+    location = /.well-known/oauth-protected-resource/api {
+        limit_req zone=atlas_api burst=100 nodelay;
+
+        set $api_upstream ${AURELIUS_ATLAS_WEBAPP_API_UPSTREAM};
+        rewrite ^ /.well-known/oauth-protected-resource break;
+        proxy_pass $api_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_ssl_server_name on;
+        proxy_ssl_verify on;
+        proxy_ssl_trusted_certificate ${AURELIUS_ATLAS_WEBAPP_TLS_CA_FILE};
+        proxy_ssl_name ${AURELIUS_ATLAS_WEBAPP_API_UPSTREAM_NAME};
+        proxy_redirect off;
+    }
+
     # OTLP push (traces and metrics) for the browser SDK; same-origin keeps
     # the CSP at 'self' (the wiring arrives with 7.3's observability slice).
     # The collector's browser leg (4318) authenticates the signed-in user:
@@ -327,6 +351,30 @@ server {
         proxy_ssl_verify on;
         proxy_ssl_trusted_certificate ${AURELIUS_ATLAS_WEBAPP_TLS_CA_FILE};
         proxy_ssl_name ${AURELIUS_ATLAS_WEBAPP_VALIDATE_ENTITY_UPSTREAM_NAME};
+        proxy_redirect off;
+    }
+
+    # Where a lineage client reads the API's OAuth metadata (24.3, LM-22): the
+    # RFC 9728 path form of https://<host>/lineage-model reaches the app's root metadata
+    # route. Exact match, so no other /.well-known path changes. Anonymous by
+    # design: a client reads it before it has a token. The upstream and its
+    # certificate verification match /lineage-model/ (DD-142), and Host selects the resource.
+    location = /.well-known/oauth-protected-resource/lineage-model {
+        limit_req zone=atlas_lineage_model burst=100 nodelay;
+
+        set $lineage_model_upstream ${AURELIUS_ATLAS_WEBAPP_LINEAGE_MODEL_UPSTREAM};
+        rewrite ^ /.well-known/oauth-protected-resource break;
+        proxy_pass $lineage_model_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_ssl_server_name on;
+        proxy_ssl_verify on;
+        proxy_ssl_trusted_certificate ${AURELIUS_ATLAS_WEBAPP_TLS_CA_FILE};
+        proxy_ssl_name ${AURELIUS_ATLAS_WEBAPP_LINEAGE_MODEL_UPSTREAM_NAME};
         proxy_redirect off;
     }
 

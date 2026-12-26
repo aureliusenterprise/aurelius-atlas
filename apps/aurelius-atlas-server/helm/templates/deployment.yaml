@@ -112,6 +112,13 @@ spec:
                                   key: {{ include "atlas-server.otelClientId" . | quote }}
                                   {{- end }}
                         {{- end }}
+                        {{- /* AUT-16 (DD-1061): the public URLs the OAuth
+                        metadata and the 401 challenge name; absent, the app
+                        serves no metadata. */}}
+                        {{- with include "atlas-server.resourceUrls" . }}
+                        - name: AURELIUS_ATLAS_SERVER_RESOURCE_URLS
+                          value: {{ . | quote }}
+                        {{- end }}
                         {{- with .Values.config }}
                         {{- range $key, $value := . }}
                         - name: {{ $key }}

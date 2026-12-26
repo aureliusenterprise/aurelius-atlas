@@ -18,6 +18,9 @@ services:
             # Authentication (6.1a, DD-250): the suite's password-grant tokens
             # carry the plain `aurelius` audience; consumers add their own.
             AURELIUS_ATLAS_SERVER_AUTH_AUDIENCES: '["aurelius"]'
+            # RFC 9728 discovery (AUT-11, AUT-13): this suite publishes the API
+            # on :21001, so its public resource and metadata URL use that port.
+            AURELIUS_ATLAS_SERVER_RESOURCE_URLS: '["https://localhost:21001/api"]'
         ports:
             # A fixed host port: the realm's aurelius-atlas-server client
             # registers https://localhost:21001/login.jsp as the e2e sign-in's

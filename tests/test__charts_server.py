@@ -258,6 +258,46 @@ def test__server_network_policy_off_changes_nothing_else() -> None:
     assert rest(on) == rest(off)
 
 
+@pytest.mark.covers(rules=["AUT-16"])
+def test__server_derives_its_public_urls_from_the_globals() -> None:
+    """The OAuth metadata names the addresses a REST client connects to (AUT-16, DD-1061).
+
+    The apex proxy's URL comes first — nginx forwards the browser's Host, and
+    the first URL is the fallback — then the dedicated dashboard host's while
+    it is on, each host once if the names coincide. An explicit list wins, and
+    a render with neither a domain nor a list names none, so the server serves
+    no metadata (AUT-14). A standalone render without `global.hosts` must not
+    fail: the helper reads it with `dig` over a default dict.
+    """
+
+    def urls(*sets: str) -> Any:  # noqa: ANN401 - the decoded JSON list, or None
+        docs = helm_render(SERVER_CHART, value_files=TEST_VALUES, sets=sets)
+        envs = env_map(container(find(docs, "Deployment", "atlas-server"), "server"))
+        name = "AURELIUS_ATLAS_SERVER_RESOURCE_URLS"
+        return json.loads(env_value(envs, name)) if name in envs else None
+
+    # Derivation: the app host (the domain) first, nothing else by default.
+    assert urls() == ["https://atlas.test/api"]
+    # The dashboard host joins second while it is enabled.
+    assert urls("global.hosts.dashboard.enabled=true") == [
+        "https://atlas.test/api",
+        "https://dashboard.atlas.test/api",
+    ]
+    # Explicit host overrides replace the domain-derived defaults.
+    custom = ("global.hosts.app.host=www.example.com", "global.hosts.dashboard.host=dash.example.com")
+    assert urls("global.hosts.dashboard.enabled=true", *custom) == [
+        "https://www.example.com/api",
+        "https://dash.example.com/api",
+    ]
+    # Coinciding app and dashboard hosts render each host once.
+    same = ("global.hosts.app.host=www.example.com", "global.hosts.dashboard.host=www.example.com")
+    assert urls("global.hosts.dashboard.enabled=true", *same) == ["https://www.example.com/api"]
+    # An explicit list replaces the derived list.
+    assert urls("resourceUrls[0]=https://front.example.com/api") == ["https://front.example.com/api"]
+    # No domain and no list: no env var renders (the issuer guard needs a URL).
+    assert urls("global.domain=", "global.issuer.url=https://auth.example.com") is None
+
+
 @pytest.mark.covers(rules=["CHT-92"])
 def test__image_digest_override_replaces_the_tag() -> None:
     """image.digest renders <base>@<digest>, tag ignored (CHT-92).

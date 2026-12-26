@@ -111,6 +111,10 @@ services:
             # is its difference there), in-network and TLS-verified against
             # the dev CA (LM-04), as the name its certificate carries.
             AURELIUS_ATLAS_LINEAGE_MODEL_ATLAS_BASE_URL: https://aurelius-atlas-server:21000
+            # The public resource through the fixed webapp origin (24.3, LM-21):
+            # discovery and the bearer challenge use the nginx /lineage-model path,
+            # not the standalone 9000 address inherited from the stack piece.
+            AURELIUS_ATLAS_LINEAGE_MODEL_RESOURCE_URLS: '["https://localhost:18444/lineage-model"]'
             # The app keeps its own audience and joins the browser client as
             # the extra audience (DD-385) — fixed here, as the chart posture
             # (the 8.2 suite's values ride its own .env).

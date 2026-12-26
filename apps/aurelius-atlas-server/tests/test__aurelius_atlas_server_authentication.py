@@ -26,15 +26,21 @@ from aurelius_atlas_server.tenancy import TENANT_ROLES, Tenancy, organizations, 
 from aurelius_atlas_store_es.testing.fake import FakeClient
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fake_issuer import AUTHORIZATION_ENDPOINT, CLIENT_ID, END_SESSION_ENDPOINT, FakeIssuer
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 
 A = "aurelius_atlas_server.authentication"
+D = "aurelius_atlas_server.discovery"
 TN = "aurelius_atlas_server.tenancy"
 TENANCY = Tenancy(tenants=frozenset({"acme", "globex"}))
 L = "aurelius_atlas_server.routes.login"
 C = "aurelius_atlas_server.oidc_client.OidcClient"
 SESSION = "/api/atlas/admin/session"
 BROWSER = "Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0"
+API = "https://atlas.example.com/api"
+DEDICATED = "https://dashboard.example.com/api"
+CHALLENGE = (
+    'Bearer realm="atlas.com", resource_metadata="https://atlas.example.com/.well-known/oauth-protected-resource/api"'
+)
 
 
 @pytest.fixture
@@ -45,6 +51,20 @@ async def anonymous(settings: ServerSettings, fake_es: FakeClient) -> AsyncItera
     async with app.router.lifespan_context(app):
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="https://aurelius-atlas") as client:
+            yield app, client
+
+
+@pytest.fixture
+async def discovering(
+    settings: ServerSettings, fake_es: FakeClient
+) -> AsyncIterator[tuple[FastAPI, httpx.AsyncClient]]:
+    """The started server with two public API hosts and an anonymous client."""
+    _ = fake_es
+    configured = ServerSettings.model_validate({**settings.model_dump(), "resource_urls": [API, DEDICATED]})
+    app = create_app(configured)
+    async with app.router.lifespan_context(app):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="https://atlas.example.com") as client:
             yield app, client
 
 
@@ -76,6 +96,82 @@ async def test__only_open_paths_answer_without_a_user(anonymous: tuple[FastAPI, 
     assert (page.status_code, page.headers["location"]) == (302, "/login.jsp")
     assert SESSION_COOKIE in page.cookies
     assert {is_open("/n/js/app.js"), is_open("/login.jsp"), is_open("/api/atlas/v2/types/typedefs")} == {True, False}
+
+
+@pytest.mark.covers(
+    f"{A}._unauthorized",
+    f"{A}.AuthenticationMiddleware.dispatch",
+    f"{D}.resource_for",
+    f"{D}.challenge",
+    rules=["AUT-12", "AUT-13"],
+)
+async def test__the_api_challenge_names_the_request_hosts_metadata_resource(
+    discovering: tuple[FastAPI, httpx.AsyncClient],
+) -> None:
+    """The configured Host selects the resource; an unknown Host uses the first, never a built URL."""
+    _, client = discovering
+
+    local = await client.get(SESSION)
+    dedicated = await client.get(SESSION, headers={"Host": "dashboard.example.com"})
+    unknown = await client.get(SESSION, headers={"Host": "unknown.example.org"})
+
+    assert (local.status_code, local.headers["www-authenticate"]) == (401, CHALLENGE)
+    assert dedicated.headers["www-authenticate"] == (
+        'Bearer realm="atlas.com", '
+        'resource_metadata="https://dashboard.example.com/.well-known/oauth-protected-resource/api"'
+    )
+    assert unknown.headers["www-authenticate"] == CHALLENGE
+    assert "scope" not in local.headers["www-authenticate"]
+
+
+@pytest.mark.covers(f"{A}._unauthorized", f"{D}.challenge", rules=["AUT-14"])
+async def test__an_empty_resource_list_keeps_the_existing_challenge_exactly(
+    anonymous: tuple[FastAPI, httpx.AsyncClient],
+) -> None:
+    """No configured resource leaves the old challenge untouched, for API and script refusals."""
+    _, client = anonymous
+
+    api = await client.get(SESSION)
+    script = await client.get("/index.html", headers={"X-Requested-With": "XMLHttpRequest"})
+
+    assert (api.status_code, api.headers["www-authenticate"]) == (401, 'Bearer realm="atlas.com"')
+    assert (script.status_code, script.headers["www-authenticate"]) == (401, 'Bearer realm="atlas.com"')
+
+
+@pytest.mark.covers(
+    f"{A}.AuthenticationMiddleware.dispatch",
+    f"{D}.challenge",
+    rules=["AUT-04", "AUT-13", "AUT-14"],
+)
+async def test__a_bad_token_gets_the_same_challenge_but_a_browser_still_redirects(
+    discovering: tuple[FastAPI, httpx.AsyncClient],
+) -> None:
+    """A bad bearer is refused with the resource challenge; a dashboard request still goes to sign in."""
+    _, client = discovering
+
+    bad = await client.get(SESSION, headers={"Authorization": "Bearer not-a-token"})
+    page = await client.get("/n/index.html")
+
+    assert (bad.status_code, bad.headers["www-authenticate"]) == (401, CHALLENGE)
+    assert (page.status_code, page.headers["location"]) == (302, "/login.jsp")
+    assert "www-authenticate" not in page.headers
+
+
+@pytest.mark.covers(f"{A}.AuthenticationMiddleware.dispatch", rules=["AUT-04", "AUT-13"])
+async def test__an_unreachable_issuer_stays_503_without_a_challenge(
+    discovering: tuple[FastAPI, httpx.AsyncClient], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The issuer outage keeps its status and does not become an API credential refusal."""
+    app, client = discovering
+
+    def unavailable(_token: str) -> dict[str, object]:
+        raise HTTPException(status_code=503, detail="Authentication service unavailable")
+
+    monkeypatch.setattr(app.state.auth, "verify", unavailable)
+    answer = await client.get(SESSION, headers={"Authorization": "Bearer token"})
+
+    assert answer.status_code == 503
+    assert "www-authenticate" not in answer.headers
 
 
 @pytest.mark.covers(f"{A}.AuthenticationMiddleware.dispatch", f"{A}.user_of", rules=["AUT-02", "AUT-03"])

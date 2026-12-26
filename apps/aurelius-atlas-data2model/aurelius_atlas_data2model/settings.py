@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from typing import Literal, Self
+from urllib.parse import urlsplit
 
 from pydantic import Field, FilePath, HttpUrl, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -18,6 +19,11 @@ type LogLevel = Literal["trace", "debug", "info", "warning", "error"]
 TLS_PAIR_ERROR = (
     f"{ENV_PREFIX}TLS_CERT_FILE and {ENV_PREFIX}TLS_KEY_FILE must both be set, or both be unset, to configure TLS"
 )
+
+RESOURCE_URLS_ERROR = (
+    f"{ENV_PREFIX}RESOURCE_URLS (resource_urls) must hold https URLs without a query or fragment, at most one per host"
+)
+"""The public resource URLs' validation error, naming the environment setting (DTM-16)."""
 
 
 class Data2ModelSettings(BaseSettings):
@@ -56,6 +62,10 @@ class Data2ModelSettings(BaseSettings):
     auth_ca_file: FilePath | None = None
     """PEM CA verifying the issuer's TLS; unset uses the system trust store."""
 
+    resource_urls: list[HttpUrl] = Field(default_factory=list)
+    """The public data2model URLs, the fallback first (DTM-16, DD-1067): a JSON list in the environment,
+    ``https`` only, without userinfo, a query or fragment, and at most one URL per host. Empty disables discovery."""
+
     otel_token_url: HttpUrl | None = None
     """The issuer's token endpoint for the OTLP ingest credential (DD-196, DD-197): with
     ``otel_client_secret`` set, the app exports OTLP through its own pipeline; unset, it
@@ -80,12 +90,43 @@ class Data2ModelSettings(BaseSettings):
             raise ValueError(TLS_PAIR_ERROR)
         return self
 
+    @model_validator(mode="after")
+    def _https_resources(self) -> Self:
+        """Public URLs select by host without credentials or query/fragment ambiguity (DTM-16)."""
+        hosts: set[str] = set()
+        for url in self.resource_urls:
+            parts = urlsplit(str(url))
+            host = (parts.hostname or "").lower()
+            if (
+                parts.scheme != "https"
+                or parts.username is not None
+                or parts.password is not None
+                or parts.query
+                or parts.fragment
+                or "?" in str(url)
+                or "#" in str(url)
+                or host in hosts
+            ):
+                raise ValueError(RESOURCE_URLS_ERROR)
+            hosts.add(host)
+        return self
+
     @property
     def tls(self) -> tuple[Path, Path] | None:
         """The certificate and key to serve HTTPS with, or None for plain HTTP."""
         if self.tls_cert_file is None or self.tls_key_file is None:
             return None
         return Path(self.tls_cert_file), Path(self.tls_key_file)
+
+    @property
+    def resources(self) -> tuple[str, ...]:
+        """The public URLs as the text a client compares, the fallback first (DTM-16)."""
+        return tuple(str(url) for url in self.resource_urls)
+
+    @property
+    def issuer(self) -> str:
+        """The realm the verifier accepts tokens from: the one authorization server (DTM-17)."""
+        return f"{str(self.auth_server_url).rstrip('/')}/realms/{self.auth_realm}"
 
     @property
     def is_development(self) -> bool:

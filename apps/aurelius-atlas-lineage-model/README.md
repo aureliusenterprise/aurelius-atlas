@@ -21,12 +21,29 @@ root in `app.py`.
 
 ## Endpoints
 
-| Endpoint        | Auth            | Answers                                                                    |
-| --------------- | --------------- | -------------------------------------------------------------------------- |
-| `GET /`         | Keycloak bearer | the data2model answer, verbatim (`{metadata: […], model: "<ar3 string>"}`) |
-| `GET /`         | Keycloak bearer | `204` when the guid has no lineage; `400`/`502` on upstream failures       |
-| `GET /`         | Keycloak bearer | `502` fast, without the upstream call, while a circuit is open (8.5)       |
-| `GET /liveness` | –               | `204` while the app runs (the container healthcheck)                       |
+| Endpoint                                    | Auth            | Answers                                                                    |
+| ------------------------------------------- | --------------- | -------------------------------------------------------------------------- |
+| `GET /`                                     | Keycloak bearer | the data2model answer, verbatim (`{metadata: […], model: "<ar3 string>"}`) |
+| `GET /`                                     | Keycloak bearer | `204` when the guid has no lineage; `400`/`502` on upstream failures       |
+| `GET /`                                     | Keycloak bearer | `502` fast, without the upstream call, while a circuit is open (8.5)       |
+| `GET /.well-known/oauth-protected-resource` | –               | RFC 9728 metadata, or `404` without a configured URL (LM-16 to LM-20)      |
+| `GET /liveness`                             | –               | `204` while the app runs (the container healthcheck)                       |
+
+The metadata route is anonymous and answers at the app root, outside the `/` bearer gate
+(LM-16). The app answers `404` when `AURELIUS_ATLAS_LINEAGE_MODEL_RESOURCE_URLS` is empty. That
+setting is a JSON list of the API's public `https` URLs, the fallback first, without a query or
+fragment, and with one URL per host (LM-19). The app selects a configured URL by the request's
+`Host` header. It never derives a public URL from an unconfigured host (LM-17). When a resource URL
+is configured, the bearer `401` challenge carries `WWW-Authenticate: Bearer resource_metadata="<metadata
+URL>"` (LM-18). The document names the issuer the verifier accepts tokens from and advertises the
+`openid` and `organization` scopes (LM-20, LM-16).
+
+The public resource URL carries the webapp's `/lineage-model` path prefix (DD-1069). Its metadata
+address is `/.well-known/oauth-protected-resource/lineage-model`. The webapp's nginx answers that
+path by rewriting to this app's root metadata route (LM-22). The chart derives
+`https://<app host>/lineage-model` from the umbrella's globals, and its `resourceUrls` value
+replaces the derived list (LM-21). The standalone stack sets
+`https://localhost:9000/lineage-model`. The app registers only the root well-known path.
 
 The app answers its OpenAPI document at `/openapi.json` and the Swagger UI at `/docs` under
 development only (`AURELIUS_ATLAS_LINEAGE_MODEL_ENVIRONMENT=development`, which the dev `.env`
