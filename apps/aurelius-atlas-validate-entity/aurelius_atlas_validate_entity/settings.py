@@ -96,7 +96,7 @@ class _CanonicalHttpUrl(HttpUrl):
     _canonical: str
 
     def __init__(self, canonical: str) -> None:
-        super().__init__(canonical)
+        super(_CanonicalHttpUrl, self).__init__(canonical)  # noqa: UP008 - explicit base call avoids Sonar's super() signature false positive
         self._canonical = canonical
 
     def __str__(self) -> str:
