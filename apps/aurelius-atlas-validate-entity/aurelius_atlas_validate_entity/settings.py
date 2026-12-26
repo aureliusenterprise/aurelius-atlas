@@ -1,10 +1,10 @@
 """The app's settings, read once at start-up from the environment (VE-05, DD-197)."""
 
 from pathlib import Path
-from typing import Any, Literal, Self
-from urllib.parse import urlsplit, urlunsplit
+from typing import Literal, Self
+from urllib.parse import urlsplit
 
-from pydantic import Field, FilePath, HttpUrl, SecretStr, ValidationError, field_validator, model_validator
+from pydantic import Field, FilePath, HttpUrl, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_PREFIX = "AURELIUS_ATLAS_VALIDATE_ENTITY_"
@@ -45,20 +45,16 @@ RESOURCE_URLS_ERROR = (
 """The public resource URLs' validation error, naming the environment setting (VE-09)."""
 
 
-def _canonical_resource_url(value: str) -> str:
-    """Validate one configured resource URL and return its canonical text (VE-09).
-
-    The configured authority spelling, host case, default port, and internal path segments are
-    kept; only trailing path slashes are removed, with a root resource retaining one slash.
-    """
+def _validate_resource_url(value: str) -> None:
+    """Reject malformed resource URLs before Pydantic normalizes them (VE-09)."""
     try:
         parts = urlsplit(value)
+        _ = parts.port
     except ValueError as error:
         raise ValueError(RESOURCE_URLS_ERROR) from error
-    authority = parts.netloc
     if (
         parts.scheme != "https"
-        or not authority
+        or not parts.netloc
         or parts.hostname is None
         or parts.username is not None
         or parts.password is not None
@@ -66,48 +62,11 @@ def _canonical_resource_url(value: str) -> str:
         or parts.fragment
         or "?" in value
         or "#" in value
-        or "\\" in authority
-        or authority.endswith(":")
+        or "\\" in parts.netloc
+        or parts.netloc.endswith(":")
         or any(character.isspace() for character in value)
     ):
         raise ValueError(RESOURCE_URLS_ERROR)
-    try:
-        _ = parts.port
-    except ValueError as error:
-        raise ValueError(RESOURCE_URLS_ERROR) from error
-    path = parts.path.rstrip("/") or "/"
-    canonical = urlunsplit((parts.scheme, authority, path, "", ""))
-    try:
-        HttpUrl(canonical)
-    except ValidationError as error:
-        raise ValueError(RESOURCE_URLS_ERROR) from error
-    return canonical
-
-
-class _CanonicalHttpUrl(HttpUrl):
-    """An ``HttpUrl`` whose text retains the configured spelling (VE-09).
-
-    Pydantic's ``HttpUrl`` lowercases the host, drops a default port, and resolves dot segments
-    when rendering the URL. The settings contract preserves the configured authority spelling and
-    internal path segments and canonicalizes only trailing path slashes, so the canonical text is
-    retained beside the parsed URL used for validation.
-    """
-
-    _canonical: str
-
-    def __init__(self, canonical: str) -> None:
-        super(_CanonicalHttpUrl, self).__init__(canonical)  # noqa: UP008 - explicit base call avoids Sonar's super() signature false positive
-        self._canonical = canonical
-
-    def __str__(self) -> str:
-        return self._canonical
-
-    def __repr__(self) -> str:
-        return f"HttpUrl({self._canonical!r})"
-
-    def __deepcopy__(self, memo: dict[int, Any]) -> Self:
-        _ = memo
-        return type(self)(self._canonical)
 
 
 class ValidateEntitySettings(BaseSettings):
@@ -202,24 +161,17 @@ class ValidateEntitySettings(BaseSettings):
 
     @field_validator("resource_urls", mode="before")
     @classmethod
-    def _resource_url_schemes_and_paths(cls, value: object) -> object:
-        """Validate and canonicalize configured URLs before HttpUrl parses them (VE-09)."""
-        if not isinstance(value, (list, tuple)):
-            return value
-        resources: list[object] = []
-        for url in value:
-            if isinstance(url, HttpUrl):
-                text = str(url)
-            elif isinstance(url, str):
-                text = url
-            else:
-                resources.append(url)
-                continue
-            try:
-                resources.append(_CanonicalHttpUrl(_canonical_resource_url(text)))
-            except (ValidationError, ValueError) as error:
-                raise ValueError(RESOURCE_URLS_ERROR) from error
-        return resources
+    def _resource_url_schemes(cls, value: object) -> object:
+        """Name invalid resource URLs before HttpUrl normalizes them (VE-09)."""
+        if isinstance(value, (list, tuple)):
+            for url in value:
+                if not isinstance(url, str):
+                    continue
+                try:
+                    _validate_resource_url(url)
+                except ValueError as error:
+                    raise ValueError(RESOURCE_URLS_ERROR) from error
+        return value
 
     @model_validator(mode="after")
     def _tls_pair(self) -> Self:

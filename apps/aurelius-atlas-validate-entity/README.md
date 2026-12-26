@@ -31,9 +31,9 @@ example-app layout (DD-209): the collaborators built by `providers/`, the endpoi
 The metadata route is anonymous and answers at the app root, outside the `POST /` bearer gate
 (VE-06). The app answers `404` when `AURELIUS_ATLAS_VALIDATE_ENTITY_RESOURCE_URLS` is empty. That
 setting is a JSON list of the API's public `https` URLs, the fallback first, without userinfo, a
-query or fragment, and with one URL per host (VE-09). Each configured URL is canonicalized once:
-trailing path slashes are removed, while the authority spelling, host case, default port, and
-internal path segments are kept. The app selects a configured URL by the request's `Host` header.
+query or fragment, and with one URL per host (VE-09). Pydantic canonicalizes each configured URL,
+including its host case, default port, and path segments. The app selects a configured URL by the
+request's `Host` header.
 It never derives a public URL from an unconfigured host (VE-07). When a resource URL is
 configured, the bearer `401` challenge carries `WWW-Authenticate: Bearer
 resource_metadata="<metadata URL>"` (VE-08). The document names the issuer the verifier accepts

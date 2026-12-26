@@ -129,18 +129,18 @@ def test__resource_urls_default_to_empty_and_preserve_the_fallback_order(
 @pytest.mark.parametrize(
     ("resource_url", "canonical"),
     [
-        ("https://validate.example.com/validate-entity/", "https://validate.example.com/validate-entity"),
-        ("https://validate.example.com/validate-entity////", "https://validate.example.com/validate-entity"),
+        ("https://validate.example.com/validate-entity/", "https://validate.example.com/validate-entity/"),
+        ("https://validate.example.com/validate-entity////", "https://validate.example.com/validate-entity////"),
         ("https://validate.example.com", "https://validate.example.com/"),
         ("https://validate.example.com/", "https://validate.example.com/"),
-        ("https://validate.example.com//", "https://validate.example.com/"),
-        ("https://validate.example.com///", "https://validate.example.com/"),
+        ("https://validate.example.com//", "https://validate.example.com//"),
+        ("https://validate.example.com///", "https://validate.example.com///"),
     ],
 )
-def test__resource_urls_canonicalize_only_trailing_path_slashes(
+def test__resource_urls_use_pydantic_canonicalization(
     environment: pytest.MonkeyPatch, resource_url: str, canonical: str
 ) -> None:
-    """Trailing path slashes are removed once, while a root resource keeps one slash (VE-09)."""
+    """Pydantic canonicalizes resource URLs like the other API settings (VE-09)."""
     environment.setenv("AURELIUS_ATLAS_VALIDATE_ENTITY_RESOURCE_URLS", f'["{resource_url}"]')
     assert ValidateEntitySettings().resources == (canonical,)  # pyright: ignore[reportCallIssue]
 
@@ -180,29 +180,29 @@ def test__resource_urls_reject_invalid_values(environment: pytest.MonkeyPatch, r
 @pytest.mark.parametrize(
     ("resource_url", "canonical"),
     [
-        ("https://Example.COM:443/validate-entity/", "https://Example.COM:443/validate-entity"),
-        ("https://Example.COM:443/a/../b/", "https://Example.COM:443/a/../b"),
-        ("https://validate.example.com/a/../b/", "https://validate.example.com/a/../b"),
-        ("https://host/a//b/", "https://host/a//b"),
-        ("https://Example.COM:443/", "https://Example.COM:443/"),
+        ("https://Example.COM:443/validate-entity/", "https://example.com/validate-entity/"),
+        ("https://Example.COM:443/a/../b/", "https://example.com/b/"),
+        ("https://validate.example.com/a/../b/", "https://validate.example.com/b/"),
+        ("https://host/a//b/", "https://host/a//b/"),
+        ("https://Example.COM:443/", "https://example.com/"),
     ],
 )
-def test__resource_urls_preserve_the_configured_authority_and_internal_path(
+def test__resource_urls_use_pydantic_authority_and_path_canonicalization(
     environment: pytest.MonkeyPatch, resource_url: str, canonical: str
 ) -> None:
-    """Configured authority spelling, host case, default port, and internal path segments are kept (VE-09)."""
+    """Host case, default ports and dot segments follow the sibling APIs (VE-09)."""
     environment.setenv("AURELIUS_ATLAS_VALIDATE_ENTITY_RESOURCE_URLS", f'["{resource_url}"]')
     assert ValidateEntitySettings().resources == (canonical,)  # pyright: ignore[reportCallIssue]
 
 
 @pytest.mark.covers("aurelius_atlas_validate_entity.settings.ValidateEntitySettings.resources", rules=["VE-09"])
-def test__resource_urls_canonicalize_existing_http_url_inputs(environment: pytest.MonkeyPatch) -> None:
-    """An already-parsed HttpUrl input is canonicalized too, not left with a trailing slash (VE-09)."""
+def test__resource_urls_preserve_existing_http_url_inputs(environment: pytest.MonkeyPatch) -> None:
+    """Already-parsed HttpUrl inputs retain their canonical text (VE-09)."""
     _ = environment
     settings = ValidateEntitySettings(  # pyright: ignore[reportCallIssue]
         resource_urls=[HttpUrl("https://host/validate-entity/"), HttpUrl("https://other.example.com/a/")]
     )
-    assert settings.resources == ("https://host/validate-entity", "https://other.example.com/a")
+    assert settings.resources == ("https://host/validate-entity/", "https://other.example.com/a/")
 
 
 @pytest.mark.covers("aurelius_atlas_validate_entity.settings.ValidateEntitySettings.issuer", rules=["VE-10"])

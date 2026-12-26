@@ -2,6 +2,26 @@
 
 ## Entries
 
+### DD-1077. Validate-entity uses Pydantic canonical resource URLs
+
+- **Status:** Proposed
+- **Increment:** 24.4
+- **Date:** 2026-12-26
+- **Relates to:** VE-07, VE-09, RFC 9728 sections 3.3 and 6
+
+**Decision.** Validate-entity stores configured resources as standard Pydantic `HttpUrl` values.
+Resource selection and metadata use the resulting canonical URL text, matching the other APIs.
+
+**Reason.** The custom URL subclass preserved configured spelling but was unnecessary and triggered
+Sonar's `super()` argument analysis. Pydantic canonicalizes host case, default ports and dot segments.
+Clients must use that canonical resource identifier when they validate the metadata response.
+
+**Alternatives.** Preserve the configured spelling with a custom URL subclass. This retained behavior
+that the sibling APIs do not share and required a Sonar-specific workaround.
+
+**Consequences.** Configured URLs can change when Pydantic canonicalizes them. Clients must compare the
+metadata `resource` with the canonical identifier they used, not the unnormalized configuration text.
+
 ### DD-1070. Validate-entity discovery leaves verdict and tenant behavior intact
 
 - **Status:** Proposed

@@ -14,21 +14,14 @@ location to the app template, chart byte-copy, standalone static config, and web
 VE-12 receive focused `@pytest.mark.covers` tests plus regressions for the existing verdict, tenant,
 OpenAPI, and failure behavior.
 
-Canonicalize each configured resource URL once at the settings boundary. Parse it, remove every trailing `/`
-character from the end of its path, and use `/` if that leaves an empty path; otherwise retain the resulting path.
-Do not normalize internal path segments or the authority. Thus `https://host/validate-entity/` and
-`https://host/validate-entity` both canonicalize to `https://host/validate-entity`, while `https://host`,
-`https://host/`, and `https://host//` all canonicalize to `https://host/`. `resources` returns those canonical
-strings in configured order. `metadata_url` parses that canonical resource and applies `parts.path.rstrip("/")`
-when inserting `/.well-known/oauth-protected-resource` (idempotent after settings normalization): a root path
-produces `/.well-known/oauth-protected-resource`, and `/validate-entity` produces
+Use standard Pydantic `HttpUrl` canonicalization for each configured resource, matching the sibling APIs.
+`resources` returns the resulting strings in configured order. `metadata_url` parses that canonical resource
+and applies `parts.path.rstrip("/")` when inserting `/.well-known/oauth-protected-resource`: a root path produces
+`/.well-known/oauth-protected-resource`, and `/validate-entity` produces
 `/.well-known/oauth-protected-resource/validate-entity`. The document's `resource` is the canonical selected
 resource identifier, not the metadata URL; the challenge derives from that same canonical value. Clients and
-deployments must use that exact canonical identifier for VE-07, DD-1061, and RFC 9728 section 3.3; a different
-trailing-slash form is not a separate advertised resource and must not be accepted as an exact match. This is
-configuration normalization, not a request-URL rewrite. The server/data2model/MCP metadata helpers use `rstrip("/")`;
-lineage-model and the other settings helpers preserve a non-root trailing slash, so sibling behavior is not uniform.
-This increment follows the explicit user-selected canonicalization rule and documents those exceptions. The direct
+deployments must use that exact canonical identifier for VE-07, DD-1061, and RFC 9728 section 3.3. This is
+configuration normalization, not a request-URL rewrite. The direct
 e2e proof uses the next unused ladder port, `127.0.0.1:21012:21003`, with exact root resource
 `["https://localhost:21012/"]`; that allocation is the user-confirmed DD-1074 proposal. The existing
 validate-entity certificate already includes `localhost` and `127.0.0.1`, so the fixed
@@ -62,12 +55,11 @@ to name the supersede records.
 - `ValidateEntitySettings.issuer` derives `<auth_server_url>/realms/<realm>`, matching
   `KeycloakAuth.base_url`; the metadata route reads settings and never calls the issuer.
 - `resource_urls` is a JSON list parsed once with the existing prefixed settings channel. Enforce VE-09's
-  HTTPS, no-query/fragment, and case-insensitive duplicate-host rules at startup. Canonicalize once at this
-  boundary: remove every trailing `/` from each parsed path, then use `/` when that leaves an empty path.
-  Preserve list order in `resources`; root resources retain one `/`, and non-root resources have no trailing
-  slash. An empty list disables both discovery and challenge augmentation. Reject every URL containing
-  userinfo (a username and/or password), following the server, data2model, and lineage-model validators and
-  the majority of sibling auxiliary APIs; this settled user answer removes any conditional validator wording.
+  HTTPS, no-query/fragment, and case-insensitive duplicate-host rules at startup. Use Pydantic's canonical
+  URL text in `resources` and preserve list order. An empty list disables both discovery and challenge augmentation.
+  Reject every URL containing userinfo (a username and/or password), following the server, data2model, and
+  lineage-model validators and the majority of sibling auxiliary APIs; this settled user answer removes any
+  conditional validator wording.
 - The metadata helper follows the server/data2model/MCP `metadata_url` implementation: parse the canonical
   resource and use `parts.path.rstrip("/")` when inserting `/.well-known/oauth-protected-resource`. Empty and
   root paths produce the root well-known URL; the canonical `/validate-entity` path produces
@@ -104,11 +96,8 @@ to name the supersede records.
 
 None. The user resolved both prior questions: resource URLs containing userinfo are rejected, and the DD-435
 browser-proxy citation cleanup is in scope. This revision adds T8b/T8c after the prior approval, so
-implementation requires re-approval of this latest plan version. The trailing-slash rule is also settled:
-canonicalize each configured resource once at the settings
-boundary (remove all trailing path slashes, retaining one `/` for a root resource), then use that same
-canonical resource in the document and derive the metadata path with `parts.path.rstrip("/")`. The
-lineage-model exception is documented in the assumptions and does not change this increment's chosen rule.
+implementation requires re-approval of this latest plan version. DD-1077 records the approved alignment with
+the sibling APIs' Pydantic canonicalization.
 
 ## Decisions
 
@@ -309,22 +298,16 @@ uv run pre-commit run markdownlint --files \
 - Do: Add `resource_urls: list[HttpUrl] = Field(default_factory=list)` under the existing
   `AURELIUS_ATLAS_VALIDATE_ENTITY_` prefix. Follow the data2model/lineage-model `_https_resources` validator:
   reject non-HTTPS URLs, queries, fragments (including empty delimiters), and case-insensitive duplicate
-  hosts with an error naming `AURELIUS_ATLAS_VALIDATE_ENTITY_RESOURCE_URLS`. Canonicalize once here: remove
-  every trailing `/` from each parsed path and use `/` when that leaves an empty path. Preserve list order in
-  `resources`; root resources retain one `/`, and non-root resources have no trailing slash. Add `issuer` as
-  `<auth_server_url with trailing slash removed>/realms/<auth_realm>`. Do not change existing auth, catalogue,
-  TLS, or telemetry settings. Do not add a second slash normalization in the route; T2 derives the metadata
-  path from that canonical resource. Reject userinfo in both its forms — `parts.username is not None` or
-  `parts.password is not None` — as well as non-HTTPS URLs, queries/fragments (including empty delimiters),
-  and case-insensitive duplicate hosts, with an error naming
-  `AURELIUS_ATLAS_VALIDATE_ENTITY_RESOURCE_URLS`. This is the user's explicit majority-sibling rule; MCP's
-  narrower validator is not copied as an exception.
+  hosts with an error naming `AURELIUS_ATLAS_VALIDATE_ENTITY_RESOURCE_URLS`. Use standard Pydantic
+  `HttpUrl` canonicalization, matching the sibling APIs. Validate the original strings before parsing so
+  invalid schemes, userinfo, empty query/fragment delimiters and malformed authorities are rejected.
+  Preserve list order in `resources`, and add `issuer` as `<auth_server_url with trailing slash removed>/realms/<auth_realm>`.
+  Do not change existing auth, catalogue, TLS, or telemetry settings. Do not add a second slash normalization
+  in the route; T2 derives the metadata path from the canonical resource.
 - Acceptance: default/empty input yields no resources; a valid prefixed JSON list round-trips in order with
-  canonical root and non-root text; `https://host/validate-entity/` canonicalizes to
-  `https://host/validate-entity`, host-only/root inputs canonicalize to `https://host/`, and repeated trailing
-  slashes are removed; invalid schemes, username-only/password-only userinfo, query/fragment, and duplicate
-  hosts raise `ValidationError`; `issuer` names the configured realm. Tests name VE-09 and VE-10 through
-  `@pytest.mark.covers`, including both userinfo forms.
+  Pydantic's canonical root and non-root text; invalid schemes, username-only/password-only userinfo,
+  query/fragment, and duplicate hosts raise `ValidationError`; `issuer` names the configured realm. Tests name
+  VE-09 and VE-10 through `@pytest.mark.covers`, including both userinfo forms.
 - Verify: `uv run pytest apps/aurelius-atlas-validate-entity/tests/test__aurelius_atlas_validate_entity_settings.py`
   (level 0, offline).
 
@@ -341,11 +324,9 @@ uv run pre-commit run markdownlint --files \
       resource and remove all trailing `/` characters from its path before inserting the well-known path. Empty
       path and `/` both produce `/.well-known/oauth-protected-resource`; the canonical `/validate-entity` path
       produces `/.well-known/oauth-protected-resource/validate-entity`. Settings canonicalization means a configured
-      `/validate-entity/` is normalized before this helper is called. Use that same canonical selected resource
-      text in `metadata_document`, never replace it with the metadata URL; this distinction is required by VE-07
-      and RFC 9728 section 3.3. Record the lineage-model exception explicitly in the test rationale rather than
-      claiming all siblings behave identically; the non-root canonicalization follows the
-      server/data2model/MCP rule selected by the user's decision (1);
+      `/validate-entity/` is canonicalized by Pydantic before this helper is called. Use that same canonical selected
+      resource text in `metadata_document`, never replace it with the metadata URL; this distinction is required
+      by VE-07 and RFC 9728 section 3.3. Clients must use the canonical identifier when validating the response;
     - `metadata_document(resource, issuer)` with exactly `resource`, `authorization_servers: [issuer]`,
       `scopes_supported: ["openid", "organization"]`, `bearer_methods_supported: ["header"]`, and the specified
       `resource_name`;

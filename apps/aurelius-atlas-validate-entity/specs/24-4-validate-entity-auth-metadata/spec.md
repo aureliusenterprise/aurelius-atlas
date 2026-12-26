@@ -2,8 +2,8 @@
 
 - **Status:** in review
 - **Pull request:** pending
-- **Records:** DD-1070 (Proposed), DD-1071 (Proposed), DD-1074 (Proposed). Relies on VE-03, VE-05,
-  AUX-04, AUX-05, MCP-41 to MCP-45, DD-1058, DD-1061, and DD-445.
+- **Records:** DD-1070 (Proposed), DD-1071 (Proposed), DD-1074 (Proposed), DD-1077 (Proposed). Relies on
+  VE-03, VE-05, AUX-04, AUX-05, MCP-41 to MCP-45, DD-1058, DD-1061, and DD-445.
 
 ## Scope
 
@@ -56,8 +56,9 @@ application/json`, without a token and outside the `POST /` auth dependency. The
   stay unchanged. With no resource URL configured, the existing challenge behavior stays unchanged.
 - VE-09. The public URLs arrive as `AURELIUS_ATLAS_VALIDATE_ENTITY_RESOURCE_URLS`, a JSON list of
   `https` URLs without a query or fragment and with at most one URL per host. Duplicate hosts are
-  rejected at start-up because the host alone cannot select between them. The first URL is the
-  fallback. An empty list turns the metadata route into `404` and leaves the challenge unchanged.
+  rejected at start-up because the host alone cannot select between them. Pydantic canonicalizes
+  each URL, including host case, default ports and path segments. The first URL is the fallback. An
+  empty list turns the metadata route into `404` and leaves the challenge unchanged.
 - VE-10. `authorization_servers` holds one entry: the issuer the gate accepts tokens from,
   `<auth server URL>/realms/<realm>` (VE-03, AUX-05). The metadata route does not call the issuer and
   answers without a token.
