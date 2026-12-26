@@ -9877,6 +9877,13 @@ checks a PR must pass:</p>
 <td>in review</td>
 </tr>
 <tr>
+<td>24.1</td>
+<td>The REST API advertises its auth metadata</td>
+<td>The Atlas server serves RFC 9728 protected-resource metadata and adds <code>resource_metadata</code> to its API <code>401</code> challenge without changing browser sign-in or dashboard redirects (AUT-11..AUT-16, DD-1064..DD-1065)</td>
+<td>none (Aurelius-native discovery surface)</td>
+<td>in review</td>
+</tr>
+<tr>
 <td>23.2</td>
 <td>Store type aliases as vocabulary GUIDs</td>
 <td>Scanners resolve or create the tenant vocabulary entries and store their GUIDs in <code>typeAlias</code>. The view doors resolve GUIDs to labels, alias facets carry both label and GUID, and the editor saves the selected GUID (TGA-01..06, DD-1044..1046, DD-1049..1051, DD-1054..1056, DV-219)</td>
@@ -9887,6 +9894,20 @@ checks a PR must pass:</p>
 <td>24.4</td>
 <td>The validate-entity API advertises its auth metadata</td>
 <td>The validate-entity API serves its RFC 9728 metadata and names it in bearer <code>401</code> challenges; the webapp proxies its <code>/validate-entity</code> metadata path (VE-06..VE-12, DD-1070..DD-1071)</td>
+<td>none (Aurelius-native discovery surface)</td>
+<td>in review</td>
+</tr>
+<tr>
+<td>24.3</td>
+<td>The lineage-model API advertises its auth metadata</td>
+<td>The lineage-model API serves its RFC 9728 metadata and names it in bearer <code>401</code> challenges; the webapp proxies its <code>/lineage-model</code> metadata path (LM-16..LM-22, DD-1068..DD-1069, DD-1073)</td>
+<td>none (Aurelius-native discovery surface)</td>
+<td>in review</td>
+</tr>
+<tr>
+<td>24.2</td>
+<td>The data2model API advertises its auth metadata</td>
+<td>The data2model API serves its RFC 9728 metadata and names it in bearer <code>401</code> challenges when a public resource URL is configured; its chart derives no public URL (DTM-13..DTM-18, DD-1066..DD-1067, DD-1072)</td>
 <td>none (Aurelius-native discovery surface)</td>
 <td>in review</td>
 </tr>

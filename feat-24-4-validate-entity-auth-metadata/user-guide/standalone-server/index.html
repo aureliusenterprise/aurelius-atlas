@@ -8137,6 +8137,8 @@ umbrella; the fragments are not a target of their own.</p>
   <code>/lineage-model/</code> and <code>/validate-entity/</code> to the aux services through the proxy's ports, and
   <code>/otel/</code> to the collector's browser leg, so the webapp's traces leave the browser through the
   proxy's own port (DD-675). That nginx also proxies
+  <code>/.well-known/oauth-protected-resource/api</code> by rewriting it to the server's root metadata route
+  <code>/.well-known/oauth-protected-resource</code> through the proxy's port (24.1, AUT-16), and
   <code>/.well-known/oauth-protected-resource/validate-entity</code> by rewriting it to the validate-entity
   app's root metadata route through the validate-entity upstream (24.4, VE-12). The gateway itself
   adds no metadata location.</li>
@@ -8174,7 +8176,9 @@ umbrella; the fragments are not a target of their own.</p>
 <li>The server and the sample import run in the proxy's network (<code>network_mode: service:proxy</code>). nginx reaches
   the server on <code>127.0.0.1:21000</code> and the webapp as <code>aurelius-atlas-webapp:8080</code>, and the server reaches
   Keycloak at <code>https://localhost:9000/auth</code>, the
-  address the browser uses, so the tokens' issuer is the one the server checks.</li>
+  address the browser uses, so the tokens' issuer is the one the server checks. The server's public REST
+  resource is <code>https://localhost:9000/api</code> (<code>AURELIUS_ATLAS_SERVER_RESOURCE_URLS</code>, 24.1, AUT-16), and its
+  <code>401</code> challenge names <code>https://localhost:9000/.well-known/oauth-protected-resource/api</code>.</li>
 </ul>
 <h2 id="stop">Stop<a class="headerlink" href="#stop" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yaml<span class="w"> </span><span class="se">\</span>

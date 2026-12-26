@@ -395,6 +395,15 @@ The body of `GET /api/atlas/admin/version`.
 }
 ```
 
+Config:
+
+- `alias_generator`: `to_camel`
+- `validate_by_alias`: `True`
+- `validate_by_name`: `True`
+- `validate_assignment`: `True`
+- `extra`: `ignore`
+- `coerce_numbers_to_str`: `True`
+
 Fields:
 
 - `version` (`str`)
@@ -1467,15 +1476,6 @@ Quick search's parameters and the `mode` of a search by meaning (SBM-01, SBM-04,
   "type": "object"
 }
 ```
-
-Config:
-
-- `alias_generator`: `to_camel`
-- `validate_by_alias`: `True`
-- `validate_by_name`: `True`
-- `validate_assignment`: `True`
-- `extra`: `ignore`
-- `coerce_numbers_to_str`: `True`
 
 Fields:
 
