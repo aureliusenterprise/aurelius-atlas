@@ -21,14 +21,18 @@ from typing import Any
 import httpx2 as httpx
 from aurelius_atlas_auth import KeycloakAuth
 from aurelius_atlas_server_client.client import AtlasClient
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
+from starlette.exceptions import HTTPException
+from starlette.status import HTTP_401_UNAUTHORIZED
 
+from aurelius_atlas_validate_entity.discovery import challenge, resource_for
 from aurelius_atlas_validate_entity.errors import UpstreamError, atlas_error
 from aurelius_atlas_validate_entity.globals import BAD_GATEWAY, BAD_REQUEST, LOGGER, NAME
 from aurelius_atlas_validate_entity.providers import build_auth, build_upstreams, configure_telemetry, server_breaker
-from aurelius_atlas_validate_entity.routes import HEALTH, build_router
+from aurelius_atlas_validate_entity.routes import HEALTH, build_discovery_router, build_router
 from aurelius_atlas_validate_entity.settings import ValidateEntitySettings
 from aurelius_atlas_validate_entity.verdicts import VerdictEngine
 
@@ -76,7 +80,8 @@ def create_app(
     app.state.server_breaker = breaker
     app.state.engine = engine
 
-    app.include_router(build_router(verifier))
+    app.include_router(build_discovery_router(settings))
+    app.include_router(build_router(verifier), dependencies=[Depends(_mark_gated)])
     app.include_router(HEALTH)
     _setup_error_handlers(app)
     _install_openapi(app)
@@ -123,6 +128,11 @@ def _install_openapi(app: FastAPI) -> None:
     app.openapi = openapi
 
 
+def _mark_gated(request: Request) -> None:
+    """Mark a request whose route carries the validation gate (VE-08)."""
+    request.state.gated = True
+
+
 def _lifespan(pools: list[httpx.AsyncClient]) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:
     """The app's lifespan: serve, then close the httpx pools the app built (DD-205's pattern)."""
 
@@ -148,6 +158,19 @@ def _setup_error_handlers(app: FastAPI) -> None:
         """The catalogue leg's failure, answered 502 (VEV-06): never a no-rules answer."""
         LOGGER.warning("Catalogue leg failure, answered %s: %s", error.status_code, error)
         return atlas_error(error.status_code, str(error))
+
+    @app.exception_handler(HTTPException)
+    async def http_error(request: Request, error: HTTPException) -> Response:
+        """Add the discovery address to a gated bearer 401, without changing other errors (VE-08)."""
+        response = await http_exception_handler(request, error)
+        if error.status_code != HTTP_401_UNAUTHORIZED or not getattr(request.state, "gated", False):
+            return response
+        settings: ValidateEntitySettings = request.app.state.settings
+        resource = resource_for(settings.resources, request.headers.get("host"))
+        value = challenge(resource)
+        if value is not None:
+            response.headers["WWW-Authenticate"] = value
+        return response
 
     @app.exception_handler(httpx.RequestError)
     def upstream_unreachable(_request: Request, error: httpx.RequestError) -> JSONResponse:

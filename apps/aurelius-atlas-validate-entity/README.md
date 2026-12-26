@@ -22,10 +22,29 @@ example-app layout (DD-209): the collaborators built by `providers/`, the endpoi
 
 ## Endpoints
 
-| Endpoint        | Auth            | Answers                                                                   |
-| --------------- | --------------- | ------------------------------------------------------------------------- |
-| `POST /`        | Keycloak bearer | `200` the draft's verdicts and unread rules; `400` a draft it cannot read |
-| `GET /liveness` | –               | `204` while the app runs (the container healthcheck)                      |
+| Endpoint                                    | Auth            | Answers                                                                   |
+| ------------------------------------------- | --------------- | ------------------------------------------------------------------------- |
+| `POST /`                                    | Keycloak bearer | `200` the draft's verdicts and unread rules; `400` a draft it cannot read |
+| `GET /.well-known/oauth-protected-resource` | –               | RFC 9728 metadata, or `404` without a configured URL (VE-06 to VE-10)     |
+| `GET /liveness`                             | –               | `204` while the app runs (the container healthcheck)                      |
+
+The metadata route is anonymous and answers at the app root, outside the `POST /` bearer gate
+(VE-06). The app answers `404` when `AURELIUS_ATLAS_VALIDATE_ENTITY_RESOURCE_URLS` is empty. That
+setting is a JSON list of the API's public `https` URLs, the fallback first, without userinfo, a
+query or fragment, and with one URL per host (VE-09). Pydantic canonicalizes each configured URL,
+including its host case, default port, and path segments. The app selects a configured URL by the
+request's `Host` header.
+It never derives a public URL from an unconfigured host (VE-07). When a resource URL is
+configured, the bearer `401` challenge carries `WWW-Authenticate: Bearer
+resource_metadata="<metadata URL>"` (VE-08). The document names the issuer the verifier accepts
+tokens from and advertises the `openid` and `organization` scopes (VE-10, VE-06).
+
+The public resource URL carries the webapp's `/validate-entity` path prefix (DD-1071). Its
+metadata address is `/.well-known/oauth-protected-resource/validate-entity`. The webapp's nginx
+answers that path by rewriting to this app's root metadata route (VE-12). The chart derives
+`https://<app host>/validate-entity` from the umbrella's globals, and its `resourceUrls` value
+replaces the derived list (VE-11). The standalone stack sets
+`https://localhost:9000/validate-entity`. The app registers only the root well-known path.
 
 The rules read signs as the app's **own** service identity (VEV-04), unless the caller acts in
 a tenant: then it reads that tenant's rules with the caller's token, and caches them per tenant

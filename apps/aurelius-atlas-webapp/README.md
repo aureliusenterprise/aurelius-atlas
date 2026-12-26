@@ -220,8 +220,16 @@ metadata at that path. The location rewrites the request to the server's root
 metadata route, `/.well-known/oauth-protected-resource`, through the `/api/`
 upstream with the same certificate verification and `atlas_api` rate limit,
 and forwards `Host $host` for resource selection. The dashboard host's path
-form reaches the server's exact path-form route directly. No other
-`/.well-known/` path changes.
+form reaches the server's exact path-form route directly.
+
+The shipped config also carries an exact-match
+`location = /.well-known/oauth-protected-resource/validate-entity` (24.4, VE-12).
+A client that reads its resource as `https://<host>/validate-entity` fetches
+the validate-entity API's metadata at that path. The location rewrites the
+request to the app's root metadata route, `/.well-known/oauth-protected-resource`,
+through the validate-entity upstream with the same certificate verification and
+`atlas_validate_entity` rate limit, and forwards `Host $host` for resource
+selection. The app registers no path-form route.
 
 Both configs also carry **native edge tracing** (SHL-15, DD-239). The image
 carries the OTel tracing module (`ngx_otel_module`, built in the Dockerfile's

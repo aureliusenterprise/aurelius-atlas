@@ -41,10 +41,17 @@ services:
         extends:
             file: ./compose.validate-entity.yaml
             service: aurelius-atlas-validate-entity
+        # Replace the base's ephemeral publish: this suite reads its public
+        # resource URL at start-up, so the host address must stay fixed.
+        ports: !override
+            - 127.0.0.1:21012:21003
         depends_on:
             atlas-server:
                 condition: service_healthy
         environment:
+            # The direct e2e consumer's fixed root resource (DD-1074); the shared
+            # base and webapp consumer keep their own addresses.
+            AURELIUS_ATLAS_VALIDATE_ENTITY_RESOURCE_URLS: '["https://localhost:21012/"]'
             AURELIUS_ATLAS_VALIDATE_ENTITY_OTEL_CLIENT_SECRET: ${AURELIUS_ATLAS_VALIDATE_ENTITY_OTEL_CLIENT_SECRET:?}
 
 networks:

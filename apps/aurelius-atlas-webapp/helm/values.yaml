@@ -132,7 +132,7 @@ config:
     # the aux API off this nginx changes one value.
     lineageModelBaseUrl: /lineage-model
     # The validate-entity API's base URL as the browser sees it (7.24, EDT-22,
-    # DD-435): the same-origin path this chart's nginx proxies, the editor's
+    # DD-445): the same-origin path this chart's nginx proxies, the editor's
     # governance banner's data path. The same override rule as the lineage key.
     validateEntityBaseUrl: /validate-entity
     # The docs site's version folder the header's Documentation link opens
@@ -178,7 +178,7 @@ lineageModel:
     service: ""
     port: 21002
 # The validate-entity API this nginx proxies /validate-entity/ to (7.24,
-# EDT-22, DD-435): the editor's governance banner data path (EDT-21).
+# EDT-22, DD-445): the editor's governance banner data path (EDT-21).
 validateEntity:
     service: ""
     port: 21003

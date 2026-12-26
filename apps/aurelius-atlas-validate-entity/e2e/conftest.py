@@ -32,7 +32,11 @@ PROJECT = Path(__file__).resolve().parents[1]
 CA_FILE = PROJECT / "certs" / "ca.pem"
 """The dev CA (`nx certgen`) that signed the app's, the server's and the issuer's certificates."""
 
-SERVICE = "aurelius-atlas-validate-entity"
+APP_URL = "https://localhost:21012/"
+"""The fixed public resource address published by the e2e compose stack (DD-1074)."""
+
+METADATA_URL = "https://localhost:21012/.well-known/oauth-protected-resource"
+"""The RFC 9728 metadata address of APP_URL (VE-08)."""
 
 SERVER_URL = "https://localhost:21008"
 """The chain's Atlas server, published loopback-pinned by the e2e compose (CIA-03)."""
@@ -63,6 +67,12 @@ role-less token: the running realm predates the client or its grant."""
 class Settings(BaseSettings):
     """Test configuration: the identities the suite mints with, read from the project environment."""
 
+    auth_server_url: str
+    """The issuer root the app verifies; the e2e proof uses the same configured issuer."""
+
+    auth_realm: str
+    """The realm whose issuer the metadata document names."""
+
     auth_client_id: str
     """The public realm client the caller tokens are minted for (the webapp's client, the app's audience)."""
 
@@ -82,6 +92,15 @@ class Settings(BaseSettings):
         env_file=dotenv.find_dotenv(),
         extra="ignore",
     )
+
+
+def _issuer_url(settings: Settings) -> str:
+    """The configured issuer root and realm, shared by the mint and metadata proof."""
+    return f"{settings.auth_server_url.rstrip('/')}/realms/{settings.auth_realm}"
+
+
+ISSUER_URL = _issuer_url(Settings())  # pyright: ignore[reportCallIssue] - values load from the environment
+"""The configured dev issuer whose metadata the e2e proof checks (VE-10)."""
 
 
 @pytest.fixture(scope="session")
@@ -194,19 +213,20 @@ def _leg_probe(settings: Settings, keycloak: DockerCompose) -> None:
 
 @pytest.fixture(scope="session")
 def stack(keycloak: DockerCompose, elasticsearch: DockerCompose, settings: Settings) -> Iterator[str]:
-    """The app image and the chain's server (the e2e compose), once healthy; the app's base URL.
+    """The app image and the chain's server (the e2e compose), once healthy; the fixed app base URL.
 
     ``docker compose up --wait`` returns when both images' healthchecks pass. The Keycloak,
     store and collector stacks are session dependencies, started first and left running
     (DD-223); only this stack's two containers stop at the end. The leg's mint is probed
-    before the stack starts: the realm join is the setup the hint exists for.
+    before the stack starts: the realm join is the setup the hint exists for. The app is
+    published on the fixed loopback pin (DD-1074), so the client uses the same canonical
+    address as the configured resource URL.
     """
     _ = keycloak, elasticsearch
     _leg_probe(settings, keycloak)
     context = Path(__file__).parent.absolute()
-    with DockerCompose(context=context, env_file=str(PROJECT / ".env")) as compose:
-        port = compose.get_service_port(SERVICE, 21003)
-        yield f"https://localhost:{port}"
+    with DockerCompose(context=context, env_file=str(PROJECT / ".env")):
+        yield APP_URL
 
 
 @pytest.fixture
@@ -297,6 +317,17 @@ async def client(stack: str, token: str) -> AsyncIterator[httpx.AsyncClient]:
 async def anonymous_client(stack: str) -> AsyncIterator[httpx.AsyncClient]:
     """A client for the running app over HTTPS, without a token (the 401 path)."""
     async with httpx.AsyncClient(base_url=stack, verify=ssl.create_default_context(cafile=str(CA_FILE))) as client:
+        yield client
+
+
+@pytest_asyncio.fixture(loop_scope="function")
+async def invalid_client(stack: str) -> AsyncIterator[httpx.AsyncClient]:
+    """A CA-verified client carrying a deliberately invalid bearer (the failed-verification 401 path)."""
+    async with httpx.AsyncClient(
+        base_url=stack,
+        verify=ssl.create_default_context(cafile=str(CA_FILE)),
+        headers={"authorization": "Bearer not-a-real-token"},
+    ) as client:
         yield client
 
 

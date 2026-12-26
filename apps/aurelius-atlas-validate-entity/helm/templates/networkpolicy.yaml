@@ -1,5 +1,5 @@
 {{/*
-The validate-entity ingress allow (7.24, EDT-22, DD-435; the peer set amended
+The validate-entity ingress allow (7.24, EDT-22, DD-445; the peer set amended
 by CHT-160, DD-970; the CHT-66 shape, LDG-06's sibling). Before 7.24 nothing
 dialed this API in-cluster — its chart rendered no policy at all (CHT-66's
 second half: a policy that opened it would pin a caller that does not exist).

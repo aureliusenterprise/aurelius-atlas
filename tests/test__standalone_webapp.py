@@ -46,7 +46,7 @@ def test__the_webapp_runs_apart_from_the_proxy_on_a_static_config(services: dict
     }
 
 
-@pytest.mark.covers(rules=["SWA-02", "SPC-04", "MCP-40", "MCP-46", "LM-22"])
+@pytest.mark.covers(rules=["SWA-02", "SPC-04", "MCP-40", "MCP-46", "LM-22", "AUT-16", "VE-12"])
 def test__the_stacks_static_config_names_every_upstream_and_holds_no_placeholder() -> None:
     """The stack's file answers every placeholder of the webapp's template with this stack's value and
     keeps no ingest token, because the proxy carries the browser's OTLP push (SWA-02; SPC-04, DD-695).
@@ -92,7 +92,7 @@ def test__the_stacks_static_config_names_every_upstream_and_holds_no_placeholder
     assert "proxy_set_header Host $host;" in lineage_metadata_leg
     assert "proxy_ssl_name aurelius-atlas-lineage-model;" in lineage_metadata_leg
     assert "limit_req zone=atlas_lineage_model burst=100 nodelay;" in lineage_metadata_leg
-    assert static.count("proxy_ssl_trusted_certificate /certs/ca.pem;") == 8
+    assert static.count("proxy_ssl_trusted_certificate /certs/ca.pem;") == 9
     # No ingest token (DD-695): the browser's OTLP push rides the proxy, so the edge leg here is a
     # spare path and its exporter block states no bearer header.
     assert "header authorization" not in static
@@ -103,6 +103,29 @@ def test__the_stacks_static_config_names_every_upstream_and_holds_no_placeholder
     for gone in ("set_real_ip_from", "AURELIUS_ATLAS_WEBAPP_", "strict-transport-security"):
         assert gone not in directives, gone
     assert (FRAGMENT / "resolve-nginx.sh").exists() is False
+
+
+@pytest.mark.covers(rules=["VE-12"])
+def test__the_static_config_proxies_the_validate_entity_metadata_to_the_app() -> None:
+    """The validate-entity metadata path form reaches the app's root route (VE-12).
+
+    The static copy reuses the validate-entity upstream, its verified TLS name and
+    limiter, and forwards Host for resource selection, without a placeholder.
+    """
+    static = STACK_NGINX.read_text()
+    body = static.split("location = /.well-known/oauth-protected-resource/validate-entity {")[1].split("\n    }")[0]
+    assert "set $validate_entity_upstream https://proxy:21003;" in body
+    assert "rewrite ^ /.well-known/oauth-protected-resource break;" in body
+    assert "proxy_pass $validate_entity_upstream;" in body
+    assert "proxy_set_header Host $host;" in body
+    assert "proxy_ssl_server_name on;" in body
+    assert "proxy_ssl_verify on;" in body
+    assert "proxy_ssl_trusted_certificate /certs/ca.pem;" in body
+    assert "proxy_ssl_name aurelius-atlas-validate-entity;" in body
+    assert "limit_req zone=atlas_validate_entity burst=100 nodelay;" in body
+    assert static.count("location = /.well-known/oauth-protected-resource/validate-entity {") == 1
+    assert static.count("location = /.well-known/") == 4
+    assert not PLACEHOLDER.search(static)
 
 
 @pytest.mark.covers(rules=["LM-22"])
@@ -124,7 +147,7 @@ def test__the_static_config_proxies_the_lineage_model_metadata_to_the_app() -> N
     assert "proxy_ssl_name aurelius-atlas-lineage-model;" in body
     assert "limit_req zone=atlas_lineage_model burst=100 nodelay;" in body
     assert static.count("location = /.well-known/oauth-protected-resource/lineage-model {") == 1
-    assert static.count("location = /.well-known/") == 3
+    assert static.count("location = /.well-known/") == 4
     assert not PLACEHOLDER.search(static)
 
 
@@ -147,7 +170,7 @@ def test__the_static_config_proxies_the_rest_api_metadata_to_the_server() -> Non
     assert "proxy_ssl_name aurelius-atlas-server;" in body
     assert "limit_req zone=atlas_api burst=100 nodelay;" in body
     assert static.count("location = /.well-known/oauth-protected-resource/api {") == 1
-    assert static.count("location = /.well-known/") == 3
+    assert static.count("location = /.well-known/") == 4
     assert not PLACEHOLDER.search(static)
 
 

@@ -351,6 +351,64 @@ def test__validate_entity_admits_the_browser_client() -> None:
     assert "AURELIUS_ATLAS_VALIDATE_ENTITY_AUTH_EXTRA_AUDIENCES" not in envs
 
 
+@pytest.mark.covers(rules=["VE-11"])
+def test__validate_entity_derives_or_replaces_its_resource_urls(tmp_path: Path) -> None:
+    """VE-11 derives the public validation resource from the global host.
+
+    An explicit list replaces derivation, and the shipped empty list is the
+    unset sentinel. The test values deliberately declare no `global.hosts`, so
+    these renders also prove the standalone dig/default-dict path.
+    """
+    chart = AUX_CHARTS["validate-entity"]
+    name = "AURELIUS_ATLAS_VALIDATE_ENTITY_RESOURCE_URLS"
+    test_values = (chart / "tests/values.test.yaml",)
+    empty = tmp_path / "empty-resource-urls.yaml"
+    empty.write_text("resourceUrls: []\n")
+
+    for docs in (
+        helm_render(chart, value_files=test_values),
+        helm_render(chart, value_files=(*test_values, empty)),
+    ):
+        envs = env_map(_app(docs))
+        assert yaml.safe_load(env_value(envs, name)) == ["https://atlas.test/validate-entity"]
+
+    docs = helm_render(chart, value_files=test_values, sets=("global.hosts.app.host=www.example.com",))
+    envs = env_map(_app(docs))
+    assert yaml.safe_load(env_value(envs, name)) == ["https://www.example.com/validate-entity"]
+
+    docs = helm_render(
+        chart,
+        value_files=test_values,
+        sets=(
+            "resourceUrls[0]=https://front.example.com/validate-entity",
+            "resourceUrls[1]=https://api.example.com/validate-entity",
+        ),
+    )
+    envs = env_map(_app(docs))
+    assert yaml.safe_load(env_value(envs, name)) == [
+        "https://front.example.com/validate-entity",
+        "https://api.example.com/validate-entity",
+    ]
+
+
+@pytest.mark.covers(rules=["VE-11"])
+def test__validate_entity_resource_urls_stay_absent_without_a_host_or_list() -> None:
+    """VE-11 renders no resource URL variable without a host, domain, or list."""
+    chart = AUX_CHARTS["validate-entity"]
+    name = "AURELIUS_ATLAS_VALIDATE_ENTITY_RESOURCE_URLS"
+
+    # A bare standalone render has no global.hosts map and no domain.
+    docs = helm_render(chart, sets=("global.issuer.url=https://auth.atlas.test",))
+    assert name not in env_map(_app(docs))
+
+    docs = helm_render(
+        chart,
+        value_files=(chart / "tests/values.test.yaml",),
+        sets=("global.domain=", "global.issuer.url=https://auth.example.com"),
+    )
+    assert name not in env_map(_app(docs))
+
+
 @pytest.mark.covers(rules=["CHT-113", "VEV-04"])
 def test__validate_entity_catalogue_leg_joins_server_secret_and_issuer(tmp_path: Path) -> None:
     """The 12.7 rules leg renders as joins (CHT-113, VEV-04, DD-499).

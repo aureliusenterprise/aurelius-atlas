@@ -10,11 +10,16 @@ The app follows the workspace's example-app layout (DD-207/DD-208's shape,
 DD-209): providers build collaborators, routes serve requests, `app.py` wires.
 
 - `aurelius_atlas_validate_entity/app.py` — the composition root: `create_app(settings,
-auth=None)` builds the verifier and the leg, mounts the routers, configures the telemetry,
-  and owns the error contract (`UpstreamError`/`DraftRejectedError`/`RequestValidationError` in
-  Atlas bodies, VEV-01/06). `auth` and `atlas` are injectable for tests (DD-201).
+auth=None)` builds the verifier and the leg, mounts the routers and the discovery route, installs
+  the error handlers, configures the telemetry, and owns the error contract
+  (`UpstreamError`/`DraftRejectedError`/`RequestValidationError` in Atlas bodies, VEV-01/06). Its
+  `HTTPException` handler adds `resource_metadata` to a `401` from the gated validation router when
+  a resource URL is configured (VE-08). `auth` and `atlas` are injectable for tests (DD-201).
 - `aurelius_atlas_validate_entity/globals.py` — `NAME`, `LOGGER`, the healthcheck
   status (VE-04), the Atlas error code
+- `aurelius_atlas_validate_entity/discovery.py` — the pure RFC 9728 helpers: `METADATA_PATH`,
+  `RESOURCE_NAME`, `resource_for`, `metadata_url`, `metadata_document` and `challenge` (VE-06 to
+  VE-10)
 - `aurelius_atlas_validate_entity/verdicts.py` — `VerdictEngine`: the paged ACTIVE-rule
   search of `m4i_gov_data_quality`, the `RULES_CACHE_SECONDS` cache (the whole read; the
   type filter runs per call, DD-631), the verdict assembly over the draft's record (its
@@ -29,12 +34,16 @@ auth=None)` builds the verifier and the leg, mounts the routers, configures the 
   mint as `aurelius-atlas-validate-entity`, the leg's one circuit breaker — DD-499/DD-500,
   DD-458's pattern)
 - `aurelius_atlas_validate_entity/routes/` — `validate.py` (`build_router(auth)`: the
-  gated `POST /` answering the live verdicts over the draft, VEV-01/02) and `health.py`
-  (the anonymous `/liveness`)
+  gated `POST /` answering the live verdicts over the draft, VEV-01/02), `discovery.py`
+  (`build_discovery_router(settings)`: the anonymous `GET /.well-known/oauth-protected-resource`,
+  VE-06) and `health.py` (the anonymous `/liveness`)
 - `aurelius_atlas_validate_entity/settings.py` — `ValidateEntitySettings`
   (`AURELIUS_ATLAS_VALIDATE_ENTITY_` prefix; the auth block required; the 12.7 leg block:
   `SERVER_BASE_URL`, `TOKEN_URL`, `SERVER_CLIENT_ID`/`SERVER_CLIENT_SECRET`,
-  `RULES_CACHE_SECONDS`, the breaker pair, VE-05)
+  `RULES_CACHE_SECONDS`, the breaker pair, VE-05). `resource_urls`
+  (`AURELIUS_ATLAS_VALIDATE_ENTITY_RESOURCE_URLS`) is a JSON list of the API's public `https`
+  URLs, one per host and empty by default. `resources` and `issuer` feed the discovery document
+  (VE-09, VE-10).
 - `aurelius_atlas_validate_entity/__main__.py` — the uvicorn entry point (port 21003)
 - `scenarios/validation/` — the parity scenario, read from Aurelius source over the fake
   catalogue: the draft and the seeded rules in, the verdict document out. The mock-era
@@ -66,6 +75,16 @@ by 12.7a) survives in the webapp (EDT-23).
 - The caller gate is the shared lib (`aurelius-atlas-auth`, DD-197): `auth.require_auth`
   on the route. Audience `aurelius` (the webapp's client id, AUX-04): the browser calls
   this endpoint with its own token (VE-03, DV-75) — the caller's token stops at the gate.
+- Discovery needs an explicit public URL (24.4, VE-06 to VE-12, DD-1070, DD-1071). Set
+  `AURELIUS_ATLAS_VALIDATE_ENTITY_RESOURCE_URLS` to a JSON list of the API's public `https`
+  URLs, the fallback first, without userinfo, a query or fragment, and with one URL per host.
+  The anonymous `GET /.well-known/oauth-protected-resource` route answers `404` when the list
+  is empty, and the gated validation `401` challenge then stays unchanged. The public resource
+  carries the webapp's `/validate-entity` prefix, so its metadata address is
+  `/.well-known/oauth-protected-resource/validate-entity`. The webapp's nginx rewrites that
+  path to the app root; the app registers no path-form route (VE-12). The chart derives
+  `https://<app host>/validate-entity` from the umbrella's globals, and its `resourceUrls`
+  value replaces the derived list (VE-11).
 - The catalogue leg is the app's OWN identity (VEV-04, DD-499): the client-credentials
   mint of `aurelius-atlas-validate-entity` (`SERVER_CLIENT_SECRET`), `atlas-read` on the
   realm client, one circuit breaker for the leg (VEV-06, DD-500). Without the secret the
@@ -105,7 +124,8 @@ by 12.7a) survives in the webapp (EDT-23).
 - `docker/compose.yaml` — this project's piece of the standalone stack (ADR 065,
   DD-674), included by `docker/docker-compose.yaml` at the root: the app in the proxy's
   network, its issuer `https://localhost:9000/auth/`, the realm `aurelius-atlas`, the
-  audience `aurelius`. Not runnable on its own — run the umbrella.
+  audience `aurelius`, and the public resource `https://localhost:9000/validate-entity`
+  (VE-11). Not runnable on its own — run the umbrella.
 
 ## Helm chart
 

@@ -21,6 +21,7 @@ import httpx2 as httpx
 import pytest
 from aurelius_atlas_validate_entity_client import ValidateEntityClient
 from aurelius_atlas_validate_entity_client.models import ValidationResponse
+from conftest import APP_URL, ISSUER_URL, METADATA_URL  # pyright: ignore[reportAttributeAccessIssue] - pytest adds e2e/ to sys.path
 
 type SeedRules = Callable[[list[dict[str, Any]]], Awaitable[dict[str, str]]]
 """The ``seed_rules`` seeder: rule attribute dicts in, ``{temp index: real guid}`` out."""
@@ -71,12 +72,51 @@ def _present_rule(run: str, attribute: str, type_name: str = "m4i_dataset") -> d
 
 # impact=major, likelihood=high (the aux gate's only proof; the gate churns with its increment)
 @pytest.mark.high
-@pytest.mark.covers("aurelius_atlas_validate_entity.routes.validate.build_router", rules=["VE-03"])
+@pytest.mark.covers(
+    "aurelius_atlas_validate_entity.routes.validate.build_router",
+    "aurelius_atlas_validate_entity.app.create_app",
+    rules=["VE-03", "VE-08"],
+)
 async def test__a_missing_token_is_rejected(anonymous_client: httpx.AsyncClient) -> None:
-    """``POST /`` without a bearer is the gate's 401, before any rule is read (VE-03, DV-75)."""
+    """``POST /`` without a bearer is the gate's 401 naming the resource metadata (VE-03, VE-08)."""
     response = await anonymous_client.post("/", json=_draft("noauth"))
 
     assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == f'Bearer resource_metadata="{METADATA_URL}"'
+
+
+# impact=major, likelihood=high (the failed-verification challenge; the live proof)
+@pytest.mark.high
+@pytest.mark.covers("aurelius_atlas_validate_entity.app.create_app", rules=["VE-03", "VE-08"])
+async def test__an_invalid_token_is_rejected_with_the_same_challenge(invalid_client: httpx.AsyncClient) -> None:
+    """A bearer that fails verification carries the same resource_metadata challenge (VE-08)."""
+    response = await invalid_client.post("/", json=_draft("invalid-token"))
+
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == f'Bearer resource_metadata="{METADATA_URL}"'
+
+
+# impact=major, likelihood=high (the deployed discovery proof; the fixed public address)
+@pytest.mark.high
+@pytest.mark.covers(
+    "aurelius_atlas_validate_entity.routes.discovery.build_discovery_router",
+    rules=["VE-06", "VE-07", "VE-09", "VE-10"],
+)
+async def test__anonymous_metadata_names_the_fixed_resource_and_issuer(
+    anonymous_client: httpx.AsyncClient,
+) -> None:
+    """The configured root resource and dev issuer are advertised without a token (VE-06, VE-10)."""
+    response = await anonymous_client.get("/.well-known/oauth-protected-resource")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/json"
+    assert response.json() == {
+        "resource": APP_URL,
+        "authorization_servers": [ISSUER_URL],
+        "scopes_supported": ["openid", "organization"],
+        "bearer_methods_supported": ["header"],
+        "resource_name": "Aurelius Atlas validate-entity API",
+    }
 
 
 # impact=major, likelihood=high (the deployed pair's purpose; young, churn on its path)
