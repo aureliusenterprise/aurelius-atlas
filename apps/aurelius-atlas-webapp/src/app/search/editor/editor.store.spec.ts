@@ -193,6 +193,60 @@ describe("EditorStore on the view doors (VDE-01, VDE-05..VDE-11)", () => {
         ]);
     });
 
+    it("a child save evicts and announces the parent as well as the child (VDR-07)", () => {
+        const { state, httpMock } = setup();
+        vi.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
+        state.view.set(
+            view({
+                guid: "child",
+                sections: [{ attribute: "datasets", entities: [{ guid: "old-parent" }] }],
+            }),
+        );
+        const written = TestBed.inject(EntityWritten);
+        const evict = vi.spyOn(TestBed.inject(ViewEntityService), "evict");
+
+        state.save({
+            typeName: "m4i_field",
+            attributes: { name: "order_id", qualifiedName: "child@cluster" },
+            classifications: [],
+            sections: [{ attribute: "datasets", entities: ["parent"] }],
+        });
+        httpMock
+            .expectOne(VIEW_POST_URL)
+            .flush(view({ guid: "child", sections: [{ attribute: "datasets", entities: [{ guid: "parent" }] }] }));
+
+        expect(evict).toHaveBeenCalledWith("child");
+        expect(evict).toHaveBeenCalledWith("old-parent");
+        expect(evict).toHaveBeenCalledWith("parent");
+        expect(written.latest()).toMatchObject({
+            guid: "child",
+            relatedGuids: ["old-parent", "parent"],
+            outcome: "saved",
+        });
+        httpMock.verify();
+    });
+
+    it("an attribute-only save leaves related cached views alone (VDR-07)", () => {
+        const { state, httpMock } = setup();
+        vi.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
+        state.view.set(view({ guid: "child", sections: [{ attribute: "datasets", entities: [{ guid: "parent" }] }] }));
+        const evict = vi.spyOn(TestBed.inject(ViewEntityService), "evict");
+
+        state.save({
+            guid: "child",
+            typeName: "m4i_field",
+            attributes: { name: "renamed", qualifiedName: "child@cluster" },
+            classifications: [],
+        });
+        httpMock
+            .expectOne(VIEW_POST_URL)
+            .flush(view({ guid: "child", sections: [{ attribute: "datasets", entities: [{ guid: "parent" }] }] }));
+
+        expect(evict).toHaveBeenCalledWith("child");
+        expect(evict).not.toHaveBeenCalledWith("parent");
+        httpMock.verify();
+    });
+
     it("a success evicts the saved guid, fires the saved tick, and navigates (VDE-10, DD-327, WFE-02)", () => {
         const { state, httpMock } = setup();
         state.view.set(view());

@@ -26,6 +26,7 @@ import { type AlertNotice } from "../shared/alert-on-failure";
 import { EntityWritten } from "../shared/entity-written";
 import { entityFromView } from "../shared/entity-from-view";
 import { ReadIntoSignals } from "../shared/read-into-signals";
+import { changedRelatedGuids } from "./relationship-changes";
 import type { AuditRestore } from "./history/audit-details";
 import { tagsAfterConflict } from "./view-as-entity";
 
@@ -339,8 +340,9 @@ export class EditorStore {
      * attributes, the tag box's names, and the picker ends (VDE-03/04); an
      * update names the base view's `updateTime` (AVW-04). The
      * answer is the entity's live view (AVW-07, VDE-06). The success evicts
-     * the saved guid from the read cache before firing the tick, so the
-     * details re-read asks the door (VDE-10, VDR-07), and lands on the
+     * the saved guid and the before/after related guids from the read cache
+     * before firing the tick, so their details re-read asks the door
+     * (VDE-10, VDR-07), and lands on the
      * entity's details (EDT-06 kept). A conflict re-edits from the stored
      * view (VDE-07); a taken name answers its own line (VDE-08); anything
      * else is EDT-08's single alert (VDE-09). The navigation never runs on a
@@ -364,7 +366,11 @@ export class EditorStore {
                 // `drawer` outlet, so a reading panel deep-linked open beside
                 // the editor leaves too.
                 this.views.evict(answer.guid);
-                this.entityWritten.notify(answer.guid, "saved");
+                const relatedGuids = changedRelatedGuids(this.view(), body.sections);
+                for (const guid of relatedGuids) {
+                    this.views.evict(guid);
+                }
+                this.entityWritten.notify(answer.guid, "saved", relatedGuids);
                 // The root compound form (DD-322): a string-command array
                 // with a trailing {outlets} applies the outlet instruction
                 // inside the primary child group, not the root where the aux

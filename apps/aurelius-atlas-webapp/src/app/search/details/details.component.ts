@@ -507,19 +507,21 @@ export class Details {
 
         // The editor's write tick (DD-327, DD-803): the drawer overlay left
         // this screen's URL untouched, so the router reuses this component —
-        // a saved tick for this guid re-reads the entity the editor just
-        // wrote. A deleted tick asks nothing: the delete's own navigation
-        // leaves the Atlas browse landing, not this screen. The seq guard
-        // keeps a screen that mounts *after* the save (the create flow) from
-        // loading twice: the URL effect above already reads it.
+        // a saved tick for this guid or a related entity re-reads the
+        // affected view. A deleted tick asks nothing: the delete's own
+        // navigation leaves the Atlas browse landing, not this screen. The
+        // seq guard keeps a screen that mounts *after* the save (the create
+        // flow) from loading twice: the URL effect above already reads it.
         const written = inject(EntityWritten);
         let consumedSeq = written.latest()?.seq ?? 0;
 
         effect(() => {
             const event = written.latest();
-            if (event !== null && event.outcome === "saved" && event.guid === this.guid() && event.seq > consumedSeq) {
+            const guid = this.guid();
+            const affected = event !== null && (event.guid === guid || event.relatedGuids.includes(guid));
+            if (event !== null && event.outcome === "saved" && affected && event.seq > consumedSeq) {
                 consumedSeq = event.seq;
-                this.state.reload(event.guid); // VDR-07: the saved view leaves the cache first (DD-605)
+                this.state.reload(guid); // VDR-07: the affected view leaves the cache first (DD-605)
             }
         });
 

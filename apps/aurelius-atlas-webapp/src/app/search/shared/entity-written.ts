@@ -17,25 +17,32 @@ export type EntityWriteOutcome = "saved" | "deleted";
  * finished" (DD-803's rejected alternative).
  *
  * This is the deliberate exception to DD-322's no-shared-store rule: it
- * shares no entity data, only the event that one guid changed. The editor
- * and the details screen keep their separate reads; the tick cannot carry a
- * stale value into a screen (the consumer always re-reads from the server).
+ * shares no entity data, only the event that one guid and its related guids
+ * changed. The editor and the details screen keep their separate reads; the
+ * tick cannot carry a stale value into a screen (the consumer always
+ * re-reads from the server).
  */
 @Injectable({ providedIn: "root" })
 export class EntityWritten {
     private seq = 0;
 
-    /** The newest write: the guid, its outcome, and a sequence so a repeat re-fires. */
-    readonly latest = signal<{ guid: string; seq: number; outcome: EntityWriteOutcome } | null>(null);
+    /** The newest write: the guid, related guids, outcome, and a sequence so a repeat re-fires. */
+    readonly latest = signal<{
+        guid: string;
+        relatedGuids: readonly string[];
+        seq: number;
+        outcome: EntityWriteOutcome;
+    } | null>(null);
 
     /**
      * Announce a finished write (the editor's save and delete paths, after
      * the answer and before the navigation — a refusal fires nothing).
      * @param guid the entity that was written
      * @param outcome whether it was saved or deleted
+     * @param relatedGuids related entities whose cached overviews may have changed
      */
-    notify(guid: string, outcome: EntityWriteOutcome): void {
+    notify(guid: string, outcome: EntityWriteOutcome, relatedGuids: readonly string[] = []): void {
         this.seq += 1;
-        this.latest.set({ guid, seq: this.seq, outcome });
+        this.latest.set({ guid, relatedGuids, seq: this.seq, outcome });
     }
 }
