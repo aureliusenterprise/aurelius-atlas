@@ -2,7 +2,7 @@
 
 - **Status:** planned
 - **Pull request:** none
-- **Records:** DET-70 to DET-73, SPL-18, UIC-47 new; DD-1077 to DD-1081 proposed; DV-221 proposed.
+- **Records:** DET-70 to DET-73, SPL-18, UIC-47 new; DD-1082 to DD-1086 proposed; DV-222 proposed.
   Relies on DET-17 to DET-22, DET-42 to DET-47, DET-69, SPL-08 to SPL-10, DD-160, DD-161, DD-841,
   DD-949, and DD-955.
 
@@ -57,7 +57,7 @@ server change is required.
 
 ## Deviations
 
-DV-221 records the Aurelius Cards/Table preference for relationship details and its Settings entry.
+DV-222 records the Aurelius Cards/Table preference for relationship details and its Settings entry.
 Apache Atlas 2.4.0 has no corresponding behavior in the ported details surface. The stored
 preference is browser-local, consistent with the existing Aurelius settings.
 

@@ -8,10 +8,12 @@ import { TestBed } from "@angular/core/testing";
 import { DarkModeService } from "aurelius-atlas-ui";
 
 import { PageSizeService } from "./page-size.service";
+import { RelationshipViewModeService } from "./relationship-view-mode.service";
 import { SearchModeService } from "./search-mode.service";
 import { SettingsService } from "./settings.service";
 import { TelemetryService } from "./telemetry.service";
 import { TimezoneService } from "./timezone.service";
+import { RELATIONSHIP_VIEW_MODE_KEY } from "./user-preference";
 
 describe("SettingsService facade (SPL-10)", () => {
     beforeEach(() => {
@@ -33,6 +35,7 @@ describe("SettingsService facade (SPL-10)", () => {
         expect(settings.timezone()).toBeNull();
         expect(settings.pageSize()).toBe(10);
         expect(settings.telemetry()).toBe(true);
+        expect(settings.relationshipViewMode()).toBe("cards");
         expect(settings.locale.locales).toEqual(["en-US", "nl-NL"]);
     });
 
@@ -86,6 +89,26 @@ describe("SettingsService facade (SPL-10)", () => {
         expect(telemetry.enabled()).toBe(false);
     });
 
+    it("setRelationshipViewMode drives RelationshipViewModeService (SPL-10, SPL-18)", () => {
+        const settings = facade();
+
+        settings.setRelationshipViewMode("table");
+
+        expect(settings.relationshipViewMode()).toBe("table");
+        expect(TestBed.inject(RelationshipViewModeService).mode()).toBe("table");
+        expect(localStorage.getItem(RELATIONSHIP_VIEW_MODE_KEY)).toBe(JSON.stringify("table"));
+    });
+
+    it("exposes the relationship view mode read-only (SPL-18, DD-160)", () => {
+        const settings = facade();
+
+        // A computed signal carries no setter: the panel writes through
+        // setRelationshipViewMode, never through the exposed signal.
+        expect("set" in settings.relationshipViewMode).toBe(false);
+        expect("update" in settings.relationshipViewMode).toBe(false);
+        expect(settings.relationshipViewMode()).toBe("cards");
+    });
+
     it("is a facade: it stores nothing of its own (SPL-10, DD-160)", () => {
         const settings = facade();
         settings.setTheme("light");
@@ -94,10 +117,12 @@ describe("SettingsService facade (SPL-10)", () => {
         settings.setPageSize(50);
         settings.setTelemetry(false);
         settings.setSearchMode("hybrid");
+        settings.setRelationshipViewMode("table");
 
         // Every write landed in an owner's key — the facade adds none.
         expect(Object.keys(localStorage).sort()).toEqual([
             "aurelius-atlas.settings.pageSize",
+            "aurelius-atlas.settings.relationshipViewMode",
             "aurelius-atlas.settings.searchMode",
             "aurelius-atlas.settings.telemetry",
             "aurelius-atlas.settings.timezone",
