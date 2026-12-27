@@ -117,3 +117,27 @@ its write controls out of that state prevents an invalid rename or delete and ma
 **Alternatives.** Open the empty dialog and let the server refuse the write: refused, it hides the missing
 entry behind a generic validation failure. Close the outlet without a message: refused, it gives no
 explanation for the failed deep link.
+
+### DD-1088. Optional alias fields can select no alias
+
+- **Status:** Proposed
+- **Increment:** 7.73
+- **Date:** 2026-12-27
+- **Supersedes:** none
+
+**Context.** The Type alias dropdown in the entity editor hides its empty placeholder. After an alias
+is selected, the person cannot select no alias again.
+
+**Decision.** The shared select gains a `clearable` input. It shows the existing placeholder as a
+visible empty option only when enabled. The entity editor enables it for optional Type alias fields
+and labels it “No type alias”. Choosing it writes an empty value, and the existing save merge removes
+the stored alias. Required fields and other selects keep the hidden placeholder and its original
+message. An empty vocabulary remains disabled.
+
+**Reason.** The empty choice belongs to the optional alias field, so other selects keep their existing
+behavior. The select keeps one placeholder, and the existing save path already removes an empty
+attribute.
+
+**Alternatives.** Add a synthetic alias row: refused, it duplicates the shared placeholder and can
+confuse legacy values with the same label. Unhide the placeholder for every select: refused, it makes
+required and unrelated selects clearable.

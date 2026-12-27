@@ -504,6 +504,90 @@ describe("EntityEditor field controls (EDT-03, EDT-20)", () => {
         await fixture.whenStable();
     });
 
+    it("keeps the required alias placeholder and hides its empty option (TAL-09)", async () => {
+        const { fixture, compiled, httpMock } = setup();
+        const chain = chainFor(
+            {
+                ...TYPEDEFS,
+                entityDefs: TYPEDEFS.entityDefs!.map((def) =>
+                    def.name === "Asset"
+                        ? {
+                              ...def,
+                              attributeDefs: [
+                                  ...def.attributeDefs!,
+                                  { name: "typeAlias", typeName: "string", isOptional: false },
+                              ],
+                          }
+                        : def,
+                ),
+            },
+            "DataSet",
+        );
+        arrive(fixture, httpMock, ANSWER, chain);
+        httpMock.expectOne(TYPE_ALIASES_URL).flush({
+            aliases: [{ guid: "00000000-0000-4000-8000-000000000001", typeName: "DataSet", alias: "Variant Set" }],
+        });
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const select = compiled.querySelector<HTMLSelectElement>('[data-field="typeAlias"] select')!;
+        expect(select.options[0].hidden).toBe(true);
+        expect(select.options[0].textContent).toContain("Please select a value");
+        expect(select.options[0].textContent).not.toContain("No type alias");
+    });
+
+    it("selects no type alias and clears the stored alias on save (TAL-09)", async () => {
+        const { fixture, compiled, httpMock } = setup();
+        vi.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
+        const guid = "00000000-0000-4000-8000-000000000001";
+        const chain = chainFor(
+            {
+                ...TYPEDEFS,
+                entityDefs: TYPEDEFS.entityDefs!.map((def) =>
+                    def.name === "Asset"
+                        ? {
+                              ...def,
+                              attributeDefs: [
+                                  ...def.attributeDefs!,
+                                  { name: "typeAlias", typeName: "string", isOptional: true },
+                              ],
+                          }
+                        : def,
+                ),
+            },
+            "DataSet",
+        );
+        arrive(fixture, httpMock, { ...ANSWER, attributes: { ...ANSWER.attributes, typeAlias: guid } }, chain);
+        httpMock.expectOne(TYPE_ALIASES_URL).flush({
+            aliases: [{ guid, typeName: "DataSet", alias: "Variant Set" }],
+        });
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const select = compiled.querySelector<HTMLSelectElement>('[data-field="typeAlias"] select')!;
+        expect(select.value).not.toBe("");
+        const none = select.options[0];
+        expect(none.value).toBe("");
+        expect(none.hidden).toBe(false);
+        expect(none.textContent).toContain("No type alias");
+        select.value = none.value;
+        select.dispatchEvent(new Event("change"));
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        expect(select.value).toBe("");
+        compiled.querySelector<HTMLButtonElement>("button.aurelius-editor-save")!.click();
+        fixture.detectChanges();
+
+        const post = httpMock.expectOne(VIEW_POST_URL);
+        expect((post.request.body as ViewSaveRequest).attributes["typeAlias"]).toBeNull();
+        post.flush(savedView());
+        fixture.detectChanges();
+        await fixture.whenStable();
+    });
+
     it("an enum pick writes the model and reaches the save (EDT-03, EDT-06)", () => {
         const { fixture, compiled, httpMock } = setup();
         arrive(fixture, httpMock, ALL_KINDS_ANSWER, ALL_KINDS_CHAIN, true, undefined, TIER_ENUM_SLICE);

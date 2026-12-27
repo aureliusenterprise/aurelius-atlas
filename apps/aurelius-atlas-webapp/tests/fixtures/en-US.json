@@ -981,6 +981,7 @@
             "add": "Add alias",
             "loading": "Loading type aliases…",
             "empty": "There are no type aliases yet.",
+            "none": "No type alias",
             "unresolved": "The current alias is not in the vocabulary.",
             "alias": "Alias",
             "actions": "Actions",

@@ -314,6 +314,10 @@
         <source>No type aliases match the filter.</source>
         <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.noMatches</note>
       </trans-unit>
+      <trans-unit id="admin.typeAliases.none" datatype="html">
+        <source>No type alias</source>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.none</note>
+      </trans-unit>
       <trans-unit id="admin.typeAliases.placeholder" datatype="html">
         <source>Add an alias...</source>
         <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.placeholder</note>

@@ -392,6 +392,11 @@
         <target>Geen type-aliassen komen overeen met het filter.</target>
         <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.noMatches</note>
       </trans-unit>
+      <trans-unit id="admin.typeAliases.none" datatype="html">
+        <source>No type alias</source>
+        <target>Geen type-alias</target>
+        <note priority="1" from="description">Aurelius dictionary key: admin.typeAliases.none</note>
+      </trans-unit>
       <trans-unit id="admin.typeAliases.placeholder" datatype="html">
         <source>Add an alias...</source>
         <target>Voeg een alias toe...</target>

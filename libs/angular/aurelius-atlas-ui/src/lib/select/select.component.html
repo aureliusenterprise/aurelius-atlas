@@ -30,7 +30,9 @@
                      reflection rule), the ngModel's "" matches no option, and
                      the control renders blank instead of the placeholder
                      (UIC-14, live-probed in the editor's create drawer). -->
-                <option hidden value="">--&nbsp;{{ placeholderMessage() }}&nbsp;--</option>
+                <option [attr.hidden]="clearable() ? null : ''" value="">
+                    --&nbsp;{{ placeholderMessage() }}&nbsp;--
+                </option>
                 <!-- Caller options before the data rows, as the shell's options-before did. -->
                 <ng-content select="[options-before]"></ng-content>
                 @for (row of options(); track $index) {
