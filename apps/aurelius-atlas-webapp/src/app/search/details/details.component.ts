@@ -1,5 +1,14 @@
 import { ViewportScroller } from "@angular/common";
-import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, effect, inject } from "@angular/core";
+import {
+    afterRenderEffect,
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    effect,
+    inject,
+    signal,
+    TemplateRef,
+} from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { Title } from "@angular/platform-browser";
 import { ActivatedRoute, Router } from "@angular/router";
@@ -14,6 +23,8 @@ import {
     EntityCard,
     QualityDimensionList,
     TypeName,
+    type DetailsCardSectionColumn,
+    type DetailsCardSectionRow,
     type QualityDimensionRow,
     type SectionStat,
 } from "aurelius-atlas-ui";
@@ -38,17 +49,33 @@ import { DetailsProperties } from "./properties.component";
 import { DetailsSideNav } from "./side-nav.component";
 import { type PropagatedChipEntry } from "../shared/propagated-chips.component";
 import { ClassificationChips } from "./classification-chips.component";
-import { GovQualityStore, type GovSectionView } from "./sections/gov-quality.store";
+import { GovQualityStore, type GovQualityRow, type GovSectionView } from "./sections/gov-quality.store";
 import { RuleVerdictsStore } from "./sections/rule-verdicts.store";
 import { GovQualityCards } from "./sections/gov-quality-cards.component";
 import { LayoutStore } from "./sections/layout.store";
-import { loadingLabel, RelatedSectionsStore, type SectionView } from "./sections/related-sections.store";
+import {
+    loadingLabel,
+    RelatedSectionsStore,
+    type SectionCard,
+    type SectionView,
+} from "./sections/related-sections.store";
 import { DATA_QUALITY_NOT_AVAILABLE, hasGovQualityBox, hasLineageBox } from "./sections/layouts";
 import { hasScoreSource, qualityRows, scorePercent } from "../shared/quality-mapping";
 import type { StatDef, TypeLayout } from "./sections/section.model";
 import { peopleRowsOfSections } from "../shared/people";
 import { trailOf } from "../shared/trail";
 import { cardTypeAlias } from "../shared/type-alias";
+import { SettingsService } from "../../settings/settings.service";
+import {
+    GOV_QUALITY_TABLE_COLUMNS,
+    GovQualityTableRow,
+    govQualityTableRows,
+} from "./sections/gov-quality-table-row.component";
+import {
+    RELATIONSHIP_TABLE_COLUMNS,
+    RelationshipTableRow,
+    relationshipTableRows,
+} from "./sections/relationship-table-row.component";
 
 /**
  * The entity details screen (DET-01, 7.6; the data spine 7.20): the Aurelius
@@ -85,8 +112,10 @@ import { cardTypeAlias } from "../shared/type-alias";
         EntityCard,
         FontAwesomeModule,
         GovQualityCards,
+        GovQualityTableRow,
         LineageModel,
         QualityDimensionList,
+        RelationshipTableRow,
         TypeName,
     ],
     selector: "aurelius-atlas-webapp-details",
@@ -113,6 +142,8 @@ export class Details {
 
     private readonly router = inject(Router);
 
+    private readonly settings = inject(SettingsService);
+
     /** The router's own scroll seam (DD-381): the anchor jump with the navbar offset. */
     private readonly viewportScroller = inject(ViewportScroller);
 
@@ -124,6 +155,9 @@ export class Details {
 
     /** The anchor whose box this screen is still waiting for (DD-381). */
     private waitedKey = "";
+
+    /** Per-section presentation overrides; an absent anchor follows the global preference. */
+    private readonly sectionViewModes = signal<Readonly<Record<string, "cards" | "table">>>({});
 
     /** The read store (DET-08): the entity, and whether a load is in flight. */
     protected readonly state = inject(DetailsStore);
@@ -407,6 +441,13 @@ export class Details {
     /** The title's fallback while no entity answers (DET-02) — the chrome's type label. */
     protected readonly titleFallback = $localize`:@@search.details.typeSelect.label:Entity type`;
 
+    protected readonly relationshipViewMode = this.settings.relationshipViewMode;
+
+    /** Accessible labels of the section toggle buttons, reusing the Settings keys. */
+    protected readonly cardsViewLabel = $localize`:@@shell.settings.relationshipView.cards:Cards`;
+
+    protected readonly tableViewLabel = $localize`:@@shell.settings.relationshipView.table:Table`;
+
     constructor() {
         // The stores' held failures reach the drawer through the shared
         // relay (DD-871): DetailsStore's failed read and RelatedSectionsStore's
@@ -422,6 +463,7 @@ export class Details {
         effect(() => {
             const guid = this.guid();
             if (guid !== "") {
+                this.sectionViewModes.set({});
                 this.state.load(guid);
             }
         });
@@ -599,6 +641,54 @@ export class Details {
             // The router's own jump path: the offset below the fixed
             // navbar is the one its scroller reads (DD-381).
             this.viewportScroller.scrollToAnchor(anchor);
+        });
+    }
+
+    protected relationshipColumns(
+        headers: readonly TemplateRef<unknown>[],
+        cells: readonly TemplateRef<{ $implicit: SectionCard; index: number }>[],
+    ): DetailsCardSectionColumn<SectionCard>[] {
+        return RELATIONSHIP_TABLE_COLUMNS.map((column, index) => ({
+            ...column,
+            headerTemplate: headers[index],
+            cellTemplate: cells[index],
+        }));
+    }
+
+    protected relationshipRows(view: SectionView): DetailsCardSectionRow<SectionCard>[] {
+        return relationshipTableRows(view.cards);
+    }
+
+    protected govQualityColumns(
+        headers: readonly TemplateRef<unknown>[],
+        cells: readonly TemplateRef<{ $implicit: GovQualityRow; index: number }>[],
+    ): DetailsCardSectionColumn<GovQualityRow>[] {
+        return GOV_QUALITY_TABLE_COLUMNS.map((column, index) => ({
+            ...column,
+            headerTemplate: headers[index],
+            cellTemplate: cells[index],
+        }));
+    }
+
+    protected govQualityRows(view: GovSectionView): DetailsCardSectionRow<GovQualityRow>[] {
+        return govQualityTableRows(view);
+    }
+
+    /** The presentation for one details section: its own override or the global default. */
+    protected viewModeFor(anchor: string): "cards" | "table" {
+        return this.sectionViewModes()[anchor] ?? this.relationshipViewMode();
+    }
+
+    /** Store or clear a section override; a click on the global default clears it. */
+    protected onSectionViewMode(anchor: string, mode: "cards" | "table"): void {
+        this.sectionViewModes.update((modes) => {
+            const next = { ...modes };
+            if (mode === this.relationshipViewMode()) {
+                delete next[anchor];
+            } else {
+                next[anchor] = mode;
+            }
+            return next;
         });
     }
 

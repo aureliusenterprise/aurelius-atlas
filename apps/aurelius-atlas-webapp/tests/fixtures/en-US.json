@@ -825,6 +825,11 @@
                 "properties": "Properties"
             },
             "loading": "Loading {{name}}...",
+            "tableView": {
+                "compliance": "Compliance",
+                "quality": "Quality",
+                "breadcrumb": "Breadcrumb"
+            },
             "person": {
                 "dataAttributes": "Data Attributes",
                 "dataDomains": "Data Domains",

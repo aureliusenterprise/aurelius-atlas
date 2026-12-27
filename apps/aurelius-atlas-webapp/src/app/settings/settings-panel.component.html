@@ -1,5 +1,5 @@
 <!--
-  The settings panel body (SPL-03..SPL-12), carried by the ui-lib drawer.
+  The settings panel body (SPL-01..SPL-18), carried by the ui-lib drawer.
   Every control writes through the SettingsService facade (SPL-10); the
   panel stores nothing itself.
 
@@ -69,6 +69,26 @@
                     [class.is-selected]="option.mode === settings.searchMode()"
                     [attr.aria-pressed]="option.mode === settings.searchMode()"
                     (click)="settings.setSearchMode(option.mode)"
+                >
+                    {{ option.label }}
+                </button>
+            }
+        </fieldset>
+    </div>
+
+    <div class="settings-section">
+        <p class="label" id="settings-relationship-view-heading">{{ relationshipViewLabel }}</p>
+        <fieldset
+            class="buttons has-addons settings-relationship-view"
+            aria-labelledby="settings-relationship-view-heading"
+        >
+            @for (option of relationshipViewModes; track option.mode) {
+                <button
+                    type="button"
+                    class="button is-small"
+                    [class.is-selected]="option.mode === settings.relationshipViewMode()"
+                    [attr.aria-pressed]="option.mode === settings.relationshipViewMode()"
+                    (click)="settings.setRelationshipViewMode(option.mode)"
                 >
                     {{ option.label }}
                 </button>

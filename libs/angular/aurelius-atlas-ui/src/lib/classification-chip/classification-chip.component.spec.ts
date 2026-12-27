@@ -60,6 +60,13 @@ describe("ClassificationChip", () => {
 
     const tags = () => (fixture.nativeElement as HTMLElement).querySelectorAll(".tags.has-addons > .tag");
 
+    it("keeps the lead and label tags on one line", () => {
+        const styles = ((ClassificationChip as unknown as { ɵcmp: { styles?: string[] } }).ɵcmp.styles ?? []).join(
+            "\n",
+        );
+        expect(styles).toMatch(/\.tags\.has-addons[^{]*\{[^}]*flex-wrap:\s*nowrap/s);
+    });
+
     it("renders the addons chip with the hashtag lead and the label (UIC-16)", () => {
         expect(tags()).toHaveLength(2);
         const lead = fixture.nativeElement.querySelector(".tags .tag.is-primary");

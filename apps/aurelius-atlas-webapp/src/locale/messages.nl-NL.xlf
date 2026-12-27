@@ -4222,6 +4222,21 @@ The technical data governance model consists of the following types of entities:
         <target>Niet van toepassing</target>
         <note priority="1" from="description">Aurelius dictionary key: search.details.system.unavailable</note>
       </trans-unit>
+      <trans-unit id="search.details.tableView.breadcrumb" datatype="html">
+        <source>Breadcrumb</source>
+        <target>Breadcrumb</target>
+        <note priority="1" from="description">Aurelius dictionary key: search.details.tableView.breadcrumb</note>
+      </trans-unit>
+      <trans-unit id="search.details.tableView.compliance" datatype="html">
+        <source>Compliance</source>
+        <target>Conformiteit</target>
+        <note priority="1" from="description">Aurelius dictionary key: search.details.tableView.compliance</note>
+      </trans-unit>
+      <trans-unit id="search.details.tableView.quality" datatype="html">
+        <source>Quality</source>
+        <target>Kwaliteit</target>
+        <note priority="1" from="description">Aurelius dictionary key: search.details.tableView.quality</note>
+      </trans-unit>
       <trans-unit id="search.details.typeSelect.cancel" datatype="html">
         <source>Close</source>
         <target>Sluiten</target>
@@ -4586,6 +4601,21 @@ The technical data governance model consists of the following types of entities:
         <source>Default table page size</source>
         <target>Standaard paginaformaat voor tabellen</target>
         <note priority="1" from="description">Aurelius dictionary key: shell.settings.pageSize</note>
+      </trans-unit>
+      <trans-unit id="shell.settings.relationshipView.cards" datatype="html">
+        <source>Cards</source>
+        <target>Kaarten</target>
+        <note priority="1" from="description">Aurelius dictionary key: shell.settings.relationshipView.cards</note>
+      </trans-unit>
+      <trans-unit id="shell.settings.relationshipView.label" datatype="html">
+        <source>Relationship view</source>
+        <target>Relatieweergave</target>
+        <note priority="1" from="description">Aurelius dictionary key: shell.settings.relationshipView.label</note>
+      </trans-unit>
+      <trans-unit id="shell.settings.relationshipView.table" datatype="html">
+        <source>Table</source>
+        <target>Tabel</target>
+        <note priority="1" from="description">Aurelius dictionary key: shell.settings.relationshipView.table</note>
       </trans-unit>
       <trans-unit id="shell.settings.telemetry" datatype="html">
         <source>Usage telemetry</source>

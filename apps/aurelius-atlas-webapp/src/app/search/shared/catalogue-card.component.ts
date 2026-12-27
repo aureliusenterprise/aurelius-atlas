@@ -379,7 +379,7 @@ export class CatalogueCard {
  * but no role ends — derived before 16.5f, awaiting its round (VCF-16, ASD-07) — keeps the
  * flat "People" row instead, never both.
  */
-function cardPeopleRows(
+export function cardPeopleRows(
     relations: readonly EntityRelation[],
     flatPeople: PeopleRow["people"],
     flatLabel: string,
@@ -395,7 +395,7 @@ function cardPeopleRows(
 
 /** The card's people of one role, deduped by guid first-wins, a person without a name
  * carrying its guid. */
-function rolePeople(relations: readonly EntityRelation[], key: string): PeopleRow["people"] {
+export function rolePeople(relations: readonly EntityRelation[], key: string): PeopleRow["people"] {
     const seen = new Map<string, { guid: string; displayText: string }>();
     for (const relation of relations) {
         if (relation.attribute !== key) continue;

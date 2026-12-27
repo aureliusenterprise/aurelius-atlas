@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from "@angular/common";
 import {
     ChangeDetectionStrategy,
     Component,
@@ -8,11 +9,12 @@ import {
     model,
     output,
     signal,
+    TemplateRef,
     viewChild,
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
-import { faFilter, faSort, faSortAlphaDown, faSortAlphaUp } from "@fortawesome/free-solid-svg-icons";
+import { faFilter, faGrip, faList, faSort, faSortAlphaDown, faSortAlphaUp } from "@fortawesome/free-solid-svg-icons";
 
 import { InfiniteScrollContainer } from "../infinite-scroll-container/infinite-scroll-container.component";
 import { FacetItem, FacetList } from "../facet-list/facet-list.component";
@@ -44,6 +46,39 @@ export interface CardFacetGroup {
 }
 
 /**
+ * One ordered column of the section's table mode (DET-70, DD-1082). The
+ * direct caller declares the header and cell `<ng-template>` references
+ * and passes them here as inputs; the section owns the semantic `th`/`td`
+ * wrappers and renders both templates through `NgTemplateOutlet`.
+ */
+export interface DetailsCardSectionColumn<T> {
+    /** A stable caller key for ordering/tracking — not a sort key. */
+    readonly key: string;
+    /** The caller-localized plain-text column label, used for the narrow-screen `data-label`. */
+    readonly label: string;
+    /** The caller's header content; rendered with no row context. */
+    readonly headerTemplate: TemplateRef<unknown>;
+    /** The caller's cell content; its context is exactly `{ $implicit: row, index }` with a non-null row. */
+    readonly cellTemplate: TemplateRef<{ $implicit: T; index: number }>;
+    /** True only for the column that renders as the row header (`th scope="row"`). */
+    readonly rowHeader?: boolean;
+}
+
+/**
+ * One row of the section's table mode (DET-70, DD-1082). Normally
+ * `{ row: T; loading?: false }`; an unresolved relationship row is
+ * `{ row: T; loading: true }`. The direct caller may additionally supply
+ * `{ row: null; loading: true }` only for the governance section-level
+ * placeholder, whose loading template receives `{ $implicit: null, index }`.
+ */
+export interface DetailsCardSectionRow<T> {
+    /** The store row/card; non-null except for the caller's null-row loading placeholder. */
+    readonly row: T | null;
+    /** True renders one full-width loading row instead of ordinary cells. */
+    readonly loading?: boolean;
+}
+
+/**
  * The Aurelius card section (`models4insight-details-cards-list`, UIC-27,
  * DET-17..DET-22): the box title, the `N result(s)` count line — the
  * legacy's always-underlined reset link (DD-374), while filtered it shows
@@ -60,14 +95,38 @@ export interface CardFacetGroup {
  */
 @Component({
     selector: "aurelius-atlas-ui-details-card-section",
-    imports: [FacetList, FontAwesomeModule, FormsModule, InfiniteScrollContainer, SearchField],
+    imports: [FacetList, FontAwesomeModule, FormsModule, InfiniteScrollContainer, NgTemplateOutlet, SearchField],
     templateUrl: "./details-card-section.component.html",
     styleUrl: "./details-card-section.component.scss",
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DetailsCardSection {
+export class DetailsCardSection<T = unknown> {
     /** The section's title. The caller localises it. */
     readonly title = input("");
+
+    /** The presentation: projected cards (the default) or a semantic table (DET-70). Two-way bindable. */
+    readonly viewMode = model<"cards" | "table">("cards");
+
+    /** Accessible label of the Cards toggle button. The caller localises it. */
+    readonly cardsViewLabel = input("Cards");
+
+    /** Accessible label of the Table toggle button. The caller localises it. */
+    readonly tableViewLabel = input("Table");
+
+    /** The ordered column descriptors of table mode. The store owns their order. */
+    readonly columns = input<readonly DetailsCardSectionColumn<T>[]>([]);
+
+    /** The row descriptors of table mode. The store owns their order. */
+    readonly rows = input<readonly DetailsCardSectionRow<T>[]>([]);
+
+    /** The caller's loading content, rendered in a full-width cell for every loading row. */
+    readonly loadingTemplate = input<TemplateRef<{ $implicit: T | null; index: number }> | null>(null);
+
+    /** Accessible table caption. The caller localises it and names the section (UIC-47). */
+    readonly tableCaption = input("");
+
+    /** Accessible name of the keyboard-focusable table overflow region (UIC-47). */
+    readonly tableLabel = input("");
 
     /** The section count — the seed length (DET-17), shown beside "result(s)". */
     readonly count = input(0);
@@ -169,6 +228,12 @@ export class DetailsCardSection {
     /** The funnel button's glyph — the legacy dropdown's `faFilter`. */
     protected readonly faFilter = faFilter;
 
+    /** Cards toggle glyph — a 3x3 grid. */
+    protected readonly faCards = faGrip;
+
+    /** Table toggle glyph (`list`). */
+    protected readonly faTable = faList;
+
     /** The direction button's glyph (DET-21): the legacy sorting
      * component's alphabetical pair, in the legacy's pairing — ascending
      * carries `faSortAlphaDown` and descending `faSortAlphaUp`
@@ -188,8 +253,23 @@ export class DetailsCardSection {
     /** The dropdown's id — unique per instance, the `aria-controls` pair. */
     protected readonly dropdownId = `aurelius-card-section-filter-${nextInstanceId()}`;
 
+    /** The table's per-instance id, used to associate narrow-layout cells with their headers. */
+    protected readonly tableId = `aurelius-card-section-table-${nextInstanceId()}`;
+
     /** The funnel button element — focus returns here when a click outside closes. */
     private readonly funnel = viewChild<ElementRef<HTMLButtonElement>>("funnel");
+
+    /** The per-instance id of one column header (UIC-47). */
+    protected headerId(index: number): string {
+        return `${this.tableId}-column-${index}`;
+    }
+
+    /** Every column header id, for a loading cell that spans the whole table. */
+    protected allHeaderIds(): string {
+        return this.columns()
+            .map((_, index) => this.headerId(index))
+            .join(" ");
+    }
 
     /** A click outside the open dropdown closes it (the popover's contract). */
     @HostListener("document:click", ["$event"])
@@ -211,6 +291,13 @@ export class DetailsCardSection {
         }
         this.facetsOpen.set(false);
         this.funnel()?.nativeElement.focus();
+    }
+
+    /** Switch the section presentation when a toggle button is clicked. */
+    protected setViewMode(mode: "cards" | "table"): void {
+        if (this.viewMode() !== mode) {
+            this.viewMode.set(mode);
+        }
     }
 
     /** The funnel button's activation: open and close the popover.

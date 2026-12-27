@@ -15,6 +15,11 @@ describe("TypeName", () => {
         fixture.detectChanges();
     });
 
+    it("keeps the icon inline with the first line of the name", () => {
+        const styles = ((TypeName as unknown as { ɵcmp: { styles?: string[] } }).ɵcmp.styles ?? []).join("\n");
+        expect(styles).toMatch(/\.icon-text[^{]*\{[^}]*flex-wrap:\s*nowrap/s);
+    });
+
     it("renders nothing without a name (UIC-17)", () => {
         expect(fixture.nativeElement.querySelector("span.icon-text")).toBeNull();
     });

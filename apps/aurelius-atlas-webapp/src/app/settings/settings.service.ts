@@ -3,6 +3,7 @@ import { DarkModeService, Mode } from "aurelius-atlas-ui";
 
 import { LocaleNavigation } from "./locale-navigation.service";
 import { PageSizeService } from "./page-size.service";
+import { RelationshipViewMode, RelationshipViewModeService } from "./relationship-view-mode.service";
 import { SearchMode, SearchModeService } from "./search-mode.service";
 import { TelemetryService } from "./telemetry.service";
 import { TimezoneService } from "./timezone.service";
@@ -30,6 +31,8 @@ export class SettingsService {
 
     private readonly searchModeOwner = inject(SearchModeService);
 
+    private readonly relationshipViewModeOwner = inject(RelationshipViewModeService);
+
     /** The language owner: active locale, locales, locale hrefs (SPL-06). */
     readonly locale = inject(LocaleNavigation);
 
@@ -47,6 +50,9 @@ export class SettingsService {
 
     /** How the search field searches (SBX-01, DD-473). */
     readonly searchMode = computed(() => this.searchModeOwner.mode());
+
+    /** The relationship details presentation: `"cards"` or `"table"` (SPL-18). Read-only — writing goes through {@link setRelationshipViewMode}. */
+    readonly relationshipViewMode = computed(() => this.relationshipViewModeOwner.mode());
 
     /**
      * Choose the theme (the Appearance radio), through its owner —
@@ -90,5 +96,14 @@ export class SettingsService {
      */
     setSearchMode(mode: SearchMode): void {
         this.searchModeOwner.set(mode);
+    }
+
+    /**
+     * Choose the relationship details presentation, through its owner —
+     * `RelationshipViewModeService` persists the stored choice (SPL-18, DD-1084).
+     * @param mode `"cards"` or `"table"`
+     */
+    setRelationshipViewMode(mode: RelationshipViewMode): void {
+        this.relationshipViewModeOwner.set(mode);
     }
 }

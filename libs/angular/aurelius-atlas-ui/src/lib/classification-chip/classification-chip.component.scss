@@ -1,3 +1,8 @@
+/* Keep the lead and label tags on one line. */
+.tags.has-addons {
+    flex-wrap: nowrap;
+}
+
 /*
  * The chip (UIC-16) is Bulma's `tags.has-addons` assembly and needs no
  * styling of its own — except the delete's touch target. Bulma's

@@ -38,6 +38,11 @@
             },
             "language": "Language",
             "languageHint": "Switching language reloads the page in that language.",
+            "relationshipView": {
+                "label": "Relationship view",
+                "cards": "Cards",
+                "table": "Table"
+            },
             "timezone": "Time zone",
             "timezoneBrowser": "Browser default",
             "pageSize": "Default table page size",

@@ -1,3 +1,90 @@
+<!-- The table templates belong to this screen, which owns navigation. The shared section only supplies the semantic cells. -->
+<ng-template #relationshipNameHeader><span i18n="@@search.components.editor.history.name">Name</span></ng-template>
+<ng-template #relationshipTypeHeader><span i18n="@@search.components.filter.type">Type</span></ng-template>
+<ng-template #relationshipDescriptionHeader
+    ><span i18n="@@search.components.editor.attribute.description">Description</span></ng-template
+>
+<ng-template #relationshipClassificationsHeader
+    ><span i18n="@@search.components.editor.attribute.classifications">Classifications</span></ng-template
+>
+<ng-template #relationshipPeopleHeader><span i18n="@@derivedperson">People</span></ng-template>
+<ng-template #relationshipQualityHeader><span i18n="@@search.details.tableView.quality">Quality</span></ng-template>
+<ng-template #relationshipBreadcrumbHeader
+    ><span i18n="@@search.details.tableView.breadcrumb">Breadcrumb</span></ng-template
+>
+
+<ng-template #relationshipNameCell let-row>
+    <aurelius-atlas-webapp-relationship-table-row
+        column="name"
+        [card]="row"
+        [pageGuid]="guid()"
+        (cardClicked)="onCardClick($event)"
+    />
+</ng-template>
+<ng-template #relationshipTypeCell let-row>
+    <aurelius-atlas-webapp-relationship-table-row column="type" [card]="row" />
+</ng-template>
+<ng-template #relationshipDescriptionCell let-row>
+    <aurelius-atlas-webapp-relationship-table-row column="description" [card]="row" />
+</ng-template>
+<ng-template #relationshipClassificationsCell let-row>
+    <aurelius-atlas-webapp-relationship-table-row
+        column="classifications"
+        [card]="row"
+        (sourceClicked)="onSourceClick($event)"
+    />
+</ng-template>
+<ng-template #relationshipPeopleCell let-row>
+    <aurelius-atlas-webapp-relationship-table-row column="people" [card]="row" (cardClicked)="onCardClick($event)" />
+</ng-template>
+<ng-template #relationshipQualityCell let-row>
+    <aurelius-atlas-webapp-relationship-table-row column="quality" [card]="row" />
+</ng-template>
+<ng-template #relationshipBreadcrumbCell let-row>
+    <aurelius-atlas-webapp-relationship-table-row
+        column="breadcrumb"
+        [card]="row"
+        [pageGuid]="guid()"
+        (cardClicked)="onCardClick($event)"
+    />
+</ng-template>
+<ng-template #relationshipLoading let-row>
+    @if (row) {
+        <span>{{ loadingText(row.displayText) }}</span>
+    }
+</ng-template>
+
+<ng-template #govQualityNameHeader><span i18n="@@search.components.editor.history.name">Name</span></ng-template>
+<ng-template #govQualityRuleTypeHeader
+    ><span i18n="@@search.components.editor.govQuality.ruleType">Rule type</span></ng-template
+>
+<ng-template #govQualityDescriptionHeader
+    ><span i18n="@@search.details.govQuality.description">Description</span></ng-template
+>
+<ng-template #govQualityDimensionHeader><span i18n="@@dataqualityruledimension">Dimension</span></ng-template>
+<ng-template #govQualityComplianceHeader
+    ><span i18n="@@search.details.tableView.compliance">Compliance</span></ng-template
+>
+
+<ng-template #govQualityNameCell let-row>
+    <aurelius-atlas-webapp-gov-quality-table-row column="name" [row]="row" (ruleClicked)="onCardClick($event)" />
+</ng-template>
+<ng-template #govQualityRuleTypeCell let-row>
+    <aurelius-atlas-webapp-gov-quality-table-row column="ruleType" [row]="row" />
+</ng-template>
+<ng-template #govQualityDescriptionCell let-row>
+    <aurelius-atlas-webapp-gov-quality-table-row column="description" [row]="row" />
+</ng-template>
+<ng-template #govQualityDimensionCell let-row>
+    <aurelius-atlas-webapp-gov-quality-table-row column="dimension" [row]="row" />
+</ng-template>
+<ng-template #govQualityComplianceCell let-row>
+    <aurelius-atlas-webapp-gov-quality-table-row column="compliance" [row]="row" />
+</ng-template>
+<ng-template #govQualityLoading>
+    <span i18n="@@components.infiniteScrollContainer.loadingMore">Loading more results</span>
+</ng-template>
+
 <!--
     The details screen (DET-01): the legacy default-details anatomy —
     header box (title, type-name line, classification chips, trail),
@@ -131,8 +218,59 @@
             </div>
         } @else {
             <div [id]="view.anchor" class="box aurelius-details-section">
+                @let relationshipHeaders =
+                    [
+                        relationshipNameHeader,
+                        relationshipTypeHeader,
+                        relationshipDescriptionHeader,
+                        relationshipClassificationsHeader,
+                        relationshipPeopleHeader,
+                        relationshipQualityHeader,
+                        relationshipBreadcrumbHeader,
+                    ];
+                @let relationshipCells =
+                    [
+                        relationshipNameCell,
+                        relationshipTypeCell,
+                        relationshipDescriptionCell,
+                        relationshipClassificationsCell,
+                        relationshipPeopleCell,
+                        relationshipQualityCell,
+                        relationshipBreadcrumbCell,
+                    ];
+                @let governanceHeaders =
+                    [
+                        govQualityNameHeader,
+                        govQualityRuleTypeHeader,
+                        govQualityDescriptionHeader,
+                        govQualityDimensionHeader,
+                        govQualityComplianceHeader,
+                    ];
+                @let governanceCells =
+                    [
+                        govQualityNameCell,
+                        govQualityRuleTypeCell,
+                        govQualityDescriptionCell,
+                        govQualityDimensionCell,
+                        govQualityComplianceCell,
+                    ];
+                @let columns =
+                    view.kind === "related"
+                        ? relationshipColumns(relationshipHeaders, relationshipCells)
+                        : govQualityColumns(governanceHeaders, governanceCells);
+                @let rows = view.kind === "related" ? relationshipRows(view) : govQualityRows(view);
+                @let loading = view.kind === "related" ? relationshipLoading : govQualityLoading;
                 <aurelius-atlas-ui-details-card-section
                     [title]="view.title"
+                    [viewMode]="viewModeFor(view.anchor)"
+                    [cardsViewLabel]="cardsViewLabel"
+                    [tableViewLabel]="tableViewLabel"
+                    (viewModeChange)="onSectionViewMode(view.anchor, $event)"
+                    [columns]="$any(columns)"
+                    [rows]="$any(rows)"
+                    [loadingTemplate]="$any(loading)"
+                    [tableCaption]="view.title"
+                    [tableLabel]="view.title"
                     [count]="view.count"
                     [sortOptions]="view.sortOptions"
                     [sort]="view.sort"
@@ -159,7 +297,7 @@
                     (sortChange)="onSectionSort(view, $event)"
                     (nextPage)="onSectionPage(view)"
                 >
-                    @if (view.kind === "gov-quality") {
+                    @if (viewModeFor(view.anchor) === "cards" && view.kind === "gov-quality") {
                         <!-- The Governance Quality Rules box (DET-42 as amended
                              by 7.25a, DET-44..DET-47): the chrome above, the
                              box's own rule cards below — the same card the
@@ -170,42 +308,44 @@
                             (ruleClicked)="onCardClick($event)"
                         />
                     }
-                    @for (card of view.kind === "related" ? view.cards : []; track card.guid) {
-                        <!-- The column rides Bulma's sizing helpers: three
+                    @if (viewModeFor(view.anchor) === "cards") {
+                        @for (card of view.kind === "related" ? view.cards : []; track card.guid) {
+                            <!-- The column rides Bulma's sizing helpers: three
                              across on a desktop at most, two on a tablet,
                              one full-width on a phone (DET-22, DD-377 —
                              a bare column grows to share one row, which
                              squeezed six cards side by side). -->
-                        <div class="column is-half-tablet is-one-third-desktop">
-                            @if (card.kind === "loading") {
-                                <!-- DET-18: the loading row — `search.details
+                            <div class="column is-half-tablet is-one-third-desktop">
+                                @if (card.kind === "loading") {
+                                    <!-- DET-18: the loading row — `search.details
                                      .loading` at the seed's display text.
                                      No name input: the interpolation
                                      already happened in loadingText(). -->
-                                <aurelius-atlas-ui-entity-card
-                                    [guid]="card.guid"
-                                    [loading]="true"
-                                    [loadingLabel]="loadingText(card.displayText)"
-                                />
-                            } @else {
-                                <!-- The shared rich card (VCF-05, DD-616): the
+                                    <aurelius-atlas-ui-entity-card
+                                        [guid]="card.guid"
+                                        [loading]="true"
+                                        [loadingLabel]="loadingText(card.displayText)"
+                                    />
+                                } @else {
+                                    <!-- The shared rich card (VCF-05, DD-616): the
                                  same component the results row mounts —
                                  trail, chips, description, flat people. -->
-                                <!-- DET-60 as amended by 7.25d (DD-860): the
+                                    <!-- DET-60 as amended by 7.25d (DD-860): the
                                  score block is the card's own rule, not a
                                  mount-site switch — the section card and the
                                  results row print it the same way. DET-65
                                  (7.25e, DD-865): the store already joined the
                                  field's rule score row to the card by GUID —
                                  the card prints it in DET-60's place. -->
-                                <aurelius-atlas-webapp-catalogue-card
-                                    [card]="card.card"
-                                    [ruleScore]="card.ruleScore"
-                                    [pageGuid]="guid()"
-                                    (cardClicked)="onCardClick($event)"
-                                />
-                            }
-                        </div>
+                                    <aurelius-atlas-webapp-catalogue-card
+                                        [card]="card.card"
+                                        [ruleScore]="card.ruleScore"
+                                        [pageGuid]="guid()"
+                                        (cardClicked)="onCardClick($event)"
+                                    />
+                                }
+                            </div>
+                        }
                     }
                 </aurelius-atlas-ui-details-card-section>
             </div>

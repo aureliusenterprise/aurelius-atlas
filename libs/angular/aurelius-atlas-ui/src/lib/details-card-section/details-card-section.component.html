@@ -104,6 +104,34 @@
                     </span>
                 </button>
             </div>
+            <div class="buttons has-addons aurelius-card-section-view-toggle">
+                <button
+                    type="button"
+                    class="button aurelius-card-section-view-cards"
+                    [class.is-selected]="viewMode() === 'cards'"
+                    [attr.aria-label]="cardsViewLabel()"
+                    [attr.aria-pressed]="viewMode() === 'cards'"
+                    [attr.title]="cardsViewLabel()"
+                    (click)="setViewMode('cards')"
+                >
+                    <span class="icon is-small">
+                        <fa-icon aria-hidden="true" [icon]="faCards"></fa-icon>
+                    </span>
+                </button>
+                <button
+                    type="button"
+                    class="button aurelius-card-section-view-table"
+                    [class.is-selected]="viewMode() === 'table'"
+                    [attr.aria-label]="tableViewLabel()"
+                    [attr.aria-pressed]="viewMode() === 'table'"
+                    [attr.title]="tableViewLabel()"
+                    (click)="setViewMode('table')"
+                >
+                    <span class="icon is-small">
+                        <fa-icon aria-hidden="true" [icon]="faTable"></fa-icon>
+                    </span>
+                </button>
+            </div>
         </div>
         <div class="aurelius-card-section-search">
             <aurelius-atlas-ui-search-field
@@ -123,8 +151,92 @@
         [loadLabel]="loadLabel()"
         (nextPage)="nextPage.emit()"
     >
-        <div class="columns is-multiline aurelius-card-section-grid">
-            <ng-content></ng-content>
-        </div>
+        @if (viewMode() === "cards") {
+            <div class="columns is-multiline aurelius-card-section-grid">
+                <ng-content></ng-content>
+            </div>
+        } @else {
+            <!-- UIC-47: the region remains keyboard-focusable even when its
+                 contents fit. Its name comes from the caller, not from a new
+                 hard-coded chrome string. -->
+            <div
+                #tableRegion
+                class="table-container aurelius-card-section-table-region"
+                tabindex="0"
+                role="region"
+                [attr.aria-label]="tableLabel() || tableCaption() || title()"
+            >
+                <table
+                    class="table is-striped is-fullwidth aurelius-card-section-table"
+                    [attr.aria-label]="tableLabel() || tableCaption() || title()"
+                >
+                    @if (tableCaption()) {
+                        <caption class="is-sr-only">
+                            {{
+                                tableCaption()
+                            }}
+                        </caption>
+                    }
+                    <thead>
+                        <tr>
+                            @for (column of columns(); track column.key; let columnIndex = $index) {
+                                <th scope="col" [id]="headerId(columnIndex)">
+                                    <ng-container *ngTemplateOutlet="column.headerTemplate"></ng-container>
+                                </th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (descriptor of rows(); track $index; let rowIndex = $index) {
+                            @if (descriptor.loading) {
+                                <!-- One full-width loading row: all column header ids, no per-column label. -->
+                                <tr>
+                                    <td
+                                        class="aurelius-card-section-table-loading"
+                                        [attr.colspan]="columns().length"
+                                        [attr.headers]="allHeaderIds()"
+                                    >
+                                        <ng-container
+                                            *ngTemplateOutlet="
+                                                loadingTemplate();
+                                                context: { $implicit: descriptor.row, index: rowIndex }
+                                            "
+                                        ></ng-container>
+                                    </td>
+                                </tr>
+                            } @else {
+                                <tr>
+                                    @for (column of columns(); track column.key; let columnIndex = $index) {
+                                        @if (column.rowHeader) {
+                                            <th
+                                                scope="row"
+                                                [attr.headers]="headerId(columnIndex)"
+                                                [attr.data-label]="column.label"
+                                            >
+                                                <ng-container
+                                                    *ngTemplateOutlet="
+                                                        column.cellTemplate;
+                                                        context: { $implicit: descriptor.row, index: rowIndex }
+                                                    "
+                                                ></ng-container>
+                                            </th>
+                                        } @else {
+                                            <td [attr.headers]="headerId(columnIndex)" [attr.data-label]="column.label">
+                                                <ng-container
+                                                    *ngTemplateOutlet="
+                                                        column.cellTemplate;
+                                                        context: { $implicit: descriptor.row, index: rowIndex }
+                                                    "
+                                                ></ng-container>
+                                            </td>
+                                        }
+                                    }
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
     </aurelius-atlas-ui-infinite-scroll-container>
 </div>

@@ -19,6 +19,18 @@
     margin: 0;
 }
 
+/* The outer cards box keeps the scroll container's height cap, so the
+   next-page sentinel stays below the table until scrolled to. The table
+   region is labelled and focusable for wide content's horizontal scroll. */
+.aurelius-card-section-table-region {
+    overflow-x: auto;
+}
+
+.aurelius-card-section-table-region:focus-visible {
+    outline: 2px solid hsl(var(--bulma-info-h), var(--bulma-info-s), var(--bulma-info-l));
+    outline-offset: 2px;
+}
+
 /*
  * The sort group and the search box are one control row (DD-375). Bulma
  * gives a `.field` that is not the last child a 12px bottom margin — the
@@ -48,6 +60,31 @@
 
 .aurelius-card-section-controls {
     margin-bottom: 0;
+}
+
+/* The joined presentation toggle group matches the 40px control height and
+   keeps a gap from the sort direction button. */
+.aurelius-card-section-view-toggle {
+    flex-wrap: nowrap;
+    margin-bottom: 0;
+    /* 0.75rem plus Bulma's -1px has-addons control margin, to match the level gap. */
+    margin-inline-start: calc(0.75rem + 1px);
+}
+
+.aurelius-card-section-view-cards,
+.aurelius-card-section-view-table {
+    height: 40px;
+    width: 40px;
+    padding: 0;
+}
+
+/* The selected presentation toggle button carries the link colour, like the
+   Settings panel's selected buttons. */
+.aurelius-card-section-view-cards.is-selected,
+.aurelius-card-section-view-table.is-selected {
+    background-color: #0073dd;
+    border-color: #0073dd;
+    color: var(--bulma-white);
 }
 
 /*
@@ -106,6 +143,59 @@
 }
 
 @container aurelius-card-section (max-width: 768px) {
+    /* The report templates' stacked pattern, adapted to this section's
+       container query. Keep thead in the accessibility tree: visually
+       hiding it preserves the semantic column associations while each
+       real cell also carries its header id and visible data-label. */
+    .aurelius-card-section-table thead {
+        border: 0;
+        clip: rect(0 0 0 0);
+        clip-path: inset(50%);
+        height: 1px;
+        overflow: hidden;
+        padding: 0;
+        position: absolute;
+        white-space: nowrap;
+        width: 1px;
+    }
+
+    .aurelius-card-section-table,
+    .aurelius-card-section-table tbody,
+    .aurelius-card-section-table tr,
+    .aurelius-card-section-table td,
+    .aurelius-card-section-table tbody th {
+        display: block;
+        width: 100%;
+    }
+
+    .aurelius-card-section-table tr {
+        border-bottom: 1px solid var(--bulma-border);
+        padding: 0.5rem 0;
+    }
+
+    .aurelius-card-section-table td,
+    .aurelius-card-section-table tbody th {
+        padding-bottom: 0.55rem;
+        padding-top: 0.55rem;
+    }
+
+    .aurelius-card-section-table td::before,
+    .aurelius-card-section-table tbody th::before {
+        color: var(--bulma-text-strong);
+        content: attr(data-label);
+        display: block;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        margin-bottom: 0.2rem;
+        text-transform: uppercase;
+    }
+
+    /* The full-width loading cell carries no per-column data-label. */
+    .aurelius-card-section-table td.aurelius-card-section-table-loading::before {
+        content: none;
+    }
+
     .aurelius-card-section-level {
         align-items: stretch;
         flex-direction: column;
