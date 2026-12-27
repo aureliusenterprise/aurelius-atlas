@@ -35,6 +35,11 @@
     "aliases": []
   },
   {
+    "version": "fix-webapp-clear-type-alias",
+    "title": "fix-webapp-clear-type-alias",
+    "aliases": []
+  },
+  {
     "version": "fix-header-read-n-plus-one",
     "title": "fix-header-read-n-plus-one",
     "aliases": []
