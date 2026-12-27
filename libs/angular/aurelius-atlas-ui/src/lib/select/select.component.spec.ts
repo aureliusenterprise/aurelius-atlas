@@ -138,6 +138,21 @@ describe("Select", () => {
         expect(optionLabels()[0]).toBe("-- Please select a value --");
     });
 
+    it("offers a visible empty option only when clearable (UIC-14)", () => {
+        fixture.componentRef.setInput("options", rows);
+        fixture.detectChanges();
+        expect(control().options[0].hidden).toBe(true);
+
+        fixture.componentRef.setInput("clearable", true);
+        fixture.componentRef.setInput("nullInputMessage", "No type alias");
+        fixture.detectChanges();
+
+        const placeholder = control().options[0];
+        expect(placeholder.hidden).toBe(false);
+        expect(placeholder.value).toBe("");
+        expect(placeholder.textContent).toContain("No type alias");
+    });
+
     it("shows the model's row as selected, so two-way binding round-trips (UIC-14)", async () => {
         fixture.componentRef.setInput("options", rows);
         fixture.componentRef.setInput("value", rows[1]);

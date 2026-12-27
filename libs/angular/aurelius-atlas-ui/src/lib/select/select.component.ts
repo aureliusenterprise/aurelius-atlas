@@ -60,6 +60,12 @@ export class Select<T extends Record<string, unknown> = Record<string, unknown>>
     readonly nullInputMessage = input("Please select a value");
 
     /**
+     * Show the placeholder as a selectable empty option. Off keeps it hidden,
+     * as the legacy select did for fields that require a choice.
+     */
+    readonly clearable = input(false);
+
+    /**
      * The placeholder option's text while no rows are available. The
      * Aurelius default was 'No data available'.
      */

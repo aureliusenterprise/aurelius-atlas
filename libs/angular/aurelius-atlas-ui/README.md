@@ -32,7 +32,8 @@ Part of the template **spine**.
 - `SectionStats` — section count bar: heading-link + count per section, emits itemClicked
   (Aurelius default/gov-quality count bar)
 - `Select` — labelled select field with null/no-data placeholder, timestamp options,
-  required help, search button (Aurelius select, minus its search modal)
+  required help, search button (Aurelius select, minus its search modal). `clearable` exposes
+  the empty placeholder as a selectable option.
 - `SortableTable` + `TableColumn`/`TableRow` — header-click sorting, paging, row
   selection; columns and rows declared as `ng-template` blocks
 - `TokenPicker` — chip-and-suggest box: deletable chips inside the bordered box,

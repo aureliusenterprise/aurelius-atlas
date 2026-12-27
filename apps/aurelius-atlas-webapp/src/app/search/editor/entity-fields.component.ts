@@ -63,6 +63,8 @@ import { GovernanceLines } from "./governance-lines.component";
                         [label]="field.label"
                         [value]="typeAliasSelected(field)"
                         [disabled]="typeAliasRows(field).length === 0"
+                        [clearable]="!field.required"
+                        [nullInputMessage]="typeAliasNoneMessage"
                         [noDataMessage]="typeAliasEmptyMessage"
                         [invalid]="errorFor()(field)"
                         [required]="field.required"
@@ -361,8 +363,9 @@ export class EntityFields {
         return rowsByField;
     });
 
-    /** The type alias field's empty message. */
+    /** The type alias field's empty and no-alias messages. */
     protected readonly typeAliasEmptyMessage = $localize`:@@admin.typeAliases.empty:There are no type aliases yet.`;
+    protected readonly typeAliasNoneMessage = $localize`:@@admin.typeAliases.none:No type alias`;
 
     /** The banner line's verdict icons live in {@link GovernanceLines}. */
     protected readonly faXmark = faXmark;
