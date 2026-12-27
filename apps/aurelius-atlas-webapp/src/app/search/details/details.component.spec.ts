@@ -19,6 +19,7 @@ import { SettingsService } from "../../settings/settings.service";
 
 import { Details } from "./details.component";
 import { DetailsFirstRow } from "./first-row.component";
+import { DetailsStatsBar } from "./stats-bar.component";
 
 import { TYPEDEF_URL, VIEW_URL } from "../../../testing/api";
 import { preloadClassificationNames } from "../../../testing/classification-names";
@@ -2796,6 +2797,21 @@ describe("Details governance rule page (DET-50..DET-55, DD-848..DD-850)", () => 
         expect(compiled.querySelector("#related-attributes")).toBeTruthy();
         httpMock.expectNone(VERDICTS_URL);
         httpMock.verify();
+    });
+});
+
+describe("the flat stats bar stays inside its box", () => {
+    it("stacks through the tablet range and wraps localized labels on wider screens", () => {
+        const styles = ((DetailsStatsBar as unknown as { ɵcmp: { styles?: string[] } }).ɵcmp.styles ?? []).join("\n");
+
+        expect(styles).toMatch(/container:\s*details-stats\s*\/\s*inline-size/);
+        expect(styles).toMatch(/\.level\s*\{[^}]*flex-wrap:\s*wrap/s);
+        expect(styles).toMatch(
+            /@container details-stats \(max-width: 1023px\)[\s\S]*\.level\s*\{[^}]*flex-direction:\s*column/s,
+        );
+        expect(styles).toMatch(
+            /@container details-stats \(max-width: 1023px\)[\s\S]*\.level\s*>\s*\.level-item\s*\{[^}]*flex-grow:\s*0/s,
+        );
     });
 });
 
