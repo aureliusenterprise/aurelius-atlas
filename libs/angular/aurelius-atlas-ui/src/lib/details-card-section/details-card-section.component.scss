@@ -128,7 +128,7 @@
        container query. Keep thead in the accessibility tree: visually
        hiding it preserves the semantic column associations while each
        real cell also carries its header id and visible data-label. */
-    :host ::ng-deep .aurelius-card-section-table thead {
+    .aurelius-card-section-table thead {
         border: 0;
         clip: rect(0 0 0 0);
         clip-path: inset(50%);
@@ -140,28 +140,28 @@
         width: 1px;
     }
 
-    :host ::ng-deep .aurelius-card-section-table,
-    :host ::ng-deep .aurelius-card-section-table tbody,
-    :host ::ng-deep .aurelius-card-section-table tr,
-    :host ::ng-deep .aurelius-card-section-table td,
-    :host ::ng-deep .aurelius-card-section-table tbody th {
+    .aurelius-card-section-table,
+    .aurelius-card-section-table tbody,
+    .aurelius-card-section-table tr,
+    .aurelius-card-section-table td,
+    .aurelius-card-section-table tbody th {
         display: block;
         width: 100%;
     }
 
-    :host ::ng-deep .aurelius-card-section-table tr {
+    .aurelius-card-section-table tr {
         border-bottom: 1px solid var(--bulma-border);
         padding: 0.5rem 0;
     }
 
-    :host ::ng-deep .aurelius-card-section-table td,
-    :host ::ng-deep .aurelius-card-section-table tbody th {
+    .aurelius-card-section-table td,
+    .aurelius-card-section-table tbody th {
         padding-bottom: 0.55rem;
         padding-top: 0.55rem;
     }
 
-    :host ::ng-deep .aurelius-card-section-table td::before,
-    :host ::ng-deep .aurelius-card-section-table tbody th::before {
+    .aurelius-card-section-table td::before,
+    .aurelius-card-section-table tbody th::before {
         color: var(--bulma-text-strong);
         content: attr(data-label);
         display: block;
@@ -170,6 +170,11 @@
         letter-spacing: 0.04em;
         margin-bottom: 0.2rem;
         text-transform: uppercase;
+    }
+
+    /* The full-width loading cell carries no per-column data-label. */
+    .aurelius-card-section-table td.aurelius-card-section-table-loading::before {
+        content: none;
     }
 
     .aurelius-card-section-level {

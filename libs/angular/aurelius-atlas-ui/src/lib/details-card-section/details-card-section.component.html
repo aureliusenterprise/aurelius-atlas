@@ -151,20 +151,60 @@
                     }
                     <thead>
                         <tr>
-                            @for (column of headerColumns(); track $index) {
-                                <th scope="col">
+                            @for (column of columns(); track column.key; let columnIndex = $index) {
+                                <th scope="col" [id]="headerId(columnIndex)">
                                     <ng-container *ngTemplateOutlet="column.headerTemplate"></ng-container>
                                 </th>
                             }
                         </tr>
                     </thead>
                     <tbody>
-                        @for (row of rows(); track $index) {
-                            <tr>
-                                <ng-container
-                                    *ngTemplateOutlet="rowTemplate(); context: { $implicit: row, index: $index }"
-                                ></ng-container>
-                            </tr>
+                        @for (descriptor of rows(); track $index; let rowIndex = $index) {
+                            @if (descriptor.loading) {
+                                <!-- One full-width loading row: all column header ids, no per-column label. -->
+                                <tr>
+                                    <td
+                                        class="aurelius-card-section-table-loading"
+                                        [attr.colspan]="columns().length"
+                                        [attr.headers]="allHeaderIds()"
+                                    >
+                                        <ng-container
+                                            *ngTemplateOutlet="
+                                                loadingTemplate();
+                                                context: { $implicit: descriptor.row, index: rowIndex }
+                                            "
+                                        ></ng-container>
+                                    </td>
+                                </tr>
+                            } @else {
+                                <tr>
+                                    @for (column of columns(); track column.key; let columnIndex = $index) {
+                                        @if (column.rowHeader) {
+                                            <th
+                                                scope="row"
+                                                [attr.headers]="headerId(columnIndex)"
+                                                [attr.data-label]="column.label"
+                                            >
+                                                <ng-container
+                                                    *ngTemplateOutlet="
+                                                        column.cellTemplate;
+                                                        context: { $implicit: descriptor.row, index: rowIndex }
+                                                    "
+                                                ></ng-container>
+                                            </th>
+                                        } @else {
+                                            <td [attr.headers]="headerId(columnIndex)" [attr.data-label]="column.label">
+                                                <ng-container
+                                                    *ngTemplateOutlet="
+                                                        column.cellTemplate;
+                                                        context: { $implicit: descriptor.row, index: rowIndex }
+                                                    "
+                                                ></ng-container>
+                                            </td>
+                                        }
+                                    }
+                                </tr>
+                            }
                         }
                     </tbody>
                 </table>

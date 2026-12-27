@@ -5,7 +5,7 @@ The `DD-NNN` entries of the increment specified in [`spec.md`](./spec.md). The
 accepted entry is never edited except its status line, and a changed decision is a new entry that
 supersedes the old one.
 
-## DD-1077. The section owns the controls and the caller owns row content
+## DD-1082. The section owns the controls and the caller owns declarative column and cell templates
 
 - **Status:** Proposed
 - **Increment:** 22.9
@@ -13,23 +13,42 @@ supersedes the old one.
 
 **Decision.** `DetailsCardSection` owns the title, count, filters, sorting, keyword input, and
 loading controls. Its new view-mode input selects either the existing projected cards or a
-caller-provided table. Table columns and rows are Angular templates supplied by the caller. The
-shared component does not import Atlas card, relationship, people, or governance-rule models.
+caller-provided table. The direct caller declares the `<ng-template>` references and supplies
+ordered `columns`, `rows`, and the required table-mode `loadingTemplate` inputs.
+
+- Each `DetailsCardSectionColumn<T>` has a stable `key`, caller-localized `label`, `headerTemplate`
+  and `cellTemplate` `TemplateRef`s, and an optional `rowHeader` flag. The `label` supplies the
+  narrow-screen text label.
+- Each `DetailsCardSectionRow<T>` is normally `{ row: T; loading?: false }` or
+  `{ row: T; loading: true }` for an unresolved relationship row. The direct caller may additionally
+  supply `{ row: null; loading: true }` only for the governance section-level placeholder when
+  `view.loading` is true and no rule rows are visible.
+- The section renders headers through `NgTemplateOutlet` in `th scope="col"` and normal cells in
+  `td`, or in `th scope="row"` when `rowHeader` is true. Normal cells receive exactly
+  `{ $implicit: row, index }` with a non-null row; the header template receives no row context.
+- For a loading row, the section renders one row with one `td` whose `colspan` is `columns.length`,
+  renders `loadingTemplate` with `{ $implicit: row, index }` (or `{ $implicit: null, index }` for
+  the governance placeholder), and does not evaluate ordinary cell templates.
+- The section derives per-instance header ids and corresponding cell `headers`/`data-label`
+  attributes declaratively; a loading full-width cell carries all header ids and no per-column
+  `data-label`. Each section instance binds its own loading template and localized loading label.
+  The shared component does not import Atlas card, relationship, people, or governance-rule models.
 
 **Reason.** Both box types already produce filtered, sorted, and paged data. Moving those controls
 into a second table would duplicate store behavior and allow the two presentations to disagree. A
-generic template API keeps the shared library independent of application models.
+declarative template API keeps the shared library independent of application models.
 
 **Alternatives.** Reusing `SortableTable` was rejected because it owns separate sorting and
 pagination behavior. Building separate table chrome in each details box was rejected because it
 duplicates the existing controls. Making the shared component understand `EntityCard` or
 `GovQualityRow` was rejected because it couples the library to the webapp.
 
-**Consequences.** The shared section exposes a generic template API while retaining its existing
-controls and card projection. Webapp adapters own table columns and rows, and the section must not
-acquire application-model imports. The choice remains subject to review before acceptance.
+**Consequences.** The shared section exposes a declarative template API while retaining its existing
+controls and card projection. Webapp callers own the column descriptors, rows, and templates, and
+the section must not acquire application-model imports. The choice remains subject to review before
+acceptance.
 
-## DD-1078. Relationship and governance rows keep their own column shapes
+## DD-1083. Relationship and governance rows keep their own column shapes
 
 - **Status:** Proposed
 - **Increment:** 22.9
@@ -53,7 +72,7 @@ rejected because it adds requests without changing the requested information. Sh
 or additional entity requests. Reviewers must check the relationship seven-column and governance
 five-column shapes against DET-72 and DET-73 before acceptance.
 
-## DD-1079. One browser-local preference applies immediately
+## DD-1084. One browser-local preference applies immediately
 
 - **Status:** Proposed
 - **Increment:** 22.9
@@ -78,7 +97,7 @@ persistence seam. Missing or invalid stored values fall back to Cards, and the m
 a reload or new store request. Acceptance still requires review of the owner, facade, and
 persistence behavior.
 
-## DD-1080. Table content reuses existing display helpers
+## DD-1085. Table content reuses existing display helpers
 
 - **Status:** Proposed
 - **Increment:** 22.9
@@ -102,7 +121,7 @@ owns navigation.
 presentational. The adapters emit GUIDs through existing handlers and issue no HTTP requests; tests
 must prove both behaviors before acceptance.
 
-## DD-1081. The existing sort control remains the only table sorter
+## DD-1086. The existing sort control remains the only table sorter
 
 - **Status:** Proposed
 - **Increment:** 22.9

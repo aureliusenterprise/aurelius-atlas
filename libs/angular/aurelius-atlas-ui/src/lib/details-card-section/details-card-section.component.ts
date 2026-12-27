@@ -1,17 +1,15 @@
 import { NgTemplateOutlet } from "@angular/common";
 import {
-    afterRenderEffect,
     ChangeDetectionStrategy,
     Component,
     computed,
-    contentChildren,
     ElementRef,
     HostListener,
-    inject,
     input,
     model,
     output,
     signal,
+    TemplateRef,
     viewChild,
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
@@ -22,7 +20,6 @@ import { InfiniteScrollContainer } from "../infinite-scroll-container/infinite-s
 import { FacetItem, FacetList } from "../facet-list/facet-list.component";
 import { nextInstanceId } from "../next-instance-id";
 import { SearchField } from "../search-field/search-field.component";
-import { TableColumn, TableRow } from "../sortable-table/table-column";
 
 /** One sort option of the section's select: its key and its label. */
 export interface CardSortOption {
@@ -49,6 +46,39 @@ export interface CardFacetGroup {
 }
 
 /**
+ * One ordered column of the section's table mode (DET-70, DD-1082). The
+ * direct caller declares the header and cell `<ng-template>` references
+ * and passes them here as inputs; the section owns the semantic `th`/`td`
+ * wrappers and renders both templates through `NgTemplateOutlet`.
+ */
+export interface DetailsCardSectionColumn<T> {
+    /** A stable caller key for ordering/tracking — not a sort key. */
+    readonly key: string;
+    /** The caller-localized plain-text column label, used for the narrow-screen `data-label`. */
+    readonly label: string;
+    /** The caller's header content; rendered with no row context. */
+    readonly headerTemplate: TemplateRef<unknown>;
+    /** The caller's cell content; its context is exactly `{ $implicit: row, index }` with a non-null row. */
+    readonly cellTemplate: TemplateRef<{ $implicit: T; index: number }>;
+    /** True only for the column that renders as the row header (`th scope="row"`). */
+    readonly rowHeader?: boolean;
+}
+
+/**
+ * One row of the section's table mode (DET-70, DD-1082). Normally
+ * `{ row: T; loading?: false }`; an unresolved relationship row is
+ * `{ row: T; loading: true }`. The direct caller may additionally supply
+ * `{ row: null; loading: true }` only for the governance section-level
+ * placeholder, whose loading template receives `{ $implicit: null, index }`.
+ */
+export interface DetailsCardSectionRow<T> {
+    /** The store row/card; non-null except for the caller's null-row loading placeholder. */
+    readonly row: T | null;
+    /** True renders one full-width loading row instead of ordinary cells. */
+    readonly loading?: boolean;
+}
+
+/**
  * The Aurelius card section (`models4insight-details-cards-list`, UIC-27,
  * DET-17..DET-22): the box title, the `N result(s)` count line — the
  * legacy's always-underlined reset link (DD-374), while filtered it shows
@@ -65,8 +95,6 @@ export interface CardFacetGroup {
  */
 @Component({
     selector: "aurelius-atlas-ui-details-card-section",
-    // TableColumn/TableRow are applied by the caller's templates and queried
-    // here; they are not directives used by this component's own template.
     imports: [FacetList, FontAwesomeModule, FormsModule, InfiniteScrollContainer, NgTemplateOutlet, SearchField],
     templateUrl: "./details-card-section.component.html",
     styleUrl: "./details-card-section.component.scss",
@@ -79,8 +107,14 @@ export class DetailsCardSection<T = unknown> {
     /** The presentation: projected cards (the default) or a semantic table (DET-70). */
     readonly viewMode = input<"cards" | "table">("cards");
 
-    /** The rows supplied to the caller's row template in table mode. The store owns their order. */
-    readonly rows = input<readonly T[]>([]);
+    /** The ordered column descriptors of table mode. The store owns their order. */
+    readonly columns = input<readonly DetailsCardSectionColumn<T>[]>([]);
+
+    /** The row descriptors of table mode. The store owns their order. */
+    readonly rows = input<readonly DetailsCardSectionRow<T>[]>([]);
+
+    /** The caller's loading content, rendered in a full-width cell for every loading row. */
+    readonly loadingTemplate = input<TemplateRef<{ $implicit: T | null; index: number }> | null>(null);
 
     /** Accessible table caption. The caller localises it and names the section (UIC-47). */
     readonly tableCaption = input("");
@@ -210,50 +244,19 @@ export class DetailsCardSection<T = unknown> {
     /** The table's per-instance id, used to associate narrow-layout cells with their headers. */
     protected readonly tableId = `aurelius-card-section-table-${nextInstanceId()}`;
 
-    protected readonly headerColumns = contentChildren(TableColumn, { descendants: true });
-    protected readonly rowTemplates = contentChildren(TableRow, { descendants: true });
-    protected readonly rowTemplate = computed(() => this.rowTemplates()[0]?.templateRef);
-
-    private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
-
     /** The funnel button element — focus returns here when a click outside closes. */
     private readonly funnel = viewChild<ElementRef<HTMLButtonElement>>("funnel");
 
-    constructor() {
-        // Row cells belong to the caller's template and therefore do not carry
-        // this component's style encapsulation attributes. Read the rendered
-        // headers and mirror their labels/ids onto the real cells so the stacked
-        // narrow layout retains explicit column-header associations (UIC-47).
-        afterRenderEffect(() => {
-            this.viewMode();
-            this.rows();
-            this.headerColumns();
-            this.rowTemplates();
-            if (this.viewMode() !== "table") {
-                return;
-            }
-            const table = this.element.nativeElement.querySelector<HTMLTableElement>("table");
-            const headers = Array.from(table?.querySelectorAll<HTMLTableCellElement>("thead th") ?? []);
-            headers.forEach((header, index) => {
-                header.id = `${this.tableId}-column-${index}`;
-            });
-            table?.querySelectorAll<HTMLTableRowElement>("tbody tr").forEach((row) => {
-                const cells = Array.from(row.querySelectorAll<HTMLTableCellElement>("td, th"));
-                cells.forEach((cell, index) => {
-                    const header = headers[index];
-                    if (!header) {
-                        cell.removeAttribute("data-label");
-                        cell.removeAttribute("headers");
-                        return;
-                    }
-                    cell.dataset["label"] = header.textContent?.trim() ?? "";
-                    cell.setAttribute("headers", header.id);
-                    if (index === 0 && cell.tagName === "TH") {
-                        cell.setAttribute("scope", "row");
-                    }
-                });
-            });
-        });
+    /** The per-instance id of one column header (UIC-47). */
+    protected headerId(index: number): string {
+        return `${this.tableId}-column-${index}`;
+    }
+
+    /** Every column header id, for a loading cell that spans the whole table. */
+    protected allHeaderIds(): string {
+        return this.columns()
+            .map((_, index) => this.headerId(index))
+            .join(" ");
     }
 
     /** A click outside the open dropdown closes it (the popover's contract). */

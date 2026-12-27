@@ -31,6 +31,9 @@ export const TELEMETRY_KEY = "aurelius-atlas.settings.telemetry";
 /** The search mode: how the search field searches (SBX-01, DD-473). */
 export const SEARCH_MODE_KEY = "aurelius-atlas.settings.searchMode";
 
+/** The relationship details presentation: cards or table (SPL-18, DD-1084). */
+export const RELATIONSHIP_VIEW_MODE_KEY = "aurelius-atlas.settings.relationshipViewMode";
+
 /**
  * The tenant the browser last signed in to, the silent check's choice (TNW-05,
  * DD-634). This is the seam's second stored fact, and it is a session fact, not

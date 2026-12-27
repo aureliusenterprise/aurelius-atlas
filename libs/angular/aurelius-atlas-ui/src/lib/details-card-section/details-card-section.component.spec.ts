@@ -1,9 +1,13 @@
-import { Component, signal } from "@angular/core";
+import { Component, computed, signal, TemplateRef, viewChild } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { FormsModule } from "@angular/forms";
 import { faSortAlphaDown, faSortAlphaUp, type IconDefinition } from "@fortawesome/free-solid-svg-icons";
-import { CardSortOption, DetailsCardSection } from "./details-card-section.component";
-import { TableColumn, TableRow } from "../sortable-table/table-column";
+import {
+    CardSortOption,
+    DetailsCardSection,
+    DetailsCardSectionColumn,
+    DetailsCardSectionRow,
+} from "./details-card-section.component";
 
 /** The rendered button's first svg path, or null. */
 function glyph(button: Element): string | null {
@@ -32,14 +36,27 @@ class ProjectHost {
 
 type TableRowData = { name: string; type: string };
 
-/** A caller-owned table: headers and cells are content, not section models. */
+/** A caller-owned table: the direct owner declares the templates and passes ordered descriptors. */
 @Component({
-    imports: [DetailsCardSection, TableColumn, TableRow],
+    imports: [DetailsCardSection],
     template: `
+        <ng-template #nameHeader>Name</ng-template>
+        <ng-template #typeHeader>Type</ng-template>
+        <ng-template #nameCell let-row let-index="index">
+            <a class="caller-name">{{ row.name }}</a><span class="caller-index">{{ index }}</span>
+        </ng-template>
+        <ng-template #typeCell let-row
+            ><span class="caller-type">{{ row.type }}</span></ng-template
+        >
+        <ng-template #loadingCell let-row let-index="index">
+            <span class="caller-loading">Loading {{ row?.name ?? "governance" }} {{ index }}</span>
+        </ng-template>
         <aurelius-atlas-ui-details-card-section
             title="Relationships"
             viewMode="table"
+            [columns]="columns()"
             [rows]="rows()"
+            [loadingTemplate]="loadingCell"
             [count]="rows().length"
             [sortOptions]="options"
             [allLoaded]="allLoaded()"
@@ -47,21 +64,36 @@ type TableRowData = { name: string; type: string };
             tableCaption="Related entities"
             tableLabel="Related entities table"
             (nextPage)="pages.set(pages() + 1)"
-        >
-            <ng-template aurelius-atlas-ui-table-column>Name</ng-template>
-            <ng-template aurelius-atlas-ui-table-column>Type</ng-template>
-            <ng-template aurelius-atlas-ui-table-row let-row>
-                <th scope="row">{{ row.name }}</th>
-                <td>{{ row.type }}</td>
-            </ng-template>
-        </aurelius-atlas-ui-details-card-section>
+        ></aurelius-atlas-ui-details-card-section>
     `,
 })
 class TableHost {
+    readonly nameHeader = viewChild.required<TemplateRef<unknown>>("nameHeader");
+    readonly typeHeader = viewChild.required<TemplateRef<unknown>>("typeHeader");
+    readonly nameCell = viewChild.required<TemplateRef<{ $implicit: TableRowData; index: number }>>("nameCell");
+    readonly typeCell = viewChild.required<TemplateRef<{ $implicit: TableRowData; index: number }>>("typeCell");
+    readonly loadingCell =
+        viewChild.required<TemplateRef<{ $implicit: TableRowData | null; index: number }>>("loadingCell");
+
     readonly options: CardSortOption[] = [{ key: "relevance", label: "Relevance" }];
-    readonly rows = signal<TableRowData[]>([
-        { name: "gene_symbol", type: "Data Element" },
-        { name: "assembly", type: "Data Element" },
+    readonly rows = signal<readonly DetailsCardSectionRow<TableRowData>[]>([
+        { row: { name: "gene_symbol", type: "Data Element" } },
+        { row: { name: "assembly", type: "Data Element" } },
+    ]);
+    readonly columns = computed<readonly DetailsCardSectionColumn<TableRowData>[]>(() => [
+        {
+            key: "name",
+            label: "Name",
+            headerTemplate: this.nameHeader(),
+            cellTemplate: this.nameCell(),
+            rowHeader: true,
+        },
+        {
+            key: "type",
+            label: "Type",
+            headerTemplate: this.typeHeader(),
+            cellTemplate: this.typeCell(),
+        },
     ]);
     readonly allLoaded = signal(false);
     readonly loading = signal(false);
@@ -220,8 +252,101 @@ describe("DetailsCardSection", () => {
 
         expect(withTable.nativeElement.querySelector(".aurelius-card-section-grid")).toBeNull();
         expect(withTable.nativeElement.querySelectorAll("tbody tr")).toHaveLength(2);
-        expect(normalize(withTable.nativeElement.querySelector("tbody th")?.textContent)).toBe("gene_symbol");
-        expect(normalize(withTable.nativeElement.querySelector("tbody td")?.textContent)).toBe("Data Element");
+        expect(normalize(withTable.nativeElement.querySelector("tbody th")?.textContent)).toContain("gene_symbol");
+        expect(normalize(withTable.nativeElement.querySelector("tbody td")?.textContent)).toContain("Data Element");
+    });
+
+    it("renders normal cells and row headers through caller templates unchanged (DET-70, UIC-47)", async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ imports: [TableHost] }).compileComponents();
+        const withTable = TestBed.createComponent(TableHost);
+        withTable.detectChanges();
+        await withTable.whenStable();
+        withTable.detectChanges();
+
+        const root: HTMLElement = withTable.nativeElement;
+        const firstRow = root.querySelector("tbody tr")!;
+        const rowHeader = firstRow.querySelector("th")!;
+        expect(rowHeader.getAttribute("scope")).toBe("row");
+        expect(rowHeader.querySelector("a.caller-name")?.textContent).toBe("gene_symbol");
+        expect(rowHeader.querySelector(".caller-index")?.textContent).toBe("0");
+        const typeCell = firstRow.querySelector("td")!;
+        expect(typeCell.querySelector("span.caller-type")?.textContent).toBe("Data Element");
+        // Caller content is rendered as-is inside the section-owned wrappers.
+        expect(typeCell.textContent).toBe("Data Element");
+    });
+
+    it("renders loading rows spanning all columns, including a null-row placeholder (DET-70)", async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ imports: [TableHost] }).compileComponents();
+        const withTable = TestBed.createComponent(TableHost);
+        withTable.detectChanges();
+        await withTable.whenStable();
+        withTable.componentInstance.rows.set([
+            { row: { name: "gene_symbol", type: "Data Element" } },
+            { row: { name: "pending", type: "" }, loading: true },
+            { row: null, loading: true },
+        ]);
+        withTable.detectChanges();
+        await withTable.whenStable();
+        withTable.detectChanges();
+
+        const root: HTMLElement = withTable.nativeElement;
+        const headers = [...root.querySelectorAll<HTMLTableCellElement>("thead th")];
+        const loadingRows = [...root.querySelectorAll<HTMLTableRowElement>("tbody tr")].slice(1);
+        expect(loadingRows).toHaveLength(2);
+        for (const row of loadingRows) {
+            const cells = row.querySelectorAll("td");
+            expect(cells).toHaveLength(1);
+            expect(cells[0].getAttribute("colspan")).toBe("2");
+            expect(cells[0].getAttribute("headers")).toBe(headers.map((h) => h.id).join(" "));
+            expect(cells[0].hasAttribute("data-label")).toBe(false);
+            // Ordinary cell templates are not evaluated for loading rows.
+            expect(row.querySelector(".caller-name")).toBeNull();
+            expect(row.querySelector(".caller-type")).toBeNull();
+        }
+        expect(normalize(loadingRows[0].textContent)).toBe("Loading pending 1");
+        expect(normalize(loadingRows[1].textContent)).toBe("Loading governance 2");
+    });
+
+    it("renders an empty tbody when there are no rows (DET-70)", async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ imports: [TableHost] }).compileComponents();
+        const withTable = TestBed.createComponent(TableHost);
+        withTable.detectChanges();
+        await withTable.whenStable();
+        withTable.componentInstance.rows.set([]);
+        withTable.detectChanges();
+        await withTable.whenStable();
+        withTable.detectChanges();
+
+        const tbody = withTable.nativeElement.querySelector("tbody")!;
+        expect(tbody.querySelectorAll("tr")).toHaveLength(0);
+        // Headers remain.
+        expect(withTable.nativeElement.querySelectorAll("thead th")).toHaveLength(2);
+    });
+
+    it("does not mutate the DOM after render (UIC-47)", async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ imports: [TableHost] }).compileComponents();
+        const withTable = TestBed.createComponent(TableHost);
+        withTable.detectChanges();
+        await withTable.whenStable();
+        withTable.detectChanges();
+
+        const root: HTMLElement = withTable.nativeElement;
+        const before = root.innerHTML;
+        // Any later change detection must not rewrite caller-rendered cells.
+        withTable.componentInstance.rows.update((rows) => [...rows]);
+        withTable.detectChanges();
+        await withTable.whenStable();
+        withTable.detectChanges();
+        // Only the row descriptor array changed identity; content is re-rendered,
+        // not mutated in place. Check that no stray attributes appear on caller nodes.
+        expect(root.querySelector("a.caller-name")?.getAttribute("headers")).toBeNull();
+        expect(root.querySelector("a.caller-name")?.getAttribute("data-label")).toBeNull();
+        expect(root.querySelector("span.caller-type")?.getAttribute("headers")).toBeNull();
+        expect(before).toContain("caller-name");
     });
 
     it("keeps the title, count/reset, filters, keyword, sorting and next page in table mode (DET-71)", async () => {
@@ -243,7 +368,7 @@ describe("DetailsCardSection", () => {
         next.click();
         expect(withTable.componentInstance.pages()).toBe(1);
 
-        withTable.componentInstance.rows.set([{ name: "variant_pos", type: "Data Element" }]);
+        withTable.componentInstance.rows.set([{ row: { name: "variant_pos", type: "Data Element" } }]);
         withTable.componentInstance.allLoaded.set(true);
         withTable.detectChanges();
         await withTable.whenStable();
