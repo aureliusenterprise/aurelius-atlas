@@ -1,3 +1,9 @@
+/* Keep the icon beside the first line of the type name. The text span
+   can still wrap across lines within the remaining width. */
+.icon-text {
+    flex-wrap: nowrap;
+}
+
 /* The legacy type-name colours (iconsByType classes) — the badge owns
    them now that it is a component of its own (DD-190). */
 .business {

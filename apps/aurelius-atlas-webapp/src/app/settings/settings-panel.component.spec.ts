@@ -1,6 +1,6 @@
 /**
  * The settings panel (SPL-03, SPL-06..SPL-14): the routed drawer the
- * header gear opens, carrying the six sections and About. The rules under
+ * header gear opens, carrying the settings sections and About. The rules under
  * test are the panel's own — the sections render, the Appearance select
  * drives the theme through the facade, the language section computes locale
  * hrefs, the selects write their owners, About shows the build (SPL-12's
@@ -86,7 +86,7 @@ describe("SettingsPanel (SPL-03, SPL-06..SPL-14)", () => {
         expect(fixture.componentInstance.active()).toBe(true);
     });
 
-    it("renders the drawer with its six sections and About (SPL-02, SPL-13, SBX-01)", async () => {
+    it("renders the drawer with its settings sections and About (SPL-02, SPL-13, SBX-01)", async () => {
         const { compiled } = await renderOpen();
         const text = compiled.textContent ?? "";
 
@@ -96,6 +96,7 @@ describe("SettingsPanel (SPL-03, SPL-06..SPL-14)", () => {
             "Appearance",
             "Language",
             "Search by",
+            "Relationship view",
             "Time zone",
             "Default table page size",
             "Usage telemetry",
@@ -114,6 +115,7 @@ describe("SettingsPanel (SPL-03, SPL-06..SPL-14)", () => {
             "Appearance",
             "Language",
             "Search by",
+            "Relationship view",
             "Time zone",
             "Default table page size",
             "Usage telemetry",
@@ -307,6 +309,26 @@ describe("SettingsPanel (SPL-03, SPL-06..SPL-14)", () => {
 
         expect(TestBed.inject(SettingsService).searchMode()).toBe("semantic");
         expect(buttons().map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "true", "false"]);
+    });
+
+    it("Relationship view offers Cards and Table and writes immediately (SPL-18)", async () => {
+        const { fixture, compiled } = await renderOpen();
+        const buttons = () => [...compiled.querySelectorAll<HTMLButtonElement>(".settings-relationship-view button")];
+        const group = compiled.querySelector(".settings-relationship-view")!;
+
+        expect(group.getAttribute("aria-labelledby")).toBe("settings-relationship-view-heading");
+        expect(compiled.querySelector("#settings-relationship-view-heading")?.textContent?.trim()).toBe(
+            "Relationship view",
+        );
+        expect(buttons().map((button) => button.textContent?.trim())).toEqual(["Cards", "Table"]);
+        expect(buttons().map((button) => button.getAttribute("aria-pressed"))).toEqual(["true", "false"]);
+
+        buttons()[1].click();
+        fixture.detectChanges();
+
+        expect(TestBed.inject(SettingsService).relationshipViewMode()).toBe("table");
+        expect(buttons().map((button) => button.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
+        expect(buttons()[1].classList.contains("is-selected")).toBe(true);
     });
 
     it("About shows the build's one version (SPL-12, DD-725)", async () => {

@@ -104,6 +104,34 @@
                     </span>
                 </button>
             </div>
+            <div class="buttons has-addons aurelius-card-section-view-toggle">
+                <button
+                    type="button"
+                    class="button aurelius-card-section-view-cards"
+                    [class.is-selected]="viewMode() === 'cards'"
+                    [attr.aria-label]="cardsViewLabel()"
+                    [attr.aria-pressed]="viewMode() === 'cards'"
+                    [attr.title]="cardsViewLabel()"
+                    (click)="setViewMode('cards')"
+                >
+                    <span class="icon is-small">
+                        <fa-icon aria-hidden="true" [icon]="faCards"></fa-icon>
+                    </span>
+                </button>
+                <button
+                    type="button"
+                    class="button aurelius-card-section-view-table"
+                    [class.is-selected]="viewMode() === 'table'"
+                    [attr.aria-label]="tableViewLabel()"
+                    [attr.aria-pressed]="viewMode() === 'table'"
+                    [attr.title]="tableViewLabel()"
+                    (click)="setViewMode('table')"
+                >
+                    <span class="icon is-small">
+                        <fa-icon aria-hidden="true" [icon]="faTable"></fa-icon>
+                    </span>
+                </button>
+            </div>
         </div>
         <div class="aurelius-card-section-search">
             <aurelius-atlas-ui-search-field
@@ -116,7 +144,7 @@
     </div>
 </div>
 
-<div class="cards" [class.aurelius-card-section-table-cards]="viewMode() === 'table'">
+<div class="cards">
     <aurelius-atlas-ui-infinite-scroll-container
         [loading]="loading()"
         [allLoaded]="allLoaded()"

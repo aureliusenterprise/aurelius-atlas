@@ -15,6 +15,7 @@ import modelFixture from "../../../../tests/fixtures/lineage-graph.extract.json"
 import { AlertsStore } from "../../alerts/alerts.store";
 import { VersionService } from "../../shell/version.service";
 import { EntityWritten } from "../shared/entity-written";
+import { SettingsService } from "../../settings/settings.service";
 
 import { Details } from "./details.component";
 import { DetailsFirstRow } from "./first-row.component";
@@ -79,6 +80,8 @@ const PROPAGATED: EntityView = {
  * answers `canWrite` for the editor pencil (EDT-09): granted unless a
  * test passes `atlasWrite: false`.
  */
+afterEach(() => localStorage.removeItem("aurelius-atlas.settings.relationshipViewMode"));
+
 function setup(guid = "7a1b", { atlasWrite = true }: { atlasWrite?: boolean } = {}) {
     const paramMap = new Subject<ParamMap>();
     // The router's fragment feed (DD-381): a plain Subject — toSignal seeds
@@ -96,6 +99,7 @@ function setup(guid = "7a1b", { atlasWrite = true }: { atlasWrite?: boolean } = 
         ],
     });
     preloadClassificationNames();
+    localStorage.removeItem("aurelius-atlas.settings.relationshipViewMode");
     const fixture = TestBed.createComponent(Details);
     paramMap.next(convertToParamMap({ guid }));
     fixture.detectChanges(); // the URL effect runs, the request fires
@@ -913,6 +917,94 @@ describe("Details m4i sections (DET-15..DET-26)", () => {
             normalize(link.textContent),
         );
         expect(titles).toEqual(["gene_symbol", "chromosome"]);
+        httpMock.verify();
+    });
+
+    it("switches relationship cards to a table without another request (DET-70..72, SPL-18)", () => {
+        const { fixture, compiled, httpMock } = setup("m4i-1");
+        arriveSections(fixture, httpMock);
+        const box = compiled.querySelector<HTMLElement>("#related-attributes")!;
+
+        expect(box.querySelector("table")).toBeNull();
+        expect(box.querySelectorAll("aurelius-atlas-webapp-catalogue-card")).toHaveLength(2);
+
+        TestBed.inject(SettingsService).setRelationshipViewMode("table");
+        fixture.detectChanges();
+
+        expect(box.querySelector("table")).toBeTruthy();
+        expect(box.querySelectorAll("thead th")).toHaveLength(7);
+        expect(box.querySelectorAll("tbody tr")).toHaveLength(2);
+        expect(normalize(box.querySelector("tbody th")?.textContent)).toBe("gene_symbol");
+        expect(box.querySelectorAll("aurelius-atlas-webapp-catalogue-card")).toHaveLength(0);
+        httpMock.verify();
+    });
+
+    it("toggles one section independently of the global default (DET-74, SPL-18)", () => {
+        const { fixture, compiled, httpMock } = setup("m4i-1");
+        arriveSections(fixture, httpMock);
+        const attributes = compiled.querySelector<HTMLElement>("#related-attributes")!;
+        const entities = compiled.querySelector<HTMLElement>("#related-entities")!;
+
+        expect(attributes.querySelector("table")).toBeNull();
+        expect(entities.querySelector("table")).toBeNull();
+
+        attributes.querySelector<HTMLButtonElement>(".aurelius-card-section-view-table")!.click();
+        fixture.detectChanges();
+
+        expect(attributes.querySelector("table")).toBeTruthy();
+        expect(entities.querySelector("table")).toBeNull();
+        expect(attributes.querySelector(".aurelius-card-section-view-table")?.getAttribute("aria-pressed")).toBe(
+            "true",
+        );
+        expect(attributes.querySelector(".aurelius-card-section-view-cards")?.getAttribute("aria-pressed")).toBe(
+            "false",
+        );
+
+        attributes.querySelector<HTMLButtonElement>(".aurelius-card-section-view-cards")!.click();
+        fixture.detectChanges();
+        expect(attributes.querySelector("table")).toBeNull();
+        httpMock.verify();
+    });
+
+    it("uses the global setting as default until a section overrides it (DET-74, SPL-18)", () => {
+        const { fixture, compiled, httpMock } = setup("m4i-1");
+        arriveSections(fixture, httpMock);
+        const attributes = compiled.querySelector<HTMLElement>("#related-attributes")!;
+        const entities = compiled.querySelector<HTMLElement>("#related-entities")!;
+
+        TestBed.inject(SettingsService).setRelationshipViewMode("table");
+        fixture.detectChanges();
+        attributes.querySelector<HTMLButtonElement>(".aurelius-card-section-view-cards")!.click();
+        fixture.detectChanges();
+
+        expect(entities.querySelector("table")).toBeTruthy();
+        expect(attributes.querySelector("table")).toBeNull();
+        httpMock.verify();
+    });
+
+    it("keeps unresolved relationship rows as full-width loading cells in table mode (DET-72)", () => {
+        const { fixture, compiled, httpMock } = setup("m4i-1");
+        TestBed.inject(SettingsService).setRelationshipViewMode("table");
+        arrive(fixture, httpMock, m4iEntity());
+        fixture.detectChanges();
+
+        const box = compiled.querySelector<HTMLElement>("#related-attributes")!;
+        expect(box.querySelectorAll("tbody tr")).toHaveLength(2);
+        for (const cell of box.querySelectorAll("tbody td")) {
+            expect(cell.getAttribute("colspan")).toBe("7");
+            expect(cell.textContent).toContain("Loading");
+        }
+
+        for (const request of httpMock.match((request) => request.url === "/api/aurelius/v1/search")) {
+            request.flush(attributesAnswer());
+        }
+        for (const request of httpMock.match((request) => request.url === "/api/atlas/v2/search/basic")) {
+            request.flush({ entities: [] });
+        }
+        for (const request of httpMock.match((request) => request.url === "/validate-entity/")) {
+            request.flush({ verdicts: [], unreadRules: [] });
+        }
+        fixture.detectChanges();
         httpMock.verify();
     });
 
@@ -2143,6 +2235,28 @@ describe("Details Governance Quality Rules section (DET-44..DET-48, DD-841)", ()
         fixture.detectChanges();
         return { fixture, compiled, httpMock };
     }
+
+    it("switches governance cards to five table columns and keeps rule navigation (DET-73, SPL-18)", () => {
+        const { fixture, compiled, httpMock } = arriveBox();
+        const box = compiled.querySelector<HTMLElement>("#gov-quality")!;
+        const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
+
+        TestBed.inject(SettingsService).setRelationshipViewMode("table");
+        fixture.detectChanges();
+
+        expect(box.querySelectorAll("thead th")).toHaveLength(5);
+        expect(box.querySelectorAll("tbody tr")).toHaveLength(3);
+        expect(normalize(box.querySelector("tbody th")?.textContent)).toBe("Alpha rule");
+        expect(normalize(box.querySelector(".aurelius-gov-quality-table-rule-type")?.textContent)).toContain(
+            "Gov. Quality",
+        );
+        expect(box.querySelector(".has-text-warning")).toBeTruthy();
+        expect(box.querySelectorAll("aurelius-atlas-webapp-gov-quality-cards")).toHaveLength(0);
+
+        box.querySelector<HTMLAnchorElement>(".aurelius-gov-quality-table-name")!.click();
+        expect(navigate).toHaveBeenCalledWith(["/search/details", "r1"]);
+        httpMock.verify();
+    });
 
     it("the chrome draws its count line, sorts and facets on the person page (DET-44, DET-45, DET-46)", () => {
         const { compiled } = arriveBox();

@@ -19,17 +19,11 @@
     margin: 0;
 }
 
-/* The table keeps the scroll container's existing height cap. Its own
-   region is labelled and focusable so keyboard users can scroll wide
-   content without first reaching a pointer-only container. */
-.aurelius-card-section-table-cards {
-    max-height: none;
-    overflow-y: visible;
-}
-
+/* The outer cards box keeps the scroll container's height cap, so the
+   next-page sentinel stays below the table until scrolled to. The table
+   region is labelled and focusable for wide content's horizontal scroll. */
 .aurelius-card-section-table-region {
-    max-height: 533px;
-    overflow: auto;
+    overflow-x: auto;
 }
 
 .aurelius-card-section-table-region:focus-visible {
@@ -66,6 +60,31 @@
 
 .aurelius-card-section-controls {
     margin-bottom: 0;
+}
+
+/* The joined presentation toggle group matches the 40px control height and
+   keeps a gap from the sort direction button. */
+.aurelius-card-section-view-toggle {
+    flex-wrap: nowrap;
+    margin-bottom: 0;
+    /* 0.75rem plus Bulma's -1px has-addons control margin, to match the level gap. */
+    margin-inline-start: calc(0.75rem + 1px);
+}
+
+.aurelius-card-section-view-cards,
+.aurelius-card-section-view-table {
+    height: 40px;
+    width: 40px;
+    padding: 0;
+}
+
+/* The selected presentation toggle button carries the link colour, like the
+   Settings panel's selected buttons. */
+.aurelius-card-section-view-cards.is-selected,
+.aurelius-card-section-view-table.is-selected {
+    background-color: #0073dd;
+    border-color: #0073dd;
+    color: var(--bulma-white);
 }
 
 /*

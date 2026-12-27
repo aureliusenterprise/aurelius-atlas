@@ -55,7 +55,7 @@ acceptance.
 - **Date:** 2026-12-25
 
 **Decision.** Relationship rows show Name, Type, Description, Classifications, People, Quality, and
-Trail. Governance rows show Name, Rule type, Description, Dimension, and Compliance. The governance
+Breadcrumb. Governance rows show Name, Rule type, Description, Dimension, and Compliance. The governance
 Rule type cell displays the `Gov. Quality` entity-type badge, not the stored `COLUMN` or `TABLE`
 rule-type value.
 
@@ -142,3 +142,24 @@ behavior and exceeds the requested presentation change.
 **Consequences.** The section keeps one sorting contract in both presentations, and infinite loading
 keeps its existing event. Table headers remain non-sorting; acceptance requires tests showing that
 the existing controls still drive both modes.
+
+## DD-1087. Each section's toggle is a local override of the global default
+
+- **Status:** Proposed
+- **Increment:** 22.9
+- **Date:** 2026-12-27
+
+**Decision.** `DetailsCardSection` exposes a two-way `viewMode` model input and renders Cards and
+Table icon buttons in its controls. `Details` keeps a page-scoped map of per-anchor overrides. A
+section without an override follows `SettingsService.relationshipViewMode`; clicking a section's
+toggle stores an override, and selecting the global mode clears it.
+
+**Reason.** A person can compare one box's cards and table without changing every box on the page.
+The Settings choice stays the default, and the section's existing chrome carries the toggle.
+
+**Alternatives.** Storing each override in localStorage was rejected because the global preference
+already owns persistence and a page-scoped choice should reset with the page. Adding a separate
+Settings control per section was rejected because the toggle belongs beside the box it changes.
+
+**Consequences.** Section overrides survive until the page leaves or the person clears them by
+choosing the global mode again. The global setting remains the single stored preference.

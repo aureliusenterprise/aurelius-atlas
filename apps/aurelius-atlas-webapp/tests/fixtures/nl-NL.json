@@ -825,6 +825,11 @@
                 "properties": "Eigenschappen"
             },
             "loading": "Bezig met laden van {{name}}...",
+            "tableView": {
+                "compliance": "Conformiteit",
+                "quality": "Kwaliteit",
+                "breadcrumb": "Breadcrumb"
+            },
             "person": {
                 "dataAttributes": "Data Attributen",
                 "dataDomains": "Data Domeinen",

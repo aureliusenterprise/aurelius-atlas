@@ -19,7 +19,8 @@
  * its content — reset here so the Bulma bar sits like the old div. Bulma
  * already drops its border (ALR-11's note). */
 .settings-language-group,
-.settings-search-mode {
+.settings-search-mode,
+.settings-relationship-view {
     min-width: 0;
     padding: 0;
 }

@@ -9,6 +9,7 @@ import { APP_CONFIG } from "../tokens";
 import { VersionService } from "../shell/version.service";
 import { PAGE_SIZES } from "./page-size.service";
 import { SearchMode } from "./search-mode.service";
+import { RelationshipViewMode } from "./relationship-view-mode.service";
 import { SettingsService } from "./settings.service";
 
 /** A row of the Appearance select — the ui-lib Select's row shape (DD-164). */
@@ -16,8 +17,8 @@ type ThemeRow = { mode: Mode; label: string };
 
 /**
  * The settings panel (SPL-01, SPL-03..SPL-14): the drawer the header gear
- * opens, carrying Appearance (theme), Language, Time zone, Table page
- * size, Telemetry, and an About section. Everything flows through the
+ * opens, carrying Appearance, Language, Search by, Relationship view,
+ * Time zone, Table page size, Telemetry, and an About section. Everything flows through the
  * {@link SettingsService} facade (SPL-10); the panel itself stores nothing.
  *
  * The panel is a routed component in the `drawer` aux outlet (SPL-14,
@@ -62,6 +63,13 @@ export class SettingsPanel {
         { mode: "words", label: $localize`:@@search.mode.words:Words` },
         { mode: "semantic", label: $localize`:@@search.mode.meaning:Meaning` },
         { mode: "hybrid", label: $localize`:@@search.mode.both:Both` },
+    ];
+
+    protected readonly relationshipViewLabel = $localize`:@@shell.settings.relationshipView.label:Relationship view`;
+
+    protected readonly relationshipViewModes: readonly { mode: RelationshipViewMode; label: string }[] = [
+        { mode: "cards", label: $localize`:@@shell.settings.relationshipView.cards:Cards` },
+        { mode: "table", label: $localize`:@@shell.settings.relationshipView.table:Table` },
     ];
 
     /** The zone ids the server publishes (ADM-05); empty until it answers. */

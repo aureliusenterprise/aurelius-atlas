@@ -22,7 +22,7 @@ import { trailOf } from "../../shared/trail";
 import type { SectionCard } from "./related-sections.store";
 
 export type RelationshipTableColumn =
-    "name" | "type" | "description" | "classifications" | "people" | "quality" | "trail";
+    "name" | "type" | "description" | "classifications" | "people" | "quality" | "breadcrumb";
 
 export interface RelationshipTableColumnDefinition {
     readonly key: RelationshipTableColumn;
@@ -38,7 +38,7 @@ export const RELATIONSHIP_TABLE_COLUMNS: readonly RelationshipTableColumnDefinit
     { key: "classifications", label: $localize`:@@search.components.editor.attribute.classifications:Classifications` },
     { key: "people", label: $localize`:@@derivedperson:People` },
     { key: "quality", label: $localize`:@@search.details.tableView.quality:Quality` },
-    { key: "trail", label: $localize`:@@search.details.tableView.trail:Trail` },
+    { key: "breadcrumb", label: $localize`:@@search.details.tableView.breadcrumb:Breadcrumb` },
 ];
 
 /** Map store cards to section rows for callers that supply descriptors separately. */
@@ -108,10 +108,10 @@ export function relationshipTableRows(cards: readonly SectionCard[]): DetailsCar
                     />
                 }
             }
-            @case ("trail") {
+            @case ("breadcrumb") {
                 @if (trail().length > 0) {
                     <aurelius-atlas-ui-breadcrumbs
-                        class="aurelius-relationship-table-trail"
+                        class="aurelius-relationship-table-breadcrumb"
                         [items]="trail()"
                         [activeGuid]="pageGuid() ?? row()?.guid"
                         (itemClicked)="cardClicked.emit($event)"

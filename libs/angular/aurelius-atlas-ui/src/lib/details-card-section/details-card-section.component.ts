@@ -14,7 +14,7 @@ import {
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
-import { faFilter, faSort, faSortAlphaDown, faSortAlphaUp } from "@fortawesome/free-solid-svg-icons";
+import { faFilter, faGrip, faList, faSort, faSortAlphaDown, faSortAlphaUp } from "@fortawesome/free-solid-svg-icons";
 
 import { InfiniteScrollContainer } from "../infinite-scroll-container/infinite-scroll-container.component";
 import { FacetItem, FacetList } from "../facet-list/facet-list.component";
@@ -104,8 +104,14 @@ export class DetailsCardSection<T = unknown> {
     /** The section's title. The caller localises it. */
     readonly title = input("");
 
-    /** The presentation: projected cards (the default) or a semantic table (DET-70). */
-    readonly viewMode = input<"cards" | "table">("cards");
+    /** The presentation: projected cards (the default) or a semantic table (DET-70). Two-way bindable. */
+    readonly viewMode = model<"cards" | "table">("cards");
+
+    /** Accessible label of the Cards toggle button. The caller localises it. */
+    readonly cardsViewLabel = input("Cards");
+
+    /** Accessible label of the Table toggle button. The caller localises it. */
+    readonly tableViewLabel = input("Table");
 
     /** The ordered column descriptors of table mode. The store owns their order. */
     readonly columns = input<readonly DetailsCardSectionColumn<T>[]>([]);
@@ -222,6 +228,12 @@ export class DetailsCardSection<T = unknown> {
     /** The funnel button's glyph — the legacy dropdown's `faFilter`. */
     protected readonly faFilter = faFilter;
 
+    /** Cards toggle glyph — a 3x3 grid. */
+    protected readonly faCards = faGrip;
+
+    /** Table toggle glyph (`list`). */
+    protected readonly faTable = faList;
+
     /** The direction button's glyph (DET-21): the legacy sorting
      * component's alphabetical pair, in the legacy's pairing — ascending
      * carries `faSortAlphaDown` and descending `faSortAlphaUp`
@@ -279,6 +291,13 @@ export class DetailsCardSection<T = unknown> {
         }
         this.facetsOpen.set(false);
         this.funnel()?.nativeElement.focus();
+    }
+
+    /** Switch the section presentation when a toggle button is clicked. */
+    protected setViewMode(mode: "cards" | "table"): void {
+        if (this.viewMode() !== mode) {
+            this.viewMode.set(mode);
+        }
     }
 
     /** The funnel button's activation: open and close the popover.

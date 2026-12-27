@@ -350,7 +350,7 @@ incorporated directly in T2/T3/T5/T6/T7.
       `apps/aurelius-atlas-webapp/src/app/search/shared/catalogue-card.component.ts`,
       `search/shared/people.ts`, `search/shared/trail.ts`, `search/shared/quality-mapping.ts`,
       `search/meta/type-display.ts`, and `search/meta/type-icons.ts`.
-- Do: Relationship rows show Name, Type, Description, Classifications, People, Quality, and Trail
+- Do: Relationship rows show Name, Type, Description, Classifications, People, Quality, and Breadcrumb
   (DET-72/DD-1083). Name, person, classification-source, and trail activations emit GUIDs to the
   existing details handlers; do not inject the router or issue HTTP requests (DD-1085). Preserve
   existing display helpers, optional-block behavior, loading/failed/missing-card rules, and full
@@ -367,7 +367,7 @@ incorporated directly in T2/T3/T5/T6/T7.
   (`search.components.editor.attribute.description`, Description/Beschrijving), `classifications`
   (`search.components.editor.attribute.classifications`, Classifications/Classificaties), `people`
   (`derivedperson`, People/Personen), `quality` (`search.details.tableView.quality`,
-  Quality/Kwaliteit), and `trail` (`search.details.tableView.trail`, Trail/Kruimelpad). Mark only
+  Quality/Kwaliteit), and `breadcrumb` (`search.details.tableView.breadcrumb`, Breadcrumb/Breadcrumb). Mark only
   `name` as `rowHeader`. Supply the five governance descriptors in spec order: `name`
   (`search.components.editor.history.name`, Name/Naam), `ruleType`
   (`search.components.editor.govQuality.ruleType`, Rule type/Regeltype), `description`
@@ -453,7 +453,7 @@ incorporated directly in T2/T3/T5/T6/T7.
 
     | Key                                   | en-US      | nl-NL        |
     | ------------------------------------- | ---------- | ------------ |
-    | `search.details.tableView.trail`      | Trail      | Kruimelpad   |
+    | `search.details.tableView.breadcrumb` | Breadcrumb | Breadcrumb   |
     | `search.details.tableView.compliance` | Compliance | Conformiteit |
     | `search.details.tableView.quality`    | Quality    | Kwaliteit    |
 

@@ -1,10 +1,15 @@
-import { Component } from "@angular/core";
+import { Component, TemplateRef, viewChild } from "@angular/core";
 import { faTag } from "@fortawesome/free-solid-svg-icons";
 import type { Meta, StoryObj } from "@storybook/angular";
 import { expect, userEvent, within } from "storybook/test";
 
 import { EntityCard } from "../entity-card/entity-card.component";
-import { CardSortOption, DetailsCardSection } from "./details-card-section.component";
+import {
+    CardSortOption,
+    DetailsCardSection,
+    DetailsCardSectionColumn,
+    DetailsCardSectionRow,
+} from "./details-card-section.component";
 
 /**
  * The card section (UIC-27, DET-17..DET-22): title, count line, sort
@@ -127,6 +132,59 @@ class StoryHost {
     }
 }
 
+type TableRow = { name: string; type: string };
+
+@Component({
+    selector: "aurelius-atlas-ui-table-section-story-host",
+    imports: [DetailsCardSection],
+    template: `
+        <ng-template #nameHeader>Name</ng-template>
+        <ng-template #typeHeader>Type</ng-template>
+        <ng-template #nameCell let-row
+            ><a href="#">{{ row.name }}</a></ng-template
+        >
+        <ng-template #typeCell let-row>{{ row.type }}</ng-template>
+        <ng-template #loadingCell let-row>Loading {{ row?.name ?? "results" }}</ng-template>
+        <aurelius-atlas-ui-details-card-section
+            title="Related entities"
+            viewMode="table"
+            [columns]="columns()"
+            [rows]="rows"
+            [loadingTemplate]="loadingCell"
+            [count]="rows.length"
+            [sortOptions]="options"
+            tableCaption="Related entities"
+            tableLabel="Related entities"
+        />
+    `,
+})
+class TableStoryHost {
+    readonly nameHeader = viewChild.required<TemplateRef<unknown>>("nameHeader");
+    readonly typeHeader = viewChild.required<TemplateRef<unknown>>("typeHeader");
+    readonly nameCell = viewChild.required<TemplateRef<{ $implicit: TableRow; index: number }>>("nameCell");
+    readonly typeCell = viewChild.required<TemplateRef<{ $implicit: TableRow; index: number }>>("typeCell");
+    readonly loadingCell =
+        viewChild.required<TemplateRef<{ $implicit: TableRow | null; index: number }>>("loadingCell");
+    readonly options = options;
+    readonly rows: DetailsCardSectionRow<TableRow>[] = [
+        { row: { name: "gene_symbol", type: "Data Element" } },
+        { row: { name: "assembly", type: "Data Element" }, loading: true },
+    ];
+
+    columns(): DetailsCardSectionColumn<TableRow>[] {
+        return [
+            {
+                key: "name",
+                label: "Name",
+                headerTemplate: this.nameHeader(),
+                cellTemplate: this.nameCell(),
+                rowHeader: true,
+            },
+            { key: "type", label: "Type", headerTemplate: this.typeHeader(), cellTemplate: this.typeCell() },
+        ];
+    }
+}
+
 /** The filled section: three cards, the count line, the sort controls. */
 export const Primary: Story = {
     render: () => ({
@@ -157,6 +215,19 @@ export const Primary: Story = {
             "gene_symbol",
             "assembly",
         ]);
+    },
+};
+
+export const Table: Story = {
+    render: () => ({
+        moduleMetadata: { imports: [TableStoryHost] },
+        template: `<aurelius-atlas-ui-table-section-story-host />`,
+    }),
+    play: async ({ canvas }) => {
+        await expect(canvas.getByRole("table", { name: "Related entities" })).toBeVisible();
+        await expect(canvas.getByRole("columnheader", { name: "Name" })).toBeVisible();
+        await expect(canvas.getByRole("rowheader", { name: "gene_symbol" })).toBeVisible();
+        await expect(canvas.getByText("Loading assembly")).toBeVisible();
     },
 };
 

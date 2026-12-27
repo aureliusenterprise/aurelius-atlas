@@ -53,7 +53,7 @@ type TableRowData = { name: string; type: string };
         </ng-template>
         <aurelius-atlas-ui-details-card-section
             title="Relationships"
-            viewMode="table"
+            [(viewMode)]="mode"
             [columns]="columns()"
             [rows]="rows()"
             [loadingTemplate]="loadingCell"
@@ -76,6 +76,7 @@ class TableHost {
         viewChild.required<TemplateRef<{ $implicit: TableRowData | null; index: number }>>("loadingCell");
 
     readonly options: CardSortOption[] = [{ key: "relevance", label: "Relevance" }];
+    readonly mode = signal<"cards" | "table">("table");
     readonly rows = signal<readonly DetailsCardSectionRow<TableRowData>[]>([
         { row: { name: "gene_symbol", type: "Data Element" } },
         { row: { name: "assembly", type: "Data Element" } },
@@ -374,6 +375,48 @@ describe("DetailsCardSection", () => {
         await withTable.whenStable();
         expect(root.querySelectorAll("tbody tr")).toHaveLength(1);
         expect(root.querySelector("aurelius-atlas-ui-infinite-scroll-container button")).toBeNull();
+    });
+
+    it("keeps the outer scroll cap in table mode so the sentinel scrolls (UIC-27, DET-22)", async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ imports: [TableHost] }).compileComponents();
+        const withTable = TestBed.createComponent(TableHost);
+        withTable.detectChanges();
+        await withTable.whenStable();
+
+        const root: HTMLElement = withTable.nativeElement;
+        const cards = root.querySelector(".cards")!;
+        expect(cards.classList.contains("aurelius-card-section-table-cards")).toBe(false);
+        const styles = ((DetailsCardSection as unknown as { ɵcmp: { styles?: string[] } }).ɵcmp.styles ?? []).join(
+            "\n",
+        );
+        expect(styles).toMatch(/\.cards[^{]*\{[^}]*max-height:\s*533px/s);
+        expect(root.querySelector("aurelius-atlas-ui-infinite-scroll-container button")).toBeTruthy();
+    });
+
+    it("renders Cards and Table toggle buttons with the active mode pressed (DET-74)", async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ imports: [TableHost] }).compileComponents();
+        const withTable = TestBed.createComponent(TableHost);
+        withTable.detectChanges();
+        await withTable.whenStable();
+
+        const root: HTMLElement = withTable.nativeElement;
+        const cardsButton = root.querySelector<HTMLButtonElement>(".aurelius-card-section-view-cards")!;
+        const tableButton = root.querySelector<HTMLButtonElement>(".aurelius-card-section-view-table")!;
+        expect(cardsButton.getAttribute("aria-label")).toBe("Cards");
+        expect(tableButton.getAttribute("aria-label")).toBe("Table");
+        expect(cardsButton.getAttribute("aria-pressed")).toBe("false");
+        expect(tableButton.getAttribute("aria-pressed")).toBe("true");
+        expect(cardsButton.querySelector("svg")).toBeTruthy();
+        expect(tableButton.querySelector("svg")).toBeTruthy();
+
+        cardsButton.click();
+        withTable.detectChanges();
+        expect(withTable.componentInstance.mode()).toBe("cards");
+        expect(root.querySelector("table")).toBeNull();
+        expect(cardsButton.getAttribute("aria-pressed")).toBe("true");
+        expect(tableButton.getAttribute("aria-pressed")).toBe("false");
     });
 
     it("emits nextPage from the scroll button while more remain (UIC-27, DET-22)", () => {

@@ -58,7 +58,7 @@ const LOADING: SectionCard = { kind: "loading", guid: "pending-1", displayText: 
         <ng-template #classificationsHeader>Classifications</ng-template>
         <ng-template #peopleHeader>People</ng-template>
         <ng-template #qualityHeader>Quality</ng-template>
-        <ng-template #trailHeader>Trail</ng-template>
+        <ng-template #breadcrumbHeader>Breadcrumb</ng-template>
         <ng-template #nameCell let-row>
             <aurelius-atlas-webapp-relationship-table-row
                 column="name"
@@ -89,9 +89,9 @@ const LOADING: SectionCard = { kind: "loading", guid: "pending-1", displayText: 
         <ng-template #qualityCell let-row>
             <aurelius-atlas-webapp-relationship-table-row column="quality" [card]="row" />
         </ng-template>
-        <ng-template #trailCell let-row>
+        <ng-template #breadcrumbCell let-row>
             <aurelius-atlas-webapp-relationship-table-row
-                column="trail"
+                column="breadcrumb"
                 [card]="row"
                 [pageGuid]="'opened-entity'"
                 (cardClicked)="lastCard = $event"
@@ -118,7 +118,7 @@ class Host {
     readonly classificationsHeader = viewChild.required<TemplateRef<unknown>>("classificationsHeader");
     readonly peopleHeader = viewChild.required<TemplateRef<unknown>>("peopleHeader");
     readonly qualityHeader = viewChild.required<TemplateRef<unknown>>("qualityHeader");
-    readonly trailHeader = viewChild.required<TemplateRef<unknown>>("trailHeader");
+    readonly breadcrumbHeader = viewChild.required<TemplateRef<unknown>>("breadcrumbHeader");
     readonly nameCell = viewChild.required<TemplateRef<{ $implicit: SectionCard; index: number }>>("nameCell");
     readonly typeCell = viewChild.required<TemplateRef<{ $implicit: SectionCard; index: number }>>("typeCell");
     readonly descriptionCell =
@@ -127,7 +127,8 @@ class Host {
         viewChild.required<TemplateRef<{ $implicit: SectionCard; index: number }>>("classificationsCell");
     readonly peopleCell = viewChild.required<TemplateRef<{ $implicit: SectionCard; index: number }>>("peopleCell");
     readonly qualityCell = viewChild.required<TemplateRef<{ $implicit: SectionCard; index: number }>>("qualityCell");
-    readonly trailCell = viewChild.required<TemplateRef<{ $implicit: SectionCard; index: number }>>("trailCell");
+    readonly breadcrumbCell =
+        viewChild.required<TemplateRef<{ $implicit: SectionCard; index: number }>>("breadcrumbCell");
     readonly loadingCell =
         viewChild.required<TemplateRef<{ $implicit: SectionCard | null; index: number }>>("loadingCell");
 
@@ -150,7 +151,7 @@ class Host {
             },
             people: { headerTemplate: this.peopleHeader(), cellTemplate: this.peopleCell() },
             quality: { headerTemplate: this.qualityHeader(), cellTemplate: this.qualityCell() },
-            trail: { headerTemplate: this.trailHeader(), cellTemplate: this.trailCell() },
+            breadcrumb: { headerTemplate: this.breadcrumbHeader(), cellTemplate: this.breadcrumbCell() },
         };
         return RELATIONSHIP_TABLE_COLUMNS.map(({ key, label, rowHeader }) => ({
             key,
@@ -182,7 +183,7 @@ describe("Relationship table row adapter (DET-72)", () => {
             "classifications",
             "people",
             "quality",
-            "trail",
+            "breadcrumb",
         ]);
         expect(RELATIONSHIP_TABLE_COLUMNS.filter((column) => column.rowHeader === true).map(({ key }) => key)).toEqual([
             "name",
@@ -192,7 +193,7 @@ describe("Relationship table row adapter (DET-72)", () => {
             [...fixture.nativeElement.querySelectorAll("thead th")].map((header: Element) =>
                 normalize(header.textContent),
             ),
-        ).toEqual(["Name", "Type", "Description", "Classifications", "People", "Quality", "Trail"]);
+        ).toEqual(["Name", "Type", "Description", "Classifications", "People", "Quality", "Breadcrumb"]);
         expect(fixture.nativeElement.querySelectorAll("tbody th[scope='row']")).toHaveLength(1);
     });
 
@@ -217,8 +218,8 @@ describe("Relationship table row adapter (DET-72)", () => {
             normalize(fixture.nativeElement.querySelector(".aurelius-relationship-table-quality")?.textContent),
         ).toContain("75% Accuracy");
         expect(
-            [...fixture.nativeElement.querySelectorAll(".aurelius-relationship-table-trail li")].map((crumb: Element) =>
-                normalize(crumb.textContent),
+            [...fixture.nativeElement.querySelectorAll(".aurelius-relationship-table-breadcrumb li")].map(
+                (crumb: Element) => normalize(crumb.textContent),
             ),
         ).toEqual(["Finance", "cost_centre_code"]);
     });
@@ -231,7 +232,7 @@ describe("Relationship table row adapter (DET-72)", () => {
         expect(fixture.componentInstance.lastCard).toBe("person-1");
         (fixture.nativeElement.querySelector(".aurelius-details-source-name") as HTMLButtonElement).click();
         expect(fixture.componentInstance.lastSource).toBe("source-1");
-        (fixture.nativeElement.querySelector(".aurelius-relationship-table-trail a") as HTMLAnchorElement).click();
+        (fixture.nativeElement.querySelector(".aurelius-relationship-table-breadcrumb a") as HTMLAnchorElement).click();
         expect(fixture.componentInstance.lastCard).toBe("domain-1");
     });
 
@@ -251,7 +252,7 @@ describe("Relationship table row adapter (DET-72)", () => {
         expect(fixture.nativeElement.querySelector(".aurelius-relationship-table-classifications")).toBeNull();
         expect(fixture.nativeElement.querySelector(".aurelius-people-row")).toBeNull();
         expect(fixture.nativeElement.querySelector(".aurelius-relationship-table-quality")).toBeNull();
-        expect(fixture.nativeElement.querySelector(".aurelius-relationship-table-trail")).toBeNull();
+        expect(fixture.nativeElement.querySelector(".aurelius-relationship-table-breadcrumb")).toBeNull();
     });
 
     it("maps an unresolved relationship row to a seven-column loading descriptor without normal cells (DET-72)", () => {

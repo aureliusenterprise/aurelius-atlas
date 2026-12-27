@@ -38,6 +38,11 @@
             },
             "language": "Taal",
             "languageHint": "Als u van taal wisselt, wordt de pagina in die taal opnieuw geladen.",
+            "relationshipView": {
+                "label": "Relatieweergave",
+                "cards": "Kaarten",
+                "table": "Tabel"
+            },
             "timezone": "Tijdzone",
             "timezoneBrowser": "Standaard van browser",
             "pageSize": "Standaard paginaformaat voor tabellen",
