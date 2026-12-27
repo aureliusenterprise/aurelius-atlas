@@ -25,6 +25,11 @@
     "aliases": []
   },
   {
+    "version": "fix-webapp-stats-bar-overflow",
+    "title": "fix-webapp-stats-bar-overflow",
+    "aliases": []
+  },
+  {
     "version": "fix-webapp-session-expiry",
     "title": "fix-webapp-session-expiry",
     "aliases": []
