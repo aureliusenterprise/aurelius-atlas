@@ -57,7 +57,13 @@ export class Select<T extends Record<string, unknown> = Record<string, unknown>>
      * The placeholder option's text while rows are available. The Aurelius
      * default was 'Please select a value'.
      */
-    readonly nullInputMessage = input("Please select a value");
+    readonly nullInputMessage = input<string | undefined>(undefined);
+
+    /**
+     * Show the placeholder as a selectable empty option. Off keeps it hidden,
+     * as the legacy select did for fields that require a choice.
+     */
+    readonly clearable = input(false);
 
     /**
      * The placeholder option's text while no rows are available. The
@@ -168,7 +174,7 @@ export class Select<T extends Record<string, unknown> = Record<string, unknown>>
      * the no-data message when they do not — the legacy ternary.
      */
     protected readonly placeholderMessage = computed(() =>
-        this.options().length > 0 ? this.nullInputMessage() : this.noDataMessage(),
+        this.options().length > 0 ? (this.nullInputMessage() ?? "Please select a value") : this.noDataMessage(),
     );
 
     /**

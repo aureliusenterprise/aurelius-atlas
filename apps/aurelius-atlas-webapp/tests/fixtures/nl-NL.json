@@ -981,6 +981,7 @@
             "add": "Alias toevoegen",
             "loading": "Type-aliassen laden…",
             "empty": "Er zijn nog geen type-aliassen.",
+            "none": "Geen type-alias",
             "unresolved": "De huidige alias staat niet in het vocabulaire.",
             "alias": "Alias",
             "actions": "Acties",
