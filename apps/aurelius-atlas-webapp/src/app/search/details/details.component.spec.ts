@@ -18,6 +18,7 @@ import { EntityWritten } from "../shared/entity-written";
 import { SettingsService } from "../../settings/settings.service";
 
 import { Details } from "./details.component";
+import { DetailsStore } from "./details.store";
 import { DetailsFirstRow } from "./first-row.component";
 
 import { TYPEDEF_URL, VIEW_URL } from "../../../testing/api";
@@ -616,6 +617,58 @@ describe("Details data spine (DET-08..DET-13)", () => {
         second.flush({ ...ANSWER, attributes: { name: "renamed_after_save" } });
         fixture.detectChanges();
         expect(normalize(compiled.querySelector("h1.aurelius-details-title")?.textContent)).toBe("renamed_after_save");
+    });
+
+    it("a child save re-reads the parent whose overview names it (DD-327, VDR-07)", () => {
+        const { fixture, compiled, httpMock } = setup("parent");
+        const store = fixture.debugElement.injector.get(DetailsStore);
+        const parent = {
+            ...ANSWER,
+            guid: "parent",
+            typeName: "m4i_dataset",
+            sections: sectionsOf({ fields: [endOf("old-field", "m4i_field", "old_field")] }),
+        };
+        httpMock.expectOne(`${VIEW_URL}parent`).flush(parent);
+
+        TestBed.inject(EntityWritten).latest.set({
+            guid: "child",
+            relatedGuids: ["parent"],
+            seq: 2,
+            outcome: "saved",
+        } as never);
+        fixture.detectChanges();
+
+        const reread = httpMock.expectOne(`${VIEW_URL}parent`);
+        expect(reread.request.method).toBe("GET");
+        reread.flush({
+            ...parent,
+            sections: sectionsOf({
+                fields: [endOf("old-field", "m4i_field", "old_field"), endOf("child", "m4i_field", "new_field")],
+            }),
+        });
+        fixture.detectChanges();
+        expect(normalize(compiled.querySelector(".aurelius-details-stats .level-item p.title")?.textContent)).toBe("2");
+        for (const request of httpMock.match((request) => request.url === "/api/aurelius/v1/search")) {
+            if (!request.cancelled) {
+                request.flush({ cards: [], facets: {}, total: 0 });
+            }
+        }
+        for (const request of httpMock.match((request) => request.url === "/api/atlas/v2/search/basic")) {
+            if (!request.cancelled) {
+                request.flush({ entities: [] });
+            }
+        }
+        for (const request of httpMock.match((request) => request.url === "/validate-entity/")) {
+            if (!request.cancelled) {
+                request.flush({ verdicts: [], unreadRules: [] });
+            }
+        }
+        for (const request of httpMock.match((request) => request.url.startsWith("/lineage-model/"))) {
+            if (!request.cancelled) {
+                request.flush(null, { status: 204, statusText: "No Content" });
+            }
+        }
+        httpMock.verify();
     });
 
     it("a save tick for another guid reads nothing (DD-327)", () => {

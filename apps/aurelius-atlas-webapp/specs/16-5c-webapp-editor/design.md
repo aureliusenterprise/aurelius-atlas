@@ -191,6 +191,29 @@ The REL-17 pick-up rule cannot surprise the picker: its search target comes from
 (EDT-13) and stays, and an end the door placed under a different relationship type still answers
 the same section on the next read.
 
+## DD-1089. Related overviews refresh after relationship changes
+
+- **Status:** Proposed
+- **Increment:** 16.5c
+- **Date:** 2026-12-27
+- **Supersedes:** none
+
+**Decision.** A save evicts the saved guid and related guids whose relationship ends change.
+The write tick carries those related guids.
+The details screen re-reads an affected view when its guid is related to the write.
+Only changed relationship ends cause related invalidation.
+An attribute-only save leaves related cached views alone.
+
+**Reason.** A child save changes the parent's `sections`.
+Evicting only the child leaves the parent's Data Fields count stale.
+The before/after relationship diff also covers moving a child between parents.
+
+**Alternatives.**
+
+- Clear all cached views after every save: refused because it adds unrelated requests.
+- Evict every related guid on every save: refused because attribute-only edits leave overviews unchanged.
+- Reload every details screen after every write: refused because the guid-filtered tick avoids that work.
+
 ## DD-613. The door's create body carries its wanted ends, so a mandatory relationship attribute passes
 
 - **Status:** Proposed
