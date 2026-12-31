@@ -1,5 +1,7 @@
 import { Injectable } from "@angular/core";
+import { Observable, of } from "rxjs";
 import { EntityView } from "../atlas/atlas-view";
+import { CachedQuery } from "./cached-query";
 
 /** How many views the cache remembers, the cap ADR 064's cache clause sets (DD-605, VDR-07, CCH-02). */
 const CACHE_SIZE = 50;
@@ -20,6 +22,7 @@ const CACHE_SIZE = 50;
 })
 export class EntityViewCache {
     private readonly views = new Map<string, EntityView>();
+    private readonly reads = new CachedQuery<EntityView>();
 
     /**
      * The remembered view of one guid, `undefined` when the cache does not hold
@@ -31,6 +34,12 @@ export class EntityViewCache {
         return this.views.get(guid);
     }
 
+    read(guid: string, load: () => Observable<EntityView>): Observable<EntityView> {
+        const remembered = this.views.get(guid);
+        if (remembered !== undefined) return of(remembered);
+        return this.reads.read(guid, load, (view) => this.remember(view));
+    }
+
     /**
      * Keep ``view`` as the freshest, dropping the oldest past the cap (CCH-02).
      * @param view the answer to remember
@@ -40,7 +49,10 @@ export class EntityViewCache {
         this.views.set(view.guid, view);
         if (this.views.size > CACHE_SIZE) {
             const oldest = this.views.keys().next();
-            if (!oldest.done) this.views.delete(oldest.value);
+            if (!oldest.done) {
+                this.views.delete(oldest.value);
+                this.reads.invalidate(oldest.value);
+            }
         }
     }
 
@@ -51,6 +63,7 @@ export class EntityViewCache {
      */
     evict(guid: string): void {
         this.views.delete(guid);
+        this.reads.invalidate(guid);
     }
 
     /**
@@ -59,5 +72,6 @@ export class EntityViewCache {
      */
     clear(): void {
         this.views.clear();
+        this.reads.clear();
     }
 }

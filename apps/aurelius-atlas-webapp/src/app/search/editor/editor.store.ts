@@ -1,14 +1,5 @@
-import { HttpErrorResponse } from "@angular/common/http";
-import { Injectable, computed, inject, signal } from "@angular/core";
-import { Router } from "@angular/router";
+import { Injectable, computed, signal } from "@angular/core";
 import {
-    AtlasEntitiesService,
-    TypeDefsService,
-    ViewEntityService,
-    ViewSaveService,
-    ViewTypeService,
-    isAtlasErrorBody,
-    viewConflictFrom,
     type AtlasClassificationDef,
     type AtlasEntity,
     type AtlasEntityDef,
@@ -16,19 +7,14 @@ import {
     type AtlasRelationshipDef,
     type AtlasTypeDefHeader,
     type EntityView,
-    type ViewSaveRequest,
 } from "aurelius-atlas-data-access";
 
 import { nameDisplay } from "../meta/type-display";
 import { TYPE_ICONS } from "../meta/type-icons";
 
 import { type AlertNotice } from "../shared/alert-on-failure";
-import { EntityWritten } from "../shared/entity-written";
 import { entityFromView } from "../shared/entity-from-view";
-import { ReadIntoSignals } from "../shared/read-into-signals";
-import { changedRelatedGuids } from "./relationship-changes";
 import type { AuditRestore } from "./history/audit-details";
-import { tagsAfterConflict } from "./view-as-entity";
 
 /** The editor's mode, read off its own route segment (EDT-01, DD-325). */
 export type EditorMode = "edit" | "create";
@@ -56,25 +42,6 @@ export type ConflictEvent = { from: EntityView | null; to: EntityView };
  */
 @Injectable()
 export class EditorStore {
-    private readonly entities = inject(AtlasEntitiesService);
-
-    private readonly views = inject(ViewEntityService);
-
-    private readonly saves = inject(ViewSaveService);
-
-    private readonly types = inject(ViewTypeService);
-
-    private readonly typedefs = inject(TypeDefsService);
-
-    private readonly router = inject(Router);
-
-    /** The saved-tick bus (DD-327): the details screen underneath re-reads. */
-    private readonly entityWritten = inject(EntityWritten);
-
-    /** The read seam (22.2): owns loading, the supersede guard, the teardown.
-     * Declared before {@link loading}, which reads it. */
-    private readonly read = new ReadIntoSignals<EntityView>();
-
     /** The create-mode draft (VDE-05, DD-592): the type and the client's qualified name. */
     private readonly draft = signal<AtlasEntity | null>(null);
 
@@ -126,10 +93,8 @@ export class EditorStore {
     /** The conflict the component must re-seed from, or null (VDE-07, DD-610). */
     readonly conflict = signal<ConflictEvent | null>(null);
 
-    /** Whether the entity read is in flight (EDT-02's loading line). Owned by
-     * the seam (FCH-03): it clears only for the current ask, so an answer for
-     * a superseded guid no longer flickers it off while the newest read runs. */
-    readonly loading = this.read.loading;
+    /** Whether the entity read is in flight (EDT-02's loading line). */
+    readonly loading = signal(false);
 
     /** Whether a save is in flight (the Save button's busy state). */
     readonly saving = signal(false);
@@ -258,147 +223,6 @@ export class EditorStore {
         this.failures.set([]);
     }
 
-    /**
-     * The chain for the type being edited (VDE-02): the for-type door's client
-     * caches it by name (DD-611), so a re-pick of the same type asks nothing.
-     * @param typeName the type to build a form for
-     */
-    loadChain(typeName: string): void {
-        if (this.chainDefs().some((def) => def.name === typeName)) {
-            return; // already asked for this chain (a re-pick of the same type)
-        }
-        this.types.forType(typeName).subscribe({
-            next: (answer) => this.chainDefs.set([answer.type as AtlasEntityDef, ...answer.superTypes]),
-            error: () => this.typesFailed(),
-        });
-    }
-
-    /**
-     * Fetch the four small slices the form's material rides (VDE-02, DD-611):
-     * the classification defs, the enum defs, the relationship defs and the
-     * entity headers — once, on the editor's open. A failed slice alerts with
-     * the retrieval line EDT-04 kept and leaves its list empty; the drawer
-     * stays usable.
-     */
-    loadSlices(): void {
-        this.typedefs.getTypedefs({ type: "CLASSIFICATION" }).subscribe({
-            next: (answer) => this.classificationDefs.set(answer.classificationDefs ?? []),
-            error: () => this.typesFailed(),
-        });
-        this.typedefs.getTypedefs({ type: "ENUM" }).subscribe({
-            next: (answer) => this.enumDefs.set(answer.enumDefs ?? []),
-            error: () => this.typesFailed(),
-        });
-        this.typedefs.getTypedefs({ type: "RELATIONSHIP" }).subscribe({
-            next: (answer) => this.relationshipDefs.set(answer.relationshipDefs ?? []),
-            error: () => this.typesFailed(),
-        });
-        this.typedefs.getTypedefHeaders({ type: "ENTITY" }).subscribe({
-            next: (headers) => this.entityHeaders.set(headers),
-            error: () => this.typesFailed(),
-        });
-    }
-
-    /**
-     * Fetch the entity being edited through the read door (VDE-01, DD-608):
-     * the view answers the type, the tag box starts at its own
-     * `classificationNames` (VDE-03 — propagated ones never enter, so
-     * DD-326's filter retires), and the pickers seed from its `sections`
-     * (VDE-04). The GUID cache (DD-605) serves a drawer opened from the
-     * details screen with no request at all (VDR-07). The read seam holds the
-     * lifecycle (22.2, DD-907): the editor is reused across `edit/:guid`
-     * navigations, so a newer guid supersedes the read in flight and the older
-     * answer paints nothing (FCH-01), and the provider's destroy ends the read
-     * (FCH-04). A failed read (a 404 among them) clears the form the way
-     * `DetailsStore` clears its entity and alerts; the drawer stays open
-     * (EDT-02's shape).
-     * @param guid the route's entity address
-     */
-    loadEntity(guid: string): void {
-        this.read.ask(this.views.view(guid), {
-            next: (view) => {
-                this.view.set(view);
-                this.chosen.set(view.classificationNames ?? []);
-            },
-            error: () => {
-                // A failed read leaves no entity: the previous guid's form
-                // must not stay on screen (finding 4). The seam keeps the raw
-                // error and alerts nothing (FCH-05); this handler owns the
-                // posture.
-                this.view.set(null);
-                this.chosen.set([]);
-                this.pushFailure({
-                    severity: "error",
-                    message: $localize`:@@search.services.entityDetails.retrieve:Retrieving the entity details`,
-                });
-            },
-        });
-    }
-
-    /**
-     * Save through the mutation door (VDE-05, DD-609): one POST carries the
-     * attributes, the tag box's names, and the picker ends (VDE-03/04); an
-     * update names the base view's `updateTime` (AVW-04). The
-     * answer is the entity's live view (AVW-07, VDE-06). The success evicts
-     * the saved guid and the before/after related guids from the read cache
-     * before firing the tick, so their details re-read asks the door
-     * (VDE-10, VDR-07), and lands on the
-     * entity's details (EDT-06 kept). A conflict re-edits from the stored
-     * view (VDE-07); a taken name answers its own line (VDE-08); anything
-     * else is EDT-08's single alert (VDE-09). The navigation never runs on a
-     * failed save.
-     * @param body the entity's desired state as a door body (`bodyFromEdits`)
-     */
-    save(body: ViewSaveRequest): void {
-        if (this.writing()) {
-            return;
-        }
-        this.saving.set(true);
-        this.saves.save(body).subscribe({
-            next: (answer) => {
-                this.saving.set(false);
-                // The screen underneath may be this very entity's details,
-                // still mounted (EDT-01): evict first so its re-read asks the
-                // door (DD-608), then the tick re-fires it (DD-327), then land
-                // on the details with both aux outlets cleared through the
-                // commands array (NavigationExtras has no `outlets` key): the
-                // editor's own `editor` outlet (the modal, DD-996) and the
-                // `drawer` outlet, so a reading panel deep-linked open beside
-                // the editor leaves too.
-                this.views.evict(answer.guid);
-                const relatedGuids = changedRelatedGuids(this.view(), body.sections);
-                for (const guid of relatedGuids) {
-                    this.views.evict(guid);
-                }
-                this.entityWritten.notify(answer.guid, "saved", relatedGuids);
-                // The root compound form (DD-322): a string-command array
-                // with a trailing {outlets} applies the outlet instruction
-                // inside the primary child group, not the root where the aux
-                // outlets live — the segments survive it (live-probed in the
-                // e2e). The compound is how settings and alerts close their
-                // drawer.
-                void this.router.navigate([
-                    { outlets: { primary: ["search", "details", answer.guid], editor: null, drawer: null } },
-                ]);
-            },
-            error: (error: HttpErrorResponse) => {
-                this.saving.set(false);
-                const conflict = viewConflictFrom(error);
-                if (conflict !== null) {
-                    this.applyConflict(conflict.view);
-
-                    return;
-                }
-                if (this.isNameTaken(error)) {
-                    this.nameTaken();
-
-                    return;
-                }
-                this.saveFailed();
-            },
-        });
-    }
-
     /** The component has re-seeded from the conflict (VDE-07): the event is spent. */
     conflictHandled(): void {
         this.conflict.set(null);
@@ -413,112 +237,6 @@ export class EditorStore {
      * the finished restore (HST-19): the event is spent. */
     restoredHandled(): void {
         this.restored.set(null);
-    }
-
-    /**
-     * Delete the entity (EDT-19, DD-347, VDE-11): one `DELETE .../guid/{guid}` —
-     * the hold-to-confirm lives at the button, so the store trusts its
-     * caller. No `deleteType` rides: the server's own strategy answers
-     * (EDL-04, the reference's shape). Success evicts the deleted guid from
-     * the read cache before firing the tick, so a later read asks the door
-     * instead of resurrecting the deleted view from memory (finding 3), then
-     * closes the drawer and lands on the browse landing — the deleted
-     * entity's details are not a destination; a refusal adds one alert and
-     * keeps the drawer (EDT-08's shape).
-     * @param guid the entity's guid (edit mode only — the button's gate)
-     */
-    delete(guid: string): void {
-        if (this.writing()) {
-            return;
-        }
-        this.deleting.set(true);
-        this.entities.deleteEntityByGuid(guid).subscribe({
-            next: () => {
-                this.deleting.set(false);
-                // The deleted entity is gone: drop its remembered view first,
-                // the way the save and restore paths do (VDR-07), so a later
-                // read of this guid asks the door instead of answering the
-                // deleted entity from memory (finding 3).
-                this.views.evict(guid);
-                // The outcome rides the same tick the save fires (WFE-01,
-                // WFE-02, DD-803): the code that performed the delete says
-                // so, and the drawer reads its outcome line off the tick —
-                // not off the alerts store's text (DD-802).
-                this.entityWritten.notify(guid, "deleted");
-                // The screen underneath is the deleted entity's details;
-                // it is not a destination any more — the browse landing
-                // is (the reference routes 'search', our landing).
-                void this.router.navigate([{ outlets: { primary: ["search", "browse"], editor: null, drawer: null } }]);
-            },
-            error: () => {
-                this.deleting.set(false);
-                this.pushFailure({
-                    severity: "error",
-                    message: $localize`:@@search.services.entityDelete.delete:Deleting the entity`,
-                });
-            },
-        });
-    }
-
-    /**
-     * Restore one attribute (HST-11, DD-822): one single-attribute write of
-     * the stored old value (`updateEntityAttributeByGuid`, EWR-15) and nothing
-     * else, so the person's unsaved edits in every other field stay. The
-     * success drops the entity from the read cache and re-reads it (VDR-07),
-     * hands the stored view to the component for the conflict merge (VDE-07,
-     * DD-610), and fires the same write tick a save fires — the details screen
-     * underneath re-reads (DD-327), and the drawer's own outcome line reads it
-     * (WFE-01). No navigation: the person came from the History change list
-     * they were reading (DD-822). A refusal alerts once in the audit read's
-     * shape (HST-06), keeps the drawer and its edits, and re-reads nothing.
-     * @param guid the entity's guid (the edit-mode drawer's own)
-     * @param name the attribute to put back, as the type defines it
-     * @param value its stored old value (HST-11 offers only what EWR-15 takes)
-     */
-    restore(guid: string, name: string, value: string | number | boolean): void {
-        if (this.writing()) {
-            return;
-        }
-        this.restoring.set(name);
-        const before = this.view();
-        this.entities.partialUpdateAttribute(guid, value, name).subscribe({
-            next: () => {
-                // The write landed, so the completion publishes with it (HST-19,
-                // DD-958): the shell names the outcome and refreshes the trail
-                // from this event, which means a later failed re-read below
-                // still leaves the tab current. `restoring` stays set until the
-                // re-read settles, so the gate cannot offer the same value again
-                // from a view the write already changed (DD-957).
-                this.restored.set({ name, value });
-                // The details screen underneath re-reads even when the drawer's
-                // own re-read below fails. The cache goes first (VDR-07), the
-                // way the save path evicts before it ticks (VDE-10).
-                this.views.evict(guid);
-                this.entityWritten.notify(guid, "saved");
-                this.views.view(guid).subscribe({
-                    next: (view) => {
-                        this.restoring.set(null);
-                        this.view.set(view);
-                        this.chosen.set(view.classificationNames ?? []);
-                        this.reloaded.set({ from: before, to: view });
-                    },
-                    error: () => {
-                        this.restoring.set(null);
-                        this.pushFailure({
-                            severity: "error",
-                            message: $localize`:@@search.services.entityDetails.retrieve:Retrieving the entity details`,
-                        });
-                    },
-                });
-            },
-            error: () => {
-                this.restoring.set(null);
-                this.pushFailure({
-                    severity: "error",
-                    message: $localize`:@@search.components.editor.history.restoreFailed:Restoring the attribute`,
-                });
-            },
-        });
     }
 
     /**
@@ -554,51 +272,7 @@ export class EditorStore {
         this.chosen.set([]);
     }
     /** Hold one failure for the screen's relay (DD-871). */
-    private pushFailure(notice: AlertNotice): void {
+    pushFailure(notice: AlertNotice): void {
         this.failures.update((held) => [...held, notice]);
-    }
-
-    /** The type-material failure line (EDT-04 kept): one alert, the drawer stays open. */
-    private typesFailed(): void {
-        this.pushFailure({
-            severity: "error",
-            message: $localize`:@@search.components.classification.retrieve:Retrieving the classification type definition`,
-        });
-    }
-
-    /** The name-taken answer of a create (AVW-06): the Atlas error body carrying that code. */
-    private isNameTaken(error: HttpErrorResponse): boolean {
-        return error.status === 409 && isAtlasErrorBody(error.error) && error.error.errorCode === "ENTITY_NAME_TAKEN";
-    }
-
-    /**
-     * The conflict's re-edit (VDE-07, DD-610): the base becomes the stored
-     * view, the tag box re-answers it for what the person never touched, and
-     * the component re-seeds the controls and pickers from the event. No
-     * alert, no navigation (DD-591's reload-and-reedit path); a second Save
-     * rides the stored `updateTime`, because it merges onto the new base.
-     * @param stored the stored view the conflict answer carried
-     */
-    private applyConflict(stored: EntityView): void {
-        const before = this.view();
-        this.view.set(stored);
-        this.chosen.set(tagsAfterConflict(before, stored, this.chosen()));
-        this.conflict.set({ from: before, to: stored });
-    }
-
-    /** The name-taken line (VDE-08): one alert, drawer open, edits kept. */
-    private nameTaken(): void {
-        this.pushFailure({
-            severity: "error",
-            message: $localize`:@@search.components.editor.nameTaken:That name is already held by another entity.`,
-        });
-    }
-
-    /** The refused-save path (EDT-08, VDE-09): one alert, drawer open, edits kept. */
-    private saveFailed(): void {
-        this.pushFailure({
-            severity: "error",
-            message: $localize`:@@search.services.entityUpdate.save:Saving the entity`,
-        });
     }
 }

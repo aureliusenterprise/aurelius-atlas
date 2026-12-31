@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, model, output, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from "@angular/core";
 import { Holdable, Modal, Select } from "aurelius-atlas-ui";
 
+import { DialogSession } from "../shared/dialog-session";
 import { nameDisplay } from "../search/meta/type-display";
 import { aliasProblem, type AliasProblem } from "./type-alias-form";
 
@@ -30,10 +31,7 @@ export interface TypeAliasDraft {
     styleUrl: "./type-alias-dialog.component.scss",
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class TypeAliasDialog {
-    /** Whether the dialog shows; the X, Escape, and a save close it. */
-    readonly active = model(false);
-
+export class TypeAliasDialog extends DialogSession<TypeAliasDraft> {
     /** Create a new alias, or edit an existing one (7.73). */
     readonly mode = input.required<"create" | "edit">();
 
@@ -57,12 +55,6 @@ export class TypeAliasDialog {
 
     /** Whether the Delete button shows: edit mode only. */
     readonly deleteShown = input(false);
-
-    /** The checked draft, when the person saves. */
-    readonly saved = output<TypeAliasDraft>();
-
-    /** The dialog was dismissed without saving (X or Escape). */
-    readonly cancelled = output<void>();
 
     /** The person held Delete to confirm. */
     readonly deleted = output<void>();
@@ -133,20 +125,20 @@ export class TypeAliasDialog {
             ? $localize`:@@holdable.tooltip.single:Hold for ${this.deleteHoldSeconds}:seconds: second`
             : $localize`:@@holdable.tooltip.plural:Hold for ${this.deleteHoldSeconds}:seconds: seconds`;
 
-    constructor() {
-        // Each opening starts from the caller's alias and clears the touched
-        // flag, so a cancelled draft never leaks into the next.
-        let previousActive = false;
-        effect(() => {
-            const active = this.active();
-            if (active && !previousActive) {
-                this.alias.set(this.initialAlias());
-                this.typeName.set(this.initialTypeName());
-                this.touched.set(false);
-                this.typeTouched.set(false);
-            }
-            previousActive = active;
-        });
+    /** Capture the current inputs only when a new session opens. */
+    protected resetDraft(): void {
+        this.alias.set(this.initialAlias());
+        this.typeName.set(this.initialTypeName());
+        this.touched.set(false);
+        this.typeTouched.set(false);
+    }
+
+    /** Capture the checked draft, or wait while invalid or pending. */
+    protected captureDraft(): TypeAliasDraft | null {
+        if (!this.valid() || this.pending()) {
+            return null;
+        }
+        return { typeName: this.typeName(), alias: this.alias().trim() };
     }
 
     /**
@@ -164,12 +156,10 @@ export class TypeAliasDialog {
         this.typeTouched.set(true);
     }
 
-    /** Hand the checked draft to the editor. */
-    protected save(): void {
-        if (!this.valid() || this.pending()) {
-            return;
-        }
-        this.saved.emit({ typeName: this.typeName(), alias: this.alias().trim() });
+    /** The modal's X or Escape closed it: tell the editor to clear the outlet. */
+    protected override onCancelRequested(): void {
+        this.active.set(false);
+        this.cancelled.emit();
     }
 
     /**
@@ -180,12 +170,6 @@ export class TypeAliasDialog {
         if (confirmed && !this.pending()) {
             this.deleted.emit();
         }
-    }
-
-    /** The modal's X or Escape closed it: tell the editor to clear the outlet. */
-    protected onCancelRequested(): void {
-        this.active.set(false);
-        this.cancelled.emit();
     }
 
     /** The problem's message key, for the template's switch. */

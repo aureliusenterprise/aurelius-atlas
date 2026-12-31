@@ -1,6 +1,12 @@
-import { Injectable, Injector, inject, signal } from "@angular/core";
+import { Injectable, Injector, computed, inject, signal } from "@angular/core";
 import { toObservable } from "@angular/core/rxjs-interop";
-import { AdminService, type AtlasClassificationDef, TypeDefsService } from "aurelius-atlas-data-access";
+import {
+    type AtlasClassificationDef,
+    type AtlasMetrics,
+    type AtlasTypeDefHeader,
+    ClassificationMetadataService,
+    TypeDefsService,
+} from "aurelius-atlas-data-access";
 import { filter, firstValueFrom, type Observable } from "rxjs";
 
 import { ClassificationNamesStore } from "../search/meta/classification-names.store";
@@ -26,17 +32,17 @@ export class ClassificationEditorStore {
 
     private readonly typedefs = inject(TypeDefsService);
 
-    private readonly admin = inject(AdminService);
+    private readonly metadata = inject(ClassificationMetadataService);
 
     private readonly injector = inject(Injector);
 
     private readonly namesLoaded = toObservable(this.names.loaded, { injector: this.injector });
 
-    private readonly counts = signal<Readonly<Record<string, number>>>({});
+    private readonly headers = signal<readonly AtlasTypeDefHeader[]>([]);
 
-    private readonly allTypeNames = signal<ReadonlySet<string>>(new Set());
+    private readonly metrics = signal<AtlasMetrics | undefined>(undefined);
 
-    private readonly allEntityTypes = signal<readonly string[]>([]);
+    private readonly counts = computed(() => tagCounts(this.metrics()?.data));
 
     private readonly failure = signal<string | undefined>(undefined);
 
@@ -46,10 +52,10 @@ export class ClassificationEditorStore {
     readonly locales: readonly string[] = LOCALES;
 
     /** The names of every type definition of the tenant, of any category (CLD-08). */
-    readonly typeNames = this.allTypeNames.asReadonly();
+    readonly typeNames = computed(() => new Set(this.headers().flatMap((header) => header.name ?? [])));
 
     /** The entity types the field offers, each once, sorted by their shown name (CLD-19). */
-    readonly entityTypes = this.allEntityTypes.asReadonly();
+    readonly entityTypes = computed(() => entityTypeNames(this.headers()));
 
     /** The message of the last failed save, until the next one starts (CLD-20). */
     readonly error = this.failure.asReadonly();
@@ -69,19 +75,13 @@ export class ClassificationEditorStore {
 
     /** Read the type names, entity types, and entity counts the dialog offers (CLD-08, CLD-10, CLD-19). */
     load(): void {
-        this.typedefs.getTypedefHeaders().subscribe({
-            next: (headers) => {
-                this.allTypeNames.set(new Set(headers.flatMap((header) => header.name ?? [])));
-                this.allEntityTypes.set(entityTypeNames(headers));
-            },
-            error: () => {
-                this.allTypeNames.set(new Set());
-                this.allEntityTypes.set([]);
-            },
+        this.metadata.getTypedefHeaders().subscribe({
+            next: (headers) => this.headers.set(headers),
+            error: () => this.headers.set([]),
         });
-        this.admin.metrics().subscribe({
-            next: (metrics) => this.counts.set(tagCounts(metrics.data)),
-            error: () => this.counts.set({}),
+        this.metadata.getMetrics().subscribe({
+            next: (metrics) => this.metrics.set(metrics),
+            error: () => this.metrics.set(undefined),
         });
     }
 
@@ -142,6 +142,8 @@ export class ClassificationEditorStore {
         this.failure.set(undefined);
         try {
             await firstValueFrom(call());
+            this.metadata.invalidateTypedefHeaders();
+            this.metadata.invalidateMetrics();
             this.names.refresh();
             this.load();
 

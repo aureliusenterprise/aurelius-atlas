@@ -1,5 +1,11 @@
 import { Injectable, computed, inject, signal } from "@angular/core";
-import { AdminService, type AtlasClassificationDef, TypeDefsService } from "aurelius-atlas-data-access";
+import {
+    type AtlasClassificationDef,
+    type AtlasMetrics,
+    type AtlasTypeDefHeader,
+    ClassificationMetadataService,
+    TypeDefsService,
+} from "aurelius-atlas-data-access";
 import { firstValueFrom, type Observable } from "rxjs";
 
 import { ClassificationNamesStore, storedName } from "../search/meta/classification-names.store";
@@ -42,13 +48,13 @@ export class ClassificationsPageStore {
 
     private readonly typedefs = inject(TypeDefsService);
 
-    private readonly admin = inject(AdminService);
+    private readonly metadata = inject(ClassificationMetadataService);
 
-    private readonly counts = signal<Readonly<Record<string, number>>>({});
+    private readonly headers = signal<readonly AtlasTypeDefHeader[]>([]);
 
-    private readonly allTypeNames = signal<ReadonlySet<string>>(new Set());
+    private readonly metrics = signal<AtlasMetrics | undefined>(undefined);
 
-    private readonly allEntityTypes = signal<readonly string[]>([]);
+    private readonly counts = computed(() => tagCounts(this.metrics()?.data));
 
     private readonly failure = signal<string | undefined>(undefined);
 
@@ -81,10 +87,10 @@ export class ClassificationsPageStore {
     );
 
     /** The names of every type definition of the tenant, of any category (CLD-08). */
-    readonly typeNames = this.allTypeNames.asReadonly();
+    readonly typeNames = computed(() => new Set(this.headers().flatMap((header) => header.name ?? [])));
 
     /** The entity types the field offers, each once, sorted by their shown name (CLD-19). */
-    readonly entityTypes = this.allEntityTypes.asReadonly();
+    readonly entityTypes = computed(() => entityTypeNames(this.headers()));
 
     /** The message of the last failed save or delete, until the next one starts (CLD-10). */
     readonly error = this.failure.asReadonly();
@@ -95,19 +101,13 @@ export class ClassificationsPageStore {
     /** Read the definitions, the counts, and the type names (CLD-05). */
     load(): void {
         this.names.refresh();
-        this.admin.metrics().subscribe({
-            next: (metrics) => this.counts.set(tagCounts(metrics.data)),
-            error: () => this.counts.set({}),
+        this.metadata.getMetrics().subscribe({
+            next: (metrics) => this.metrics.set(metrics),
+            error: () => this.metrics.set(undefined),
         });
-        this.typedefs.getTypedefHeaders().subscribe({
-            next: (headers) => {
-                this.allTypeNames.set(new Set(headers.flatMap((header) => header.name ?? [])));
-                this.allEntityTypes.set(entityTypeNames(headers));
-            },
-            error: () => {
-                this.allTypeNames.set(new Set());
-                this.allEntityTypes.set([]);
-            },
+        this.metadata.getTypedefHeaders().subscribe({
+            next: (headers) => this.headers.set(headers),
+            error: () => this.headers.set([]),
         });
     }
 
@@ -179,6 +179,8 @@ export class ClassificationsPageStore {
             // `null` — so an empty completion is not a success: `firstValueFrom`
             // rejects with `EmptyError` and the write reports its failure.
             await firstValueFrom(call());
+            this.metadata.invalidateTypedefHeaders();
+            this.metadata.invalidateMetrics();
             this.load();
 
             return true;

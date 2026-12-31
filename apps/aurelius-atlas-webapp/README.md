@@ -190,6 +190,20 @@ switch (HST-19, DD-958). The outcome line names the attribute and the value.
 The rules live in the increment's spec:
 [7-62 History restore is consistent and calm](specs/7-62-restore-consistency/spec.md).
 
+## Refactoring conventions
+
+- `DetailsStore` uses an Angular resource with the route GUID as its source. `ViewEntityService` is the only HTTP
+  and cache door for entity views. Evict the cached view before reloading it.
+- The data-access caches coalesce concurrent reads and cache successful responses. Classification writers invalidate
+  the affected metadata. `SignOut.clearAll()` clears every root-scoped cache that holds tenant or user data.
+- `DialogSession` owns the opening, draft capture, submission, cancellation, and closing contract. The parent
+  owns the write and closes the route outlet after success.
+- `withComponentInputBinding()` binds route values to matching component `input()` signals. Keep query-param
+  orchestration separate when it adds risk, and close aux outlets with explicit navigation.
+- `EditorCommands` owns server reads and writes. `EditorStore` owns form and draft state.
+
+See `AGENTS.md` and the data-access `README.md` for implementation details.
+
 ## Deployment
 
 The image serves each locale from its own directory with

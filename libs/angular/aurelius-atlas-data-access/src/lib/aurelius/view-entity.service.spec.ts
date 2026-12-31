@@ -39,6 +39,26 @@ describe("ViewEntityService", () => {
         expect(await answered).toEqual(view("e-1"));
     });
 
+    it("coalesces concurrent reads of one guid", async () => {
+        const first = firstValueFrom(service.view("e-1"));
+        const second = firstValueFrom(service.view("e-1"));
+
+        httpMock.expectOne("/api/aurelius/v1/entity/guid/e-1").flush(view("e-1"));
+
+        await expect(Promise.all([first, second])).resolves.toEqual([view("e-1"), view("e-1")]);
+    });
+
+    it("does not remember a response that arrives after eviction", async () => {
+        const pending = firstValueFrom(service.view("e-1"));
+        service.evict("e-1");
+        httpMock.expectOne("/api/aurelius/v1/entity/guid/e-1").flush(view("e-1"));
+        await pending;
+
+        const fresh = firstValueFrom(service.view("e-1"));
+        httpMock.expectOne("/api/aurelius/v1/entity/guid/e-1").flush(view("e-1"));
+        await fresh;
+    });
+
     it("answers a guid read again in the session from memory (VDR-07, DD-605)", async () => {
         const first = firstValueFrom(service.view("e-1"));
         httpMock.expectOne("/api/aurelius/v1/entity/guid/e-1").flush(view("e-1"));

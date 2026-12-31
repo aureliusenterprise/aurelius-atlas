@@ -175,6 +175,18 @@ To follow one screen's state, read its component's `providers:` array and its
 constructor's effects. That is the whole data flow: the URL drives the reads, the
 stores hold the answers, and the components read signals.
 
+## Refactoring conventions
+
+- `DetailsStore`: an Angular resource reads through `ViewEntityService`, with the route GUID as its source.
+  Evict the cached view before `reload()`. The resource owns request cancellation and stale-response handling.
+- `EditorCommands` and `EditorStore`: the command service owns server reads and writes, while the store owns
+  form and draft state. Effects remain only for reactive side effects.
+- `DialogSession`: the dialog captures a fresh draft when it opens and emits a checked draft or a cancellation.
+  The parent owns the write and closes the route outlet after success.
+- Router inputs: `withComponentInputBinding()` binds route parameters, query parameters, data, and fragments to
+  matching component `input()` signals. Keep query-param orchestration separate when it adds risk, and close aux
+  outlets with explicit navigation.
+
 ## Commands
 
 ```bash
@@ -197,14 +209,13 @@ Offline-safe: `test -c ci`, `lint`, `check-purity`, `extract-i18n`,
   folder (named `*.store.ts`, NMG-01); HTTP only via `aurelius-atlas-data-access`
   services (`TypeDefsService`, `AdminService` — 7.3's live surface; search types
   arrive with 7.4, DD-140).
-- **Signing out destroys every in-memory answer** (CCH-04, DD-918): the header's
-  logout path calls `SignOut.clearAll()` (`shell/sign-out.ts`) before
-  `keycloak.logout()`, so no stored view or tenant link survives to the next
-  person. The list in `sign-out.ts` is the whole rule — a new root-scoped store
-  that keeps another person's answer must **join that list** and name that rule in
-  its own spec. A store that keeps no person's answer (the alerts feed, the version,
-  the `localStorage` preferences) stays off it (DD-920). Do not add a clear of
-  in-memory state anywhere else; add the store to the list.
+- Signing out destroys every in-memory answer (CCH-04, DD-918): the header's logout path calls
+  `SignOut.clearAll()` (`shell/sign-out.ts`) before `keycloak.logout()`. The list includes `EntityViewCache`,
+  `ViewTypeService`, `ClassificationMetadataService`, and every other root-scoped store that holds tenant or user
+  data. Clearing prevents late responses from repopulating a cache. A new root-scoped store that keeps another
+  person's answer must join that list and name that rule in its own spec. Stores with no person's answer, such
+  as the alerts feed, version, session identity, and `localStorage` preferences, stay off it (DD-920). Do not
+  add a clear of in-memory state anywhere else; add the store to the list.
 - Auth is `keycloak-angular` only: the root guard + `check-sso`/silent-SSO, and
   `includeBearerTokenInterceptor` on `/api`. Never hand-write an `updateToken`
   loop (APC-07) and never store tokens outside keycloak-js's own memory (DD-004).
