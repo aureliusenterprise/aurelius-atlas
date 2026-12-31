@@ -641,14 +641,23 @@
                 }
             },
             "filter": {
+                "collection": "Collection",
+                "dataDomain": "Data Domain",
+                "dataEntity": "Data Entity",
+                "dataset": "Dataset",
                 "facet": {
                     "showLess": "Show less",
                     "showMore": "Show more"
                 },
                 "notAvailable": "No filters available.",
                 "owner": "Owner",
+                "people": "People",
                 "serviceType": "Service Type",
+                "source": "Source",
+                "sourceBusiness": "Business",
+                "sourceTechnical": "Technical",
                 "state": "State",
+                "system": "System",
                 "type": "Type"
             },
             "infiniteScrollContainer": {

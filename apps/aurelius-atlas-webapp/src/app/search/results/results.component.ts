@@ -79,13 +79,17 @@ export class Results {
     }
 
     /**
-     * A checkbox of the type facet (SDX-04, UIC-34): the store toggles the
-     * selection and re-runs the search at page one. An alias row carries the
+     * A checkbox of any section (SDX-04, RFS-05, UIC-34): the store toggles the
+     * section's ticks and re-runs the search at page one. An alias row carries the
      * type its alias belongs to, which names the pair its tick filters (SDX-14).
+     * @param key the section's door name
      * @param event the emitted wire value, new state, and alias row's type
      */
-    protected onFacetToggled(event: { value: string; checked: boolean; aliasOfType?: string; guid?: string }): void {
-        this.search.toggleType(event.value, event.checked, event.aliasOfType, event.guid);
+    protected onFacetToggled(
+        key: string,
+        event: { value: string; checked: boolean; aliasOfType?: string; guid?: string },
+    ): void {
+        this.search.toggle(key, event.value, event.checked, event.aliasOfType, event.guid);
     }
 
     /**

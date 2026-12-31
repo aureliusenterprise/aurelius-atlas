@@ -36,8 +36,9 @@ function facetPage() {
                 { value: "m4i_data_attribute", count: 75 },
                 { value: "m4i_data_domain", count: 9 },
             ],
-            status: [{ value: "ACTIVE", count: 84 }],
-            owner: [],
+            sourceType: [{ value: "Technical", count: 84 }],
+            "related.dataEntity": [{ value: "Orders", count: 75, guid: "e-orders" }],
+            "related.system": [],
         },
     };
 }
@@ -223,32 +224,36 @@ describe("Results screen (SRH-02, SRH-04..07)", () => {
         expect(column?.querySelector("input, button")).toBeFalsy();
     });
 
-    it("the facet sidebar renders the empty facet as title over an empty body (SDX-02, SDX-05, SDX-11)", () => {
+    it("the facet sidebar renders source, type and the related sections, an empty relation hidden (SDX-02, RFS-01, RFS-08)", () => {
         const { compiled } = arrive("data", facetPage());
 
         const menus = compiled.querySelectorAll(".column.is-one-third aurelius-atlas-ui-facet-list");
-        // The empty owner facet keeps its title (SDX-11, DD-954) — the legacy
-        // dropped it (SDX-03) and the column read as missing filters.
-        expect(menus).toHaveLength(3);
+        // The empty system section is hidden (RFS-08): only sections with rows, Source and Type first.
         const labels = [...menus].map((menu) => normalize(menu.querySelector(".menu-label")?.textContent));
-        expect(labels).toEqual(["Type", "State", "Owner"]);
-        // An empty facet renders no rows and no controls — the body is empty.
-        const owner = menus[2];
-        expect(owner.querySelectorAll(".menu-list li")).toHaveLength(0);
-        expect(owner.querySelector("input, button")).toBeFalsy();
-        // The count rides the row in parentheses (UIC-33); the label is the
-        // type's dictionary display name (SDX-08).
-        const typeRows = menus[0].querySelectorAll(".menu-list li .label-text");
-        expect(normalize(typeRows[0].textContent)).toBe("Data Attribute (75)");
+        expect(labels).toEqual(["Source", "Type", "Data Entity"]);
+        // The count rides the row in parentheses (UIC-33); the type label is the dictionary
+        // display name (SDX-08), the source value's own label (RFS-03), the related entity's name (RFS-04).
+        const rows = [...menus].map((menu) => normalize(menu.querySelector(".menu-list li .label-text")?.textContent));
+        expect(rows).toEqual(["Technical (84)", "Data Attribute (75)", "Orders (75)"]);
     });
 
-    it("the type facet is checkboxes and the others are plain text (SDX-04, SDX-05)", () => {
+    it("every section is checkboxes (SDX-04, RFS-05)", () => {
         const { compiled } = arrive("data", facetPage());
 
         const menus = compiled.querySelectorAll(".column.is-one-third aurelius-atlas-ui-facet-list");
-        // The type facet (first) carries real checkboxes; the state facet none.
-        expect(menus[0].querySelectorAll("input[type=checkbox]")).toHaveLength(2);
-        expect(menus[1].querySelector("input[type=checkbox]")).toBeFalsy();
+        expect([...menus].map((menu) => menu.querySelectorAll("input[type=checkbox]").length)).toEqual([1, 2, 1]);
+    });
+
+    it("ticking a related entity re-runs the search filtered by its GUID (RFS-05, RFS-06)", () => {
+        const harness = arrive("data", facetPage());
+
+        const menus = harness.compiled.querySelectorAll(".column.is-one-third aurelius-atlas-ui-facet-list");
+        menus[2].querySelector<HTMLInputElement>("input[type=checkbox]")!.click();
+        harness.fixture.detectChanges();
+
+        const request = harness.httpMock.expectOne(DOOR);
+        expect(request.request.body.filters).toEqual({ "related.dataEntity": ["e-orders"] });
+        request.flush(page(0, 0));
     });
 
     it("forwards an alias facet's stored GUID when the row is ticked (TGA-06)", () => {
@@ -280,8 +285,9 @@ describe("Results screen (SRH-02, SRH-04..07)", () => {
     it("ticking a type re-runs the search narrowed to it (SDX-04, UIC-34)", () => {
         const harness = arrive("data", facetPage());
 
-        const box = harness.compiled.querySelector<HTMLInputElement>(".column.is-one-third input[type=checkbox]")!;
-        box.click(); // tick "m4i_data_attribute" (the first type row)
+        const menus = harness.compiled.querySelectorAll(".column.is-one-third aurelius-atlas-ui-facet-list");
+        const box = menus[1].querySelector<HTMLInputElement>("input[type=checkbox]")!;
+        box.click(); // tick "m4i_data_attribute" (the type menu's first row; Source comes first, RFS-01)
         harness.fixture.detectChanges();
 
         const request = harness.httpMock.expectOne(DOOR);

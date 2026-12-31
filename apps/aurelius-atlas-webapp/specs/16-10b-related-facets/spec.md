@@ -1,6 +1,6 @@
 # 16.10b The results sidebar filters by source and by related entity
 
-- **Status:** proposed
+- **Status:** in progress
 - **Pull request:** pending
 - **Records:** DD-1093 to DD-1095; DV-223. Amends VSR-06 (16.5a) and SDX-12 (7.63). Relies on RLF-01 to
   RLF-07 (16.10a), SDX-04, SDX-06, SDX-07, SDX-10, SDX-11, SDX-13, SDX-14, UIC-33, UIC-34, DD-425, DD-426.
@@ -18,11 +18,11 @@ sections back on top of it.
 
 ## Scope
 
-| Carrier                                                                                     | What lands                                                       |
-| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `apps/aurelius-atlas-webapp` (`search/search.store.ts`, `search/results/`)                  | The new sections, their ticks, the request, the dropped sections |
-| `apps/aurelius-atlas-webapp/tests/fixtures/{en-US,nl-NL}.json` and the generated catalogues | The section titles and the source values, in English and Dutch   |
-| Tests                                                                                       | Each rule id below; an e2e scenario on the sample catalogue      |
+| Carrier                                                                                     | What lands                                                                     |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `apps/aurelius-atlas-webapp` (`search/search.store.ts`, `search/results/`)                  | The new sections, their ticks, the request, the dropped sections               |
+| `apps/aurelius-atlas-webapp/tests/fixtures/{en-US,nl-NL}.json` and the generated catalogues | The section titles and the source values, in English and Dutch                 |
+| Tests                                                                                       | Each rule id below; the sidebar e2e on seeded entities (Source and Type ticks) |
 
 | Not delivered                                   | Where                                                        |
 | ----------------------------------------------- | ------------------------------------------------------------ |

@@ -10,13 +10,17 @@ import { SearchStore } from "./search.store";
 /** The search door's endpoint (VSR-03, AVR-01, APC-11). */
 const DOOR = "/api/aurelius/v1/search";
 
-/** Every request asks the sidebar's five facets, the two type ones at DD-093's size (VSR-06, VSR-11, SDX-12). */
+/** Every request asks the sidebar's nine facets at DD-093's size: source, type, alias and the six relations (RFS-02). */
 const FACETS = {
+    sourceType: { size: 100 },
     typeName: { size: 100 },
     typeAlias: { size: 100 },
-    status: {},
-    owner: {},
-    serviceType: {},
+    "related.dataDomain": { size: 100 },
+    "related.dataEntity": { size: 100 },
+    "related.dataset": { size: 100 },
+    "related.system": { size: 100 },
+    "related.collection": { size: 100 },
+    "related.person": { size: 100 },
 };
 
 /**
@@ -42,12 +46,10 @@ function page(
     };
 }
 
-/** The m4i-shaped facets the door answers (VSR-01's names, owner empty as in the sample). */
+/** The type facet the door answers (VSR-06); the sidebar no longer asks `status` or `owner` (RFS-01). */
 function typeFacet(entries: [string, number][]): Record<string, FacetEntry[]> {
     return {
         typeName: entries.map(([value, count]) => ({ value, count })),
-        status: [{ value: "ACTIVE", count: entries.reduce((sum, [, count]) => sum + count, 0) }],
-        owner: [],
     };
 }
 
@@ -129,10 +131,7 @@ describe("SearchStore (SRH-02..06, SDX-01..07, VSR-03..09)", () => {
         expect(store.total()).toBe(116);
 
         const facets = store.facets();
-        expect(facets.map((facet) => facet.key)).toEqual(["typeName", "status", "owner"]);
-        // The empty owner facet keeps its title with no rows (SDX-11, DD-954):
-        // the legacy dropped it (SDX-03); Aurelius shows it exists and is empty.
-        expect(facets.find((facet) => facet.key === "owner")?.items).toEqual([]);
+        expect(facets.map((facet) => facet.key)).toEqual(["typeName"]);
 
         const type = facets[0];
         expect(type.selectable).toBe(true);
@@ -141,12 +140,8 @@ describe("SearchStore (SRH-02..06, SDX-01..07, VSR-03..09)", () => {
             ["m4i_data_attribute", 75],
             ["m4i_data_domain", 9],
         ]);
-        // The value's display name rides the dictionary (SDX-08); the state facet is read-only (SDX-05).
+        // The value's display name rides the dictionary (SDX-08).
         expect(type.items[1].label).toBe("Data Domain");
-        const state = facets[1];
-        expect(state.selectable).toBe(false);
-        expect(state.title).toBe("State");
-        expect(state.items[0].value).toBe("ACTIVE");
     });
 
     it("pages accumulate at the offset and stop at the count (SRH-04, VSR-05)", () => {
@@ -346,13 +341,10 @@ describe("SearchStore (SRH-02..06, SDX-01..07, VSR-03..09)", () => {
         );
 
         // Every type is a base supertype, so none is listed — but the facet the
-        // answer named keeps its title over an empty body (SDX-11), beside the
-        // status facet that does carry rows.
+        // answer named keeps its title over an empty body (SDX-11); a facet the
+        // sidebar does not show, such as status, renders nowhere (RFS-01).
         const facets = store.facets();
-        expect(facets.map((facet) => [facet.key, facet.items.length])).toEqual([
-            ["typeName", 0],
-            ["status", 1],
-        ]);
+        expect(facets.map((facet) => [facet.key, facet.items.length])).toEqual([["typeName", 0]]);
     });
 
     it("an answer naming no facet leaves the sidebar empty (SDX-11)", () => {
@@ -388,8 +380,8 @@ describe("SearchStore (SRH-02..06, SDX-01..07, VSR-03..09)", () => {
             ),
         );
 
-        // Five facets asked, and the alias facet is none of the menus of its own (SDX-12).
-        expect(store.facets().map((facet) => facet.key)).toEqual(["typeName", "status", "owner"]);
+        // The alias facet is none of the menus of its own (SDX-12).
+        expect(store.facets().map((facet) => facet.key)).toEqual(["typeName"]);
         const rows = store.facets()[0].items;
         // The type rows first, then one row per alias pair (SDX-12).
         expect(rows.map((row) => [row.value, row.count])).toEqual([
@@ -424,7 +416,7 @@ describe("SearchStore (SRH-02..06, SDX-01..07, VSR-03..09)", () => {
         // The answer named no type facet and carried no type rows, but the alias
         // facet's rows still render in the type menu (SDX-12).
         const facets = store.facets();
-        expect(facets.map((facet) => facet.key)).toEqual(["typeName", "status"]);
+        expect(facets.map((facet) => facet.key)).toEqual(["typeName"]);
         expect(facets[0].items.map((row) => [row.value, row.label, row.aliasOfType])).toEqual([
             ["Kafka Topic", "Kafka Topic (Dataset)", "m4i_dataset"],
         ]);
@@ -1040,6 +1032,161 @@ describe("SearchStore by meaning (SBW-03..SBW-06, SBX-02, VSR-03/05/08/09)", () 
         expect(store.failures()).toEqual([{ severity: "error", message: "Loading a page of search results" }]);
         expect(store.mode()).toBe("semantic");
         expect(store.loading()).toBe(false);
+        httpMock.verify();
+    });
+});
+
+/** An answer's source and relation facets (RLF-01..03): two related data entities share the name `Orders`. */
+function relatedFacets(orders: number, sales: number): Record<string, FacetEntry[]> {
+    return {
+        sourceType: [
+            { value: "Technical", count: orders + sales },
+            { value: "Business", count: 1 },
+        ],
+        "related.dataEntity": [
+            { value: "Orders", count: orders, guid: "e-orders-a" },
+            { value: "Orders", count: 1, guid: "e-orders-b" },
+        ],
+        "related.system": sales > 0 ? [{ value: "Sales", count: sales, guid: "s-sales" }] : [],
+    };
+}
+
+describe("SearchStore source and related sections (RFS-01..09)", () => {
+    // The mode is a stored setting: every test starts, and leaves, with Words.
+    beforeEach(() => localStorage.clear());
+    afterEach(() => localStorage.clear());
+
+    it("lists source, type and each relation with rows, in order, a relation per GUID (RFS-01, RFS-03, RFS-04, RFS-08)", () => {
+        const { store, httpMock } = setup();
+
+        store.run("data");
+        httpMock
+            .expectOne(DOOR)
+            .flush(page(0, 3, 3, { ...typeFacet([["m4i_data_domain", 2]]), ...relatedFacets(5, 0) }));
+
+        const facets = store.facets();
+        // System answered no rows, so it is not shown (RFS-08).
+        expect(facets.map((facet) => [facet.key, facet.title, facet.selectable])).toEqual([
+            ["sourceType", "Source", true],
+            ["typeName", "Type", true],
+            ["related.dataEntity", "Data Entity", true],
+        ]);
+        expect(facets[0].items.map((row) => [row.value, row.label, row.count])).toEqual([
+            ["Technical", "Technical", 5],
+            ["Business", "Business", 1],
+        ]);
+        // Two `Orders` stay two rows, each ticked by its own GUID (RFS-04).
+        expect(facets[2].items.map((row) => [row.value, row.label, row.count])).toEqual([
+            ["e-orders-a", "Orders", 5],
+            ["e-orders-b", "Orders", 1],
+        ]);
+        httpMock.verify();
+    });
+
+    it("an empty source facet keeps its title; an answer with no rows anywhere shows nothing to pick (RFS-08)", () => {
+        const { store, httpMock } = setup();
+
+        store.run("data");
+        httpMock.expectOne(DOOR).flush(page(0, 3, 3, { sourceType: [], "related.person": [] }));
+
+        expect(store.facets().map((facet) => [facet.key, facet.items.length])).toEqual([["sourceType", 0]]);
+    });
+
+    it("ticks widen within a section and narrow across sections, beside the type leg (RFS-02, RFS-06)", () => {
+        const { store, httpMock } = setup();
+
+        store.run("data");
+        httpMock.expectOne(DOOR).flush(page(0, 3, 3, relatedFacets(5, 2)));
+
+        store.toggle("related.dataEntity", "e-orders-a", true);
+        httpMock.expectOne(DOOR).flush(page(0, 1, 1, relatedFacets(5, 2)));
+        store.toggle("related.dataEntity", "e-orders-b", true);
+        httpMock.expectOne(DOOR).flush(page(0, 1, 1, relatedFacets(5, 2)));
+        store.toggle("sourceType", "Technical", true);
+        httpMock.expectOne(DOOR).flush(page(0, 1, 1, relatedFacets(5, 2)));
+        store.toggle("typeName", "m4i_field", true);
+
+        const request = httpMock.expectOne(DOOR);
+        expect(request.request.body.facets).toEqual(FACETS);
+        expect(request.request.body.filters).toEqual({
+            all: [
+                { any: [{ typeName: ["m4i_field"] }, { superTypeNames: ["m4i_field"] }] },
+                { sourceType: ["Technical"] },
+                { "related.dataEntity": ["e-orders-a", "e-orders-b"] },
+            ],
+        });
+        request.flush(page(0, 1, 1, relatedFacets(5, 2)));
+        expect(
+            store
+                .facets()
+                .find((facet) => facet.key === "related.dataEntity")
+                ?.items.map((row) => row.checked),
+        ).toEqual([true, true]);
+        httpMock.verify();
+    });
+
+    it("unticking the last tick of a section drops its leg (RFS-06)", () => {
+        const { store, httpMock } = setup();
+
+        store.run("data");
+        httpMock.expectOne(DOOR).flush(page(0, 3, 3, relatedFacets(5, 2)));
+        store.toggle("related.system", "s-sales", true);
+        httpMock.expectOne(DOOR).flush(page(0, 2, 2, relatedFacets(5, 2)));
+        store.toggle("related.system", "s-sales", false);
+
+        const request = httpMock.expectOne(DOOR);
+        expect(request.request.body.filters).toBeUndefined();
+        request.flush(page(0, 3, 3));
+        httpMock.verify();
+    });
+
+    it("a narrowed answer keeps the seen rows with their last counts, so a tick can be undone (RFS-07)", () => {
+        const { store, httpMock } = setup();
+
+        store.run("data");
+        httpMock.expectOne(DOOR).flush(page(0, 3, 3, relatedFacets(5, 2)));
+        store.toggle("related.system", "s-sales", true);
+        // The narrowed answer counts fewer Orders and names no Business and no second Orders.
+        httpMock.expectOne(DOOR).flush(
+            page(0, 2, 2, {
+                sourceType: [{ value: "Technical", count: 2 }],
+                "related.dataEntity": [{ value: "Orders", count: 2, guid: "e-orders-a" }],
+                "related.system": [{ value: "Sales", count: 2, guid: "s-sales" }],
+            }),
+        );
+
+        const facets = store.facets();
+        expect(facets[0].items.map((row) => [row.value, row.count])).toEqual([
+            ["Technical", 2],
+            ["Business", 1],
+        ]);
+        expect(
+            facets.find((facet) => facet.key === "related.dataEntity")?.items.map((row) => [row.value, row.count]),
+        ).toEqual([
+            ["e-orders-a", 2],
+            ["e-orders-b", 1],
+        ]);
+        httpMock.verify();
+    });
+
+    it("a hero submit clears every tick and the seen rows; a mode change keeps the ticks (RFS-09)", () => {
+        const { store, httpMock } = setup();
+
+        store.run("data");
+        httpMock.expectOne(DOOR).flush(page(0, 3, 3, relatedFacets(5, 2)));
+        store.toggle("related.system", "s-sales", true);
+        httpMock.expectOne(DOOR).flush(page(0, 2, 2, relatedFacets(5, 2)));
+
+        chooseMode("hybrid");
+        const kept = httpMock.expectOne(DOOR);
+        expect(kept.request.body.filters).toEqual({ "related.system": ["s-sales"] });
+        kept.flush(page(0, 2, 2, relatedFacets(5, 2)));
+
+        store.run("other");
+        const cleared = httpMock.expectOne(DOOR);
+        expect(cleared.request.body.filters).toBeUndefined();
+        cleared.flush(page(0, 1, 1, { "related.system": [] }));
+        expect(store.facets()).toEqual([]);
         httpMock.verify();
     });
 });

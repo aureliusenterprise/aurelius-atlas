@@ -641,14 +641,23 @@
                 }
             },
             "filter": {
+                "collection": "Collectie",
+                "dataDomain": "Data Domein",
+                "dataEntity": "Data Entiteit",
+                "dataset": "Dataset",
                 "facet": {
                     "showLess": "Minder weergeven",
                     "showMore": "Meer weergeven"
                 },
                 "notAvailable": "Geen filters beschikbaar.",
                 "owner": "Eigenaar",
+                "people": "Personen",
                 "serviceType": "Servicetype",
+                "source": "Bron",
+                "sourceBusiness": "Zakelijk",
+                "sourceTechnical": "Technisch",
                 "state": "Status",
+                "system": "Systeem",
                 "type": "Type"
             },
             "infiniteScrollContainer": {

@@ -884,15 +884,32 @@ def test__hero_search_finds_a_name_by_a_part_of_a_word(authenticated: Page, root
         _delete_entity(authenticated, root_url, user_token, guid)
 
 
+def _source_tick_narrows(page: Page, domain: str) -> None:
+    """A Source tick narrows the list across sections (RFS-06), the untaken row kept with its count (RFS-07).
+
+    Business answers the one data domain; the Technical row stays visible with its last count, to be ticked
+    instead, and unticking broadens back to the four seeds.
+    """
+    source = page.locator(".column.is-one-third aurelius-atlas-ui-facet-list").nth(0)
+    business_box = source.locator('input[name="Business"]')
+    business_box.check()
+    expect(page.locator(".result-row")).to_have_count(1)
+    expect(page.locator(".result-row").first).to_contain_text(domain)
+    expect(source.locator(".menu-list li .label-text")).to_have_text(["Business (1)", "Technical (3)"])
+    business_box.uncheck()
+    expect(page.locator(".result-row")).to_have_count(4)
+
+
 @pytest.mark.critical
 def test__facet_sidebar_filters_by_type(authenticated: Page, root_url: str, user_token: str) -> None:
-    """The door's answer fills the facet sidebar; ticking a type narrows the list (SDX-02..11).
+    """The door's answer fills the facet sidebar; ticking a type or a source narrows the list (SDX-02..11, RFS-01..08).
 
     The 7.4b spine on the view search door (16.5a, VSR-03/04/06): one
-    ``POST /api/aurelius/v1/search`` answers the hits and the four facets, so
-    the sidebar renders a menu per facet the answer names, in answer order
-    (SDX-02/03 as narrowed by SDX-11) — the type facet as checkboxes (SDX-04),
-    the state and service-type facets as read-only text (SDX-05). Ticking a
+    ``POST /api/aurelius/v1/search`` answers the hits and the sidebar's facets.
+    Since 16.10b the sidebar is the legacy one (RFS-01): Source, Type, then a
+    section per related type with rows — these seeds relate to nothing, so the
+    relation sections stay hidden (RFS-08) and State, Owner and Service Type are
+    gone. Every row is a checkbox (RFS-05). Ticking a
     type re-POSTs narrowed to it (the ``filters`` of VSR-04) while the seen-set
     keeps the other value visible with its last count (SDX-07, DD-426);
     unticking broadens again. The hero's submit clears the tick (SDX-06, DD-425).
@@ -901,16 +918,14 @@ def test__facet_sidebar_filters_by_type(authenticated: Page, root_url: str, user
     only the icon-map metamodel types, so the two seeds' ``m4i_dataset`` and
     ``m4i_data_domain`` ride as rows (a base-model ``DataSet`` no longer reaches
     the answer at all: the door holds the catalogue's ``m4i_`` types only,
-    AVR-14, so SDX-10's drop is pinned by the unit tests); and a facet the
-    answer names but leaves empty keeps its title over an empty body, so the
-    ``owner`` and service-type columns (the m4i types name no service type)
-    stand titled with no rows rather than vanishing. 7.63 adds the alias rows (SDX-12..14, VSR-11):
+    AVR-14, so SDX-10's drop is pinned by the unit tests). 7.63 adds the alias rows (SDX-12..14, VSR-11):
     two datasets and one data domain carry an alias and one dataset carries
     none, so the type menu lists its type rows, then one qualified row per pair
     — an alias is author text and the type's display name translates (SDX-13) —
     with the type row's count including the aliased entities, the way a folder's
     counts its subfolders (SDX-12); and ticking an alias row answers exactly
-    that type's entities of that alias (SDX-14). The door matches whole words
+    that type's entities of that alias (SDX-14). A Source tick narrows across
+    sections: Business answers the one data domain (RFS-06). The door matches whole words
     (AVR-04), so the query names this run's seeds and matches those alone.
     Namespaced and cleaned by guid (DD-223's rule on the shared store).
     """
@@ -934,24 +949,23 @@ def test__facet_sidebar_filters_by_type(authenticated: Page, root_url: str, user
     try:
         authenticated.goto(urljoin(root_url, f"/en-US/search/results?query={quote(query)}"))
 
-        # One answer feeds the list and the sidebar: four rows, and a menu per
-        # facet the answer names — type, state, owner, service type. The owner
-        # and service-type facets are empty yet keep their titles (SDX-11), so
-        # the column stands at four menus (SDX-02/03 as narrowed by SDX-11).
+        # One answer feeds the list and the sidebar: four rows, Source then Type;
+        # no seed relates to anything, so no relation section shows (RFS-01, RFS-08).
         expect(authenticated.locator(".result-row")).to_have_count(4)
         facets = authenticated.locator(".column.is-one-third aurelius-atlas-ui-facet-list")
-        expect(facets).to_have_count(4)
-        expect(facets.locator(".menu-label")).to_have_text(["Type", "State", "Owner", "Service Type"])
+        expect(facets).to_have_count(2)
+        expect(facets.locator(".menu-label")).to_have_text(["Source", "Type"])
+        # The datasets are technical, the data domain business (RFS-03, LAS-03).
+        expect(facets.nth(0).locator(".menu-list li .label-text")).to_have_text(["Technical (3)", "Business (1)"])
 
         # The type facet lists only the icon-map metamodel types with their
         # counts (Dataset 3, Data Domain 1, most first), then one row per type
         # and alias pair (SDX-12): the alias as stored, qualified by the type's
         # display name (SDX-13). The dataset with no alias counts in no alias
         # row, yet rides its type row's count — which includes the aliased
-        # entities, folder-over-subfolder (SDX-12). All four ride the state
-        # roll (ACTIVE 4, SDX-05, read-only). The display names ride the
+        # entities, folder-over-subfolder (SDX-12). The display names ride the
         # dictionary (SDX-08).
-        expect(facets.nth(0).locator(".menu-list li .label-text")).to_have_text(
+        expect(facets.nth(1).locator(".menu-list li .label-text")).to_have_text(
             [
                 "Dataset (3)",
                 "Data Domain (1)",
@@ -960,16 +974,9 @@ def test__facet_sidebar_filters_by_type(authenticated: Page, root_url: str, user
                 f"SubjectArea{run} (Data Domain) (1)",
             ]
         )
-        # Only the type menu is selectable (DD-426); the state, owner and
-        # service-type menus answer read-only rows.
-        expect(facets.nth(0).locator("input[type=checkbox]")).to_have_count(5)
-        for menu in (facets.nth(1), facets.nth(2), facets.nth(3)):
-            expect(menu.locator("input[type=checkbox]")).to_have_count(0)
-        expect(facets.nth(1).locator(".menu-list li").first).to_have_text("ACTIVE (4)")
-        # The owner and service-type facets the answer named empty keep their
-        # titles over an empty body (SDX-11): titled menus with no rows.
-        expect(facets.nth(2).locator(".menu-list li")).to_have_count(0)
-        expect(facets.nth(3).locator(".menu-list li")).to_have_count(0)
+        # Every row of every section is a checkbox (RFS-05).
+        expect(facets.nth(0).locator("input[type=checkbox]")).to_have_count(2)
+        expect(facets.nth(1).locator("input[type=checkbox]")).to_have_count(5)
 
         # Ticking the dataset type re-POSTs narrowed to it: the list drops to
         # its three, and the seen-set keeps Data Domain visible with its last
@@ -979,7 +986,7 @@ def test__facet_sidebar_filters_by_type(authenticated: Page, root_url: str, user
         dataset_box.check()
         expect(authenticated.locator(".result-row")).to_have_count(3)
         expect(dataset_box).to_be_checked()
-        expect(facets.nth(0).locator("input[type=checkbox]")).to_have_count(5)
+        expect(facets.nth(1).locator("input[type=checkbox]")).to_have_count(5)
 
         # Unticking broadens the list back to all four (SDX-04).
         dataset_box.uncheck()
@@ -998,6 +1005,8 @@ def test__facet_sidebar_filters_by_type(authenticated: Page, root_url: str, user
         alias_box.uncheck()
         expect(authenticated.locator(".result-row")).to_have_count(4)
 
+        _source_tick_narrows(authenticated, domains[0])
+
         # A hero submit clears the ticks with the selection (SDX-06, DD-425) —
         # the list goes back to the broad four.
         dataset_box.check()
@@ -1008,15 +1017,14 @@ def test__facet_sidebar_filters_by_type(authenticated: Page, root_url: str, user
         expect(dataset_box).not_to_be_checked()
         expect(authenticated.locator(".result-row")).to_have_count(4)
 
-        # SDX-08 and SDX-13: the same sidebar in Dutch. The four titles ride
-        # the bridge (nl-NL: Type, Status, Eigenaar, Servicetype) and so does
-        # the type half of each qualified label (Data Domein); the alias itself
-        # is author text and never translates, in either locale (MMS-09).
+        # SDX-08, SDX-13 and RFS-03: the same sidebar in Dutch. The titles ride
+        # the bridge (nl-NL: Bron, Type), so do the source values (Technisch,
+        # Zakelijk) and the type half of each qualified label (Data Domein); the
+        # alias itself is author text and never translates, in either locale (MMS-09).
         authenticated.goto(urljoin(root_url, f"/nl-NL/search/results?query={quote(query)}"))
-        expect(authenticated.locator(".column.is-one-third .menu-label")).to_have_text(
-            ["Type", "Status", "Eigenaar", "Servicetype"]
-        )
-        expect(facets.nth(0).locator(".menu-list li .label-text")).to_have_text(
+        expect(authenticated.locator(".column.is-one-third .menu-label")).to_have_text(["Bron", "Type"])
+        expect(facets.nth(0).locator(".menu-list li .label-text")).to_have_text(["Technisch (3)", "Zakelijk (1)"])
+        expect(facets.nth(1).locator(".menu-list li .label-text")).to_have_text(
             [
                 "Dataset (3)",
                 "Data Domein (1)",

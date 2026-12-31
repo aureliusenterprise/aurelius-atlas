@@ -25,20 +25,48 @@ const TYPE_FACET = "typeName";
 /** The door's alias-facet key (VSR-11): its pair rows render beside the type rows, never as their own menu. */
 const ALIAS_FACET = "typeAlias";
 
+/** The door's source facet (RLF-01): `Technical` or `Business`, the first section (RFS-01). */
+const SOURCE_FACET = "sourceType";
+
 /**
- * The facet titles (SDX-08, DD-427, DD-603): the door's facet names carry the
- * four labels the wire's `__`-prefixed keys wore — the `$localize` ids are
- * unchanged, so no dictionary key moves. An unknown facet key renders raw,
- * the legacy's missing-key answer.
+ * The door's relation facets (RLF-02) in the sidebar's order (RFS-01): each row
+ * is one related entity, its value the GUID a tick filters by and its label the
+ * name the door answered (RFS-04, DD-1091).
+ */
+const RELATION_FACETS = [
+    "related.dataDomain",
+    "related.dataEntity",
+    "related.dataset",
+    "related.system",
+    "related.collection",
+    "related.person",
+] as const;
+
+/** The sections whose rows the store keeps by value, beside the type menu (RFS-07, DD-1095). */
+const KEPT_FACETS: readonly string[] = [SOURCE_FACET, ...RELATION_FACETS];
+
+/**
+ * The section titles (SDX-08, RFS-01): the type title keeps its id; the source
+ * and relation titles are new (DD-128). An unknown key renders raw.
  */
 const FACET_TITLES: Record<string, string> = {
+    [SOURCE_FACET]: $localize`:@@search.components.filter.source:Source`,
     [TYPE_FACET]: $localize`:@@search.components.filter.type:Type`,
-    status: $localize`:@@search.components.filter.state:State`,
-    owner: $localize`:@@search.components.filter.owner:Owner`,
-    serviceType: $localize`:@@search.components.filter.serviceType:Service Type`,
+    "related.dataDomain": $localize`:@@search.components.filter.dataDomain:Data Domain`,
+    "related.dataEntity": $localize`:@@search.components.filter.dataEntity:Data Entity`,
+    "related.dataset": $localize`:@@search.components.filter.dataset:Dataset`,
+    "related.system": $localize`:@@search.components.filter.system:System`,
+    "related.collection": $localize`:@@search.components.filter.collection:Collection`,
+    "related.person": $localize`:@@search.components.filter.people:People`,
 };
 
-/** The type facet's asked size (VSR-06): DD-093's facet counted 100 values. */
+/** The source values' labels (RFS-03); a value the map does not name renders as answered. */
+const SOURCE_LABELS: Record<string, string> = {
+    Technical: $localize`:@@search.components.filter.sourceTechnical:Technical`,
+    Business: $localize`:@@search.components.filter.sourceBusiness:Business`,
+};
+
+/** Every section's asked size (VSR-06, RFS-02): DD-093's facet, and the legacy facets, counted 100 values. */
 const TYPE_FACET_SIZE = 100;
 
 /** The most entities a search by meaning answers (DD-441, DD-479). */
@@ -47,16 +75,23 @@ const MAX_NEAREST = 1000;
 /** The server's code for a server without search by meaning (SBM-06, ASV-09). */
 const EMBEDDING_OFF = "AURELIUS-404-00-001";
 
-/** One sidebar facet as the results screen renders it (SDX-03). */
+/** One sidebar facet as the results screen renders it (SDX-03, RFS-01). */
 export type FacetView = {
-    /** The door's facet key (`typeName`, `status`, `owner`, `serviceType`). */
+    /** The door's facet key (`sourceType`, `typeName`, or a `related.` name). */
     readonly key: string;
     /** The localised menu title (SDX-08). */
     readonly title: string;
-    /** The value rows, in display order (SDX-04/05). */
+    /** The value rows, in display order (SDX-04, RFS-03, RFS-04). */
     readonly items: FacetItem[];
-    /** Whether the rows are checkboxes — only the type facet is (DD-426). */
+    /** Whether the rows are checkboxes: every section's are (RFS-05). */
     readonly selectable: boolean;
+};
+
+/** A source or relation row with its last-seen count (RFS-07): the value a tick filters by, the label shown. */
+type KeptRow = {
+    readonly value: string;
+    readonly label: string;
+    readonly count: number;
 };
 
 /** A type facet value with its last-seen count (SDX-07's seen row). */
@@ -101,13 +136,13 @@ function sameAlias(
  *
  * The query opens the view family's search door (VSR-03, ADR 064, POST
  * `/aurelius/v1/search`) with pages of ten (the legacy page size, SRH-04):
- * one body carries the query, the mode, the filters and the four sidebar
- * facets, and one answer carries the page of cards and every facet's counts
+ * one body carries the query, the mode, the filters and the sidebar's
+ * facets (RFS-02), and one answer carries the page of cards and every facet's counts
  * (AVR-08) — there is no second request for the sidebar, and no second
  * endpoint for a search by meaning: the stored mode names the body's `mode`
  * key (SBX-02, ASV-01, DD-602). `run` is the hero's
  * submit, `explore` the browse cards' buttons, `nextPage` the
- * infinite-scroll container's, `toggleType` the sidebar's checkbox. A
+ * infinite-scroll container's, `toggle` the sidebar's checkboxes. A
  * selected type filters entities of that type and of its sub types: the
  * door's `filters` hold an `any` of the names under `typeName` and under
  * `superTypeNames` (VSR-04, DD-600) — the documents carry the whole super
@@ -155,10 +190,11 @@ export class SearchStore {
     /** The ticked alias pairs (SDX-14), each filtering its own type and alias. */
     private readonly aliasSelection = signal<readonly AliasPair[]>([]);
 
-    /** The door's non-type facets of the last answer, in answer order. An empty
-     * one rides as its key alone — the sidebar shows its title over an empty
-     * body rather than drop it (SDX-11, DD-954). */
-    private readonly otherFacets = signal<readonly { key: string; entries: readonly FacetEntry[] }[]>([]);
+    /** The source and relation sections' seen rows (RFS-07, DD-1095), by section, reset when the query changes. */
+    private readonly keptRows = signal<Readonly<Record<string, readonly KeptRow[]>>>({});
+
+    /** The source and relation ticks (RFS-06, RFS-09), by section: the values each section filters by. */
+    private readonly picks = signal<Readonly<Record<string, readonly string[]>>>({});
 
     /** The keys every facet the last answer named, empty ones included (SDX-11). */
     private readonly facetKeys = signal<readonly string[]>([]);
@@ -220,9 +256,15 @@ export class SearchStore {
      */
     readonly facets = computed<FacetView[]>(() => {
         const views: FacetView[] = [];
+        const keys = this.facetKeys();
+        const source = this.keptView(SOURCE_FACET, (value) => SOURCE_LABELS[value] ?? value);
+        // Source keeps SDX-11's empty body once the answer named it (RFS-08).
+        if (source.items.length > 0 || keys.includes(SOURCE_FACET)) {
+            views.push(source);
+        }
         const rows = this.typeRows();
         const aliases = this.aliasRows();
-        const typeAsked = this.facetKeys().includes(TYPE_FACET);
+        const typeAsked = keys.includes(TYPE_FACET);
         // The alias rows ride the type menu (SDX-12), so an answer carrying an alias facet
         // without a type facet still shows them (SDX-11's title rule does not hide them).
         if (rows.length > 0 || typeAsked || aliases.length > 0) {
@@ -254,17 +296,12 @@ export class SearchStore {
                 ],
             });
         }
-        for (const facet of this.otherFacets()) {
-            views.push({
-                key: facet.key,
-                title: FACET_TITLES[facet.key] ?? facet.key,
-                selectable: false,
-                items: facet.entries.map((entry) => ({
-                    value: `${entry.value}`,
-                    label: `${entry.value}`,
-                    count: entry.count,
-                })),
-            });
+        // A relation section shows only with rows (RFS-08): the legacy dropped an empty facet.
+        for (const key of RELATION_FACETS) {
+            const view = this.keptView(key, undefined);
+            if (view.items.length > 0) {
+                views.push(view);
+            }
         }
         return views;
     });
@@ -317,6 +354,7 @@ export class SearchStore {
         this.queryText.set(query ?? "");
         this.typeSelection.set([]);
         this.aliasSelection.set([]);
+        this.picks.set({});
         this.restart(true);
     }
 
@@ -351,6 +389,7 @@ export class SearchStore {
         this.queryText.set("");
         this.typeSelection.set([typeName]);
         this.aliasSelection.set([]);
+        this.picks.set({});
         this.restart(true);
     }
 
@@ -380,6 +419,27 @@ export class SearchStore {
             const left = pairs.filter((pair) => pair !== current);
             this.aliasSelection.set(checked ? [...left, wanted] : left);
         }
+        this.restart(false);
+    }
+
+    /**
+     * A checkbox of any section (RFS-05, RFS-06): the type menu's rows go to
+     * {@link toggleType}; a source or relation row joins or leaves its section's
+     * ticks, and the search restarts at page one with the seen rows kept (RFS-07).
+     * @param key the section's door name
+     * @param value the row's value: a source value, a related entity's GUID, a type name or an alias
+     * @param checked the checkbox's new state
+     * @param aliasOfType the type an alias row belongs to, absent elsewhere
+     * @param guid an alias row's vocabulary GUID, absent elsewhere
+     */
+    toggle(key: string, value: string, checked: boolean, aliasOfType?: string, guid?: string): void {
+        if (!KEPT_FACETS.includes(key)) {
+            this.toggleType(value, checked, aliasOfType, guid);
+            return;
+        }
+        const ticked = this.picks()[key] ?? [];
+        const left = ticked.filter((picked) => picked !== value);
+        this.picks.update((picks) => ({ ...picks, [key]: checked ? [...left, value] : left }));
         this.restart(false);
     }
 
@@ -422,7 +482,7 @@ export class SearchStore {
         if (resetFacets) {
             this.typeRows.set([]);
             this.aliasRows.set([]);
-            this.otherFacets.set([]);
+            this.keptRows.set({});
             this.facetKeys.set([]);
         }
         this.load();
@@ -459,17 +519,29 @@ export class SearchStore {
                 ],
             });
         }
+        // One leg per section with a tick (RFS-06, DD-1094): a section's list widens, the legs narrow.
+        const sections: ViewSearchFilters[] = legs.length > 0 ? [{ any: legs }] : [];
+        for (const key of KEPT_FACETS) {
+            const ticked = this.picks()[key] ?? [];
+            if (ticked.length > 0) {
+                sections.push({ [key]: [...ticked] });
+            }
+        }
+        const facets: Record<string, { size: number }> = {};
+        for (const key of [SOURCE_FACET, TYPE_FACET, ALIAS_FACET, ...RELATION_FACETS]) {
+            facets[key] = { size: TYPE_FACET_SIZE };
+        }
+        let filters: ViewSearchFilters | undefined;
+        if (sections.length === 1) {
+            filters = sections[0];
+        } else if (sections.length > 1) {
+            filters = { all: sections };
+        }
         return {
             query: this.queryText(),
             mode: this.doorMode(),
-            ...(legs.length > 0 ? { filters: { any: legs } } : {}),
-            facets: {
-                typeName: { size: TYPE_FACET_SIZE },
-                typeAlias: { size: TYPE_FACET_SIZE },
-                status: {},
-                owner: {},
-                serviceType: {},
-            },
+            ...(filters === undefined ? {} : { filters }),
+            facets,
             limit: SearchStore.PAGE_SIZE,
             offset: this.offset,
         };
@@ -583,12 +655,54 @@ export class SearchStore {
         const keptAliases = previousAliases.filter((row) => !freshRows.some((fresh) => sameAlias(fresh, row)));
         this.aliasRows.set([...freshRows, ...keptAliases]);
         this.facetKeys.set(Object.keys(facets));
-        this.otherFacets.set(
-            Object.entries(facets)
-                .filter(([key]) => key !== TYPE_FACET && key !== ALIAS_FACET)
-                .map(([key, entries]) => ({ key, entries })),
-        );
+        const sections: Record<string, readonly KeptRow[]> = { ...this.keptRows() };
+        for (const key of KEPT_FACETS) {
+            sections[key] = mergeKept(sections[key] ?? [], facets[key] ?? [], key !== SOURCE_FACET);
+        }
+        this.keptRows.set(sections);
     }
+
+    /**
+     * A source or relation section as the screen renders it (RFS-03, RFS-04): its
+     * seen rows, ticked where the section's ticks name them.
+     * @param key the section's door name
+     * @param label the row label from its value, absent for a relation, whose label is the answered name
+     */
+    private keptView(key: string, label: ((value: string) => string) | undefined): FacetView {
+        const ticked = this.picks()[key] ?? [];
+        return {
+            key,
+            title: FACET_TITLES[key] ?? key,
+            selectable: true,
+            items: (this.keptRows()[key] ?? []).map((row) => ({
+                value: row.value,
+                label: label === undefined ? row.label : label(row.value),
+                count: row.count,
+                checked: ticked.includes(row.value),
+            })),
+        };
+    }
+}
+
+/**
+ * One section's seen rows after an answer (RFS-07, DD-1095): the answer's rows
+ * first, in answer order, then the rows the narrowed answer no longer carries
+ * with their last counts. A relation row is keyed by its GUID and labelled with
+ * its name (RFS-04); a source row by its value.
+ * @param seen the rows shown so far for the current query
+ * @param entries the answer's entries of the section
+ * @param byGuid whether the section's rows are related entities
+ */
+function mergeKept(seen: readonly KeptRow[], entries: readonly FacetEntry[], byGuid: boolean): KeptRow[] {
+    const fresh = entries
+        .filter((entry) => !byGuid || typeof entry.guid === "string")
+        .map((entry) => ({
+            value: byGuid ? `${entry.guid}` : `${entry.value}`,
+            label: `${entry.value}`,
+            count: entry.count,
+        }));
+    const values = new Set(fresh.map((row) => row.value));
+    return [...fresh, ...seen.filter((row) => !values.has(row.value))];
 }
 
 /**
