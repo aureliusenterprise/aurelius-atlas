@@ -132,6 +132,26 @@ async def test__the_search_door_answers_cards_facets_and_a_total(seeded: httpx.A
     ]
 
 
+@pytest.mark.covers(f"{S}.search", rules=["RLF-01", "RLF-02", "RLF-04", "RLF-07"])
+async def test__the_search_door_takes_the_source_and_relation_names(seeded: httpx.AsyncClient) -> None:
+    """The route accepts ``sourceType`` and the ``related.`` names as facets and filters (RLF-01, RLF-02).
+
+    The seeded entities have no document yet, so they list no relation and count in no entry; a relation
+    filter of a GUID no entity lists matches nothing (RLF-04), and the type facet answers as before (RLF-07).
+    """
+    names = ["sourceType", "related.dataEntity", "related.system", "typeName"]
+    answer = await seeded.post(SEARCH, json={"facets": names})
+    assert answer.status_code == 200, answer.text
+    facets = answer.json()["facets"]
+    assert list(facets) == names
+    assert facets["related.dataEntity"] == facets["related.system"] == facets["sourceType"] == []
+    assert facets["typeName"] == [{"value": "m4i_s_database", "count": 1}, {"value": "m4i_s_table", "count": 1}]
+
+    narrowed = await seeded.post(SEARCH, json={"filters": {"related.system": NIL}})
+    assert narrowed.status_code == 200
+    assert narrowed.json()["total"] == 0
+
+
 @pytest.mark.covers(f"{S}.search", f"{R}.read", rules=["TGA-04"])
 async def test__the_view_doors_resolve_a_vocabulary_guid(
     seeded: httpx.AsyncClient,

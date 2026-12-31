@@ -23,7 +23,7 @@ from aurelius_atlas_typesystem.registry import TypeRegistry
 
 from aurelius_atlas_core import es_clauses
 from aurelius_atlas_core.app_search_answer import plain
-from aurelius_atlas_core.app_search_document import APP_SEARCH_FIELD, QUALITY_TOTALS_FIELD
+from aurelius_atlas_core.app_search_document import APP_SEARCH_FIELD, QUALITY_TOTALS_FIELD, RELATION_FIELDS
 from aurelius_atlas_core.app_search_query import Facet, Search, parse_sort, query_body, text_match
 from aurelius_atlas_core.app_search_schema import (
     MAX_FACET_SIZE,
@@ -138,6 +138,20 @@ PAIR_PAGE = 100
 PAIR_PAGES = 5
 """The pair count's pages: 100 pairs a page, at most five pages (VSR-13)."""
 
+SOURCE_TYPE = "sourceType"
+"""The door's name for the document's source type, ``Technical`` or ``Business`` (RLF-01, LAS-03)."""
+
+RELATIONS = {
+    "related.dataDomain": RELATION_FIELDS["m4i_data_domain"],
+    "related.dataEntity": RELATION_FIELDS["m4i_data_entity"],
+    "related.dataset": RELATION_FIELDS["m4i_dataset"],
+    "related.system": RELATION_FIELDS["m4i_system"],
+    "related.collection": RELATION_FIELDS["m4i_collection"],
+    "related.person": RELATION_FIELDS["m4i_person"],
+}
+"""The door's relation names and the document's relation field each reads, its GUIDs in ``<field>guid`` (RLF-02,
+DD-1090). A facet counts the GUIDs and names each from the documents (RLF-03); a filter takes GUIDs (RLF-04)."""
+
 
 @dataclass
 class DoorRequest:
@@ -212,7 +226,10 @@ def door_fields(registry: TypeRegistry, type_name: str | None = None) -> dict[st
         "governed": EngineField(Kind.BOOL, path="governed", missing=False),
         "stale": EngineField(Kind.BOOL, path=f"{APP_SEARCH_FIELD}.stale", missing=False),
         "hasParent": EngineField(Kind.BOOL, path=f"{APP_SEARCH_FIELD}.hasparent", missing=False),
+        SOURCE_TYPE: EngineField(Kind.TEXT, path=f"{APP_SEARCH_FIELD}.sourcetype"),
     }
+    for name, relation in RELATIONS.items():
+        fields[name] = EngineField(Kind.TEXT, path=f"{APP_SEARCH_FIELD}.{relation}guid")
     for name in _NAME_ATTRIBUTES:
         if type_name is None:
             fields[name] = EngineField(Kind.TEXT, paths=paths[name])
@@ -472,7 +489,9 @@ class ViewSearchEngine:
             query="" if request.mode == "semantic" else request.query,
             # The pure semantic mode matches no words, as in 11.4 (DD-441); the text still had to carry them (ASV-06).
             filters=request.filters,
-            facets={name: [facet] for name, facet in request.facets.items() if name != TYPE_ALIAS},
+            facets={
+                name: [facet] for name, facet in request.facets.items() if name != TYPE_ALIAS and name not in RELATIONS
+            },
             sort=request.sort,
             size=request.limit,
             start=request.offset,
@@ -485,12 +504,19 @@ class ViewSearchEngine:
             else VectorQuery(tuple(vector), request.offset + request.limit, 1.0),
         )
         asked = _asked(search, request)
+        for name, facet in request.facets.items():
+            if name in RELATIONS:
+                asked["aggs"][_related(name)] = _relation_agg(name, facet.size)
         if request.mode == "hybrid" and vector is not None:
             asked["query"] = await self._hybrid_query(search, vector, ranking or DEFAULT_FACTORS)
         response = await self._documents.search_app_search(**asked)
         hits = response["hits"]
         aggregations = response.get("aggregations") or {}
-        facets = _answered_facets(request.facets, aggregations)
+        facets = _answered_facets({n: f for n, f in request.facets.items() if n not in RELATIONS}, aggregations)
+        for name, facet in request.facets.items():
+            if name in RELATIONS:
+                facets[name] = _relation_rows(name, aggregations.get(_related(name), {}), facet.size)
+        facets = {name: facets[name] for name in request.facets if name in facets}
         if SERVICE_TYPE in request.facets:
             feed = aggregations.get(_FEED, aggregations.get("typeName#0", {})).get("buckets", [])
             facets[SERVICE_TYPE] = _service_types(self._registry, feed)[: request.facets[SERVICE_TYPE].size]
@@ -645,6 +671,56 @@ no asked facet is a wide enough type count (DD-599)."""
 _PAIRS = "$typeAliases#0"
 """The door's private pair count feeding ``typeAlias``: a ``composite`` over type and alias, asked only when
 that facet is (VSR-11)."""
+
+
+def _related(name: str) -> str:
+    """The aggregation name of a relation facet: the door's private name, never a field's (RLF-03)."""
+    return f"$related:{name}#0"
+
+
+def _relation_agg(name: str, size: int) -> dict[str, Any]:
+    """A relation facet's count: the GUIDs, with one document per GUID to read the name from (RLF-03, DD-1091)."""
+    relation = RELATIONS[name]
+    lists = [f"{APP_SEARCH_FIELD}.{relation}", f"{APP_SEARCH_FIELD}.{relation}guid"]
+    return {
+        **es_clauses.terms_agg(f"{APP_SEARCH_FIELD}.{relation}guid", size),
+        "aggs": {"named": {"top_hits": {"size": 1, "_source": lists}}},
+    }
+
+
+def _relation_rows(name: str, counts: Mapping[str, Any], size: int) -> list[dict[str, Any]]:
+    """A relation facet's ``{value, count, guid}`` entries, by count down, then name, then GUID (RLF-03, DD-1091).
+
+    The relation's name and GUID lists of a document are parallel, in stored order (AVS-02), so a GUID's name is
+    the name at its position in the bucket's document; a GUID the lists do not pair, or pair with no name, answers
+    its GUID as the name.
+    """
+    relation = RELATIONS[name]
+    rows: list[dict[str, Any]] = []
+    for bucket in counts.get("buckets", []):
+        guid = str(bucket["key"])
+        if not guid:
+            continue
+        hits = ((bucket.get("named") or {}).get("hits") or {}).get("hits") or []
+        document = (hits[0].get("_source") or {}).get(APP_SEARCH_FIELD, {}) if hits else {}
+        names = _listed(document.get(relation))
+        guids = _listed(document.get(f"{relation}guid"))
+        position = guids.index(guid) if guid in guids else -1
+        named = names[position] if 0 <= position < len(names) else None
+        value = named or guid
+        rows.append({"value": value, "count": int(bucket["doc_count"]), "guid": guid})
+    rows.sort(key=lambda row: (-row["count"], row["value"], row["guid"]))
+    return rows[:size]
+
+
+def _listed(value: object) -> list[str | None]:
+    """A stored list field: a lone value becomes a list of one, a missing one an empty list; a ``None`` entry, a
+    relation without a name, stays ``None``.
+    """  # noqa: D205 - one sentence
+    if value is None:
+        return []
+    items = value if isinstance(value, list) else [value]
+    return [None if item is None else str(item) for item in items]
 
 
 def _applicable_types(registry: TypeRegistry | None, type_name: str) -> set[str]:

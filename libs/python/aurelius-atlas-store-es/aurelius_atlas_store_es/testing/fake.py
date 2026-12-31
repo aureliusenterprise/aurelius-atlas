@@ -761,14 +761,23 @@ def _text_score(source: dict[str, Any], options: dict[str, Any]) -> float:
 
 
 def _aggregations(sources: list[dict[str, Any]], aggs: dict[str, Any]) -> dict[str, Any]:
-    """The ``terms`` and ``composite`` aggregations of the matched sources."""
-    return {
-        name: _composite(sources, spec["composite"]) if "composite" in spec else _terms(sources, spec["terms"])
-        for name, spec in aggs.items()
-    }
+    """The ``terms``, ``composite`` and ``top_hits`` aggregations of the matched sources; a ``terms`` aggregation's
+    own ``aggs`` run over each bucket's sources.
+    """  # noqa: D205 - one sentence
+    answered: dict[str, Any] = {}
+    for name, spec in aggs.items():
+        if "composite" in spec:
+            answered[name] = _composite(sources, spec["composite"])
+        elif "top_hits" in spec:
+            answered[name] = {
+                "hits": {"hits": [{"_source": source} for source in sources[: spec["top_hits"].get("size", 3)]]}
+            }
+        else:
+            answered[name] = _terms(sources, spec["terms"], spec.get("aggs"))
+    return answered
 
 
-def _terms(sources: list[dict[str, Any]], options: dict[str, Any]) -> dict[str, Any]:
+def _terms(sources: list[dict[str, Any]], options: dict[str, Any], sub: dict[str, Any] | None = None) -> dict[str, Any]:
     """A ``terms`` aggregation, by count then key, or as ``order`` says (``_count`` or ``_key``, ``asc`` or
     ``desc``, one or a list): a ``.text`` sub-field's lowercased words, else the values, ``missing`` for a source
     without one; ``include`` a regular expression the whole term matches.
@@ -778,7 +787,14 @@ def _terms(sources: list[dict[str, Any]], options: dict[str, Any]) -> dict[str, 
     include = re.compile(options["include"]) if "include" in options else None
     ordered = _order_terms(list(_term_counts(sources, options, text=text, include=include).items()), options)
     ordered = ordered[: options.get("size", 10)]
-    return {"buckets": [{"key": key, "doc_count": count} for key, count in ordered]}
+    buckets: list[dict[str, Any]] = []
+    for key, count in ordered:
+        bucket: dict[str, Any] = {"key": key, "doc_count": count}
+        if sub:
+            members = [s for s in sources if key in _document_terms(s, field, text=text, options=options)]
+            bucket |= _aggregations(members, sub)
+        buckets.append(bucket)
+    return {"buckets": buckets}
 
 
 def _term_counts(

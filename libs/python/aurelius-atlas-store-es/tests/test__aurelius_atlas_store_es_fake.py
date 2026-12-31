@@ -571,3 +571,38 @@ async def test__constant_and_function_scores_weigh_boost_and_cut_by_min_score() 
     # entity: (0.5 * 2 + 1) * 3; field: the words only, no function matches; rule: weight 0, left out
     assert [(hit["_id"], hit["_score"]) for hit in answer["hits"]["hits"]] == [("entity", 6.0), ("field", 1.0)]
     assert [(hit["_id"], hit["_score"]) for hit in constant["hits"]["hits"]] == [("other", 4.0)]
+
+
+@pytest.mark.covers("aurelius_atlas_store_es.testing.fake.FakeClient.search", rules=["QRY-02"])
+async def test__a_terms_bucket_runs_its_own_aggregations_over_its_documents() -> None:
+    """A ``terms`` aggregation's ``aggs`` run per bucket over the documents holding its key; ``top_hits`` answers
+    the first ``size`` of them, three by default (16.10a, DD-1091).
+    """  # noqa: D205 - one sentence
+    fake = FakeClient()
+    documents = {
+        "f-1": {"system": ["s-1"], "kind": "a"},
+        "f-2": {"system": ["s-1", "s-2"], "kind": "b"},
+        "f-3": {"system": ["s-2"], "kind": "b"},
+    }
+    for document_id, document in documents.items():
+        await fake.index(index="docs", id=document_id, document=document)
+    await fake.indices.refresh(index="docs")
+
+    answer = await fake.search(
+        index="docs",
+        size=0,
+        aggs={
+            "systems": {
+                "terms": {"field": "system"},
+                "aggs": {"first": {"top_hits": {"size": 1}}, "kinds": {"terms": {"field": "kind"}}},
+            },
+            "all": {"top_hits": {}},
+        },
+    )
+
+    buckets = answer["aggregations"]["systems"]["buckets"]
+    assert [(bucket["key"], bucket["doc_count"]) for bucket in buckets] == [("s-1", 2), ("s-2", 2)]
+    assert len(buckets[0]["first"]["hits"]["hits"]) == 1
+    assert buckets[0]["first"]["hits"]["hits"][0]["_source"]["system"][0] == "s-1"
+    assert [kind["key"] for kind in buckets[1]["kinds"]["buckets"]] == ["b"]
+    assert len(answer["aggregations"]["all"]["hits"]["hits"]) == 3
