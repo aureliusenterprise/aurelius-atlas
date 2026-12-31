@@ -305,9 +305,9 @@ Sample `sample_data`, any signed-in identity. Tenancy on for the tenant section.
 
 !!! QUESTION "Does a hosted demo return?"
 
-    The legacy docs and the product page send readers to a hosted demo. This repository offers the
-    standalone stack. Either the guide points only at the stack, or someone runs a demo the guide
-    can name. This decision changes `quick-start.md`.
+    Decided 2026-12-31: the demo stays at `google.aurelius-atlas.com/demo/atlas/`, and the guide's index
+    and FAQ name it. The walkthroughs keep using the standalone stack, because their data and identities
+    must be repeatable.
 
 !!! QUESTION "Who retires the legacy site?"
 
@@ -320,6 +320,23 @@ Sample `sample_data`, any signed-in identity. Tenancy on for the tenant section.
 
     The webapp ships `en-US` and `nl-NL`. The documentation ships in English. State that in the
     guide's index, so a Dutch reader does not expect a translated guide.
+
+## Legacy gap pass
+
+A second pass compared the legacy site with this documentation page by page, after the three pull requests
+above. It added what still had no home:
+
+- the legacy Architecture page's overview: [Components & Interfaces](../architecture/platform/components-and-interfaces.md)
+  now describes the running system and what replaced each legacy part;
+- the legacy Integrations page: [Integrate with Aurelius Atlas](../user-guide/integrate.md);
+- the legacy social-login note: a section on other providers in
+  [Sign In to a Tenant with Entra ID](../user-guide/tenant-sign-in-entra-id.md#other-company-sign-ins);
+- the legacy FAQ: [FAQ](../user-guide/faq.md);
+- the legacy Support page: a Support section in the [guide's index](../user-guide/index.md#support).
+
+Two items are left open. The legacy Onboarding Data Sources page (the m4i model and the scanners, as a reader's
+task) is parked. New screenshots of the newer screens (the admin menu, search by meaning, the rule editor) are
+to be captured from the Azure install.
 
 ## Gaps to name, not paper over
 

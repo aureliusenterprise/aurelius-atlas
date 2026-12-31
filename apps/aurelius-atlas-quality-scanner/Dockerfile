@@ -20,7 +20,7 @@ ARG VERSION=local
 
 LABEL org.opencontainers.image.authors="Aurelius Enterprise"
 LABEL org.opencontainers.image.description="The Aurelius Atlas quality scanner: one batch scan of the quality rules over configured extracts, the scores stored as catalogue entities."
-LABEL org.opencontainers.image.licenses=UNLICENSED
+LABEL org.opencontainers.image.licenses=Elastic-2.0
 LABEL org.opencontainers.image.source=https://github.com/aureliusenterprise/aurelius-atlas
 LABEL org.opencontainers.image.title="Aurelius Atlas quality scanner"
 LABEL org.opencontainers.image.version="${VERSION}"

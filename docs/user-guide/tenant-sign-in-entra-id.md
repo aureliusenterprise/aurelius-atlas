@@ -356,3 +356,23 @@ To stop the sign-in through Entra ID, Keycloak's administrator unlinks the provi
 acme → Identity providers** and deletes `acme-entra` under **Identity providers**. The people it made
 stay in the realm and in the organization, without a password: delete them or give them one. In Entra ID,
 delete the app registration.
+
+## Other company sign-ins
+
+The same brokering works for any company sign-in that speaks OpenID Connect or SAML, such as Okta, Google
+Workspace or AD FS. Only Entra ID is tested in this project; for another provider, the steps keep their shape:
+
+1. Register Aurelius at the provider, with Keycloak's broker endpoint for the new alias as the redirect URI:
+   `https://auth.azure.aurelius-atlas.com/realms/aurelius-atlas/broker/<alias>/endpoint`.
+2. Add the provider to the realm under **Identity providers**, as in
+   [Add the identity provider to the realm](#add-the-identity-provider-to-the-realm), choosing **OpenID Connect
+   v1.0** or **SAML v2.0**.
+3. Link it to the tenant's organization with the company's domain, as in
+   [Link the provider to the tenant's organization](#link-the-provider-to-the-tenants-organization).
+4. Map the provider's role or group claim to the tenant's groups with the provider's mappers. The claim's name
+   differs per provider; Entra ID's is `roles`.
+
+!!! WARNING "Social sign-ins are not company sign-ins"
+
+    Keycloak's built-in Google, GitHub and Facebook providers sign in any account of that service, not only
+    your company's people. Do not link them to a tenant's organization. Use the provider's company product instead, such as Google Workspace through OpenID Connect.

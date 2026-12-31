@@ -21,7 +21,7 @@ ARG VERSION=local
 
 LABEL org.opencontainers.image.authors="Aurelius Enterprise"
 LABEL org.opencontainers.image.description="The Aurelius Atlas relational database scanner: one batch reflection of one live database into the catalogue as a system, collections, datasets, fields, and processes."
-LABEL org.opencontainers.image.licenses=UNLICENSED
+LABEL org.opencontainers.image.licenses=Elastic-2.0
 LABEL org.opencontainers.image.source=https://github.com/aureliusenterprise/aurelius-atlas
 LABEL org.opencontainers.image.title="Aurelius Atlas relational database scanner"
 LABEL org.opencontainers.image.version="${VERSION}"

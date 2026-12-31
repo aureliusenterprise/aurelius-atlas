@@ -20,7 +20,7 @@ ARG VERSION=local
 
 LABEL org.opencontainers.image.authors="Aurelius Enterprise"
 LABEL org.opencontainers.image.description="The Aurelius Atlas MCP API: an agent-facing Model Context Protocol front door over the catalogue."
-LABEL org.opencontainers.image.licenses=UNLICENSED
+LABEL org.opencontainers.image.licenses=Elastic-2.0
 LABEL org.opencontainers.image.source=https://github.com/aureliusenterprise/aurelius-atlas
 LABEL org.opencontainers.image.title="Aurelius Atlas MCP"
 LABEL org.opencontainers.image.version="${VERSION}"
