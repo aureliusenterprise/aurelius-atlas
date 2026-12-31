@@ -1,6 +1,6 @@
 # 16.10a The search door counts and filters by source and by related entity
 
-- **Status:** proposed
+- **Status:** in progress
 - **Pull request:** pending
 - **Records:** DD-1090 to DD-1092. Relies on AVR-03, AVR-05, AVR-08, AVR-14, VSR-01, VSR-11 to VSR-13,
   AVS-02, LAS-03, LAS-05, HYB-06, ASV-04. The results sidebar that shows the new facets is 16.10b.
@@ -18,11 +18,10 @@ filter can narrow by them.
 
 ## Scope
 
-| Carrier                                                             | What lands                                                        |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `libs/python/aurelius-atlas-core` (`view_search.py`)                | The new door fields, their facets and their filters               |
-| `libs/angular/aurelius-atlas-data-access` (the search door's types) | The facet entry's optional `guid`, the new facet and filter names |
-| Tests in core and the server                                        | Each rule id below, and an Elasticsearch test of the facets       |
+| Carrier                                              | What lands                                                  |
+| ---------------------------------------------------- | ----------------------------------------------------------- |
+| `libs/python/aurelius-atlas-core` (`view_search.py`) | The new door fields, their facets and their filters         |
+| Tests in core and the server                         | Each rule id below, and an Elasticsearch test of the facets |
 
 | Not delivered                                      | Where                                                                    |
 | -------------------------------------------------- | ------------------------------------------------------------------------ |
@@ -42,7 +41,8 @@ filter can narrow by them.
 | RLF-06 | The door holds only the `m4i_` entities (AVR-14): a related entity of another type is never an entry, and a filter naming one matches nothing.                                                                                                                                                                                                                                                              |
 | RLF-07 | No other answer changes. `typeName`, `typeAlias`, `status`, `owner` and `serviceType` answer as before (VSR-01, VSR-11), the cards are unchanged (AVS-01, AVS-02), and no Apache Atlas or App Search answer changes (AVR-12).                                                                                                                                                                               |
 
-The facet entry's `guid` is new. Entries of every other facet answer as before, without it.
+The facet entry's `guid` is new for these facets; the alias entries already carry one (TGA-04), and the
+data-access library's `FacetEntry` already declares it. Entries of every other facet answer as before.
 
 ## Java origin
 
