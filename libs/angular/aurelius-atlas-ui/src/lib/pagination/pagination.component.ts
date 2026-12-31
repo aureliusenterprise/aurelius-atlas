@@ -1,6 +1,6 @@
 /// <reference types="@angular/localize" />
 import { CommonModule } from "@angular/common";
-import { ChangeDetectionStrategy, Component, computed, input, model } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, effect, input, model } from "@angular/core";
 
 import { nextInstanceId } from "../next-instance-id";
 
@@ -31,6 +31,15 @@ export class Pagination {
      * The total number of items across all pages.
      */
     readonly totalItems = input(0);
+
+    constructor() {
+        effect(() => {
+            const lastPageIndex = Math.max(0, this.totalPages() - 1);
+            if (this.pageIndex() > lastPageIndex) {
+                this.pageIndex.set(lastPageIndex);
+            }
+        });
+    }
 
     /**
      * The total number of pages based on the length of the items and the page size.

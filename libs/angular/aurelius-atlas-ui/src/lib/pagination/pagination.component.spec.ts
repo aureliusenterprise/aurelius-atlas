@@ -61,6 +61,30 @@ describe("Pagination", () => {
         expect(component.currentPageDisplay()).toBe(3);
     });
 
+    it("clamps pageIndex and emits the model update when totalItems shrinks", () => {
+        fixture.componentRef.setInput("totalItems", 30);
+        fixture.componentRef.setInput("pageSize", 10);
+        fixture.detectChanges();
+        component.goToPage(2);
+
+        const pageIndexUpdates: number[] = [];
+        component.pageIndex.subscribe((pageIndex) => pageIndexUpdates.push(pageIndex));
+
+        fixture.componentRef.setInput("totalItems", 15);
+        fixture.detectChanges();
+
+        expect(component.pageIndex()).toBe(1);
+        expect(component.currentPageDisplay()).toBe(2);
+        expect([component.rangeStart(), component.rangeEnd()]).toEqual([11, 15]);
+        expect(component.hasPreviousPage()).toBe(true);
+        expect(component.hasNextPage()).toBe(false);
+        expect(pageIndexUpdates.at(-1)).toBe(1);
+
+        const line = fixture.nativeElement.querySelector("p.aurelius-pagination-range");
+        expect(line.textContent.replace(/\s+/g, " ").trim()).toBe("Showing 11 to 15 of 15 results");
+        expect(fixture.nativeElement.querySelector("output").textContent.trim()).toBe("Page 2 of 2");
+    });
+
     it("updates hasPreviousPage and hasNextPage across boundaries", () => {
         fixture.componentRef.setInput("totalItems", 30);
         fixture.componentRef.setInput("pageSize", 10);

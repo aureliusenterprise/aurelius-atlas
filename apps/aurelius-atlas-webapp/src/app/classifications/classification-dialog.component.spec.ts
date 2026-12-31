@@ -62,11 +62,30 @@ describe("ClassificationDialog (CLD-06)", () => {
     });
 
     it("7.71: the footer has no Cancel button; the modal's X closes it", () => {
-        const { fixture, element } = render();
+        const { element } = render();
         const footerButtons = [...element.querySelectorAll<HTMLButtonElement>("[modal-footer] button")];
 
         expect(footerButtons.map((button) => button.textContent?.trim())).toEqual(["Save"]);
         expect(element.querySelector("dialog.aurelius-modal .modal-card-head .delete")).not.toBeNull();
+    });
+
+    it("WP-08: closing and reopening captures fresh inputs", () => {
+        const { fixture, element, type, field, drafts } = render({
+            initialNames: { "en-US": "Initial" },
+        });
+        type("classification-name-en-US", "Cancelled draft");
+        fixture.componentRef.setInput("active", false);
+        fixture.detectChanges();
+
+        expect(fixture.componentInstance.active()).toBe(false);
+        expect(drafts).toEqual([]);
+
+        fixture.componentRef.setInput("initialNames", { "en-US": "Fresh" });
+        fixture.componentRef.setInput("active", true);
+        fixture.detectChanges();
+
+        expect(field("classification-name-en-US")?.value).toBe("Fresh");
+        expect(element.querySelector(".is-danger")).toBeNull();
     });
 });
 

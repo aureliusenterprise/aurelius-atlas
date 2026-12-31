@@ -5,23 +5,17 @@ import {
     ElementRef,
     effect,
     inject,
+    input,
     Injector,
     signal,
     untracked,
     viewChild,
 } from "@angular/core";
-import { toSignal } from "@angular/core/rxjs-interop";
 import { disabled, FieldTree, form, required, SchemaPathTree } from "@angular/forms/signals";
-import { ActivatedRoute, Router } from "@angular/router";
-import { map, Subscription } from "rxjs";
+import { Router } from "@angular/router";
 
 import { Holdable, Modal } from "aurelius-atlas-ui";
-import {
-    QualityRuleService,
-    type EntityValidationResponse,
-    type GovernanceVerdict,
-    ValidateEntityService,
-} from "aurelius-atlas-data-access";
+import { type EntityValidationResponse, type GovernanceVerdict } from "aurelius-atlas-data-access";
 
 import { cardTypeAlias, isTypeAliasGuid, sameTypeAliasGuid } from "../shared/type-alias";
 import { TypeAliasesStore } from "../meta/type-aliases.store";
@@ -37,6 +31,7 @@ import { alertOnFailure } from "../shared/alert-on-failure";
 import { canWriteEntities } from "../shared/can-write-entities";
 import { ClassificationCombobox } from "./classification-combobox.component";
 import { EditorStore, type PickerType } from "./editor.store";
+import { EditorCommands } from "./editor.commands";
 import { AUDIT_RETRIEVE_LINE, AuditStore } from "./history/audit.store";
 import { EntityFields } from "./entity-fields.component";
 import { HistoryTab } from "./history/history-tab.component";
@@ -119,7 +114,7 @@ type EditorTab = "entity" | "history";
         QualityFields,
         TypeField,
     ],
-    providers: [EditorStore, AuditStore],
+    providers: [EditorStore, EditorCommands, AuditStore],
     selector: "aurelius-atlas-webapp-entity-editor",
     templateUrl: "./entity-editor.component.html",
     styleUrl: "./entity-editor.component.scss",
@@ -130,10 +125,6 @@ export class EntityEditor {
     private static readonly TAB_ORDER: readonly EditorTab[] = ["entity", "history"];
 
     private readonly router = inject(Router);
-
-    private readonly validateEntity = inject(ValidateEntityService);
-
-    private readonly qualityRule = inject(QualityRuleService);
 
     /** The write-tick bus (DD-327, DD-803): the code that performs a save
      * or a delete fires its outcome here, heard to fill the outcome line
@@ -156,9 +147,6 @@ export class EntityEditor {
     /** The verdicts of the last validation (EDT-23 as amended by 12.7). */
     private readonly validation = signal<EntityValidationResponse | null>(null);
 
-    /** The in-flight validation (a new draft drops it — the guard, EDT-23). */
-    private validationPending: Subscription | null = null;
-
     /** Whether the open-time validation fired — only the first round is
      * undebounced, the legacy's entityDetails-vs-valueChanges split. */
     private validatedOpen = false;
@@ -166,13 +154,6 @@ export class EntityEditor {
     /** The rendered type the last open round validated (EDT-23): a type
      * switch is a new open, so the next round validates immediately. */
     private validatedType: string | null = null;
-
-    private readonly route = inject(ActivatedRoute);
-
-    /** The route's `:guid` (edit mode) — the editor reads its own entity. */
-    private readonly guid = toSignal(this.route.paramMap.pipe(map((params) => params.get("guid") ?? "")), {
-        initialValue: "",
-    });
 
     /** Every field label the catalogue names (EDT-33): one localized string
      * per attribute the shipped metamodel can render (7-33, DD-722). */
@@ -212,7 +193,20 @@ export class EntityEditor {
     /** The modal's open state — true for the panel's whole life (EDT-01). */
     readonly active = signal(true);
 
+    /** The route's `:guid` (edit mode) — the editor reads its own entity. */
+    readonly guid = input("");
+
+    /** The route's `editorMode` data. */
+    readonly editorMode = input<"create" | "edit">();
+
+    /** The route's `:type` (create mode, DD-330) — "" before the first pick. */
+    readonly type = input<string | undefined>(undefined);
+
+    protected readonly isCreate = computed(() => (this.editorMode() ?? "edit") === "create");
+
     protected readonly state = inject(EditorStore);
+
+    protected readonly commands = inject(EditorCommands);
 
     /** The aliases for the entity's base type, with GUIDs as their saved values. */
     protected readonly typeAliases = computed(() => {
@@ -237,17 +231,7 @@ export class EntityEditor {
     protected readonly tab = signal<EditorTab>("entity");
 
     /** The route's `:type` (create mode, DD-330) — "" before the first pick. */
-    protected readonly routeType = toSignal(this.route.paramMap.pipe(map((params) => params.get("type") ?? "")), {
-        initialValue: "",
-    });
-
-    /** The mode, off the route's data — no store sentinel (EDT-01, DD-325).
-     * DD-355 moved it off the route segment: the segment read worked only
-     * while `create` and `create/:type` were two configs, and that split
-     * rebuilt this component (and replayed the drawer's slide-in) on the
-     * first type pick. One matcher route now serves both URLs, so the mode
-     * cannot come from the path anymore. */
-    protected readonly isCreate = this.route.snapshot.data["editorMode"] === "create";
+    protected readonly routeType = computed(() => this.type() ?? "");
 
     /** The fields the form renders (EDT-03), from the store's typedefs. A
      * quality rule answers only its two shared fields (EDT-27, DD-1017) —
@@ -308,7 +292,7 @@ export class EntityEditor {
     protected readonly qualityMode = computed(
         () =>
             this.state.typeName() === QUALITY_TYPE_NAME &&
-            (this.isCreate || storedCheckKind(this.state.entity()) !== ""),
+            (this.isCreate() || storedCheckKind(this.state.entity()) !== ""),
     );
 
     /**
@@ -322,7 +306,7 @@ export class EntityEditor {
     protected readonly govQualityMode = computed(
         () =>
             this.state.typeName() === GOV_QUALITY_TYPE_NAME &&
-            (this.isCreate || storedGovCheckKind(this.state.entity()) !== ""),
+            (this.isCreate() || storedGovCheckKind(this.state.entity()) !== ""),
     );
 
     /**
@@ -356,7 +340,7 @@ export class EntityEditor {
 
     /** Whether the Entity/History tab pair renders (HST-01): edit mode only.
      * A create has no entity, so it has no audit trail to show. */
-    protected readonly tabsShown = computed(() => !this.isCreate);
+    protected readonly tabsShown = computed(() => !this.isCreate());
 
     /**
      * Edit mode's static type badge (EDT-04, DD-330): the type never changes
@@ -368,7 +352,7 @@ export class EntityEditor {
      * (MMS-09, DD-721).
      */
     protected readonly typeBadge = computed<EditorTypeBadge | null>(() => {
-        if (this.isCreate) {
+        if (this.isCreate()) {
             return null;
         }
         const entity = this.state.entity();
@@ -394,13 +378,13 @@ export class EntityEditor {
 
     /** Whether a create type switch is in flight (the form's loading slot). */
     protected readonly typeSwitching = computed(
-        () => this.isCreate && this.routeType() !== "" && this.state.selectedTypeName() !== this.routeType(),
+        () => this.isCreate() && this.routeType() !== "" && this.state.selectedTypeName() !== this.routeType(),
     );
 
     /** Whether the form renders: create once a type is seeded (not mid-
      * switch), edit once the read answered (EDT-02's loading line). */
     protected readonly formVisible = computed(() =>
-        this.isCreate
+        this.isCreate()
             ? this.state.typeName() !== null && !this.typeSwitching()
             : !this.state.loading() || this.state.entity() !== null,
     );
@@ -421,10 +405,10 @@ export class EntityEditor {
      * exists to badge once the read answers, so fields ride beside it.
      */
     protected readonly typeFieldFullRow = computed(
-        () => this.isCreate && (!this.formVisible() || this.fields().length === 0),
+        () => this.isCreate() && (!this.formVisible() || this.fields().length === 0),
     );
 
-    protected readonly modalTitle = computed(() => (this.isCreate ? this.createTitle : this.editTitle));
+    protected readonly modalTitle = computed(() => (this.isCreate() ? this.createTitle : this.editTitle));
 
     /** Whether the form currently fails its rules (EDT-07) — read through the
      * field-state signals, not the old FormGroup's `invalid` (DD-354). */
@@ -471,7 +455,7 @@ export class EntityEditor {
      * gates the same two ways (role, and a guid that is not a create's
      * temporary negative one).
      */
-    protected readonly deleteShown = computed(() => !this.isCreate && this.canWrite());
+    protected readonly deleteShown = computed(() => !this.isCreate() && this.canWrite());
 
     /**
      * The Delete's hold, in seconds (EDT-19): the reference's hold-to-delete
@@ -529,8 +513,7 @@ export class EntityEditor {
     protected readonly deletedLine = $localize`:@@ENTITY_DELETE:Entity deleted`;
 
     constructor() {
-        this.state.mode.set(this.isCreate ? "create" : "edit");
-        this.state.loadSlices();
+        this.commands.loadSlices();
 
         effect(() => {
             if (this.fields().some((field) => field.kind === "typeAlias")) {
@@ -546,32 +529,27 @@ export class EntityEditor {
         // relay (DD-871, DD-872): the tab's store alerts through the shell.
         alertOnFailure(this.trail);
 
-        // The entity read follows the route's guid (EDT-02, VDE-01) — edit
-        // mode only. The read door's client answers it (DD-608).
+        effect(() => {
+            this.state.mode.set(this.editorMode() ?? "edit");
+        });
+
         effect(() => {
             const guid = this.guid();
-            if (!this.isCreate && guid) {
-                this.state.loadEntity(guid);
+            if (!this.isCreate() && guid) {
+                this.commands.loadEntity(guid);
             }
         });
 
-        // The form's type material follows the rendered type (VDE-02, AVW-11):
-        // one chain read per type, cached by the door's client (DD-611). The
-        // store guards the repeat, so a re-pick of the same type asks nothing.
         effect(() => {
             const typeName = this.state.typeName();
             if (typeName !== null) {
-                this.state.loadChain(typeName);
+                this.commands.loadChain(typeName);
             }
         });
 
-        // Create mode seeds its entity from the route's type (DD-330): the
-        // bare `create` shows the picker alone, and every pick or
-        // switch lands here through the URL — the same seed path (DD-325),
-        // which clears the tag box and the typed fields (EDT-04's switch).
         effect(() => {
             const type = this.routeType();
-            if (this.isCreate && type !== "" && this.state.selectedTypeName() !== type) {
+            if (this.isCreate() && type !== "" && this.state.selectedTypeName() !== type) {
                 this.state.beginCreate(type);
             }
         });
@@ -926,7 +904,7 @@ export class EntityEditor {
             return;
         }
 
-        this.state.save(this.doorBody());
+        this.commands.save(this.doorBody(), (stored) => this.loadChain(stored.typeName));
     }
 
     /**
@@ -998,7 +976,7 @@ export class EntityEditor {
      * the edit-mode drawer of a person who holds the entity-write privilege.
      * Anywhere else the line stays plain text and asks nothing. */
     protected auditRestoreShown(): boolean {
-        return !this.isCreate && this.canWrite();
+        return !this.isCreate() && this.canWrite();
     }
 
     /** The status line a finished restore fills (HST-11, LR-005, HST-19 as
@@ -1030,7 +1008,7 @@ export class EntityEditor {
         const restore = restoreOf(change, view === null ? {} : (entityFromView(view).attributes ?? {}));
         const guid = this.state.entity()?.guid ?? this.guid();
         if (restore !== null && guid !== "") {
-            this.state.restore(guid, restore.name, restore.value);
+            this.commands.restore(guid, restore.name, restore.value, (view) => this.loadChain(view.typeName));
         }
     }
 
@@ -1043,7 +1021,7 @@ export class EntityEditor {
     protected deleteHeld(confirmed: boolean): void {
         const guid = this.state.entity()?.guid;
         if (confirmed && guid) {
-            this.state.delete(guid);
+            this.commands.delete(guid);
         }
     }
 
@@ -1081,18 +1059,8 @@ export class EntityEditor {
      * its answer replaces the verdicts, a failure clears them (DD-446 — the
      * quiet swallow, no alert). The in-flight subscription rides a field so
      * the effect's cleanup can drop it — the last draft wins. */
-    private validateDraft(draft: () => Parameters<ValidateEntityService["validateEntity"]>[0]): void {
-        this.validationPending?.unsubscribe();
-        this.validationPending = this.validateEntity.validateEntity(draft()).subscribe({
-            next: (answer) => {
-                this.validationPending = null;
-                this.validation.set(answer);
-            },
-            error: () => {
-                this.validationPending = null;
-                this.validation.set(null);
-            },
-        });
+    private validateDraft(draft: () => unknown): void {
+        this.commands.validateDraft(draft(), (answer) => this.validation.set(answer));
     }
 
     /** A fresh signal form over {@link values}, with the current field set's
@@ -1190,20 +1158,18 @@ export class EntityEditor {
             return;
         }
         const attributes = { ...this.qualitySharedAttributes(), ...qualityForm.ruleAttributes() };
-        this.qualityRule.validateRule(attributes).subscribe({
-            next: (answer) => {
-                if (answer.valid) {
-                    this.state.save(
-                        this.doorBody({
-                            attributes,
-                            relationshipFields: this.renderedRelationshipFields(),
-                        }),
-                    );
-                } else {
-                    this.qualityVerdict.set(answer.reason ?? "");
-                }
-            },
-            error: () => this.qualityVerdict.set(this.couldNotCheckLine),
+        this.commands.validateQualityRule(attributes, false, (answer) => {
+            if (answer?.valid) {
+                this.commands.save(
+                    this.doorBody({
+                        attributes,
+                        relationshipFields: this.renderedRelationshipFields(),
+                    }),
+                    (stored) => this.loadChain(stored.typeName),
+                );
+            } else {
+                this.qualityVerdict.set(answer === null ? this.couldNotCheckLine : (answer.reason ?? ""));
+            }
         });
     }
 
@@ -1227,21 +1193,25 @@ export class EntityEditor {
             return;
         }
         const attributes = { ...this.qualitySharedAttributes(), ...govQualityForm.ruleAttributes() };
-        this.qualityRule.validateGovRule(attributes).subscribe({
-            next: (answer) => {
-                if (answer.valid) {
-                    this.state.save(
-                        this.doorBody({
-                            attributes,
-                            relationshipFields: this.renderedRelationshipFields(),
-                        }),
-                    );
-                } else {
-                    this.qualityVerdict.set(answer.reason ?? "");
-                }
-            },
-            error: () => this.qualityVerdict.set(this.couldNotCheckLine),
+        this.commands.validateQualityRule(attributes, true, (answer) => {
+            if (answer?.valid) {
+                this.commands.save(
+                    this.doorBody({
+                        attributes,
+                        relationshipFields: this.renderedRelationshipFields(),
+                    }),
+                    (stored) => this.loadChain(stored.typeName),
+                );
+            } else {
+                this.qualityVerdict.set(answer === null ? this.couldNotCheckLine : (answer.reason ?? ""));
+            }
         });
+    }
+
+    private loadChain(typeName: string): void {
+        if (typeName) {
+            this.commands.loadChain(typeName);
+        }
     }
 
     /**

@@ -76,6 +76,31 @@ describe("ViewTypeService", () => {
         expect((await retried).superTypes).toHaveLength(2);
     });
 
+    it("coalesces concurrent reads of one type chain", async () => {
+        const first = firstValueFrom(service.forType("DataSet"));
+        const second = firstValueFrom(service.forType("DataSet"));
+
+        httpMock.expectOne("/api/aurelius/v1/types/for-type/DataSet").flush(chain("DataSet"));
+
+        await expect(Promise.all([first, second])).resolves.toEqual([chain("DataSet"), chain("DataSet")]);
+    });
+
+    it("clear forgets cached chains and prevents late responses from repopulating them", async () => {
+        const cached = firstValueFrom(service.forType("DataSet"));
+        httpMock.expectOne("/api/aurelius/v1/types/for-type/DataSet").flush(chain("DataSet"));
+        await cached;
+
+        service.clear();
+        const pending = firstValueFrom(service.forType("DataSet"));
+        service.clear();
+        httpMock.expectOne("/api/aurelius/v1/types/for-type/DataSet").flush(chain("DataSet"));
+        await pending;
+
+        const fresh = firstValueFrom(service.forType("DataSet"));
+        httpMock.expectOne("/api/aurelius/v1/types/for-type/DataSet").flush(chain("DataSet"));
+        await fresh;
+    });
+
     it("VDE-02 encodes a name the URL cannot carry", async () => {
         const answered = firstValueFrom(service.forType("a/b c"));
         httpMock.expectOne("/api/aurelius/v1/types/for-type/a%2Fb%20c").flush(chain("a/b c"));

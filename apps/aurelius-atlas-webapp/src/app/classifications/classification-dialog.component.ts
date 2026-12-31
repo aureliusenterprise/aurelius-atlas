@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, model, output, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from "@angular/core";
 import { Holdable, Modal } from "aurelius-atlas-ui";
 
+import { DialogSession } from "../shared/dialog-session";
 import { ClassificationCombobox } from "../search/editor/classification-combobox.component";
 import { SOURCE_LOCALE } from "../search/meta/classification-names.store";
 import { nameDisplay } from "../search/meta/type-display";
@@ -38,10 +39,7 @@ export interface ClassificationDraft {
     styleUrl: "./classification-dialog.component.scss",
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ClassificationDialog {
-    /** Whether the dialog shows; the X, Escape, and a save close it. */
-    readonly active = model(false);
-
+export class ClassificationDialog extends DialogSession<ClassificationDraft> {
     /** Create a new classification, or rename an existing one (CLD-06). */
     readonly mode = input.required<"create" | "rename">();
 
@@ -77,12 +75,6 @@ export class ClassificationDialog {
 
     /** How many entities carry the classification: Delete is disabled while above zero (CLD-10). */
     readonly entityCount = input(0);
-
-    /** The checked draft, when the person saves. */
-    readonly saved = output<ClassificationDraft>();
-
-    /** The dialog was dismissed without saving (X, Escape). */
-    readonly cancelled = output<void>();
 
     /** The person held Delete to confirm (CLD-10). */
     readonly deleted = output<void>();
@@ -173,22 +165,20 @@ export class ClassificationDialog {
             : null,
     );
 
-    constructor() {
-        // Each opening starts from the caller's names (CLD-09) and forgets an
-        // edited internal name, so a cancelled draft never leaks into the next.
-        // Only the transition into open resets: an input change while the
-        // dialog is open leaves the person's edits alone.
-        let previousActive = false;
-        effect(() => {
-            const active = this.active();
-            if (active && !previousActive) {
-                this.names.set({ ...this.initialNames() });
-                this.chosenTypes.set([...this.initialEntityTypes()]);
-                this.typedInternal.set(undefined);
-                this.touched.set(new Set());
-            }
-            previousActive = active;
-        });
+    /** Capture the current inputs only when a new session opens (CLD-09). */
+    protected resetDraft(): void {
+        this.names.set({ ...this.initialNames() });
+        this.chosenTypes.set([...this.initialEntityTypes()]);
+        this.typedInternal.set(undefined);
+        this.touched.set(new Set());
+    }
+
+    /** Capture the checked draft, or wait while invalid or pending (CLD-08, CLD-09). */
+    protected captureDraft(): ClassificationDraft | null {
+        if (!this.valid() || this.pending()) {
+            return null;
+        }
+        return { name: this.internal(), names: { ...this.names() }, entityTypes: [...this.chosenTypes()] };
     }
 
     /** An entity type's shown name (CLD-19, DD-128). */
@@ -264,12 +254,10 @@ export class ClassificationDialog {
         this.chosenTypes.update((types) => types.filter((type) => type !== name));
     }
 
-    /** Hand the checked draft to the page (CLD-08, CLD-09). */
-    protected save(): void {
-        if (!this.valid() || this.pending()) {
-            return;
-        }
-        this.saved.emit({ name: this.internal(), names: { ...this.names() }, entityTypes: [...this.chosenTypes()] });
+    /** The modal's X or Escape closed it: tell the editor to clear the outlet. */
+    protected override onCancelRequested(): void {
+        this.active.set(false);
+        this.cancelled.emit();
     }
 
     /**
@@ -280,11 +268,5 @@ export class ClassificationDialog {
         if (confirmed && !this.deleteDisabled()) {
             this.deleted.emit();
         }
-    }
-
-    /** The modal's X or Escape closed it: tell the editor to clear the outlet. */
-    protected onCancelRequested(): void {
-        this.active.set(false);
-        this.cancelled.emit();
     }
 }

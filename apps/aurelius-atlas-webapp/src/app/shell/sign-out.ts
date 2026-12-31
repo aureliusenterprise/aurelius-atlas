@@ -1,5 +1,5 @@
 import { inject, Injectable } from "@angular/core";
-import { EntityViewCache } from "aurelius-atlas-data-access";
+import { ClassificationMetadataService, EntityViewCache, ViewTypeService } from "aurelius-atlas-data-access";
 
 import { LineageStore } from "../lineage/lineage.store";
 import { ClassificationNamesStore } from "../search/meta/classification-names.store";
@@ -33,6 +33,8 @@ export class SignOut {
      */
     private readonly stores: readonly ClearOnSignOut[] = [
         inject(EntityViewCache),
+        inject(ViewTypeService),
+        inject(ClassificationMetadataService),
         inject(DashboardsService),
         // The lineage model, metadata, selection, drawn view, and categories (DD-922): the routed
         // quickview reads them from the root, so they outlive the page that read them.
