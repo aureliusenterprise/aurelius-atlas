@@ -79,6 +79,7 @@ nav:
                 - Sign In to a Tenant with Entra ID: user-guide/tenant-sign-in-entra-id.md
                 - Add a Client to a Tenant: user-guide/tenant-clients.md
                 - Connect Claude to Aurelius Atlas: user-guide/connect-claude.md
+                - Integrate with Aurelius Atlas: user-guide/integrate.md
           - Using the catalogue:
                 - Quick Start: user-guide/quick-start.md
                 - Find Data: user-guide/find-data.md
@@ -88,6 +89,7 @@ nav:
                 - Follow Lineage: user-guide/follow-lineage.md
                 - Change Data: user-guide/change-data.md
                 - Settings and Alerts: user-guide/settings-and-alerts.md
+          - FAQ: user-guide/faq.md
     - Contributor Guide:
           - contributor-guide/index.md
           - Development Environment: contributor-guide/development-environment.md
