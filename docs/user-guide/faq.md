@@ -24,6 +24,12 @@ are not sure which page you need.
     The webapp ships English and Dutch: switch in [Settings](settings-and-alerts.md). Search by meaning
     understands both. This documentation is in English only.
 
+??? QUESTION "Which license does it use?"
+
+    The [Elastic License 2.0](https://github.com/aureliusenterprise/aurelius-atlas/blob/main/LICENSE). You may
+    use, copy, change and redistribute it. You may not offer it to others as a hosted or managed service that
+    gives them its features, and you may not remove its license notices. The vendored Apache Atlas dashboards keep their Apache License 2.0.
+
 ## Running it
 
 ??? QUESTION "What does it need to run?"

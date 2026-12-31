@@ -54,3 +54,6 @@ Aurelius Atlas is made by [Aurelius Enterprise](https://aureliusenterprise.com/)
 - Bugs and feature requests: the
   [issue tracker](https://github.com/aureliusenterprise/aurelius-atlas/issues).
 - Product news: [aureliusatlas.org](https://aureliusatlas.org).
+
+Aurelius Atlas is licensed under the
+[Elastic License 2.0](https://github.com/aureliusenterprise/aurelius-atlas/blob/main/LICENSE).
