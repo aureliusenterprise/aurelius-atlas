@@ -2777,6 +2777,22 @@ The technical data governance model consists of the following types of entities:
         <source>Type alias</source>
         <note priority="1" from="description">Aurelius dictionary key: search.components.editor.system.typeAliasPlaceholder</note>
       </trans-unit>
+      <trans-unit id="search.components.filter.collection" datatype="html">
+        <source>Collection</source>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.filter.collection</note>
+      </trans-unit>
+      <trans-unit id="search.components.filter.dataDomain" datatype="html">
+        <source>Data Domain</source>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.filter.dataDomain</note>
+      </trans-unit>
+      <trans-unit id="search.components.filter.dataEntity" datatype="html">
+        <source>Data Entity</source>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.filter.dataEntity</note>
+      </trans-unit>
+      <trans-unit id="search.components.filter.dataset" datatype="html">
+        <source>Dataset</source>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.filter.dataset</note>
+      </trans-unit>
       <trans-unit id="search.components.filter.facet.showLess" datatype="html">
         <source>Show less</source>
         <note priority="1" from="description">Aurelius dictionary key: search.components.filter.facet.showLess</note>
@@ -2793,13 +2809,33 @@ The technical data governance model consists of the following types of entities:
         <source>Owner</source>
         <note priority="1" from="description">Aurelius dictionary key: search.components.filter.owner</note>
       </trans-unit>
+      <trans-unit id="search.components.filter.people" datatype="html">
+        <source>People</source>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.filter.people</note>
+      </trans-unit>
       <trans-unit id="search.components.filter.serviceType" datatype="html">
         <source>Service Type</source>
         <note priority="1" from="description">Aurelius dictionary key: search.components.filter.serviceType</note>
       </trans-unit>
+      <trans-unit id="search.components.filter.source" datatype="html">
+        <source>Source</source>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.filter.source</note>
+      </trans-unit>
+      <trans-unit id="search.components.filter.sourceBusiness" datatype="html">
+        <source>Business</source>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.filter.sourceBusiness</note>
+      </trans-unit>
+      <trans-unit id="search.components.filter.sourceTechnical" datatype="html">
+        <source>Technical</source>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.filter.sourceTechnical</note>
+      </trans-unit>
       <trans-unit id="search.components.filter.state" datatype="html">
         <source>State</source>
         <note priority="1" from="description">Aurelius dictionary key: search.components.filter.state</note>
+      </trans-unit>
+      <trans-unit id="search.components.filter.system" datatype="html">
+        <source>System</source>
+        <note priority="1" from="description">Aurelius dictionary key: search.components.filter.system</note>
       </trans-unit>
       <trans-unit id="search.components.filter.type" datatype="html">
         <source>Type</source>

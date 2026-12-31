@@ -16,7 +16,7 @@
                         [selectable]="facet.selectable"
                         [showMoreLabel]="showMoreLabel"
                         [showLessLabel]="showLessLabel"
-                        (toggled)="onFacetToggled($event)"
+                        (toggled)="onFacetToggled(facet.key, $event)"
                     />
                 } @empty {
                     <!-- The legacy filter component's #noFilters: a content
