@@ -113,7 +113,7 @@ ARG VERSION=local
 # Add image metadata
 LABEL org.opencontainers.image.authors="Aurelius Enterprise"
 LABEL org.opencontainers.image.description="Aurelius Atlas webapp (Angular 22 port of the Aurelius interface)."
-LABEL org.opencontainers.image.licenses=UNLICENSED
+LABEL org.opencontainers.image.licenses=Elastic-2.0
 LABEL org.opencontainers.image.source=https://github.com/aureliusenterprise/aurelius-atlas
 LABEL org.opencontainers.image.title="Aurelius Atlas Webapp"
 LABEL org.opencontainers.image.version="${VERSION}"

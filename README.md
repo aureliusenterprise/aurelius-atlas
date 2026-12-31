@@ -91,3 +91,9 @@ uv run zensical serve
 
 For AI coding agents, the repository carries colocated instruction files (`AGENTS.md`) in every project
 directory.
+
+## License
+
+Aurelius Atlas is licensed under the [Elastic License 2.0](LICENSE). The vendored Apache Atlas dashboards in
+[`apps/aurelius-atlas-dashboard`](apps/aurelius-atlas-dashboard) keep their own
+[Apache License 2.0](apps/aurelius-atlas-dashboard/LICENSE).

@@ -20,7 +20,7 @@ ARG VERSION=local
 
 LABEL org.opencontainers.image.authors="Aurelius Enterprise"
 LABEL org.opencontainers.image.description="The Aurelius Atlas Kafka cluster scanner: one batch scan of a Kafka cluster's topics and schemas into the catalogue as a system, collection, datasets, and fields."
-LABEL org.opencontainers.image.licenses=UNLICENSED
+LABEL org.opencontainers.image.licenses=Elastic-2.0
 LABEL org.opencontainers.image.source=https://github.com/aureliusenterprise/aurelius-atlas
 LABEL org.opencontainers.image.title="Aurelius Atlas Kafka cluster scanner"
 LABEL org.opencontainers.image.version="${VERSION}"
