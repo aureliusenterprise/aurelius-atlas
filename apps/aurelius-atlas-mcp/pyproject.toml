@@ -5,7 +5,7 @@ dependencies = [
     "aurelius-atlas-server-client",
     "aurelius-atlas-validate-entity-client",
     "fastmcp>=4.2.6",
-    "httpx2>=2.0.0",
+    "httpx2>=2.18.4",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.15.0",
     "uvicorn[standard]>=0.54.0",
