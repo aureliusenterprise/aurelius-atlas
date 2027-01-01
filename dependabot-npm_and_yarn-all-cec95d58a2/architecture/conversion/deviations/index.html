@@ -287,6 +287,8 @@
       
         
       
+        
+      
     
     
     
@@ -1144,6 +1146,8 @@
       
         
       
+        
+      
     
     
     
@@ -1536,6 +1540,33 @@
     
   
   SonarQube Remediation Plan
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../contributor-guide/web-app-refactoring-plan.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Web App Refactoring Plan
 
     
   </span>
@@ -9193,6 +9224,14 @@ report links each tolerated difference to its entry here. A difference without a
 <td>The REST server serves RFC 9728 metadata at its root and exact configured path forms, and adds <code>resource_metadata</code> to its API <code>401</code> challenge while keeping <code>realm="atlas.com"</code> and the existing browser sign-in flow (AUT-11..AUT-16, DD-1064, DD-1065).</td>
 <td>A new API client can discover the authorization server that verifies its bearer token without changing Atlas's existing authentication behavior.</td>
 <td>24.1</td>
+</tr>
+<tr>
+<td>DV-222</td>
+<td>Webapp</td>
+<td>Apache Atlas 2.4.0 has no Cards/Table presentation preference for relationship details and no corresponding Settings control.</td>
+<td>Relationship-seeded details sections and the Governance Quality Rules box offer Cards and Table presentations. Settings stores one browser-local Cards/Table choice and applies it immediately to an open details page (DET-70..DET-73, SPL-18, UIC-47, DD-1082..DD-1086).</td>
+<td>The requested denser presentation and immediate browser-local preference are Aurelius-native behavior, with no corresponding Apache Atlas details-surface behavior.</td>
+<td>22.9</td>
 </tr>
 </tbody>
 </table>

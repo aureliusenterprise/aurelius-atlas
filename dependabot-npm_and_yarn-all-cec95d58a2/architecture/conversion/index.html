@@ -287,6 +287,8 @@
       
         
       
+        
+      
     
     
     
@@ -1144,6 +1146,8 @@
       
         
       
+        
+      
     
     
     
@@ -1536,6 +1540,33 @@
     
   
   SonarQube Remediation Plan
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributor-guide/web-app-refactoring-plan.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Web App Refactoring Plan
 
     
   </span>
@@ -8801,7 +8832,7 @@ checks a PR must pass:</p>
 <tr>
 <td>7.73</td>
 <td>The Type aliases tab and the editor picker</td>
-<td>The admin panel's Type aliases tab, the root <code>TypeAliasesStore</code>, and the editor's Type alias field offering the vocabulary for the entity's base type (TAL-07..11, DD-1038..1039, DD-1041, DD-1052..1053)</td>
+<td>The admin panel's Type aliases tab, the root <code>TypeAliasesStore</code>, and the editor's Type alias field offering the vocabulary for the entity's base type (TAL-07..11, DD-1038..1039, DD-1041, DD-1052..1053, DD-1088)</td>
 <td>–</td>
 <td>in review</td>
 </tr>
@@ -9884,11 +9915,32 @@ checks a PR must pass:</p>
 <td>in review</td>
 </tr>
 <tr>
+<td>22.9</td>
+<td>Relationship details offer cards and a table view</td>
+<td>Entity details offer Cards and Table presentations for relationship-seeded sections and the Governance Quality Rules box. A browser-local Settings choice applies immediately: DET-70..DET-73, SPL-18, UIC-47; DD-1082..DD-1086 (Proposed); DV-222 (Proposed)</td>
+<td>none: Aurelius-native presentation and settings behavior</td>
+<td>in review</td>
+</tr>
+<tr>
 <td>23.2</td>
 <td>Store type aliases as vocabulary GUIDs</td>
 <td>Scanners resolve or create the tenant vocabulary entries and store their GUIDs in <code>typeAlias</code>. The view doors resolve GUIDs to labels, alias facets carry both label and GUID, and the editor saves the selected GUID (TGA-01..06, DD-1044..1046, DD-1049..1051, DD-1054..1056, DV-219)</td>
 <td>none (Aurelius-native surface)</td>
 <td>in progress</td>
+</tr>
+<tr>
+<td>24.4</td>
+<td>The validate-entity API advertises its auth metadata</td>
+<td>The validate-entity API serves its RFC 9728 metadata and names it in bearer <code>401</code> challenges; the webapp proxies its <code>/validate-entity</code> metadata path (VE-06..VE-12, DD-1070..DD-1071)</td>
+<td>none (Aurelius-native discovery surface)</td>
+<td>in review</td>
+</tr>
+<tr>
+<td>24.3</td>
+<td>The lineage-model API advertises its auth metadata</td>
+<td>The lineage-model API serves its RFC 9728 metadata and names it in bearer <code>401</code> challenges; the webapp proxies its <code>/lineage-model</code> metadata path (LM-16..LM-22, DD-1068..DD-1069, DD-1073)</td>
+<td>none (Aurelius-native discovery surface)</td>
+<td>in review</td>
 </tr>
 <tr>
 <td>24.2</td>
