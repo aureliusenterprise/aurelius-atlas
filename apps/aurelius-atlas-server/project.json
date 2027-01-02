@@ -67,7 +67,8 @@
                     "projects": [
                         "aurelius-atlas-infra-elasticsearch",
                         "aurelius-atlas-infra-keycloak",
-                        "aurelius-atlas-infra-observability"
+                        "aurelius-atlas-infra-observability",
+                        "aurelius-atlas-infra-redis"
                     ],
                     "target": "up"
                 },

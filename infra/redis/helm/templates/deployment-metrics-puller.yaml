@@ -1,0 +1,90 @@
+{{/* Redis metrics puller (EVT-04/05): scrape the exporter, export authenticated
+OTLP. The issuer-wait init carries the dev puller's boot-race pattern. */}}
+{{- if .Values.telemetry.enabled -}}
+{{- $name := include "atlas-redis.exporterName" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: {{ include "atlas-redis.pullerName" . }}
+    namespace: {{ default .Release.Namespace .Values.global.namespace }}
+    labels:
+        {{- include "atlas-redis.pullerLabels" . | nindent 8 }}
+spec:
+    replicas: 1
+    selector:
+        matchLabels:
+            {{- include "atlas-redis.pullerSelectorLabels" . | nindent 12 }}
+    template:
+        metadata:
+            labels:
+                {{- include "atlas-redis.pullerLabels" . | nindent 16 }}
+            annotations:
+                checksum/config: {{ include (print $.Template.BasePath "/configmap-metrics-puller.yaml") . | sha256sum }}
+        spec:
+            serviceAccountName: {{ default (include "atlas-redis.fullname" .) .Values.serviceAccount.name }}
+            automountServiceAccountToken: false
+            {{- with .Values.global.image.pullSecrets }}
+            imagePullSecrets:
+                {{- toYaml . | nindent 12 }}
+            {{- end }}
+            securityContext:
+                runAsNonRoot: true
+                runAsUser: 65532
+                runAsGroup: 65532
+                fsGroup: 65532
+                seccompProfile:
+                    type: RuntimeDefault
+            initContainers:
+                - name: issuer-wait
+                  image: {{ include "atlas-redis.componentImage" (dict "repository" .Values.telemetry.issuerWait.image.repository "tag" .Values.telemetry.issuerWait.image.tag "digest" .Values.telemetry.issuerWait.image.digest) | quote }}
+                  command: [curl, -sSf, --insecure, --retry, "0", --retry-connrefused, --retry-delay, "5", {{ printf "%s/.well-known/openid-configuration" (printf "%s/realms/%s" (include "atlas-redis.issuerUrl" .) (include "atlas-redis.realm" .)) | quote }}]
+                  securityContext:
+                      runAsNonRoot: true
+                      runAsUser: 65532
+                      runAsGroup: 65532
+                      allowPrivilegeEscalation: false
+                      readOnlyRootFilesystem: true
+                      capabilities:
+                          drop: [ALL]
+                      seccompProfile:
+                          type: RuntimeDefault
+                  resources:
+                      {{- toYaml .Values.telemetry.issuerWait.resources | nindent 22 }}
+            containers:
+                - name: metrics-puller
+                  image: {{ include "atlas-redis.componentImage" (dict "repository" .Values.telemetry.image.repository "tag" .Values.telemetry.image.tag "digest" .Values.telemetry.image.digest) | quote }}
+                  securityContext:
+                      allowPrivilegeEscalation: false
+                      readOnlyRootFilesystem: true
+                      capabilities:
+                          drop: [ALL]
+                      seccompProfile:
+                          type: RuntimeDefault
+                  env:
+                      - name: OTEL_INGEST_CLIENT_SECRET
+                        valueFrom:
+                            secretKeyRef:
+                                name: {{ printf "%s-otel-clients" .Release.Name }}
+                                {{- if eq (include "atlas-redis.realm" .) "master" }}
+                                key: OTEL_INGEST_CLIENT_SECRET
+                                {{- else }}
+                                key: otel-redis
+                                {{- end }}
+                  volumeMounts:
+                      - name: config
+                        mountPath: /etc/otelcol-contrib/config.yaml
+                        subPath: config.yaml
+                        readOnly: true
+                      - name: tls
+                        mountPath: /etc/aurelius-atlas/tls
+                        readOnly: true
+                  resources:
+                      {{- toYaml .Values.telemetry.resources | nindent 22 }}
+            volumes:
+                - name: config
+                  configMap:
+                      name: {{ include "atlas-redis.pullerName" . }}
+                - name: tls
+                  secret:
+                      secretName: {{ include "atlas-redis.caSecretName" . }}
+{{- end }}

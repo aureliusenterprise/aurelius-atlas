@@ -155,6 +155,7 @@ class WriteTransaction:
     """The GUID each request GUID became, for an import's classification replace (IMP-06)."""
     pinned: Mapping[str, DocumentVersion] = field(default_factory=dict)
     """The version each entity had when the caller read it; an update of one that changed since is refused (AVW-04)."""
+    relationship_changes: list[RelationshipChange] = field(default_factory=list)
 
 
 class WritePipeline:
@@ -269,7 +270,38 @@ class WritePipeline:
                 await self._notify_business_attributes(notifier, business, before=guids[0])
                 await notifier.on_classifications_added(guids, [instance], user=self._user)
             await self._notify_business_attributes(notifier, business, before=None)
-            await notifier.on_entities_mutated(response, user=self._user, importing=txn.importing)
+            notification = response.model_copy(deep=True)
+            deleted = {
+                str(header.guid)
+                for operation in (EntityOperation.DELETE, EntityOperation.PURGE)
+                for header in response.get_entities_by_operation(operation) or []
+            }
+            candidates = list(
+                dict.fromkeys(
+                    end
+                    for change in txn.relationship_changes
+                    for end in change.relationship.ends()
+                    if end not in deleted
+                )
+            )
+            found = await self._store.get_many(candidates)
+            active = [guid for guid in candidates if guid in found and found[guid].entity.state is EntityStatus.ACTIVE]
+            for header in await self._headers(EntityRetriever(self._store), active, classifications=False):
+                notification.add_entity(EntityOperation.UPDATE, header)
+            relationships = [
+                change.relationship.model_copy(update={"state": RelationshipStatus.DELETED})
+                if change.remove
+                else change.relationship
+                for change in txn.relationship_changes
+                if any(end in active for end in change.relationship.ends())
+            ]
+            prune_response(notification)
+            await notifier.on_entities_mutated(
+                notification,
+                user=self._user,
+                importing=txn.importing,
+                relationships=relationships,
+            )
             gone = [
                 str(header.guid)
                 for operation in (EntityOperation.DELETE, EntityOperation.PURGE)
@@ -306,6 +338,7 @@ class WritePipeline:
         updated = [] if purge else list(deletion.updated)
         for header in await self._headers(retriever, updated, classifications=False):
             response.add_entity(EntityOperation.UPDATE, header)
+        txn.relationship_changes = deletion.relationship_changes
         return response
 
     async def _run(  # noqa: PLR0913 - each option belongs to one caller, none to the request
@@ -380,6 +413,7 @@ class WritePipeline:
         tasks += deleted.task_changes
         if changes or relationship_changes or classified:
             await self._store.write(list(changes.values()), list(relationship_changes.values()), classified, tasks)
+        txn.relationship_changes = list(relationship_changes.values())
         response = await self._response(mutation, skipped, reported + deleted.updated, partial=partial, deleted=deleted)
         return response, txn
 

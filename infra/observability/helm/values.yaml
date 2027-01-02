@@ -323,5 +323,6 @@ networkPolicy:
         validateEntity: ""
         elasticsearchPuller: ""
         keycloakPuller: ""
+        redisPuller: ""
 
 required: []

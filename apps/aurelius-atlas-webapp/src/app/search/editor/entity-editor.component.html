@@ -83,6 +83,16 @@
          modal's empty-foot rule). -->
     @if (tab() === "entity") {
         <div modal-footer class="aurelius-editor-foot">
+            @if (remoteChange() === "update") {
+                <div class="notification is-warning is-light aurelius-editor-notification" role="alert">
+                    <div class="aurelius-editor-notification-row">
+                        <span>{{ remoteUpdateLine }} {{ remoteRefreshWarning }}</span>
+                        <button type="button" class="button" (click)="refreshRemoteEntity()">
+                            {{ refreshLabel }}
+                        </button>
+                    </div>
+                </div>
+            }
             @if (state.saving() || state.deleting()) {
                 <output class="help aurelius-editor-busy">{{ busyLine() }}</output>
             }
@@ -96,7 +106,7 @@
                         [style.--aurelius-hold-duration]="deleteHoldSeconds + 's'"
                         [attr.title]="deleteTooltip"
                         [class.is-loading]="state.deleting()"
-                        [disabled]="state.writing()"
+                        [disabled]="state.writing() || editorDisabled()"
                         [attr.aria-busy]="state.deleting() ? 'true' : null"
                         (held)="deleteHeld($event)"
                     >
@@ -111,7 +121,7 @@
                     type="button"
                     class="button is-primary aurelius-editor-save"
                     [class.is-loading]="state.saving()"
-                    [disabled]="state.writing()"
+                    [disabled]="state.writing() || editorDisabled()"
                     [attr.aria-busy]="state.saving() ? 'true' : null"
                     (click)="save()"
                 >
@@ -155,7 +165,12 @@
          life — the type field above it must survive the loading and the
          create-mode type switch, when the section bodies below it are not
          yet shown (the guard moved inward from the form with the sections). -->
-        <form class="aurelius-editor-form" novalidate>
+        <form
+            class="aurelius-editor-form"
+            novalidate
+            [class.is-disabled]="editorDisabled()"
+            [attr.inert]="editorDisabled() ? '' : null"
+        >
             <!-- The conflict line (VDE-07, DD-610): a Save that lost the version
              race re-edits from the stored view, and this one line says the
              entity changed since the modal opened. It is not an alert and
@@ -202,7 +217,7 @@
                  re-pick rides it, DD-330). -->
                 <aurelius-atlas-webapp-type-field
                     [class.aurelius-editor-type-full]="typeFieldFullRow()"
-                    [picker]="isCreate"
+                    [picker]="isCreate()"
                     [pickerTypes]="state.pickerTypes()"
                     [typeName]="routeType()"
                     [badge]="typeBadge()"
@@ -313,8 +328,8 @@
                         [chosen]="state.chosen()"
                         [tooltips]="classificationTooltips()"
                         [deleteLabel]="deleteLabel"
-                        (added)="state.addClassification($event)"
-                        (removed)="state.removeClassification($event)"
+                        (added)="classificationEdited($event, true)"
+                        (removed)="classificationEdited($event, false)"
                     />
                 </section>
                 @if (renderedRelationshipFields().length > 0) {

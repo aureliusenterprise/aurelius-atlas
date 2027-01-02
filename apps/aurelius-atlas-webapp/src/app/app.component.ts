@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/c
 import { RouterOutlet } from "@angular/router";
 
 import { AlertsStore } from "./alerts/alerts.store";
+import { RealtimeService } from "./realtime/realtime.service";
 import { ShellFooter } from "./shell/footer.component";
 import { ShellHeader } from "./shell/header.component";
 import { NavLoadingBar } from "./shell/nav-loading-bar.component";
@@ -25,6 +26,8 @@ import { NavLoadingBar } from "./shell/nav-loading-bar.component";
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
+    private readonly realtime = inject(RealtimeService);
+
     protected readonly alerts = inject(AlertsStore);
 
     /**
@@ -44,4 +47,8 @@ export class App {
         }
         return $localize`:@@shell.alerts.announcement:New ${newest.severity}:severity: alert - ${newest.message}:message:`;
     });
+
+    constructor() {
+        this.realtime.start();
+    }
 }

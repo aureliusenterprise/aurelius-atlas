@@ -213,7 +213,7 @@ cosign verify ghcr.io/aureliusenterprise/charts/aurelius-atlas:<chart-version> \
 ```
 
 What that attests, and what pins bytes (CHT-92..94): the published chart's
-nine third-party images (Keycloak, Postgres, Elasticsearch, Prometheus,
+ten third-party images (Keycloak, Postgres, Elasticsearch, Redis, Prometheus,
 Loki, Tempo, Grafana, the collector, curl) are digest-pinned inside it, so
 an install pulls exactly those manifests. Aurelius images stay
 tag-referenced (`:<release>` tags written only by the signed publish chain).

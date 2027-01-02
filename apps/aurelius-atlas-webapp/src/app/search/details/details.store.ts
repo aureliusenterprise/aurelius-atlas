@@ -1,98 +1,196 @@
 import { HttpErrorResponse } from "@angular/common/http";
-import { Injectable, inject, signal } from "@angular/core";
+import {
+    Injectable,
+    computed,
+    effect,
+    inject,
+    linkedSignal,
+    resource,
+    signal,
+    untracked,
+    type ResourceSnapshot,
+    type ResourceStreamItem,
+} from "@angular/core";
 import { type EntityView, ViewEntityService } from "aurelius-atlas-data-access";
 
 import { type AlertNotice } from "../shared/alert-on-failure";
-import { ReadIntoSignals } from "../shared/read-into-signals";
+import { RealtimeService } from "../../realtime/realtime.service";
+
+interface DetailsRequest {
+    guid: string;
+    reload: number;
+}
 
 /**
  * The details screen's read store (DET-08, DET-13, DD-318, VDR-01): the
- * legacy `EntityDetailsService` ported to signals — the view for one guid,
- * in flight, and the failure alert — now reading the view family's door
- * (ADR 064) instead of the Atlas entity GET.
+ * route's `:guid` drives an Angular resource through the view family's door
+ * (ADR 064). The resource owns request cancellation and stale-response
+ * handling; the linked projection retains the shown view while a new guid is
+ * loading and clears it when the current read fails (DET-12, DET-13).
  *
- * The fetch follows the route's `:guid` (the URL is the screen's whole
- * address, DET-07): {@link load} is the one entry, called whenever the guid
- * changes. The shared read seam holds the fetch lifecycle (22.2, DD-907): its
- * counter guard drops an answer for a superseded guid — DET-08's
- * `latestEntityId` posture, now counting asks (DD-908), which is what lets
- * {@link reload} re-read the guid the screen already shows. A failed read
- * clears the entity and holds an error failure (the `SearchStore` idiom,
- * DD-214's visible failure path) for the screen's relay to alert (DD-871); a
- * 404 answers no entity, which the screen renders as the DET-02 empty state
- * (VDR-08). The view cache ADR 064 schedules lives in
- * {@link ViewEntityService}, not here (DD-605, which supersedes DD-318's
- * no-cache posture); this store keeps DD-318's fetch states and {@link reload}
- * evicts one guid before re-reading, the editor's save tick (DD-327, VDR-07).
+ * {@link ViewEntityService} remains the only HTTP and cache door. A failed
+ * read exposes the legacy retrieve failure to the screen's relay (DD-871),
+ * except for a 404, which is the DET-02 empty state (VDR-08).
  */
 @Injectable()
 export class DetailsStore {
     private readonly views = inject(ViewEntityService);
 
-    /** The read seam (22.2): owns loading, the supersede guard, the teardown.
-     * Declared before {@link loading}, which reads it. */
-    private readonly read = new ReadIntoSignals<EntityView>();
+    private readonly realtime = inject(RealtimeService, { optional: true });
 
-    /** The view the newest load answered, or null (DET-09). */
-    readonly entity = signal<EntityView | null>(null);
+    /** A new request for the same guid, including a save re-read. */
+    private readonly reloads = signal(0);
 
-    /** Whether a load is in flight (DET-13's loading line). Owned by the seam
-     * (FCH-03): it clears only for the current ask, so an answer for a
-     * superseded guid no longer flickers it off while the newest read runs. */
-    readonly loading = this.read.loading;
+    /** The request whose answer the resource is still waiting for. */
+    private readonly pending = signal<DetailsRequest | null>(null);
 
-    /** The failed read awaiting the screen's relay (DD-871), oldest first. */
-    readonly failures = signal<readonly AlertNotice[]>([]);
+    /** The error already shown by the screen's relay (DD-871). */
+    private readonly handledError = signal<Error | undefined>(undefined);
 
-    /** Mark the held failures shown ({@link alertOnFailure}, DD-871). */
-    handled(): void {
-        this.failures.set([]);
-    }
+    /** The route-driven entity read (DET-08). A streaming loader keeps the
+     * cached door's synchronous answer synchronous; the resource still owns
+     * request cancellation and the current entity and error. */
+    private readonly read = resource<EntityView | undefined, DetailsRequest | undefined>({
+        params: () => {
+            const guid = this.guid();
+            return guid === "" ? undefined : { guid, reload: this.reloads() };
+        },
+        stream: ({ params, abortSignal }) => {
+            const stream = signal<ResourceStreamItem<EntityView | undefined>>({ value: undefined });
+            this.pending.set(params);
+            let settled = false;
+            const subscription = this.views.view(params.guid).subscribe({
+                next: (value) => {
+                    if (abortSignal.aborted) return;
+                    settled = true;
+                    stream.set({ value });
+                    if (this.pending() === params) this.pending.set(null);
+                },
+                error: (error: unknown) => {
+                    if (abortSignal.aborted) return;
+                    settled = true;
+                    stream.set({ error: error instanceof Error ? error : new Error(String(error), { cause: error }) });
+                    if (this.pending() === params) this.pending.set(null);
+                },
+                complete: () => {
+                    if (settled || abortSignal.aborted) return;
+                    settled = true;
+                    stream.set({ error: new Error("The entity read completed without an answer") });
+                    if (this.pending() === params) this.pending.set(null);
+                },
+            });
+            abortSignal.addEventListener(
+                "abort",
+                () => {
+                    subscription.unsubscribe();
+                    if (this.pending() === params) this.pending.set(null);
+                },
+                { once: true },
+            );
+            return stream;
+        },
+    });
 
-    /**
-     * Fetch the entity for one guid (DET-08): the newest ask wins, a
-     * superseded answer paints nothing (the seam's guard, FCH-01). A cached
-     * guid answers without a request (VDR-07, DD-605).
-     * @param guid the route's entity address
-     */
-    load(guid: string): void {
-        this.read.ask(this.views.view(guid), {
-            next: (view) => {
-                this.entity.set(view);
+    /** The last successfully shown entity, retained during background refreshes. */
+    private readonly retained = signal<EntityView | null>(null);
+
+    /** The route's entity address (DET-07), set by the screen's input. */
+    readonly guid = signal("");
+
+    /** Whether the current resource read is in flight (DET-13). A guid change
+     * retains the current view rather than showing a new loading line (DET-12). */
+    readonly loading = computed(() => {
+        const entity = this.entity();
+        if (entity !== null && entity.guid !== this.guid()) {
+            return false;
+        }
+        return this.read.isLoading() || this.pending() !== null;
+    });
+
+    /** The view the current read answered, or null (DET-09). A guid change
+     * keeps the previous view until the new read answers (DET-12). */
+    readonly entity = linkedSignal<ResourceSnapshot<EntityView | undefined>, EntityView | null>({
+        source: () => this.read.snapshot(),
+        computation: (snapshot, previous) => {
+            if (snapshot.status === "error") {
+                return previous?.value?.guid === this.guid() ? previous.value : null;
+            }
+            return snapshot.value ?? previous?.value ?? this.retained();
+        },
+    });
+
+    /** The current failed read awaiting the screen's relay (DD-871). */
+    readonly failures = computed<readonly AlertNotice[]>(() => {
+        const error = this.read.error();
+        if (error === undefined || error === this.handledError() || isNotFound(error)) {
+            return [];
+        }
+        return [
+            {
+                severity: "error",
+                message: $localize`:@@search.services.entityDetails.retrieve:Retrieving the entity details`,
             },
-            error: (error: unknown) => {
-                // A failed read leaves no entity: the screen renders the
-                // DET-02 empty state (DET-13). The server's 404 is the
-                // feature's own not-found handling and stays out of the
-                // drawer (ALR-05's 4xx rule); every other failure holds the
-                // legacy retrieve line for the screen's relay (DD-214's
-                // visible path, DD-871's seam). The seam keeps the raw error
-                // and alerts nothing (FCH-05); this handler owns the posture.
-                this.entity.set(null);
-                if (!isNotFound(error)) {
-                    this.failures.update((held) => [
-                        ...held,
-                        {
-                            severity: "error",
-                            message: $localize`:@@search.services.entityDetails.retrieve:Retrieving the entity details`,
-                        },
-                    ]);
+        ];
+    });
+
+    constructor() {
+        const realtime = this.realtime;
+        if (realtime !== null) {
+            let seenRevision = realtime.revision();
+            let seenResyncRevision = realtime.resyncRevision();
+            effect(() => {
+                const revision = realtime.revision();
+                if (revision === seenRevision) {
+                    return;
                 }
-            },
-        });
+                seenRevision = revision;
+                untracked(() => {
+                    const guid = this.guid();
+                    const event = realtime.event();
+                    if (guid === "" || event === null || realtime.isProtected(guid)) {
+                        return;
+                    }
+                    const related = (this.entity()?.sections ?? []).some((section) =>
+                        (section.entities ?? []).some((entity) => event.guids.includes(entity.guid)),
+                    );
+                    if (event.guids.includes(guid) || related) {
+                        this.reload(guid);
+                    }
+                });
+            });
+            effect(() => {
+                const revision = realtime.resyncRevision();
+                if (revision === seenResyncRevision) {
+                    return;
+                }
+                seenResyncRevision = revision;
+                untracked(() => {
+                    const guid = this.guid();
+                    if (guid !== "" && !realtime.isProtected(guid)) {
+                        this.reload(guid);
+                    }
+                });
+            });
+        }
+    }
+
+    /** Mark the current resource failure shown ({@link alertOnFailure}, DD-871). */
+    handled(): void {
+        this.handledError.set(this.read.error());
     }
 
     /**
-     * Re-read one guid the screen just saw change (VDR-07, DD-327): the
-     * editor's save tick drops the cached view first, so the answer is the
-     * door's, not the memory's. Because the seam counts asks, this re-ask of
-     * the shown guid paints (FCH-02, DD-908). Every other arrival rides
-     * {@link load}.
+     * Re-read the route's guid after the editor saves it (VDR-07, DD-327):
+     * evict the cached view before the resource asks the door again. The
+     * reload counter also re-asks while an earlier read is still in flight.
      * @param guid the entity the editor saved
      */
     reload(guid: string): void {
         this.views.evict(guid);
-        this.load(guid);
+        this.retained.set(this.guid() === guid ? this.entity() : null);
+        if (guid === this.guid()) {
+            this.reloads.update((reload) => reload + 1);
+        }
     }
 }
 
@@ -104,5 +202,11 @@ export class DetailsStore {
  * @returns whether the answer was 404
  */
 function isNotFound(error: unknown): boolean {
-    return error instanceof HttpErrorResponse && error.status === 404;
+    if (error instanceof HttpErrorResponse) {
+        return error.status === 404;
+    }
+    if (error instanceof Error && error.cause instanceof HttpErrorResponse) {
+        return error.cause.status === 404;
+    }
+    return false;
 }

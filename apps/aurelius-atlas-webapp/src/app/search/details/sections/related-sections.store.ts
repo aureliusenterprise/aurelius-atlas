@@ -1,8 +1,9 @@
-import { computed, DestroyRef, inject, Injectable, signal } from "@angular/core";
+import { computed, DestroyRef, effect, inject, Injectable, signal, untracked } from "@angular/core";
 import { type EntityCard, type EntityView, type RuleScore, ViewSearchService } from "aurelius-atlas-data-access";
 import type { CardFacetGroup, CardSortOption, FacetItem } from "aurelius-atlas-ui";
 import type { Subscription } from "rxjs";
 
+import { RealtimeService } from "../../../realtime/realtime.service";
 import { nameDisplay } from "../../meta/type-display";
 import { type AlertNotice } from "../../shared/alert-on-failure";
 import { sectionEnds, type SectionEnd } from "../../shared/people";
@@ -221,6 +222,8 @@ function ruleScoresByRule(def: SectionDef, ruleScores: readonly RuleScore[]): Ma
 export class RelatedSectionsStore {
     private readonly search = inject(ViewSearchService);
 
+    private readonly realtime = inject(RealtimeService, { optional: true });
+
     /** The sections of the current entity's layout. */
     private readonly records = signal<SectionRecord[]>([]);
 
@@ -231,6 +234,9 @@ export class RelatedSectionsStore {
      * hand-rolled read): a re-seed and the destroy each end them, so their
      * closures cannot outlive the seed or the screen that asked for them. */
     private readonly chunkReads = new Set<Subscription>();
+
+    /** The latest request revision for each section and GUID. */
+    private readonly guidGenerations = new Map<string, number>();
 
     /** The view the last seed read ({@link endCount}'s source, DET-40). */
     private lastSeed: { view: EntityView | null } = { view: null };
@@ -249,6 +255,37 @@ export class RelatedSectionsStore {
         inject(DestroyRef).onDestroy(() => {
             this.dropPending();
         });
+
+        const realtime = this.realtime;
+        if (realtime !== null) {
+            let seenRevision = realtime.revision();
+            let seenResyncRevision = realtime.resyncRevision();
+            effect(() => {
+                const revision = realtime.revision();
+                if (revision === seenRevision) {
+                    return;
+                }
+                seenRevision = revision;
+                untracked(() => {
+                    const event = realtime.event();
+                    if (event !== null) {
+                        this.refresh(event.guids);
+                    }
+                });
+            });
+            effect(() => {
+                const revision = realtime.resyncRevision();
+                if (revision === seenResyncRevision) {
+                    return;
+                }
+                seenResyncRevision = revision;
+                untracked(() => {
+                    for (const record of this.records()) {
+                        this.resolve(record, this.generation);
+                    }
+                });
+            });
+        }
     }
 
     /** Mark the held failures shown ({@link alertOnFailure}, DD-871). */
@@ -309,6 +346,7 @@ export class RelatedSectionsStore {
             shown: PAGE_SIZE,
         }));
         this.records.set(records);
+        this.guidGenerations.clear();
 
         const generation = this.generation;
         for (const record of records) {
@@ -461,6 +499,17 @@ export class RelatedSectionsStore {
         return sectionEnds(view.sections, def.seedKeys).map(seedEntry);
     }
 
+    /** Reload only the cards named by an event. */
+    private refresh(guids: readonly string[]): void {
+        const affected = new Set(guids);
+        for (const record of this.records()) {
+            const reloaded = record.seed.filter((entry) => affected.has(entry.guid)).map((entry) => entry.guid);
+            if (reloaded.length > 0) {
+                this.resolve(record, this.generation, reloaded);
+            }
+        }
+    }
+
     /**
      * Resolve one section's seed (DET-18, VCF-02, DD-615): the guids travel
      * to the search door in chunks of 25 — `filters.guid` the chunk,
@@ -468,17 +517,23 @@ export class RelatedSectionsStore {
      * generation still stands.
      * @param record the section's record
      * @param generation the seed generation the resolve belongs to
+     * @param selected the GUIDs to resolve, or every seed by default
      */
-    private resolve(record: SectionRecord, generation: number): void {
-        const guids = record.seed.map((entry) => entry.guid);
+    private resolve(record: SectionRecord, generation: number, selected?: readonly string[]): void {
+        const anchor = record.def.anchor;
+        const guids = selected ?? record.seed.map((entry) => entry.guid);
         if (guids.length === 0) {
             return;
         }
-
-        this.bumpPending(record.def.anchor, Math.ceil(guids.length / CHUNK_SIZE));
+        for (const guid of guids) {
+            const key = `${anchor}:${guid}`;
+            this.guidGenerations.set(key, (this.guidGenerations.get(key) ?? 0) + 1);
+        }
+        this.bumpPending(anchor, Math.ceil(guids.length / CHUNK_SIZE));
 
         for (let start = 0; start < guids.length; start += CHUNK_SIZE) {
             const chunk = guids.slice(start, start + CHUNK_SIZE);
+            const versions = chunk.map((guid) => this.guidGenerations.get(`${anchor}:${guid}`));
             const subscription = this.search.search({ filters: { guid: chunk }, limit: chunk.length }).subscribe({
                 next: (answer) => {
                     if (this.generation !== generation) {
@@ -489,10 +544,16 @@ export class RelatedSectionsStore {
                             .filter((card) => typeof card?.guid === "string")
                             .map((card) => [card.guid as string, card]),
                     );
-                    this.update(record.def.anchor, (current) => {
+                    this.update(anchor, (current) => {
                         const resolved = new Map(current.resolved);
                         const missing = new Set(current.missing);
-                        for (const guid of chunk) {
+                        const failed = new Set(current.failed);
+                        for (const [index, guid] of chunk.entries()) {
+                            if (this.guidGenerations.get(`${anchor}:${guid}`) !== versions[index]) {
+                                continue;
+                            }
+                            missing.delete(guid);
+                            failed.delete(guid);
                             const card = byGuid.get(guid);
                             if (card !== undefined) {
                                 resolved.set(guid, card);
@@ -504,17 +565,19 @@ export class RelatedSectionsStore {
                                 missing.add(guid);
                             }
                         }
-                        return { ...current, resolved, missing, pending: current.pending - 1 };
+                        return { ...current, resolved, missing, failed, pending: current.pending - 1 };
                     });
                 },
                 error: () => {
                     if (this.generation !== generation) {
                         return;
                     }
-                    this.update(record.def.anchor, (current) => {
+                    this.update(anchor, (current) => {
                         const failed = new Set(current.failed);
-                        for (const guid of chunk) {
-                            failed.add(guid);
+                        for (const [index, guid] of chunk.entries()) {
+                            if (this.guidGenerations.get(`${anchor}:${guid}`) === versions[index]) {
+                                failed.add(guid);
+                            }
                         }
                         return { ...current, failed, pending: current.pending - 1 };
                     });

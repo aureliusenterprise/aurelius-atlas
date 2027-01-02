@@ -687,6 +687,16 @@ def test__keycloak_admits_the_in_cluster_dialers(kc_docs: list[dict[str, Any]]) 
             "atlas-validate-entity",
             "atlas-observability",
             "atlas-elasticsearch-metrics-puller",
+            "atlas-redis-metrics-puller",
+        },
+        443: {
+            "atlas-server",
+            "atlas-data2model",
+            "atlas-lineage-model",
+            "atlas-validate-entity",
+            "atlas-observability",
+            "atlas-elasticsearch-metrics-puller",
+            "atlas-redis-metrics-puller",
         },
         7800: {"atlas-keycloak"},
     }
@@ -699,7 +709,7 @@ def test__keycloak_admits_the_in_cluster_dialers(kc_docs: list[dict[str, Any]]) 
     # CHT-86: Grafana's generic_oauth login (token exchange + JWKS) dials too.
     assert sorted(c.get("app.kubernetes.io/component") or "" for c in collector) == ["grafana", "observability"]
     ports = {p["port"] for r in policy["spec"]["ingress"] for p in r["ports"]}
-    assert ports == {8443, 7800}  # CHT-71: no management 9000
+    assert ports == {8443, 443, 7800}  # CHT-71: no management 9000
 
 
 @pytest.mark.covers(rules=["CHT-62", "CHT-63"])
@@ -724,7 +734,9 @@ def test__telemetry_adds_the_keycloak_puller_to_both_policies() -> None:
         "atlas-observability",
         "atlas-elasticsearch-metrics-puller",
         "atlas-keycloak-metrics-puller",
+        "atlas-redis-metrics-puller",
     }
+    assert dialers[443] == dialers[8443]
     assert dialers[7800] == {"atlas-keycloak"}
     assert policy_peers_by_port(docs, "atlas-keycloak-postgres-ingress") == {
         5432: {"atlas-keycloak", "atlas-keycloak-metrics-puller", "atlas-keycloak-db-backup"}
@@ -921,6 +933,7 @@ def test__prod_asset_carries_only_the_application_surface(kc_docs: list[dict[str
         "otel-keycloak",
         "otel-lineage-model",
         "otel-postgres",
+        "otel-redis",
         "otel-validate-entity",
     }
     assert (

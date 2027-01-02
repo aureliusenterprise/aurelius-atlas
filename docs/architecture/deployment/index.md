@@ -20,6 +20,7 @@ flowchart LR
     gw -.->|o11y host, optional| grafana[Grafana]
 
     server --> es[(atlas-elasticsearch)]
+    server -.->|events| redis[(atlas-redis, optional)]
     server --> keycloak
     webapp -.->|browser tokens| keycloak
     subgraph aux [Auxiliary APIs]
@@ -53,9 +54,10 @@ The table lists the components and their charts.
 | `atlas-validate-entity` | Entity validation API                                   | 21003     | as above                                                                            |
 | `atlas-mcp`             | MCP front door for agents (ADR 072)                     | 21005     | no service identity (DV-208); serves `/`; the webapp proxies legacy `/mcp` (DD-894) |
 | `atlas-elasticsearch`   | Elasticsearch 9 — the system's one store                | 9200/TLS  | single-node now, HA later                                                           |
+| `atlas-redis`           | Redis — optional entity-change event bus                | 6379      | disabled by default; every server replica subscribes when enabled                   |
 | `atlas-keycloak`        | Keycloak — the one issuer (ADR 007), bundled Postgres   | 8443      | issuer URL is immutable once entities exist                                         |
 | `atlas-observability`   | OTel collector + Prometheus, Loki, Tempo, Grafana       | 4317–4321 | the three ingest legs (DD-193/196/202)                                              |
-| `aurelius-atlas`        | Umbrella: edge, trust, secrets, the `global.*` contract | 443       | composes the nine charts above                                                      |
+| `aurelius-atlas`        | Umbrella: edge, trust, secrets, the `global.*` contract | 443       | composes the ten charts above                                                       |
 
 Each component chart lives next to the project it deploys
 (`apps/<app>/helm/`, `infra/<name>/helm/`, DD-290, ADR-066). The umbrella

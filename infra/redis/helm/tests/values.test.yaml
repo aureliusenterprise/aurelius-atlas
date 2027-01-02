@@ -1,0 +1,4 @@
+# Test values for helm lint/template (CHT-06): Redis speaks no tokens or TLS,
+# so its standalone render needs no issuer.
+global:
+    domain: atlas.test

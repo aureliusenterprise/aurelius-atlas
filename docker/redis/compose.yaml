@@ -1,0 +1,40 @@
+# The standalone Redis piece extends the infra service without its development
+# host publish. The server reaches it in-network when the events profile runs.
+name: aurelius-atlas-standalone
+
+services:
+    redis-exporter:
+        extends:
+            file: ../../infra/redis/docker-compose.yaml
+            service: redis-exporter
+        environment:
+            REDIS_ADDR: redis://redis:6379
+            REDIS_PASSWORD: ${REDIS_PASSWORD:-${AURELIUS_ATLAS_SERVER_REDIS_PASSWORD:?}}
+        network_mode: service:proxy
+        networks: !reset []
+    metrics-puller:
+        extends:
+            file: ../../infra/redis/docker-compose.yaml
+            service: metrics-puller
+        networks: !reset []
+        environment:
+            OTEL_INGEST_CLIENT_ID: otel-redis
+            OTEL_INGEST_CLIENT_SECRET: ${OTEL_INGEST_CLIENT_SECRET:-}
+            OTEL_INGEST_TOKEN_URL: https://localhost:9000/auth/realms/aurelius-atlas/protocol/openid-connect/token
+            OTEL_INGEST_CA_FILE: /certs/ca.pem
+        network_mode: service:proxy
+        volumes:
+            - ./config/metrics-puller.yaml:/etc/otelcol-contrib/config.yaml:ro
+            - ../../apps/aurelius-atlas-server/certs:/certs:ro
+    redis:
+        extends:
+            file: ../../infra/redis/docker-compose.yaml
+            service: redis
+        network_mode: service:proxy
+        networks: !reset []
+        ports: !reset []
+        volumes:
+            - redis-data:/data
+
+volumes:
+    redis-data:

@@ -190,7 +190,7 @@ def test__the_proxy_still_reaches_the_stack_by_service_names() -> None:
     plaintext listener (SPS-03, DD-679).
     """  # noqa: D205 - one sentence
     nginx = GATEWAY_NGINX.read_text()
-    assert nginx.count("proxy_ssl_name localhost;") == 2  # the server's two locations
+    assert nginx.count("proxy_ssl_name localhost;") == 3  # the server's API, SSE, and dashboard locations
     assert "proxy_ssl_name otel-collector;" in nginx
     assert "proxy_ssl_name aurelius-atlas-webapp;" in nginx
     assert "set $keycloak http://keycloak:8080;" in nginx

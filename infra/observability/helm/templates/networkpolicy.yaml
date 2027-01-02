@@ -35,6 +35,7 @@ fullname-derived). */ -}}
 {{- $ve := dict "name" (default "atlas-validate-entity" $np.peers.validateEntity) "release" $release -}}
 {{- $esPuller := dict "name" (include "atlas-observability.peerName" (dict "name" "atlas-elasticsearch-metrics-puller" "release" $release "override" $np.peers.elasticsearchPuller)) "release" $release -}}
 {{- $kcPuller := dict "name" (include "atlas-observability.peerName" (dict "name" "atlas-keycloak-metrics-puller" "release" $release "override" $np.peers.keycloakPuller)) "release" $release -}}
+{{- $redisPuller := dict "name" (include "atlas-observability.peerName" (dict "name" "atlas-redis-metrics-puller" "release" $release "override" $np.peers.redisPuller)) "release" $release -}}
 {{- $prom := dict "name" $self "component" "prometheus" "release" $release -}}
 {{- $grafana := dict "name" $self "component" "grafana" "release" $release -}}
 {{- $loki := dict "name" $self "component" "loki" "release" $release -}}
@@ -62,7 +63,7 @@ spec:
                 -   port: {{ int .Values.service.browserPort }}
                     protocol: TCP
         -   from:
-                {{- include "atlas-observability.peerFromList" (list $server $d2m $lm $ve $esPuller $kcPuller) | nindent 16 }}
+                {{- include "atlas-observability.peerFromList" (list $server $d2m $lm $ve $esPuller $kcPuller $redisPuller) | nindent 16 }}
             ports:
                 -   port: {{ int .Values.service.servicesGrpcPort }}
                     protocol: TCP

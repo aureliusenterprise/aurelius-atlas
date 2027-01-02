@@ -2,8 +2,14 @@ import { provideHttpClient } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
 import { Component, inject } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
+import Keycloak from "keycloak-js";
+import { SseClient } from "ngx-sse-client";
+import { Subject } from "rxjs";
 import { EntityCard, FacetEntry, ViewSearchAnswer } from "aurelius-atlas-data-access";
 
+import { RealtimeService } from "../realtime/realtime.service";
+import { APP_CONFIG } from "../tokens";
+import { fakeAppConfig } from "../../testing/config";
 import { SearchMode, SearchModeService } from "../settings/search-mode.service";
 import { SearchStore } from "./search.store";
 
@@ -62,9 +68,27 @@ function aliasFacet(
     };
 }
 
-function setup() {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), SearchStore] });
-    return { store: TestBed.inject(SearchStore), httpMock: TestBed.inject(HttpTestingController) };
+function setup(events?: Subject<Event>) {
+    const stream = events === undefined ? undefined : vi.fn().mockReturnValue(events);
+    TestBed.configureTestingModule({
+        providers: [
+            provideHttpClient(),
+            provideHttpClientTesting(),
+            ...(events === undefined
+                ? []
+                : [
+                      { provide: APP_CONFIG, useValue: fakeAppConfig() },
+                      { provide: Keycloak, useValue: { authenticated: true, tokenParsed: {} } },
+                      { provide: SseClient, useValue: { stream } },
+                  ]),
+            SearchStore,
+        ],
+    });
+    return {
+        store: TestBed.inject(SearchStore),
+        realtime: TestBed.inject(RealtimeService),
+        httpMock: TestBed.inject(HttpTestingController),
+    };
 }
 
 /** The host that owns the store, so destroy has a lifecycle (FCH-04). */
@@ -86,6 +110,144 @@ function setupHost(): { store: SearchStore; httpMock: HttpTestingController; des
         destroy: () => fixture.destroy(),
     };
 }
+
+describe("SearchStore realtime invalidation (RT-08, RT-09)", () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => {
+        vi.useRealTimers();
+        TestBed.resetTestingModule();
+    });
+
+    function emit(realtime: RealtimeService, events: Subject<Event>, guids: string[], operation = "update") {
+        realtime.start();
+        events.next(
+            new MessageEvent("message", {
+                data: JSON.stringify({ tenant: "default", guids, operation }),
+            }),
+        );
+        TestBed.tick();
+    }
+
+    it("RT-08: reloads only loaded GUIDs after an entity change", () => {
+        const events = new Subject<Event>();
+        const { store, realtime, httpMock } = setup(events);
+        store.run("data");
+        httpMock.expectOne(DOOR).flush(page(0, 3, 3));
+
+        emit(realtime, events, ["g1", "not-loaded"]);
+
+        const request = httpMock.expectOne(DOOR);
+        expect(request.request.body).toMatchObject({ query: "data", limit: 10, offset: 0 });
+        request.flush(page(0, 3, 3));
+        expect(store.entries()).toHaveLength(3);
+        expect(store.total()).toBe(3);
+        httpMock.verify();
+    });
+
+    it("RT-08: keeps the current filters when reloading loaded GUIDs", () => {
+        const events = new Subject<Event>();
+        const { store, realtime, httpMock } = setup(events);
+        store.run("data");
+        httpMock.expectOne(DOOR).flush(page(0, 3, 3));
+        store.toggleType("DataSet", true);
+        httpMock.expectOne(DOOR).flush(page(0, 3, 3));
+
+        emit(realtime, events, ["g1"]);
+
+        const request = httpMock.expectOne(DOOR);
+        expect(request.request.body.filters).toEqual({
+            all: [{ any: [{ typeName: ["DataSet"] }, { superTypeNames: ["DataSet"] }] }],
+            guid: ["g1"],
+        });
+        request.flush({ cards: [], facets: {}, total: 0 });
+        httpMock.verify();
+    });
+
+    it("RT-08: ignores an older invalidation after a newer event", () => {
+        const events = new Subject<Event>();
+        const { store, realtime, httpMock } = setup(events);
+        store.run("data");
+        httpMock.expectOne(DOOR).flush(page(0, 3, 3));
+
+        emit(realtime, events, ["g1"]);
+        const stale = httpMock.expectOne(DOOR);
+        emit(realtime, events, ["g1"]);
+        const current = httpMock.expectOne(DOOR);
+        current.flush({
+            cards: [{ ...page(0, 1, 1).cards[0], guid: "g1", displayText: "newest" }],
+            facets: {},
+            total: 1,
+        });
+        expect(stale.cancelled).toBe(true);
+
+        expect(store.entries().find((card) => card.guid === "g1")?.displayText).toBe("newest");
+        httpMock.verify();
+    });
+
+    it("RT-08: applies independent updates for multiple loaded GUIDs", () => {
+        const events = new Subject<Event>();
+        const { store, realtime, httpMock } = setup(events);
+        store.run("data");
+        httpMock.expectOne(DOOR).flush(page(0, 3, 3));
+
+        emit(realtime, events, ["g0", "g1"]);
+
+        const requests = httpMock.match(DOOR);
+        expect(requests).toHaveLength(2);
+        for (const request of requests) {
+            const guid = (request.request.body as { filters: { guid: string[] } }).filters.guid[0];
+            request.flush({
+                cards: [{ ...page(0, 1, 1).cards[0], guid, displayText: `updated-${guid}` }],
+                facets: {},
+                total: 1,
+            });
+        }
+
+        expect(store.entries().map((card) => card.displayText)).toEqual(["updated-g0", "updated-g1", "entity-2"]);
+        httpMock.verify();
+    });
+
+    it("RT-08: removes deleted or non-matching cards without changing facets", () => {
+        const events = new Subject<Event>();
+        const { store, realtime, httpMock } = setup(events);
+        store.run("data");
+        httpMock.expectOne(DOOR).flush(page(0, 3, 3, typeFacet([["DataSet", 3]])));
+        const facets = store.facets();
+
+        emit(realtime, events, ["g0"], "delete");
+
+        httpMock.expectOne(DOOR).flush({ cards: [], facets: {}, total: 0 });
+        expect(store.entries().map((card) => card.guid)).toEqual(["g1", "g2"]);
+        expect(store.total()).toBe(2);
+        expect(store.facets()).toEqual(facets);
+        httpMock.verify();
+    });
+
+    it("RT-08: resynchronizes the visible search after a reconnect", () => {
+        const events = new Subject<Event>();
+        const { store, realtime, httpMock } = setup(events);
+        realtime.start();
+        store.run("data");
+        httpMock.expectOne(DOOR).flush(page(0, 3, 3));
+
+        events.error(new Error("dropped"));
+        vi.advanceTimersByTime(1_000);
+        TestBed.tick();
+
+        httpMock.expectOne(DOOR).flush(page(0, 3, 3));
+        expect(store.entries()).toHaveLength(3);
+        httpMock.verify();
+    });
+
+    it("RT-09: leaves the visible search alone until it has run", () => {
+        const events = new Subject<Event>();
+        const { realtime, httpMock } = setup(events);
+
+        emit(realtime, events, ["g0"]);
+
+        httpMock.expectNone(DOOR);
+    });
+});
 
 describe("SearchStore (SRH-02..06, SDX-01..07, VSR-03..09)", () => {
     it("run posts the door body with the mode, the facets and the page of ten (VSR-03, SRH-04)", () => {

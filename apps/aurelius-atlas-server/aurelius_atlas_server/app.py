@@ -40,6 +40,7 @@ from aurelius_atlas_server.discovery import (
 )
 from aurelius_atlas_server.embedding import EmbeddingClient, embedding_http
 from aurelius_atlas_server.errors import AtlasError, AtlasJSONResponse, atlas_error_handler
+from aurelius_atlas_server.events import EventBus, event_publisher
 from aurelius_atlas_server.oidc_client import OidcClient
 from aurelius_atlas_server.openapi import install as install_openapi
 from aurelius_atlas_server.request_context import RequestContextMiddleware
@@ -49,6 +50,7 @@ from aurelius_atlas_server.routes import (
     APP_SEARCH,
     DISCOVERY,
     ENTITY,
+    EVENTS,
     GLOSSARY,
     LINEAGE,
     LOGIN,
@@ -68,7 +70,7 @@ from aurelius_atlas_server.security_headers import SecurityHeadersMiddleware
 from aurelius_atlas_server.settings import ServerSettings
 from aurelius_atlas_server.snapshot_watcher import SnapshotWatcher
 from aurelius_atlas_server.tenancy import Tenancy
-from aurelius_atlas_server.tenant_stores import TenantStores, TenantStoreSets, index_prefix, open_stores
+from aurelius_atlas_server.tenant_stores import Hook, TenantStores, TenantStoreSets, index_prefix, open_stores
 from aurelius_atlas_server.tenant_workers import TenantFollower, WorkerFactory
 from aurelius_atlas_server.tenants import TenantDirectory, TenantsIndex
 
@@ -151,7 +153,7 @@ def build_oidc(
     )
 
 
-def create_app(
+def create_app(  # noqa: PLR0915 - the composition root's lifecycle now includes the event bus
     settings: ServerSettings,
     store: ElasticsearchStore | None = None,
     *,
@@ -182,6 +184,7 @@ def create_app(
     )
     auth, oidc, sessions = _authentication(settings, auth, oidc_http, directory)
     metrics_util = AtlasMetricsUtil()
+    app_events = event_publisher(settings, tenancy)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
@@ -190,11 +193,12 @@ def create_app(
         _start(metrics_util)
         embedder, embedder_http = _embedder(app, settings)
         workers = app.state.tenant_workers = WorkerFactory(settings, store, metrics_util, embedder)
+        events = app_events
         opened: TenantStoreSets | None = None
         watchers: list[SnapshotWatcher | TenantFollower] = []
         await store.open()
         try:
-            opened = await _open_store_sets(store, settings, directory, workers)
+            opened = await _open_store_sets(store, settings, directory, workers, events)
             app.state.tenant_stores = opened
             default = opened[INDEX_PREFIX]
             # the default store set's, which the single-tenant tests read (DD-576)
@@ -213,6 +217,8 @@ def create_app(
             if opened is not None:
                 await opened.close()
             await workers.stop()
+            if events is not None:
+                await events.close()
             if embedder_http is not None:
                 await embedder_http.aclose()
             await store.close()
@@ -234,6 +240,7 @@ def create_app(
     app.state.settings = settings
     app.state.store = store
     app.state.metrics_util = metrics_util
+    app.state.events = app_events
     app.state.embedder = None  # the embeddings client, once embedding is on and the server has started (DD-443)
     # the tenancy and its directory are None while it is off: no request has a tenant (TEN-01, TPR-09)
     app.state.auth, app.state.oidc, app.state.sessions = auth, oidc, sessions
@@ -291,6 +298,8 @@ def _mount(app: FastAPI, settings: ServerSettings) -> None:
     )
     app.add_exception_handler(AtlasError, atlas_error_handler)
     _mount_metadata(app, settings)
+    if settings.events_enabled:
+        app.include_router(EVENTS, include_in_schema=False)
     for router in ROUTERS:
         app.include_router(router)
     install_openapi(app)
@@ -360,7 +369,11 @@ def _authentication(
 
 
 async def _open_store_sets(
-    store: ElasticsearchStore, settings: ServerSettings, directory: TenantDirectory | None, workers: WorkerFactory
+    store: ElasticsearchStore,
+    settings: ServerSettings,
+    directory: TenantDirectory | None,
+    workers: WorkerFactory,
+    events: EventBus | None = None,
 ) -> TenantStoreSets:
     """The default store set and, with tenancy on, each provisioned tenant's, by index prefix, the models loaded,
     each with its workers (TSS-01, TSS-04, TPR-08, WPT-02); a tenant provisioned later opens on demand, without the
@@ -374,17 +387,43 @@ async def _open_store_sets(
             models_dirs=models_dirs,
             embedding_dimensions=_dimensions(settings),
             typedef_refresh_seconds=settings.typedef_refresh_seconds,
+            events=events,
         )
+
+    started = _store_set_started(workers, events)
+    stopping = _store_set_stopping(workers, events)
 
     tenancy = None
     if directory is not None:
         await directory.index.prepare()
         tenancy = await directory.load()
     tenants = [] if tenancy is None else sorted(tenancy.tenants)
-    sets = TenantStoreSets(opened, opened=workers.started, closing=workers.stopping)
+    sets = TenantStoreSets(opened, opened=started, closing=stopping)
     for prefix in [INDEX_PREFIX, *(index_prefix(tenant, tenancy) for tenant in tenants)]:
         await sets.add(await opened(prefix, settings.model_dirs))
     return sets
+
+
+def _store_set_started(workers: WorkerFactory, events: EventBus | None) -> Hook:
+    """Start workers and subscribe the tenant channel as its store set opens (RT-04)."""
+
+    async def started(stores: TenantStores) -> None:
+        await workers.started(stores)
+        if events is not None:
+            await events.subscribe(stores.prefix)
+
+    return started
+
+
+def _store_set_stopping(workers: WorkerFactory, events: EventBus | None) -> Hook:
+    """Stop workers and unsubscribe the tenant channel before its store set closes (RT-04)."""
+
+    async def stopping(stores: TenantStores) -> None:
+        await workers.stopping(stores)
+        if events is not None:
+            await events.unsubscribe(stores.prefix)
+
+    return stopping
 
 
 def _follower(

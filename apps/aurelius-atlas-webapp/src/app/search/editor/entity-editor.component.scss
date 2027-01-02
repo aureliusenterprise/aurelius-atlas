@@ -83,6 +83,11 @@
    every kind switch, so it is not the EDT-03 field set the grid pairs. The
    host is a plain block: the between-section beat is the adjacent-section rule
    above, and the between-field beat is the component's own mirror of it. */
+.aurelius-editor-form.is-disabled {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
 .aurelius-editor-form aurelius-atlas-webapp-quality-fields {
     display: block;
 }
@@ -178,6 +183,29 @@ center in their halves. The pin is the lineage pair's (DD-416): the panel
     align-items: center;
     display: flex;
     flex-grow: 1;
+    flex-wrap: wrap;
+}
+
+.aurelius-editor-notification.is-danger {
+    background-color: var(--bulma-danger-light, #f8d7da);
+    color: var(--bulma-danger-text, #721c24);
+}
+
+.aurelius-editor-notification {
+    flex-basis: 100%;
+    margin-bottom: 0.75rem;
+}
+
+.aurelius-editor-notification-row {
+    align-items: center;
+    display: flex;
+    gap: 0.75rem;
+    justify-content: space-between;
+}
+
+.aurelius-editor-notification-row .button {
+    flex-shrink: 0;
+    margin-bottom: 0;
 }
 
 /* Every line in the foot's status slot (Saving/Deleting, and any line that

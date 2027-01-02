@@ -90,8 +90,13 @@ The **spine** (keep this): `aurelius-atlas-server`, `aurelius-atlas-webapp`,
 `infra/elasticsearch`, `infra/keycloak`, `infra/observability`, `helm/`
 (ADR 057), `docker/` (ADR 065), plus the workflow (CI, pre-commit, SBOM, docs, release).
 
-**Optional slices**: none at the moment. The template's Kafka streaming and AWS Lambda
-slices and its Java tooling were removed when the template was adopted (ADR 050).
+**Optional slices**: `infra/redis` carries the optional entity-change event bus. Its compose service
+uses the `events` profile, and its Helm chart is disabled by default. Removing it also requires
+removing the server's Redis settings and event route, the webapp realtime service and proxy rules,
+and the standalone and umbrella wiring.
+
+The template's Kafka streaming and AWS Lambda slices and its Java tooling were removed when the
+template was adopted (ADR 050).
 The template's example stack (`aurelius-atlas-fastapi-example`, `aurelius-atlas-frontend-example`,
 `libs/python/aurelius-atlas-example`, `libs/python/aurelius-atlas-sdk`, `dev/postgres`,
 `schemas/avro/`) left once the Atlas server, webapp, and Elasticsearch store replaced

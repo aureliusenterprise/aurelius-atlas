@@ -31,7 +31,7 @@ GUARDED_SERVICES = {
 
 # The infra services that keep a literal certificate folder (SBD-03). The build one shot of 17.2
 # is gone with the Keycloak build stage (SPC-05, DD-696).
-LITERAL_SERVICES = {"keycloak", "postgres-keycloak", "otel-collector"}
+LITERAL_SERVICES = {"keycloak", "postgres-keycloak", "otel-collector", "metrics-puller"}
 
 
 @pytest.fixture(scope="module")

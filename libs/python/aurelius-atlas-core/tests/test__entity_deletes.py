@@ -10,13 +10,17 @@ from typing import Any
 import pytest
 from aurelius_atlas_core.delete_handler import owned_guids
 from aurelius_atlas_core.delete_type import DeleteType
+from aurelius_atlas_core.entity_audit_listener import EntityAuditListener
+from aurelius_atlas_core.entity_change_notifier import EntityChangeNotifier
 from aurelius_atlas_core.entity_store import EntityChange, EntityStore
 from aurelius_atlas_core.entity_writer import EntityWriter
+from aurelius_atlas_core.relationship_store import RelationshipStore
 from aurelius_atlas_core.testing.entity_samples import sample_types, write_types
-from aurelius_atlas_core.testing.memory import MemoryEntityDocuments, SimulatedCrashError
+from aurelius_atlas_core.testing.memory import InMemoryEntityAuditRepository, MemoryEntityDocuments, SimulatedCrashError
 from aurelius_atlas_model import codec
+from aurelius_atlas_model.audit import EntityAuditActionV2
 from aurelius_atlas_model.errors import AtlasError, AtlasErrorCode
-from aurelius_atlas_model.instance import AtlasEntitiesWithExtInfo, EntityStatus
+from aurelius_atlas_model.instance import AtlasEntitiesWithExtInfo, AtlasRelationship, EntityStatus
 from aurelius_atlas_model.typedef import AtlasTypesDef
 from aurelius_atlas_typesystem.registry import TypeRegistry
 
@@ -211,6 +215,37 @@ async def test__deleting_a_referenced_entity_changes_those_referring_to_it(store
     writer = EntityWriter(store)
     with pytest.raises(AtlasError, match="invalid parameters: Guid\\(s\\) not specified"):
         await writer.delete_by_ids([])
+
+
+@pytest.mark.covers(f"{W}.delete_by_id", rules=["RCI-03", "RCI-06"])
+async def test__entity_deletion_updates_only_surviving_relationship_ends(store: EntityStore) -> None:
+    """The deleted end keeps its delete event and the survivor gets one update with deleted relationship details."""
+    await create(
+        store,
+        entity("s_table", "-1", qualifiedName="t@cl"),
+        entity("s_database", "-2", qualifiedName="d@cl"),
+    )
+    relationships = RelationshipStore(store)
+    await relationships.create(
+        AtlasRelationship.model_validate(
+            {
+                "typeName": "s_table_home",
+                "end1": {"guid": g("-1")},
+                "end2": {"guid": g("-2")},
+            }
+        )
+    )
+
+    audits = InMemoryEntityAuditRepository()
+    notifier = EntityChangeNotifier(store, [EntityAuditListener(audits, lambda: 1000)])
+    answer = await EntityWriter(store, notifier=notifier, delete_type=DeleteType.HARD).delete_by_id(g("-1"))
+
+    assert [header.guid for header in answer.get_deleted_entities() or []] == [g("-1")]
+    assert answer.get_updated_entities() is None
+    updates = [event for event in audits.events if event.action is EntityAuditActionV2.ENTITY_UPDATE]
+    assert len(updates) == 1
+    assert updates[0].entity_id == g("-2")
+    assert '"status":"DELETED"' in (updates[0].details or "")
 
 
 @pytest.mark.covers(

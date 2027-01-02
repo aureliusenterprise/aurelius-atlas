@@ -9,6 +9,7 @@ import { AlertsStore } from "../alerts/alerts.store";
 import { type AppConfig } from "../config";
 import { resetSignInLockForTests } from "../keycloak-login";
 import { APP_CONFIG } from "../tokens";
+import { RealtimeService } from "../realtime/realtime.service";
 import { ShellHeader } from "./header.component";
 import { TENANCY } from "../tenancy";
 import { DashboardsService } from "./dashboards.service";
@@ -431,14 +432,17 @@ describe("ShellHeader with tenancy on (TNW-06, DD-635)", () => {
         );
     }
 
-    it("shows the tenant, and switching signs in again for the organization scope, back to the page", () => {
+    it("shows the tenant, and switching signs in again for the organization scope, back to the page (TNW-06, RT-07)", () => {
         const { login } = setupTenancy("acme");
+        const realtime = TestBed.inject(RealtimeService);
+        const close = vi.spyOn(realtime, "close");
         const compiled = render();
 
         expect(normalize(compiled.querySelector(".navbar-dropdown")?.textContent)).toContain("Tenant: acme");
 
         switchTenantButton(compiled)?.click();
 
+        expect(close).toHaveBeenCalledOnce();
         expect(login).toHaveBeenCalledWith({ redirectUri: globalThis.location.href, scope: "openid organization" });
     });
 

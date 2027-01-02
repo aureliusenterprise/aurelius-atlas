@@ -19,6 +19,7 @@ from testcontainers.compose import DockerCompose
 from testcontainers.core.wait_strategies import HttpWaitStrategy
 
 CA_FILE = Path(__file__).parents[1] / "certs" / "ca.pem"
+SERVER_ENV = Path(__file__).parents[2] / "aurelius-atlas-server" / ".env"
 
 # The compose file publishes these fixed host ports; the readiness probes and
 # the URLs below are built from them (the strategy resolves containers as
@@ -186,7 +187,7 @@ def compose(
 
     context = Path(__file__).parent.absolute()
 
-    compose = DockerCompose(context=context, env_file=dotenv.find_dotenv())
+    compose = DockerCompose(context=context, env_file=[str(SERVER_ENV), dotenv.find_dotenv()])
     # Both host ports are fixed in the compose file, so the readiness probes
     # are fully known before the stack starts: nginx serving the shell, and
     # the Atlas server answering its version endpoint directly (DD-142 — the

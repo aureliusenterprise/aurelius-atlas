@@ -1,0 +1,56 @@
+{{/* The Redis metrics puller config (EVT-04): scrape only the exporter and
+export over the collector's authenticated per-service OTLP leg. */}}
+{{- if .Values.telemetry.enabled -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+    name: {{ include "atlas-redis.pullerName" . }}
+    namespace: {{ default .Release.Namespace .Values.global.namespace }}
+    labels:
+        {{- include "atlas-redis.pullerLabels" . | nindent 8 }}
+data:
+    config.yaml: |
+        receivers:
+            prometheus:
+                config:
+                    scrape_configs:
+                        - job_name: redis-exporter
+                          metrics_path: /metrics
+                          scrape_interval: 30s
+                          static_configs:
+                              - targets:
+                                    - {{ printf "%s:%d" (include "atlas-redis.exporterName" .) (int .Values.exporter.port) | quote }}
+
+        processors:
+            resource:
+                attributes:
+                    - action: upsert
+                      key: service.name
+                      value: dev-redis
+            batch:
+
+        exporters:
+            otlp:
+                {{- $collector := include "atlas-redis.siblingService" (dict "name" "atlas-observability" "release" .Release.Name "override" .Values.telemetry.service) }}
+                endpoint: {{ printf "https://%s:%d" $collector (int .Values.telemetry.port) | quote }}
+                auth:
+                    authenticator: oauth2client
+                tls:
+                    ca_file: /etc/aurelius-atlas/tls/ca.crt
+
+        extensions:
+            oauth2client:
+                token_url: {{ printf "%s/realms/%s/protocol/openid-connect/token" (include "atlas-redis.issuerUrl" .) (include "atlas-redis.realm" .) | quote }}
+                client_id: otel-redis
+                client_secret: ${env:OTEL_INGEST_CLIENT_SECRET}
+                tls:
+                    ca_file: /etc/aurelius-atlas/tls/ca.crt
+
+        service:
+            extensions: [oauth2client]
+            pipelines:
+                metrics:
+                    receivers: [prometheus]
+                    processors: [resource, batch]
+                    exporters: [otlp]
+{{- end }}

@@ -16,6 +16,7 @@ from aurelius_atlas_model.instance import AtlasClassification, AtlasEntity
 
 from aurelius_atlas_core.entity_audit_repository import EntityAuditRepository
 from aurelius_atlas_core.entity_change_notifier import Propagations
+from aurelius_atlas_core.stored_relationship import StoredRelationship
 
 MAX_DETAILS_BYTES = 1024 * 1024
 """``atlas.hbase.client.keyvalue.maxsize``'s default: details above it lose attributes (AUD-04)."""
@@ -67,15 +68,39 @@ class EntityAuditListener:
         await self._put([(entity, action, None) for entity in entities], user)
 
     async def on_entities_updated(
-        self, entities: Sequence[AtlasEntity], *, user: str | None, importing: bool = False
+        self,
+        entities: Sequence[AtlasEntity],
+        *,
+        user: str | None,
+        importing: bool = False,
+        relationships: Sequence[StoredRelationship] = (),
     ) -> None:
         """``onEntitiesUpdated``: ``ENTITY_UPDATE``, ``ENTITY_CREATE`` for a shell entity, or of an import
         ``ENTITY_IMPORT_UPDATE`` (AUD-03, IMP-08).
         """  # noqa: D205 - one sentence
         imported = EntityAuditActionV2.ENTITY_IMPORT_UPDATE
-        await self._put(
-            [(entity, imported if importing else _update_action(entity), None) for entity in entities], user
-        )
+        items = []
+        for entity in entities:
+            action = imported if importing else _update_action(entity)
+            changed = [relationship for relationship in relationships if str(entity.guid) in relationship.ends()]
+            if not changed:
+                items.append((entity, action, None))
+                continue
+            details = codec.loads("{" + audit_detail(entity, action).split("{", 1)[1])
+            details["relationshipChanges"] = [
+                {
+                    "guid": relationship.guid,
+                    "typeName": relationship.type_name,
+                    "end1Guid": relationship.end1_guid,
+                    "end2Guid": relationship.end2_guid,
+                    "status": relationship.state,
+                }
+                for relationship in changed
+            ]
+            prefix = _PREFIXES.get(action, "Unknown: ")
+            detail = prefix + codec.dumps(details).decode()
+            items.append((entity, action, detail if len(detail.encode()) <= MAX_DETAILS_BYTES else None))
+        await self._put(items, user)
 
     async def on_entities_deleted(
         self, entities: Sequence[AtlasEntity], *, user: str | None, importing: bool = False

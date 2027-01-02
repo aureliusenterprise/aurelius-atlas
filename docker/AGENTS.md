@@ -13,8 +13,11 @@ page, included by it.
 
 ## Layout
 
-- `docker-compose.yaml` — the umbrella: `name` and the `include` of the eleven
-  fragments; no service of its own (DD-677). Each piece is included from
+- `docker-compose.yaml` — the umbrella: `name` and the `include` of the twelve
+  fragments; no service of its own (DD-677). The optional Redis fragment sits in
+  `redis/compose.yaml` (extending `../infra/redis/docker-compose.yaml`) behind the `events`
+  profile and requires `REDIS_PASSWORD` when enabled; the server receives it as
+  `AURELIUS_ATLAS_SERVER_REDIS_PASSWORD`. Each piece is included from
   beside its owner (ADR 065): the gateway `proxy` (nginx, the only published
   port, 9000) from `gateway/compose.yaml`, which also carries the stack's
   `nginx.conf` as a static asset the proxy mounts (SPC-01, DD-694: `server_name`
@@ -146,9 +149,10 @@ certgen` reads. When nothing sets it, the script makes one and records it in
   volume from the image and the first start re-augments it once (SPC-05,
   DD-696). It pushes its own telemetry to the
   stack's collector (DD-675).
-- **Secrets come from three env-files**, never from this folder: `--env-file
+- **Core secrets come from three env-files**, never from this folder: `--env-file
 apps/aurelius-atlas-server/.env --env-file infra/keycloak/.env --env-file
-infra/elasticsearch/.env` (decrypted SOPS defaults, DD-669). Compose
+infra/elasticsearch/.env` (decrypted SOPS defaults, DD-669). The optional events `REDIS_PASSWORD` is the
+  exception: set it in `docker/.env`, or use the server's matching development password fallback. Compose
   interpolates an `extends` base with the consuming project's environment
   before the overrides apply, so the base's `${VAR:?}` guards must resolve
   even where a fragment replaces the value; name all three files at every

@@ -115,6 +115,81 @@ def test__the_upload_limit_defaults_to_256_mebibytes_and_is_settable(environment
         ServerSettings()  # pyright: ignore[reportCallIssue]
 
 
+@pytest.mark.covers("aurelius_atlas_server.settings.ServerSettings.events_enabled", rules=["RT-11"])
+def test__entity_change_events_are_disabled_without_redis(
+    environment: pytest.MonkeyPatch,  # noqa: ARG001 - sets the required settings
+) -> None:
+    """Without Redis configuration the settings parse and entity change events stay disabled (RT-11)."""
+    settings = ServerSettings()  # pyright: ignore[reportCallIssue] - read from the environment
+
+    assert settings.redis_url is None
+    assert settings.redis_password is None
+    assert settings.redis_ca_file is None
+    assert settings.events_heartbeat_seconds == 15
+    assert settings.events_queue_size == 100
+    assert settings.events_coalesce_ms == 100
+    assert settings.events_enabled is False
+
+
+@pytest.mark.covers("aurelius_atlas_server.settings.ServerSettings.events_enabled", rules=["RT-11"])
+def test__redis_and_event_settings_are_read_from_prefixed_variables(
+    environment: pytest.MonkeyPatch, ca_file: Path
+) -> None:  # ca_file: the fixture's CA file is a valid redis_ca_file
+    """The prefixed Redis and event settings configure entity change events (RT-11)."""
+    environment.setenv("AURELIUS_ATLAS_SERVER_REDIS_URL", "redis://redis:6379/0")
+    environment.setenv("AURELIUS_ATLAS_SERVER_REDIS_PASSWORD", "redis-secret")
+    environment.setenv("AURELIUS_ATLAS_SERVER_REDIS_CA_FILE", str(ca_file))
+    environment.setenv("AURELIUS_ATLAS_SERVER_EVENTS_HEARTBEAT_SECONDS", "5")
+    environment.setenv("AURELIUS_ATLAS_SERVER_EVENTS_QUEUE_SIZE", "25")
+    environment.setenv("AURELIUS_ATLAS_SERVER_EVENTS_COALESCE_MS", "0")
+
+    settings = ServerSettings()  # pyright: ignore[reportCallIssue] - read from the environment
+
+    assert settings.redis_url == "redis://redis:6379/0"
+    assert settings.redis_password is not None
+    assert settings.redis_password.get_secret_value() == "redis-secret"
+    assert settings.redis_ca_file == ca_file
+    assert settings.events_heartbeat_seconds == 5
+    assert settings.events_queue_size == 25
+    assert settings.events_coalesce_ms == 0
+    assert settings.events_enabled is True
+    assert "redis-secret" not in repr(settings)
+
+
+@pytest.mark.covers("aurelius_atlas_server.settings.ServerSettings.events_enabled", rules=["RT-11"])
+def test__an_empty_redis_url_leaves_events_disabled(environment: pytest.MonkeyPatch) -> None:
+    """An explicitly empty URL is the standalone stack's disabled-events switch (RT-11)."""
+    environment.setenv("AURELIUS_ATLAS_SERVER_REDIS_URL", "")
+    settings = ServerSettings()  # pyright: ignore[reportCallIssue]
+    assert settings.redis_url == ""
+    assert settings.events_enabled is False
+
+
+@pytest.mark.covers("aurelius_atlas_server.settings.ServerSettings.events_enabled", rules=["RT-11"])
+@pytest.mark.parametrize(
+    ("name", "value", "problem"),
+    [
+        ("AURELIUS_ATLAS_SERVER_REDIS_URL", "not-a-redis-url", "redis_url"),
+        ("AURELIUS_ATLAS_SERVER_REDIS_URL", "http://redis:6379/0", "redis_url"),
+        ("AURELIUS_ATLAS_SERVER_REDIS_URL", "redis://", "redis_url"),
+        ("AURELIUS_ATLAS_SERVER_REDIS_URL", "redis://redis:bad/0", "redis_url"),
+        ("AURELIUS_ATLAS_SERVER_REDIS_URL", "redis://redis:6379/not-a-db", "redis_url"),
+        ("AURELIUS_ATLAS_SERVER_REDIS_URL", "redis://redis:6379/0?db=bad", "redis_url"),
+        ("AURELIUS_ATLAS_SERVER_REDIS_CA_FILE", "/does/not/exist.pem", "redis_ca_file"),
+        ("AURELIUS_ATLAS_SERVER_EVENTS_HEARTBEAT_SECONDS", "invalid", "events_heartbeat_seconds"),
+        ("AURELIUS_ATLAS_SERVER_EVENTS_QUEUE_SIZE", "invalid", "events_queue_size"),
+    ],
+)
+def test__invalid_event_settings_name_themselves(
+    environment: pytest.MonkeyPatch, name: str, value: str, problem: str
+) -> None:
+    """Invalid Redis and event settings stop start-up with an error naming the setting (RT-11)."""
+    environment.setenv(name, value)
+
+    with pytest.raises(ValidationError, match=problem):
+        ServerSettings()  # pyright: ignore[reportCallIssue] - read from the environment
+
+
 @pytest.mark.covers("aurelius_atlas_server.settings.ServerSettings.tenancy", rules=["TEN-01", "TPR-07"])
 def test__tenancy_is_off_until_set_and_lists_no_tenants(environment: pytest.MonkeyPatch) -> None:
     """Off by default, no tenancy read; on, the claim and operators as set, the tenants left to the index."""

@@ -1,8 +1,8 @@
 /**
  * The entity editor modal (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-11):
  * the routed panel's own wiring on the view doors (16.5c). The specs ride the
- * details screen's idiom: a fake `ActivatedRoute` (paramMap + snapshot data
- * carry the mode, DD-355), the real http client through HttpTestingController,
+ * details screen's idiom: component inputs carry the route values, the real http
+ * client through HttpTestingController,
  * and a spy on the Router. The field builder and the merge are specced at
  * their owner (form-fields); the door store at its owner (editor.store.ts); here:
  * the read (EDT-02, VDE-01), the picker's pick and seed (EDT-04, VDE-05, DD-330),
@@ -23,7 +23,7 @@
 import { provideHttpClient } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
-import { Router, convertToParamMap, provideRouter } from "@angular/router";
+import { Router, provideRouter, withComponentInputBinding } from "@angular/router";
 
 import {
     ViewEntityService,
@@ -34,9 +34,13 @@ import {
 } from "aurelius-atlas-data-access";
 
 import { AlertsStore } from "../../alerts/alerts.store";
+import { EntityWritten } from "../shared/entity-written";
 import { createEntityMatcher } from "../../routes";
+import { RealtimeService } from "../../realtime/realtime.service";
 
 import { EntityEditor } from "./entity-editor.component";
+import { EditorStore } from "./editor.store";
+import { EditorCommands } from "./editor.commands";
 import {
     ATLAS_ENTITY_URL,
     CLASSIFICATION_SLICE_URL,
@@ -78,6 +82,76 @@ import {
 } from "../../../testing/editor-testing";
 
 describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => {
+    it("RT-09: protects an open editor while its draft has unsaved changes", () => {
+        const { fixture, compiled, httpMock } = setup();
+        arrive(fixture, httpMock);
+        const realtime = TestBed.inject(RealtimeService);
+
+        expect(realtime.isProtected("7a1b")).toBe(false);
+
+        const name = compiled.querySelector<HTMLInputElement>("#editor-name")!;
+        name.value = "half-typed";
+        name.dispatchEvent(new Event("input"));
+        fixture.detectChanges();
+
+        expect(realtime.isProtected("7a1b")).toBe(true);
+        fixture.destroy();
+        expect(realtime.isProtected("7a1b")).toBe(false);
+    });
+
+    it("RT-09: notifies about remote updates and refreshes only on request", () => {
+        const { fixture, compiled, httpMock } = setup();
+        arrive(fixture, httpMock);
+        const realtime = TestBed.inject(RealtimeService);
+        realtime.start();
+        realtime.event.set({ tenant: "default", guids: ["7a1b"], operation: "update" });
+        fixture.detectChanges();
+
+        httpMock
+            .expectOne(`${VIEW_URL}7a1b`)
+            .flush({ ...ANSWER, attributes: { ...ANSWER.attributes, name: "updated" } });
+        fixture.detectChanges();
+        expect(compiled.querySelector<HTMLInputElement>("#editor-name")?.value).toBe("updated");
+    });
+
+    it("RT-09: reloads a remote delete and disables the editor", () => {
+        const { fixture, compiled, httpMock } = setup();
+        arrive(fixture, httpMock);
+        const realtime = TestBed.inject(RealtimeService);
+        realtime.start();
+        realtime.event.set({ tenant: "default", guids: ["7a1b"], operation: "delete" });
+        fixture.detectChanges();
+
+        httpMock.expectOne(`${VIEW_URL}7a1b`).flush({ ...ANSWER, status: "DELETED" });
+        fixture.detectChanges();
+        expect(compiled.querySelector(".aurelius-editor-form")?.classList.contains("is-disabled")).toBe(true);
+        expect((compiled.querySelector(".aurelius-editor-save") as HTMLButtonElement).disabled).toBe(true);
+        (compiled.querySelector(".aurelius-editor-save") as HTMLButtonElement).click();
+        httpMock.expectNone(VIEW_POST_URL);
+    });
+
+    it("HST-11: does not offer restore for a deleted entity", () => {
+        const { fixture, compiled, httpMock } = setup();
+        arrive(fixture, httpMock);
+        const state = fixture.debugElement.injector.get(EditorStore);
+        state.view.set({ ...ANSWER, status: "DELETED" });
+        fixture.detectChanges();
+        openHistoryTab(compiled, fixture);
+        expect(compiled.textContent).not.toContain("Restore");
+    });
+
+    it("HST-11: keeps a deleted editor disabled after reload", () => {
+        const { fixture, compiled, httpMock } = setup();
+        arrive(fixture, httpMock);
+        const state = fixture.debugElement.injector.get(EditorStore);
+        state.view.set({ ...ANSWER, status: "DELETED" });
+        fixture.detectChanges();
+
+        expect(compiled.querySelector(".aurelius-editor-form")?.classList.contains("is-disabled")).toBe(true);
+        expect((compiled.querySelector(".aurelius-editor-save") as HTMLButtonElement).disabled).toBe(true);
+        expect((compiled.querySelector(".aurelius-editor-delete") as HTMLButtonElement).disabled).toBe(true);
+    });
+
     it("fetches its own view and its type material on arrival (EDT-02, EDT-04, VDE-01, VDE-02)", () => {
         const { fixture, httpMock } = setup();
 
@@ -95,6 +169,34 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         chainRequest.flush(DATASET_CHAIN);
         fixture.detectChanges();
         flushValidation(httpMock); // the open round the visible form fires (EDT-23)
+    });
+
+    it("re-seeds the form and reads a new chain when the route's entity changes type (EDT-02, EDT-03)", () => {
+        const { fixture, compiled, httpMock } = setup();
+        arrive(fixture, httpMock);
+
+        const name = compiled.querySelector<HTMLInputElement>("#editor-name")!;
+        name.value = "half-typed";
+        name.dispatchEvent(new Event("input"));
+        fixture.detectChanges();
+
+        fixture.componentRef.setInput("guid", "9c2d");
+        fixture.detectChanges();
+        httpMock.expectOne(`${VIEW_URL}9c2d`).flush({
+            ...ANSWER,
+            guid: "9c2d",
+            typeName: "Process",
+            name: "other_entity",
+            attributes: { ...ANSWER.attributes, name: "other_entity" },
+        });
+        fixture.detectChanges();
+        arriveChain(httpMock, "Process", chainFor(TYPEDEFS, "Process"));
+        fixture.detectChanges();
+
+        expect(compiled.querySelector<HTMLInputElement>("#editor-name")?.value).toBe("other_entity");
+        expect(httpMock.match((request) => request.url === "/api/aurelius/v1/types/for-type/DataSet")).toHaveLength(0);
+        flushValidation(httpMock);
+        httpMock.verify();
     });
 
     it("alerts and keeps the empty modal on a failed view read (EDT-02, VDE-01)", () => {
@@ -687,7 +789,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         // supertype's whole typedef already sits in its chain and the switch
         // up the chain asks nothing (VDE-02 — the store holds every supertype
         // whole, and the guard skips a def already in hand).
-        const { fixture, compiled, httpMock, paramMap } = setup({ create: true, createType: "m4i_collection" });
+        const { fixture, compiled, httpMock } = setup({ create: true, createType: "m4i_collection" });
         arriveTypeDefs(fixture, httpMock, "m4i_collection", chainFor(TYPEDEFS, "m4i_collection"));
         const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
 
@@ -709,7 +811,7 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         // new type asks nothing (its def already sits in the chain the
         // collection read answered, VDE-02), the old draft is dropped, and a
         // save posts the new type fresh.
-        paramMap.next(convertToParamMap({ type: "m4i_dataset" }));
+        fixture.componentRef.setInput("type", "m4i_dataset");
         fixture.detectChanges();
         flushValidation(httpMock);
         const reseeded = compiled.querySelector<HTMLInputElement>("#editor-name")!;
@@ -733,8 +835,8 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         // The symptom this pins: the drawer replayed its slide-in when the
         // first type arrived, because `create` and `create/:type` were two
         // configs and the router rebuilt the component across them. This
-        // drives a real navigation (the fake-ActivatedRoute specs above
-        // cannot see the router's own reuse decision). The route table
+        // drives a real navigation to check component reuse and route inputs. The
+        // route table
         // here is the shape DD-355 settled on: one matcher config, the
         // mode in its data. routes.spec pins that the production table
         // matches this shape.
@@ -746,14 +848,17 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
                 provideFakeKeycloak({ atlasWrite: true }),
                 provideHttpClient(),
                 provideHttpClientTesting(),
-                provideRouter([
-                    {
-                        matcher: createEntityMatcher,
-                        outlet: "editor",
-                        data: { editorMode: "create" },
-                        loadComponent: () => Promise.resolve(EntityEditor),
-                    },
-                ]),
+                provideRouter(
+                    [
+                        {
+                            matcher: createEntityMatcher,
+                            outlet: "editor",
+                            data: { editorMode: "create" },
+                            loadComponent: () => Promise.resolve(EntityEditor),
+                        },
+                    ],
+                    withComponentInputBinding(),
+                ),
             ],
         });
 
@@ -768,7 +873,6 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         await fixture.whenStable(); // the loadComponent promise and the route activation
         fixture.detectChanges();
         arriveSlices(fixture, http);
-
         // The bare create route: the type picker alone, and no attribute
         // fields, tag box, or pickers yet (DD-330). Since 7.65 the `<form>`
         // is a stable wrapper that always mounts (the type field, which a
@@ -1158,6 +1262,40 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         ]);
     });
 
+    it("a conflict merge keeps edited tags and reseeds untouched fields (VDE-07)", () => {
+        const { fixture, compiled, httpMock } = setup();
+        arrive(fixture, httpMock);
+        const state = fixture.debugElement.injector.get(EditorStore);
+        const input = compiled.querySelector<HTMLInputElement>("#editor-name")!;
+        input.value = "renamed_variants";
+        input.dispatchEvent(new Event("input"));
+        const tagInput = compiled.querySelector<HTMLInputElement>("input.aurelius-editor-classification-input")!;
+        tagInput.value = "CONFIDENTIAL";
+        tagInput.dispatchEvent(new Event("input"));
+        tagInput.dispatchEvent(new KeyboardEvent("keyup", { key: "Enter" }));
+        compiled.querySelectorAll<HTMLButtonElement>(".aurelius-classification-chip-delete").item(0).click();
+        fixture.detectChanges();
+        compiled.querySelector<HTMLButtonElement>("button.aurelius-editor-save")!.click();
+        fixture.detectChanges();
+
+        const stored: EntityView = {
+            ...ANSWER,
+            updateTime: 2_000_000_000_000,
+            classificationNames: ["PII", "APPROVED"],
+            attributes: { ...ANSWER.attributes, name: "stored_variants", description: "stored summary" },
+        };
+        httpMock
+            .expectOne(VIEW_POST_URL)
+            .flush({ errorCode: "ENTITY_VERSION_CONFLICT", view: stored }, { status: 409, statusText: "Conflict" });
+        fixture.detectChanges();
+
+        expect(state.chosen()).toEqual(["APPROVED", "CONFIDENTIAL"]);
+        expect(compiled.querySelector<HTMLInputElement>("#editor-name")?.value).toBe("renamed_variants");
+        expect(compiled.querySelector<HTMLTextAreaElement>("#editor-description")?.value).toBe("stored summary");
+        expect(state.conflict()).toBeNull();
+        httpMock.verify();
+    });
+
     it("a name-taken create answers one line and keeps the modal (VDE-08, DD-591)", () => {
         const { fixture, compiled, httpMock } = setup({ create: true, createType: "DataSet" });
         arriveTypeDefs(fixture, httpMock, "DataSet");
@@ -1514,6 +1652,54 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         httpMock.verify();
     });
 
+    it("a restore re-seeds untouched fields, keeps edits, and names the outcome (HST-11, HST-19)", () => {
+        const { fixture, compiled, httpMock } = setup();
+        arrive(fixture, httpMock);
+        const state = fixture.debugElement.injector.get(EditorStore);
+        const commands = fixture.debugElement.injector.get(EditorCommands);
+        const description = compiled.querySelector<HTMLTextAreaElement>("#editor-description")!;
+        description.value = "my draft";
+        description.dispatchEvent(new Event("input"));
+        fixture.detectChanges();
+        commands.restore("7a1b", "name", "original_variants");
+
+        httpMock
+            .expectOne((request) => request.url === `${ATLAS_ENTITY_URL}7a1b` && request.method === "PUT")
+            .flush({});
+        httpMock
+            .expectOne((request) => request.url.startsWith(VIEW_URL))
+            .flush({
+                ...ANSWER,
+                attributes: { ...ANSWER.attributes, name: "original_variants", description: "stored text" },
+            });
+        fixture.detectChanges();
+        fixture.detectChanges();
+
+        expect(compiled.querySelector<HTMLInputElement>("#editor-name")?.value).toBe("original_variants");
+        expect(compiled.querySelector<HTMLTextAreaElement>("#editor-description")?.value).toBe("my draft");
+        expect(normalize(compiled.querySelector(".aurelius-editor-outcome")?.textContent)).toBe(
+            'Name set back to "original_variants"',
+        );
+        expect(state.reloaded()).toBeNull();
+        expect(state.restored()).toBeNull();
+        httpMock.verify();
+    });
+
+    it("the restore outcome wins over the write tick in the same change detection (LR-005, WFE-02)", () => {
+        const { fixture, compiled, httpMock } = setup();
+        arrive(fixture, httpMock);
+        const state = fixture.debugElement.injector.get(EditorStore);
+        const written = TestBed.inject(EntityWritten);
+        written.notify("7a1b", "saved");
+        state.restored.set({ name: "name", value: "first" });
+        fixture.detectChanges();
+
+        expect(normalize(compiled.querySelector(".aurelius-editor-outcome")?.textContent)).toBe(
+            'Name set back to "first"',
+        );
+        httpMock.verify();
+    });
+
     it("the modal titles are the bridge strings per mode (EDT-01, EDT-11)", () => {
         const edit = setup();
         arrive(edit.fixture, edit.httpMock);
@@ -1596,6 +1782,28 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
         httpMock.expectOne(VIEW_POST_URL).flush(savedView());
     });
 
+    it("a type rebuild drops the pending validation and validates the new draft (EDT-23)", () => {
+        vi.useFakeTimers();
+        const { fixture, compiled, httpMock } = setup({ create: true, createType: "m4i_collection" });
+        arriveTypeDefs(fixture, httpMock, "m4i_collection", chainFor(TYPEDEFS, "m4i_collection"));
+        const name = compiled.querySelector<HTMLInputElement>("#editor-name")!;
+        name.value = "first-edit";
+        name.dispatchEvent(new Event("input"));
+        fixture.detectChanges();
+        vi.advanceTimersByTime(250);
+        const stale = httpMock.expectOne(VALIDATE_URL);
+
+        fixture.componentRef.setInput("type", "m4i_dataset");
+        fixture.detectChanges();
+        const fresh = httpMock.expectOne(VALIDATE_URL);
+
+        expect(stale.cancelled).toBe(true);
+        expect((fresh.request.body as { typeName: string }).typeName).toBe("m4i_dataset");
+        fresh.flush(VALIDATION);
+        httpMock.verify();
+        vi.useRealTimers();
+    });
+
     it("a newer draft drops the in-flight validation (EDT-23: the generation guard)", () => {
         vi.useFakeTimers();
         const { fixture, compiled, httpMock } = setup();
@@ -1649,13 +1857,13 @@ describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => 
 
     it("a type switch re-validates immediately, undebounced (EDT-23)", () => {
         vi.useFakeTimers();
-        const { fixture, httpMock, paramMap } = setup({ create: true, createType: "m4i_collection" });
+        const { fixture, httpMock } = setup({ create: true, createType: "m4i_collection" });
         arriveTypeDefs(fixture, httpMock, "m4i_collection", chainFor(TYPEDEFS, "m4i_collection"));
         expect(httpMock.match((request) => request.url === VALIDATE_URL)).toHaveLength(0); // the open round settled
 
         // Re-pick the type: the route answers with the new type, and the form
         // re-opens on it.
-        paramMap.next(convertToParamMap({ type: "m4i_dataset" }));
+        fixture.componentRef.setInput("type", "m4i_dataset");
         fixture.detectChanges();
 
         // The open round fires at once, not after the 200 ms debounce.

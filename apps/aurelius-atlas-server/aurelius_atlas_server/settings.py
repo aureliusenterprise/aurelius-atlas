@@ -9,8 +9,9 @@ from aurelius_atlas_core.index_setup import INDEX_PREFIX
 from aurelius_atlas_core.model_loader import BUILTIN_MODELS_DIR, M4I_MODELS_DIR
 from aurelius_atlas_store_es import StoreSettings
 from aurelius_atlas_store_es.snapshots import SnapshotPolicy
-from pydantic import DirectoryPath, Field, FilePath, HttpUrl, SecretStr, model_validator
+from pydantic import DirectoryPath, Field, FilePath, HttpUrl, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from redis.asyncio.connection import parse_url
 
 from aurelius_atlas_server.tenancy import Tenancy
 
@@ -139,6 +140,48 @@ class ServerSettings(StoreAccessSettings):
 
     task_poll_seconds: float = Field(default=10.0, gt=0)
     """How often the worker looks for tasks other processes recorded or left behind (DD-080)."""
+
+    redis_url: str | None = None
+    """The Redis pub/sub connection URL; unset or empty disables entity change events (RT-11, DD-1090)."""
+
+    @field_validator("redis_url")
+    @classmethod
+    def _valid_redis_url(cls, value: str | None) -> str | None:
+        """Reject a malformed Redis URL at start-up and name ``redis_url`` (RT-11)."""
+        if value:
+            try:
+                parsed = parse_url(value)
+            except (TypeError, ValueError) as error:
+                raise ValueError(str(error)) from error
+            if "path" not in parsed and not parsed.get("host"):
+                msg = "Redis URL must name a host or a unix socket path"
+                raise ValueError(msg)
+            parts = urlsplit(value)
+            path = parts.path.strip("/")
+            if parts.scheme != "unix" and path and not path.isdigit():
+                msg = "Redis URL database must be an integer"
+                raise ValueError(msg)
+        return value
+
+    redis_password: SecretStr | None = None
+    """The Redis password; never shown in logs."""
+
+    redis_ca_file: FilePath | None = None
+    """PEM CA verifying Redis TLS; unset uses the system trust store."""
+
+    events_heartbeat_seconds: float = Field(default=15, gt=0)
+    """How often an event stream sends a heartbeat comment (RT-05, DD-1091)."""
+
+    events_queue_size: int = Field(default=100, gt=0)
+    """The maximum events buffered for one event stream (RT-05, DD-1091)."""
+
+    events_coalesce_ms: int = Field(default=100, ge=0)
+    """Milliseconds to coalesce entity changes per tenant; zero publishes immediately."""
+
+    @property
+    def events_enabled(self) -> bool:
+        """Whether entity change events are on: a non-empty Redis URL is configured (RT-11, DD-1090)."""
+        return bool(self.redis_url)
 
     embedding_url: HttpUrl | None = None
     """The base of an OpenAI-compatible embeddings API, as the embedder of 11.2 serves one; unset, embedding is

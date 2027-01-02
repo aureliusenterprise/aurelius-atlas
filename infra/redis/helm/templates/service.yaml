@@ -1,0 +1,18 @@
+{{/* The ClusterIP the server replicas reach for tenant pub/sub (24.5). */}}
+{{- $fullname := include "atlas-redis.fullname" . -}}
+apiVersion: v1
+kind: Service
+metadata:
+    name: {{ $fullname }}
+    namespace: {{ default .Release.Namespace .Values.global.namespace }}
+    labels:
+        {{- include "atlas-redis.labels" . | nindent 8 }}
+spec:
+    type: ClusterIP
+    ports:
+        - name: redis
+          port: {{ int .Values.service.port }}
+          targetPort: redis
+          protocol: TCP
+    selector:
+        {{- include "atlas-redis.selectorLabels" . | nindent 12 }}

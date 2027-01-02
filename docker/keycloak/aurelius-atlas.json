@@ -1193,6 +1193,23 @@
         },
         {
             "clientAuthenticatorType": "client-secret",
+            "clientId": "otel-redis",
+            "defaultClientScopes": ["basic", "otel-ingest", "roles"],
+            "description": "Per-service OTLP ingest identity (24.6): the Redis metrics puller's client-credentials identity; no tenant, channel, or entity labels.",
+            "directAccessGrantsEnabled": false,
+            "enabled": true,
+            "fullScopeAllowed": false,
+            "name": "otel-redis",
+            "optionalClientScopes": [],
+            "protocol": "openid-connect",
+            "publicClient": false,
+            "redirectUris": [],
+            "secret": "${OTEL_INGEST_CLIENT_SECRET}",
+            "serviceAccountsEnabled": true,
+            "standardFlowEnabled": false
+        },
+        {
+            "clientAuthenticatorType": "client-secret",
             "clientId": "otel-lineage-model",
             "defaultClientScopes": ["basic", "otel-ingest", "roles"],
             "description": "Per-service OTLP ingest identity (DD-197, DD-675): the lineage API's mint for the collector's per-service leg; the same shared ingest secret and otel-ingest scope as the server's.",

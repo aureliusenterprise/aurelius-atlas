@@ -778,7 +778,14 @@ def test__every_image_is_tagged_aurelius_or_pinned_third_party(umbrella_docs: li
     """
     aurelius = re.compile(r"^ghcr\.io/aureliusenterprise/[a-z0-9-]+:[A-Za-z0-9._-]+$")
     pinned = re.compile(r"^([a-z0-9./-]+)@sha256:([0-9a-f]{64})$")
-    images = _render_images(umbrella_docs)
+    # Redis is an optional component (24.5): include its enabled render in the
+    # pin inventory without making the stock stack start an unused service.
+    with_redis = helm_render(
+        UMBRELLA_CHART,
+        value_files=TEST_VALUES,
+        sets=("atlas-redis.enabled=true", "atlas-redis.telemetry.enabled=true", "atlas-server.events.enabled=true"),
+    )
+    images = _render_images(umbrella_docs) | _render_images(with_redis)
     assert images, "the render carries no workload images"
     seen_repos: set[str] = set()
     for image in sorted(images):

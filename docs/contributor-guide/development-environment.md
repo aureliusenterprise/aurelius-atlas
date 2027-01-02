@@ -136,12 +136,13 @@ is in [TLS Certificates](tls-certificates.md).
 | Atlas server              | 21000                                  | app             | Atlas's own port                                                                                       |
 | Elasticsearch             | 127.0.0.1:${ELASTICSEARCH_PORT} → 9200 | `elasticsearch` | TLS only; loopback-pinned (CHT-101)                                                                    |
 | Keycloak                  | 8080 / 8443                            | `keycloak`      | 8080 dev convenience; 8443 is the verified TLS path                                                    |
+| Redis                     | none                                   | `redis`         | Optional entity-change events, enabled with the `events` profile                                       |
 | OTel collector            | 127.0.0.1:4317 / 4318 / 4319           | `observability` | OTLP: 4318 browser leg (user JWT), 4317/4319 service leg (shared token); TLS (DD-193), loopback-pinned |
 | Prometheus / Loki / Tempo | 127.0.0.1:9090 / 3100 / 3200           | `observability` | Loopback-pinned (CHT-101); Grafana datasources ride the compose network                                |
 | Grafana                   | 127.0.0.1:3000                         | `observability` | Loopback only                                                                                          |
 
 Each slice documents its own services, images, and run commands in its colocated README:
-`infra/elasticsearch`, `infra/keycloak`, `infra/observability`.
+`infra/elasticsearch`, `infra/keycloak`, `infra/observability`, `infra/redis`.
 
 !!! WARNING "Keycloak's port 8080 is development-only"
 

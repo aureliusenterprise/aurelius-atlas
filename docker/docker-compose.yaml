@@ -52,3 +52,7 @@ include:
     - path: elasticsearch/compose.yaml
     - path: keycloak/compose.yaml
     - path: observability/compose.yaml
+    # Optional entity-change event bus (24.5, RT-04/RT-11): enabled with the
+    # `events` profile; the server joins its network when that profile runs.
+    - path: redis/compose.yaml
+      env_file: stack.env

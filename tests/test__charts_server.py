@@ -258,6 +258,17 @@ def test__server_network_policy_off_changes_nothing_else() -> None:
     assert rest(on) == rest(off)
 
 
+@pytest.mark.covers(rules=["RT-04", "RT-11"])
+def test__redis_env_is_an_opt_in_service_join() -> None:
+    """Every replica gets the shared Redis URL only when events are enabled (RT-04/RT-11)."""
+    off = helm_render(SERVER_CHART, value_files=TEST_VALUES)
+    off_envs = env_map(container(find(off, "Deployment", "atlas-server"), "server"))
+    assert "AURELIUS_ATLAS_SERVER_REDIS_URL" not in off_envs
+    on = helm_render(SERVER_CHART, value_files=TEST_VALUES, sets=("events.enabled=true",))
+    envs = env_map(container(find(on, "Deployment", "atlas-server"), "server"))
+    assert env_value(envs, "AURELIUS_ATLAS_SERVER_REDIS_URL") == "redis://atlas-redis:6379/0"
+
+
 @pytest.mark.covers(rules=["AUT-16"])
 def test__server_derives_its_public_urls_from_the_globals() -> None:
     """The OAuth metadata names the addresses a REST client connects to (AUT-16, DD-1061).

@@ -1,10 +1,11 @@
 import { inject, Injectable } from "@angular/core";
-import { EntityViewCache } from "aurelius-atlas-data-access";
+import { ClassificationMetadataService, EntityViewCache, ViewTypeService } from "aurelius-atlas-data-access";
 
 import { LineageStore } from "../lineage/lineage.store";
 import { ClassificationNamesStore } from "../search/meta/classification-names.store";
 import { TypeAliasesStore } from "../search/meta/type-aliases.store";
 import { DashboardsService } from "./dashboards.service";
+import { RealtimeService } from "../realtime/realtime.service";
 
 /** What a member of the sign-out list must offer (CCH-03). */
 export interface ClearOnSignOut {
@@ -33,6 +34,9 @@ export class SignOut {
      */
     private readonly stores: readonly ClearOnSignOut[] = [
         inject(EntityViewCache),
+        inject(RealtimeService),
+        inject(ViewTypeService),
+        inject(ClassificationMetadataService),
         inject(DashboardsService),
         // The lineage model, metadata, selection, drawn view, and categories (DD-922): the routed
         // quickview reads them from the root, so they outlive the page that read them.

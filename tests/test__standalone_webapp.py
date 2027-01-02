@@ -11,7 +11,8 @@ import re
 from typing import Any
 
 import pytest
-from conftest import WORKSPACE, standalone_compose
+import yaml
+from conftest import WORKSPACE, compose_config, standalone_compose
 
 STACK = WORKSPACE / "docker"
 FRAGMENT = WORKSPACE / "apps/aurelius-atlas-webapp/docker"
@@ -92,7 +93,7 @@ def test__the_stacks_static_config_names_every_upstream_and_holds_no_placeholder
     assert "proxy_set_header Host $host;" in lineage_metadata_leg
     assert "proxy_ssl_name aurelius-atlas-lineage-model;" in lineage_metadata_leg
     assert "limit_req zone=atlas_lineage_model burst=100 nodelay;" in lineage_metadata_leg
-    assert static.count("proxy_ssl_trusted_certificate /certs/ca.pem;") == 9
+    assert static.count("proxy_ssl_trusted_certificate /certs/ca.pem;") == 10
     # No ingest token (DD-695): the browser's OTLP push rides the proxy, so the edge leg here is a
     # spare path and its exporter block states no bearer header.
     assert "header authorization" not in static
@@ -172,6 +173,47 @@ def test__the_static_config_proxies_the_rest_api_metadata_to_the_server() -> Non
     assert static.count("location = /.well-known/oauth-protected-resource/api {") == 1
     assert static.count("location = /.well-known/") == 4
     assert not PLACEHOLDER.search(static)
+
+
+@pytest.mark.covers(rules=["RT-04", "RT-11"])
+def test__the_sse_legs_bypass_buffering_and_the_browser_request_bucket() -> None:
+    """Every shipped SSE proxy copy disables buffering and leaves the API bucket out (RT-04)."""
+    for path in (
+        WORKSPACE / "apps/aurelius-atlas-webapp/nginx.conf.template",
+        WORKSPACE / "apps/aurelius-atlas-webapp/helm/files/nginx.conf.template",
+        WORKSPACE / "apps/aurelius-atlas-webapp/e2e/config/nginx.conf",
+        STACK / "webapp/nginx.conf",
+        STACK / "gateway/nginx.conf",
+    ):
+        config = path.read_text()
+        body = config.split("location = /api/aurelius/v1/events {", 1)[1].split("\n    }", 1)[0]
+        assert "proxy_buffering off;" in body, path
+        assert "proxy_read_timeout 3600s;" in body, path
+        assert 'proxy_set_header Connection "";' in body, path
+        assert "proxy_http_version 1.1;" in body, path
+        assert "limit_req" not in body, path
+        assert "otel_trace on;" not in body, path
+
+
+@pytest.mark.covers(rules=["RT-11"])
+def test__standalone_redis_is_opt_in(services: dict[str, Any]) -> None:
+    """Without the events profile the stack has no Redis service or Redis URL (RT-11)."""
+    assert services["redis"]["profiles"] == ["events"]
+    env = services["aurelius-atlas-server"]["environment"]
+    assert env["AURELIUS_ATLAS_SERVER_REDIS_URL"] == "${AURELIUS_ATLAS_SERVER_REDIS_URL:-}"
+
+
+@pytest.mark.covers(rules=["RT-04"])
+def test__the_events_profile_starts_the_shared_redis_service() -> None:
+    """The events profile supplies one Redis service for every server replica (RT-04)."""
+    document = yaml.safe_load(compose_config(interpolate=False))
+    assert "redis" in document["services"]
+    assert document["services"]["redis"]["profiles"] == ["events"]
+    assert "redis-data" in document["volumes"]
+    assert (
+        document["services"]["aurelius-atlas-server"]["environment"]["AURELIUS_ATLAS_SERVER_REDIS_URL"]
+        == "${AURELIUS_ATLAS_SERVER_REDIS_URL:-}"
+    )
 
 
 @pytest.mark.covers(rules=["SWA-03"])
