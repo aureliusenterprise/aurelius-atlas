@@ -403,6 +403,7 @@ networkPolicy:
         validateEntity: ""
         observability: ""
         elasticsearchPuller: ""
+        redisPuller: ""
     # Keycloak's one possible egress (10.22, CHT-172, DD-1028): when an
     # organization signs in through an external identity provider (Entra ID,
     # Google, another Keycloak), Keycloak calls that provider's token and key

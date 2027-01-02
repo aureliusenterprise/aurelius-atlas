@@ -10,9 +10,13 @@ from typing import Any
 from aurelius_atlas_model import codec
 from aurelius_atlas_model.errors import AtlasError, AtlasErrorCode, java_string
 from aurelius_atlas_model.instance import (
+    AtlasEntityHeader,
     AtlasObjectId,
     AtlasRelationship,
     AtlasRelationshipWithExtInfo,
+    EntityMutationResponse,
+    EntityOperation,
+    EntityStatus,
     RelationshipStatus,
 )
 from aurelius_atlas_model.typedef import PropagateTags
@@ -64,6 +68,7 @@ class RelationshipStore:
         tasks: bool = False,
         notifier: EntityChangeNotifier | None = None,
         authorizer: Authorizer = ALLOW_ALL,
+        relationship_updates: bool = False,
     ) -> None:
         self._store = store
         self._user = user
@@ -71,6 +76,7 @@ class RelationshipStore:
         self._delete_type = DeleteType.SOFT if delete_type is DeleteType.DEFAULT else delete_type
         self._tasks = tasks
         self._notifier = notifier
+        self._relationship_updates = relationship_updates
 
     async def create(self, relationship: AtlasRelationship) -> AtlasRelationship:
         """``create``: a new relationship between two entities, unless one with its label joins them (REL-04, REL-05).
@@ -140,6 +146,7 @@ class RelationshipStore:
                     }
                 )
                 await self._store.write([], [RelationshipChange(deleted, found.version)])
+                await self._notify_ends(deleted)
                 return
             ends = await self._store.get_many(list(stored.ends()))
             propagation = TagPropagation(
@@ -149,6 +156,7 @@ class RelationshipStore:
             await self._store.write(
                 propagation.entity_changes(ends), [RelationshipChange(stored, found.version, remove=True)]
             )
+            await self._notify_ends(stored.model_copy(update={"state": RelationshipStatus.DELETED}))
             await self._notify(propagation)
 
         await self._run(delete)
@@ -200,6 +208,7 @@ class RelationshipStore:
         stored = await propagation.handle_blocked(stored, relationship.blocked_propagated_classifications)
         await propagation.relationship_created(stored)  # PRO-04, TSK-02
         await self._store.write(propagation.entity_changes(ends), [RelationshipChange(stored)], [], _tasks(propagation))
+        await self._notify_ends(stored)
         await self._notify(propagation)
         return await self._answer(stored)
 
@@ -247,8 +256,29 @@ class RelationshipStore:
         await self._store.write(
             propagation.entity_changes([]), [RelationshipChange(changed, found.version)], [], _tasks(propagation)
         )
+        await self._notify_ends(changed)
         await self._notify(propagation)
         return await self._answer(changed)
+
+    async def _notify_ends(self, relationship: StoredRelationship) -> None:
+        """Notify both active ends once after a committed relationship write."""
+        if not self._relationship_updates or self._notifier is None:
+            return
+        found = await self._store.get_many(list(relationship.ends()))
+        entities = await EntityRetriever(self._store).entities_with_ext_info(
+            [guid for guid in relationship.ends() if guid in found and found[guid].entity.state is EntityStatus.ACTIVE]
+        )
+        response = EntityMutationResponse()
+        for entity in entities.entities or []:
+            response.add_entity(
+                EntityOperation.UPDATE,
+                AtlasEntityHeader(guid=entity.guid, type_name=entity.type_name, status=entity.status),
+            )
+        await self._notifier.on_entities_mutated(
+            response,
+            user=self._user,
+            relationships=[relationship],
+        )
 
     async def _notify(self, propagation: TagPropagation) -> None:
         """``sendNotifications``' ``notifyPropagatedEntities``, once the change is written (CAU-05)."""

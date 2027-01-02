@@ -15,6 +15,7 @@ import { APP_CONFIG } from "../tokens";
 import { DashboardsService } from "./dashboards.service";
 import { Session } from "./session.service";
 import { SignOut } from "./sign-out";
+import { RealtimeService } from "../realtime/realtime.service";
 
 /**
  * The documentation site's root (DD-886): mike publishes one folder per
@@ -98,6 +99,8 @@ export class ShellHeader {
     /** The in-memory stores the sign-out empties (CCH-04, DD-918). */
     private readonly signOut = inject(SignOut);
 
+    private readonly realtime = inject(RealtimeService);
+
     protected readonly appName = this.config.appName;
 
     /** The Aurelius Atlas brand mark (SHM-02): the legacy navbar logo, served from public/. */
@@ -169,6 +172,7 @@ export class ShellHeader {
      * DD-635).
      */
     protected switchTenant(): void {
+        this.realtime.close();
         // The navigation starts at once; the promise resolves on Keycloak's page.
         // Shared with the root guard and the expired-session door so the three
         // cannot abort each other (DD-1028).

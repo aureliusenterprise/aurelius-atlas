@@ -1,0 +1,75 @@
+name: aurelius-atlas-infra-redis
+
+services:
+    redis:
+        image: dhi.io/redis:8-alpine3.23
+        profiles: [events]
+        # Compose expands ${...} before exec; the image has no shell.
+        command:
+            - redis-server
+            - --bind
+            - 0.0.0.0
+            - --protected-mode
+            - "yes"
+            - --requirepass
+            - ${REDIS_PASSWORD:-${AURELIUS_ATLAS_SERVER_REDIS_PASSWORD:?}}
+        environment:
+            # The standalone stack supplies REDIS_PASSWORD; the dev server env
+            # supplies its matching AURELIUS_ATLAS_SERVER_REDIS_PASSWORD.
+            REDIS_PASSWORD: ${REDIS_PASSWORD:-${AURELIUS_ATLAS_SERVER_REDIS_PASSWORD:?}}
+            REDISCLI_AUTH: ${REDIS_PASSWORD:-${AURELIUS_ATLAS_SERVER_REDIS_PASSWORD:?}}
+        healthcheck:
+            test: ["CMD", "redis-cli", "-e", "ping"]
+            interval: 5s
+            timeout: 3s
+            retries: 12
+        ports:
+            - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+        volumes:
+            - redis-data:/data
+        networks:
+            - default
+
+    redis-exporter:
+        image: dhi.io/redis-exporter:1.97.0
+        profiles: [events]
+        command: ["redis-exporter"]
+        environment:
+            REDIS_ADDR: redis://redis:6379
+            REDIS_PASSWORD: ${REDIS_PASSWORD:-${AURELIUS_ATLAS_SERVER_REDIS_PASSWORD:?}}
+        depends_on:
+            redis:
+                condition: service_healthy
+        networks:
+            - default
+    metrics-puller:
+        image: dhi.io/opentelemetry-collector:0.164-debian13-contrib
+        profiles: [events]
+        command: ["--config=/etc/otelcol-contrib/config.yaml"]
+        restart: on-failure
+        environment:
+            OTEL_INGEST_CLIENT_ID: otel-redis
+            OTEL_INGEST_CLIENT_SECRET: ${OTEL_INGEST_CLIENT_SECRET:?}
+            OTEL_INGEST_TOKEN_URL: https://keycloak.localhost:8443/realms/master/protocol/openid-connect/token
+            OTEL_INGEST_CA_FILE: /certs/ca.pem
+        extra_hosts:
+            - keycloak.localhost:host-gateway
+        volumes:
+            - ./config/metrics-puller.yaml:/etc/otelcol-contrib/config.yaml:ro
+            - ../elasticsearch/certs:/certs:ro
+        depends_on:
+            redis-exporter:
+                condition: service_started
+        networks:
+            - default
+            - observability
+
+networks:
+    default:
+        name: aurelius-atlas-infra-redis-network
+    observability:
+        name: aurelius-atlas-infra-observability-network
+        external: true
+
+volumes:
+    redis-data:

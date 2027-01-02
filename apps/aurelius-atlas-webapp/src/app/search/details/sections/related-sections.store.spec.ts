@@ -1,9 +1,10 @@
 import { provideHttpClient } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
-import { Component, inject } from "@angular/core";
+import { Component, inject, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import type { EntityCard, EntityView, RuleScore } from "aurelius-atlas-data-access";
 
+import { RealtimeService } from "../../../realtime/realtime.service";
 import { LAYOUTS } from "./layouts";
 import { CHUNK_SIZE, PAGE_SIZE, type SectionCard, RelatedSectionsStore } from "./related-sections.store";
 
@@ -57,9 +58,14 @@ function opened(seed: Record<string, unknown>[]): EntityView {
     };
 }
 
-function setup() {
+function setup(realtime?: Partial<RealtimeService>) {
     TestBed.configureTestingModule({
-        providers: [RelatedSectionsStore, provideHttpClient(), provideHttpClientTesting()],
+        providers: [
+            RelatedSectionsStore,
+            provideHttpClient(),
+            provideHttpClientTesting(),
+            ...(realtime === undefined ? [] : [{ provide: RealtimeService, useValue: realtime }]),
+        ],
     });
     const store = TestBed.inject(RelatedSectionsStore);
     const httpMock = TestBed.inject(HttpTestingController);
@@ -390,6 +396,131 @@ describe("Related sections store (DET-17..DET-22)", () => {
         store.seed(null, undefined);
         expect(store.views()).toEqual([]);
         expect(store.countFor("related-attributes")).toBe(0);
+        httpMock.verify();
+    });
+});
+
+describe("Related sections realtime invalidation (RT-08, RT-09)", () => {
+    function setupRealtime() {
+        const revision = signal(0);
+        const resyncRevision = signal(0);
+        const event = signal<unknown>(null);
+        const realtime = { revision, resyncRevision, event } as unknown as RealtimeService;
+        const { store, httpMock } = setup(realtime);
+        store.seed(opened([related("a1", "Alpha"), related("a2", "Beta")]), LAYOUT);
+        flushAll(httpMock, (guids) => guids.map((guid) => resolved(guid, guid === "a1" ? "Alpha" : "Beta")));
+        return { store, httpMock, revision, resyncRevision, event };
+    }
+
+    it("RT-08: reloads an affected card after a remote update", () => {
+        const { store, httpMock, revision, event } = setupRealtime();
+        event.set({ tenant: "default", guids: ["a1"], operation: "update" });
+        revision.update((value) => value + 1);
+        TestBed.tick();
+
+        const requests = searchRequests(httpMock);
+        expect(requests).toHaveLength(1);
+        expect(filteredGuids(requests[0])).toEqual(["a1"]);
+        requests[0].flush({ cards: [resolved("a1", "Alpha updated")], facets: {}, total: 1 });
+        expect(store.views()[0].cards.map((card) => card.displayText)).toEqual(["Alpha updated", "Beta"]);
+        httpMock.verify();
+    });
+
+    it("RT-08: removes a remotely deleted card", () => {
+        const { store, httpMock, revision, event } = setupRealtime();
+        event.set({ tenant: "default", guids: ["a1"], operation: "delete" });
+        revision.update((value) => value + 1);
+        TestBed.tick();
+
+        const requests = searchRequests(httpMock);
+        expect(requests).toHaveLength(1);
+        expect(filteredGuids(requests[0])).toEqual(["a1"]);
+        requests[0].flush({ cards: [], facets: {}, total: 0 });
+        expect(store.views()[0].cards.map((card) => card.guid)).toEqual(["a2"]);
+        httpMock.verify();
+    });
+
+    it("RT-08: does not let an older chunk response overwrite a targeted reload", () => {
+        const { store, httpMock, revision, resyncRevision, event } = setupRealtime();
+        resyncRevision.update((value) => value + 1);
+        TestBed.tick();
+        const stale = searchRequests(httpMock)[0];
+
+        event.set({ tenant: "default", guids: ["a1"], operation: "update" });
+        revision.update((value) => value + 1);
+        TestBed.tick();
+        const targeted = searchRequests(httpMock)[0];
+        targeted.flush({ cards: [resolved("a1", "Alpha updated")], facets: {}, total: 1 });
+        stale.flush({ cards: [resolved("a1", "Stale"), resolved("a2", "Beta updated")], facets: {}, total: 2 });
+
+        expect(store.views()[0].cards.map((card) => card.displayText)).toEqual(["Alpha updated", "Beta updated"]);
+        expect(store.views()[0].loading).toBe(false);
+        httpMock.verify();
+    });
+
+    it("RT-08: restores a deleted card when it becomes active again", () => {
+        const { store, httpMock, revision, event } = setupRealtime();
+        event.set({ tenant: "default", guids: ["a1"], operation: "delete" });
+        revision.update((value) => value + 1);
+        TestBed.tick();
+        const deletion = searchRequests(httpMock)[0];
+        deletion.flush({ cards: [], facets: {}, total: 0 });
+        expect(store.views()[0].cards.map((card) => card.guid)).toEqual(["a2"]);
+
+        event.set({ tenant: "default", guids: ["a1"], operation: "update" });
+        revision.update((value) => value + 1);
+        TestBed.tick();
+        const restored = searchRequests(httpMock)[0];
+        restored.flush({ cards: [resolved("a1", "Restored")], facets: {}, total: 1 });
+
+        expect(store.views()[0].cards.map((card) => [card.guid, card.displayText])).toEqual([
+            ["a1", "Restored"],
+            ["a2", "Beta"],
+        ]);
+        httpMock.verify();
+    });
+
+    it("RT-08: resynchronizes every card after a reconnect", () => {
+        const { store, httpMock, resyncRevision } = setupRealtime();
+        resyncRevision.update((value) => value + 1);
+        TestBed.tick();
+
+        const requests = searchRequests(httpMock);
+        expect(requests).toHaveLength(1);
+        requests[0].flush({
+            cards: [resolved("a1", "updated-a1"), resolved("a2", "updated-a2")],
+            facets: {},
+            total: 2,
+        });
+        expect(store.views()[0].cards.map((card) => card.displayText)).toEqual(["updated-a1", "updated-a2"]);
+        httpMock.verify();
+    });
+
+    it("RT-08: keeps the section filters and page after a remote update", () => {
+        const { store, httpMock, revision, event } = setupRealtime();
+        store.setQuery("related-attributes", "Alpha");
+        store.nextPage("related-attributes");
+        const before = store.views()[0];
+        event.set({ tenant: "default", guids: ["a1"], operation: "update" });
+        revision.update((value) => value + 1);
+        TestBed.tick();
+
+        flushAll(httpMock, (guids) => guids.map((guid) => resolved(guid, guid === "a1" ? "Alpha updated" : "Beta")));
+        const after = store.views()[0];
+        expect(after.query).toBe(before.query);
+        expect(after.cards.map((card) => card.guid)).toEqual(before.cards.map((card) => card.guid));
+        expect(after.cards[0].displayText).toBe("Alpha updated");
+        httpMock.verify();
+    });
+
+    it("RT-09: ignores an event for an entity that is not displayed", () => {
+        const { store, httpMock, revision, event } = setupRealtime();
+        event.set({ tenant: "default", guids: ["other"], operation: "update" });
+        revision.update((value) => value + 1);
+        TestBed.tick();
+
+        expect(searchRequests(httpMock)).toEqual([]);
+        expect(store.views()[0].cards.map((card) => card.guid)).toEqual(["a1", "a2"]);
         httpMock.verify();
     });
 });

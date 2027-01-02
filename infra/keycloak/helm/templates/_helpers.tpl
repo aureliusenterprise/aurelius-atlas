@@ -237,7 +237,7 @@ carries its own placeholder ${<ID upper, - → _>_CLIENT_SECRET} in the prod
 asset and its own Secret key/env. Chart-local copy (DD-290); the
 chart-contract suite pins it against files/aurelius-atlas.json. */}}
 {{- define "atlas-keycloak.otelClients" -}}
-{{- `["otel-atlas-server","otel-data2model","otel-elasticsearch","otel-keycloak","otel-lineage-model","otel-postgres","otel-validate-entity"]` -}}
+{{- `["otel-atlas-server","otel-data2model","otel-elasticsearch","otel-keycloak","otel-lineage-model","otel-postgres","otel-redis","otel-validate-entity"]` -}}
 {{- end -}}
 
 {{- define "atlas-keycloak.grafanaOauthSecretName" -}}

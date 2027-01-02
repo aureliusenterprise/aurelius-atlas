@@ -1,0 +1,62 @@
+{{/* Authenticated Redis exporter (EVT-04). Redis remains password-protected;
+the exporter reads its password from the same Secret as the server. */}}
+{{- if .Values.telemetry.enabled -}}
+{{- $name := include "atlas-redis.exporterName" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: {{ $name }}
+    namespace: {{ default .Release.Namespace .Values.global.namespace }}
+    labels:
+        {{- include "atlas-redis.exporterLabels" . | nindent 8 }}
+spec:
+    replicas: 1
+    selector:
+        matchLabels:
+            {{- include "atlas-redis.exporterSelectorLabels" . | nindent 12 }}
+    template:
+        metadata:
+            labels:
+                {{- include "atlas-redis.exporterLabels" . | nindent 16 }}
+        spec:
+            serviceAccountName: {{ default (include "atlas-redis.fullname" .) .Values.serviceAccount.name }}
+            automountServiceAccountToken: false
+            {{- with .Values.global.image.pullSecrets }}
+            imagePullSecrets:
+                {{- toYaml . | nindent 12 }}
+            {{- end }}
+            securityContext:
+                {{- toYaml .Values.podSecurityContext | nindent 16 }}
+            containers:
+                - name: redis-exporter
+                  image: {{ include "atlas-redis.componentImage" (dict "repository" .Values.exporter.image.repository "tag" .Values.exporter.image.tag "digest" .Values.exporter.image.digest) | quote }}
+                  imagePullPolicy: IfNotPresent
+                  securityContext:
+                      allowPrivilegeEscalation: false
+                      readOnlyRootFilesystem: true
+                      capabilities:
+                          drop: [ALL]
+                      seccompProfile:
+                          type: RuntimeDefault
+                  command: ["redis-exporter"]
+                  args:
+                      - -redis.addr
+                      - {{ printf "redis://%s:%d" (include "atlas-redis.fullname" .) (int .Values.service.port) | quote }}
+                      - -redis.password
+                      - $(REDIS_PASSWORD)
+                  env:
+                      - name: REDIS_PASSWORD
+                        valueFrom:
+                            secretKeyRef:
+                                name: {{ include "atlas-redis.secretName" . }}
+                                key: password
+                  ports:
+                      - name: metrics
+                        containerPort: {{ int .Values.exporter.port }}
+                  readinessProbe:
+                      httpGet:
+                          path: /metrics
+                          port: metrics
+                  resources:
+                      {{- toYaml .Values.exporter.resources | nindent 22 }}
+{{- end }}

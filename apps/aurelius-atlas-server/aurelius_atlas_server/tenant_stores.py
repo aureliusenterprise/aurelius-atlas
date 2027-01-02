@@ -7,10 +7,13 @@ provisioned later on its first request (TPR-08). The routes read their stores th
 DD-570).
 """
 
+from __future__ import annotations
+
 import asyncio
 from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from aurelius_atlas_core.atlas_audit_service import AtlasAuditService
 from aurelius_atlas_core.documents_es import ElasticsearchEntityDocuments
@@ -32,6 +35,9 @@ from aurelius_atlas_typesystem.registry import TypeRegistry
 from fastapi import Request
 
 from aurelius_atlas_server.tenancy import Tenancy
+
+if TYPE_CHECKING:
+    from aurelius_atlas_server.events import EventBus
 
 __all__ = [
     "STORE_SUFFIXES",
@@ -86,6 +92,7 @@ class TenantStores:
     task_management: TaskManagement
     admin_audits: AtlasAuditService
     notifier: EntityChangeNotifier
+    events: EventBus | None = None
     import_export_lock: asyncio.Lock = field(default_factory=asyncio.Lock, compare=False)
     """One export or import at a time in this store set (EXP-01, WPT-06, DD-578)."""
 
@@ -104,13 +111,14 @@ def tenant_prefix(alias: str) -> str:
     return f"{INDEX_PREFIX}-{TENANT_SEGMENT}-{alias}"
 
 
-async def open_stores(
+async def open_stores(  # noqa: PLR0913 - the store set's existing configuration and its event bus
     store: ElasticsearchStore,
     prefix: str,
     *,
     models_dirs: Sequence[Path],
     embedding_dimensions: int | None,
     typedef_refresh_seconds: float,
+    events: EventBus | None = None,
 ) -> TenantStores:
     """Open the store set of the prefix on the open store: its indices created when missing, its registry loaded
     from its type definitions, the models loaded, interrupted writes recovered (TSS-04, ENS-01, ENS-07, TDS-12,
@@ -151,6 +159,7 @@ async def open_stores(
         task_management=TaskManagement(entity_store, notifier=notifier, audits=entity_audits),
         admin_audits=admin_audits,
         notifier=notifier,
+        events=events,
     )
 
 

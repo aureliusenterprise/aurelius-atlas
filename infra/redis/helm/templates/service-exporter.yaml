@@ -1,0 +1,19 @@
+{{/* The exporter Service exists only for the puller's Prometheus receiver. */}}
+{{- if .Values.telemetry.enabled -}}
+apiVersion: v1
+kind: Service
+metadata:
+    name: {{ include "atlas-redis.exporterName" . }}
+    namespace: {{ default .Release.Namespace .Values.global.namespace }}
+    labels:
+        {{- include "atlas-redis.exporterLabels" . | nindent 8 }}
+spec:
+    type: ClusterIP
+    ports:
+        - name: metrics
+          port: {{ int .Values.exporter.port }}
+          targetPort: metrics
+          protocol: TCP
+    selector:
+        {{- include "atlas-redis.exporterSelectorLabels" . | nindent 12 }}
+{{- end }}

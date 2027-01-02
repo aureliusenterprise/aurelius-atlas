@@ -60,3 +60,7 @@ dependencies:
       version: "=0.1.0-rc.17"
       repository: "file://../infra/observability/helm"
       condition: atlas-observability.enabled
+    - name: atlas-redis
+      version: "=0.1.0-rc.17"
+      repository: "file://../infra/redis/helm"
+      condition: atlas-redis.enabled

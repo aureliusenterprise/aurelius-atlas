@@ -5,6 +5,7 @@ classification methods, ``notifyPropagatedEntities``, the term methods) for the 
 of which the audit listener is the one Aurelius Atlas has (AUD-02, CAU-01 to CAU-06, GTA-04, DD-084, DD-085).
 """
 
+import logging
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol, runtime_checkable
@@ -22,6 +23,9 @@ from aurelius_atlas_model.instance.entity_status import EntityStatus
 from aurelius_atlas_core.entity_retriever import EntityRetriever
 from aurelius_atlas_core.entity_store import EntityStore
 from aurelius_atlas_core.stored_classification import StoredClassification
+from aurelius_atlas_core.stored_relationship import StoredRelationship
+
+LOGGER = logging.getLogger(__name__)
 
 
 @runtime_checkable
@@ -35,7 +39,12 @@ class EntityChangeListener(Protocol):
         ...
 
     async def on_entities_updated(
-        self, entities: Sequence[AtlasEntity], *, user: str | None, importing: bool = False
+        self,
+        entities: Sequence[AtlasEntity],
+        *,
+        user: str | None,
+        importing: bool = False,
+        relationships: Sequence[StoredRelationship] = (),
     ) -> None:
         """``onEntitiesUpdated``, of an import when ``importing``."""
         ...
@@ -132,7 +141,12 @@ class EntityChangeNotifier:
         self._listeners = list(listeners)
 
     async def on_entities_mutated(
-        self, response: EntityMutationResponse, *, user: str | None, importing: bool = False
+        self,
+        response: EntityMutationResponse,
+        *,
+        user: str | None,
+        importing: bool = False,
+        relationships: Sequence[StoredRelationship] = (),
     ) -> None:
         """``onEntitiesMutated``: created, updated, partially updated, deleted, then purged entities (AUD-02), of an
         import when ``importing`` (IMP-08).
@@ -151,7 +165,19 @@ class EntityChangeNotifier:
             entities = await self._entities(response.get_entities_by_operation(operation) or [], operation)
             if entities:
                 for listener in self._listeners:
-                    await _notify(listener, operation, entities, user, importing=importing)
+                    try:
+                        await _notify(
+                            listener,
+                            operation,
+                            entities,
+                            user,
+                            importing=importing,
+                            relationships=relationships,
+                        )
+                    except Exception:
+                        if not relationships:
+                            raise
+                        LOGGER.exception("Relationship change notification failed")
 
     async def on_classifications_added(
         self, guids: Sequence[str], classifications: Sequence[StoredClassification], *, user: str | None
@@ -290,13 +316,14 @@ class EntityChangeNotifier:
         return [read[guid] for guid in guids if guid in read]
 
 
-async def _notify(
+async def _notify(  # noqa: PLR0913 - each argument names one listener input
     listener: EntityChangeListener,
     operation: EntityOperation,
     entities: list[AtlasEntity],
     user: str | None,
     *,
     importing: bool,
+    relationships: Sequence[StoredRelationship] = (),
 ) -> None:
     if operation is EntityOperation.CREATE:
         await listener.on_entities_added(entities, user=user, importing=importing)
@@ -305,7 +332,7 @@ async def _notify(
     elif operation is EntityOperation.PURGE:
         await listener.on_entities_purged(entities, user=user)
     else:
-        await listener.on_entities_updated(entities, user=user, importing=importing)
+        await listener.on_entities_updated(entities, user=user, importing=importing, relationships=relationships)
 
 
 def entity_of_header(header: AtlasEntityHeader) -> AtlasEntity:

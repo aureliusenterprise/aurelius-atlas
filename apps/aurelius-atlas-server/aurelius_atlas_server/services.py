@@ -13,7 +13,7 @@ from aurelius_atlas_core.classification_associator import ClassificationAssociat
 from aurelius_atlas_core.delete_type import DeleteType
 from aurelius_atlas_core.entity_audit_listener import EntityAuditListener
 from aurelius_atlas_core.entity_business_metadata import EntityBusinessMetadata
-from aurelius_atlas_core.entity_change_notifier import EntityChangeNotifier
+from aurelius_atlas_core.entity_change_notifier import EntityChangeListener, EntityChangeNotifier
 from aurelius_atlas_core.entity_classifications import EntityClassifications
 from aurelius_atlas_core.entity_labels import EntityLabels
 from aurelius_atlas_core.entity_retriever import EntityRetriever
@@ -38,6 +38,7 @@ from pydantic import BaseModel
 from aurelius_atlas_server.authentication import acting_user
 from aurelius_atlas_server.deps import Authorizer, Settings, StoreSet
 from aurelius_atlas_server.errors import AtlasError, AtlasErrorCode
+from aurelius_atlas_server.events import EntityChangeEventListener
 
 READ_ENTITY_GUID = "read entity: guid="
 """The action text every entity read audits under (AUZ-11)."""
@@ -143,7 +144,10 @@ def tasks_enabled(settings: Settings) -> bool:
 
 def notifier(store: Store, found: StoreSet) -> EntityChangeNotifier:
     """The change notifier of a request: its changes recorded in the server's audit (DD-084)."""
-    return EntityChangeNotifier(store, [EntityAuditListener(found.entity_audits, store.now)])
+    listeners: list[EntityChangeListener] = [EntityAuditListener(found.entity_audits, store.now)]
+    if found.events is not None:
+        listeners.append(EntityChangeEventListener(found.events.publisher()))
+    return EntityChangeNotifier(store, listeners)
 
 
 def writer(request: Request, store: Store, found: StoreSet, settings: Settings, authorized: Authorizer) -> EntityWriter:

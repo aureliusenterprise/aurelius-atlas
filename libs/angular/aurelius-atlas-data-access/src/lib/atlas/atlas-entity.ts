@@ -15,7 +15,7 @@
  */
 
 /** An entity's lifecycle state (`AtlasEntity.STATUS`, `EntityStatus`). */
-export type AtlasEntityStatus = "ACTIVE" | "DELETE_PENDING" | "PURPOSED_DELETE" | "INPUT_PHASE_COMPLETE";
+export type AtlasEntityStatus = "ACTIVE" | "DELETED" | "DELETE_PENDING" | "PURPOSED_DELETE" | "INPUT_PHASE_COMPLETE";
 
 /**
  * An entity reference (`AtlasObjectId`): its guid, or its type name and the

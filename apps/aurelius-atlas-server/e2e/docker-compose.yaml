@@ -1,5 +1,6 @@
-# The server project's own e2e stack: one service, extended from
-# compose.server.yaml - the same base the scanner and aux-API suites use, so
+# The server project's own e2e stack: the default service and the optional
+# two-replica event stack, both extended from compose.server.yaml - the same
+# base the scanner and aux-API suites use, so
 # the shared settings live once (the pattern of ADR 065/066). This file states
 # only what belongs to this suite: the tasks-off setting the scenarios rely
 # on (DD-081), the plain `aurelius` audience the suite's password-grant tokens
@@ -8,6 +9,77 @@
 name: aurelius-atlas-server-e2e
 
 services:
+    # The event test's own Redis and replicas. They share only the existing
+    # read/write catalogue store and the dev networks; the test's `up`/`down`
+    # names these three services, so the shared infra stacks are never restarted.
+    events-redis:
+        profiles: [events]
+        image: dhi.io/redis:8-alpine3.23
+        # The replicas reach Redis over the compose-owned network, not loopback.
+        # Compose expands ${...} before exec; the image has no shell.
+        command:
+            - redis-server
+            - --bind
+            - 0.0.0.0
+            - --protected-mode
+            - "yes"
+            - --requirepass
+            - ${REDIS_PASSWORD:-${AURELIUS_ATLAS_SERVER_REDIS_PASSWORD:?}}
+        environment:
+            REDIS_PASSWORD: ${REDIS_PASSWORD:-${AURELIUS_ATLAS_SERVER_REDIS_PASSWORD:?}}
+            REDISCLI_AUTH: ${REDIS_PASSWORD:-${AURELIUS_ATLAS_SERVER_REDIS_PASSWORD:?}}
+        networks:
+            - events
+        healthcheck:
+            test: ["CMD", "redis-cli", "-e", "ping"]
+            interval: 1s
+            timeout: 1s
+            retries: 30
+
+    events-replica-a:
+        profiles: [events]
+        extends:
+            file: ./compose.server.yaml
+            service: atlas-server
+        environment:
+            AURELIUS_ATLAS_SERVER_TASKS_ENABLED: "false"
+            AURELIUS_ATLAS_SERVER_AUTH_AUDIENCES: '["aurelius"]'
+            AURELIUS_ATLAS_SERVER_RESOURCE_URLS: "[]"
+            AURELIUS_ATLAS_SERVER_REDIS_URL: redis://events-redis:6379/0
+            AURELIUS_ATLAS_SERVER_REDIS_PASSWORD: ${AURELIUS_ATLAS_SERVER_REDIS_PASSWORD:?}
+            AURELIUS_ATLAS_SERVER_EVENTS_HEARTBEAT_SECONDS: "0.2"
+        ports:
+            - 127.0.0.1::21000
+        networks:
+            - events
+            - atlas
+            - observability
+        depends_on:
+            events-redis:
+                condition: service_healthy
+
+    events-replica-b:
+        profiles: [events]
+        extends:
+            file: ./compose.server.yaml
+            service: atlas-server
+        environment:
+            AURELIUS_ATLAS_SERVER_TASKS_ENABLED: "false"
+            AURELIUS_ATLAS_SERVER_AUTH_AUDIENCES: '["aurelius"]'
+            AURELIUS_ATLAS_SERVER_RESOURCE_URLS: "[]"
+            AURELIUS_ATLAS_SERVER_REDIS_URL: redis://events-redis:6379/0
+            AURELIUS_ATLAS_SERVER_REDIS_PASSWORD: ${AURELIUS_ATLAS_SERVER_REDIS_PASSWORD:?}
+            AURELIUS_ATLAS_SERVER_EVENTS_HEARTBEAT_SECONDS: "0.2"
+        ports:
+            - 127.0.0.1::21000
+        networks:
+            - events
+            - atlas
+            - observability
+        depends_on:
+            events-redis:
+                condition: service_healthy
+
     aurelius-atlas-server:
         extends:
             file: ./compose.server.yaml
@@ -35,3 +107,6 @@ networks:
     observability:
         name: aurelius-atlas-infra-observability-network
         external: true
+    # Both replicas and Redis share this compose-owned network. The replicas
+    # also join the two inherited networks for the shared store and collector.
+    events: {}

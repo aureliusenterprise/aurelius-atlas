@@ -1,0 +1,46 @@
+# Slice-owned metrics puller: scrapes only the authenticated Redis exporter
+# and pushes OTLP to the dev collector (https://otel-collector:4317).
+# Prometheus never scrapes Redis itself.
+
+receivers:
+    prometheus:
+        config:
+            scrape_configs:
+                - job_name: redis-exporter
+                  metrics_path: /metrics
+                  scrape_interval: 30s
+                  static_configs:
+                      - targets:
+                            - redis-exporter:9121
+
+processors:
+    resource:
+        attributes:
+            - action: upsert
+              key: service.name
+              value: dev-redis
+    batch:
+
+exporters:
+    otlp:
+        endpoint: https://otel-collector:4317
+        auth:
+            authenticator: oauth2client
+        tls:
+            ca_file: /certs/ca.pem
+
+extensions:
+    oauth2client:
+        token_url: ${env:OTEL_INGEST_TOKEN_URL}
+        client_id: ${env:OTEL_INGEST_CLIENT_ID}
+        client_secret: ${env:OTEL_INGEST_CLIENT_SECRET}
+        tls:
+            ca_file: ${env:OTEL_INGEST_CA_FILE}
+
+service:
+    extensions: [oauth2client]
+    pipelines:
+        metrics:
+            receivers: [prometheus]
+            processors: [resource, batch]
+            exporters: [otlp]

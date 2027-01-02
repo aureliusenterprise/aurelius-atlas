@@ -30,13 +30,16 @@ are copies of the webapp's.
 
 ## Start
 
-The secrets come from three `.env` files: the server's, `infra/keycloak/.env` and
-`infra/elasticsearch/.env` (DD-669). The stack extends the infra services, so the base files' own
-required variables must resolve even where the stack states its own value — all three files are
-named at every command below. The store and the identity provider use the infra slices'
+The core secrets come from three `.env` files: the server's, `infra/keycloak/.env` and
+`infra/elasticsearch/.env` (DD-669). The optional events Redis password is `REDIS_PASSWORD` in `docker/.env`,
+or the server's matching development password when that variable is unset. The stack extends the infra
+services, so the base files' own required variables must resolve even where the stack states its own
+value — all three files are named at every
+command below. The store and the identity provider use the infra slices'
 configuration and certificates, `infra/elasticsearch/certs/` and `infra/keycloak/certs/`, and the
 webapp its own, `apps/aurelius-atlas-webapp/certs/`. On a new clone,
-`npx nx certgen aurelius-atlas-infra-elasticsearch`, `npx nx certgen aurelius-atlas-infra-keycloak`
+`npx nx certgen aurelius-atlas-infra-elasticsearch`,
+`npx nx certgen aurelius-atlas-infra-keycloak`
 and `npx nx certgen aurelius-atlas-webapp` make them. The stack also ships `docker/bin/make-certs.sh`,
 which makes the same material with `openssl` alone and needs none of the repository's tooling (see
 Your host and your certificates below).
@@ -74,6 +77,27 @@ runs published images sets those seven values and leaves the defaults alone. The
 aux services need their own certificates too: `npx nx certgen aurelius-atlas-embedder`,
 `npx nx certgen aurelius-atlas-data2model`, `npx nx certgen aurelius-atlas-lineage-model`,
 `npx nx certgen aurelius-atlas-validate-entity` and `npx nx certgen aurelius-atlas-mcp`.
+
+## Entity-change events
+
+Entity-change SSE is opt-in. Start the stack with the `events` profile and set `REDIS_PASSWORD` and
+`AURELIUS_ATLAS_SERVER_REDIS_URL=redis://redis:6379/0` in `docker/.env`. Redis requires that password,
+keeps protected mode enabled, and the server receives the same value as
+`AURELIUS_ATLAS_SERVER_REDIS_PASSWORD`. Name `docker/.env` explicitly when the other three env-files are
+named, since Compose does not automatically read it alongside `--env-file`:
+
+```bash
+# In a checkout, cp docker/.env.example docker/.env first if it does not exist.
+# The server's encrypted env supplies the development password when this is empty.
+docker compose -f docker/docker-compose.yaml \
+    --env-file apps/aurelius-atlas-server/.env --env-file infra/keycloak/.env \
+    --env-file infra/elasticsearch/.env --env-file docker/.env --profile events up -d
+```
+
+In a checkout, the server's encrypted env supplies the matching development password when `REDIS_PASSWORD` is
+unset. The server and Redis share the standalone stack's default network. Without the profile and a non-empty
+URL, the server's `/api/aurelius/v1/events` endpoint answers `404` (RT-11). The named `redis-data` volume retains
+Redis data; pub/sub itself retains no events.
 
 ## A sample dataset
 

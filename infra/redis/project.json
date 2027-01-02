@@ -1,0 +1,13 @@
+{
+    "$schema": "../../node_modules/nx/schemas/project-schema.json",
+    "implicitDependencies": ["aurelius-atlas-infra-observability", "aurelius-atlas-infra-keycloak"],
+    "name": "aurelius-atlas-infra-redis",
+    "projectType": "application",
+    "release": {
+        "version": {
+            "versionActions": "tools/plugins/chart-yaml-version-actions.ts"
+        }
+    },
+    "tags": [],
+    "targets": {}
+}

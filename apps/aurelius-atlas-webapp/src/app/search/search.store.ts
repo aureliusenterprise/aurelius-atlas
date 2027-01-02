@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from "@angular/common/http";
-import { Injectable, computed, inject, signal } from "@angular/core";
+import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
     EntityCard as ViewCard,
@@ -11,7 +11,9 @@ import {
     ViewSearchService,
 } from "aurelius-atlas-data-access";
 import { FacetItem } from "aurelius-atlas-ui";
+import type { Subscription } from "rxjs";
 
+import { RealtimeService, type EntityChangeEvent } from "../realtime/realtime.service";
 import { SearchModeService } from "../settings/search-mode.service";
 import { nameDisplay } from "./meta/type-display";
 import { TYPE_ICONS } from "./meta/type-icons";
@@ -128,9 +130,14 @@ export class SearchStore {
 
     private readonly searchMode = inject(SearchModeService);
 
+    private readonly realtime = inject(RealtimeService, { optional: true });
+
     /** The read seam (22.2): owns loading, the supersede guard, the teardown.
      * Declared before {@link loading}, which reads it. */
     private readonly read = new ReadIntoSignals<ViewSearchAnswer>();
+
+    /** Targeted invalidation reads, keyed by GUID so one request cannot suppress another. */
+    private readonly invalidations = new Map<string, Subscription>();
 
     /** The last page came back full: by meaning, the sign there is more (SBW-04, DD-479). */
     private readonly lastPageFull = signal(true);
@@ -165,6 +172,9 @@ export class SearchStore {
 
     /** The next page's offset. */
     private offset = 0;
+
+    /** The latest invalidation for each loaded GUID. */
+    private readonly invalidationGenerations = new Map<string, number>();
 
     /** A search has run this session (the URL effect's re-run guard). */
     private searched = false;
@@ -294,9 +304,45 @@ export class SearchStore {
     readonly queryText = signal("");
 
     constructor() {
+        inject(DestroyRef).onDestroy(() => {
+            for (const subscription of this.invalidations.values()) {
+                subscription.unsubscribe();
+            }
+            this.invalidations.clear();
+        });
         // A mode chosen in the settings panel searches the shown query again
         // (SBX-02); the store ends with the search subtree, and so does this.
         this.searchMode.changed.pipe(takeUntilDestroyed()).subscribe(() => this.modeChanged());
+        const realtime = this.realtime;
+        if (realtime !== null) {
+            let seenRevision = realtime.revision();
+            let seenResyncRevision = realtime.resyncRevision();
+            effect(() => {
+                const revision = realtime.revision();
+                if (revision === seenRevision) {
+                    return;
+                }
+                seenRevision = revision;
+                untracked(() => {
+                    const event = realtime.event();
+                    if (this.searched && event !== null) {
+                        this.invalidate(event);
+                    }
+                });
+            });
+            effect(() => {
+                const revision = realtime.resyncRevision();
+                if (revision === seenResyncRevision) {
+                    return;
+                }
+                seenResyncRevision = revision;
+                untracked(() => {
+                    if (this.searched) {
+                        this.refresh();
+                    }
+                });
+            });
+        }
     }
 
     /** Mark the held failures shown ({@link alertOnFailure}, DD-871). */
@@ -415,6 +461,11 @@ export class SearchStore {
      * @param resetFacets whether the query changed (the seen set's reset rule)
      */
     private restart(resetFacets: boolean): void {
+        this.invalidationGenerations.clear();
+        for (const subscription of this.invalidations.values()) {
+            subscription.unsubscribe();
+        }
+        this.invalidations.clear();
         this.entries.set([]);
         this.total.set(0);
         this.lastPageFull.set(true);
@@ -495,6 +546,71 @@ export class SearchStore {
      * in flight, so a restart's fresh ask drops the old query's late answer
      * (FCH-01), and the provider's destroy ends the read (FCH-04).
      */
+    /** Reload only loaded cards named by an event, keeping the current query and loaded pages. */
+    private invalidate(event: EntityChangeEvent): void {
+        const loaded = new Set(this.entries().map((card) => card.guid));
+        if (event.guids.some((guid) => !loaded.has(guid))) {
+            this.refresh();
+            return;
+        }
+        const filters = this.request().filters;
+        for (const guid of event.guids) {
+            if (!loaded.has(guid)) {
+                continue;
+            }
+            const generation = (this.invalidationGenerations.get(guid) ?? 0) + 1;
+            this.invalidationGenerations.set(guid, generation);
+            this.invalidations.get(guid)?.unsubscribe();
+            const subscription = this.door
+                .search({
+                    query: this.queryText(),
+                    mode: this.doorMode(),
+                    filters: {
+                        ...(filters === undefined ? {} : { all: [filters] }),
+                        guid: [guid],
+                    },
+                    limit: 1,
+                    offset: 0,
+                })
+                .subscribe({
+                    next: (answer) => {
+                        if (this.invalidationGenerations.get(guid) !== generation) {
+                            return;
+                        }
+                        const current = this.entries().find((card) => card.guid === guid);
+                        if (current === undefined) {
+                            return;
+                        }
+                        const updated = answer.cards.find((card) => card.guid === guid);
+                        this.entries.update((entries) =>
+                            entries.flatMap((card) => {
+                                if (card.guid !== guid) {
+                                    return [card];
+                                }
+                                return updated === undefined ? [] : [updated];
+                            }),
+                        );
+                        if (updated === undefined) {
+                            this.total.update((total) => Math.max(0, total - 1));
+                        }
+                    },
+                    error: () => this.refresh(),
+                });
+            this.invalidations.set(guid, subscription);
+            subscription.add(() => this.invalidations.delete(guid));
+        }
+    }
+
+    /** Restart the visible search after a reconnect or invalidation failure (RT-08). */
+    private refresh(): void {
+        for (const subscription of this.invalidations.values()) {
+            subscription.unsubscribe();
+        }
+        this.invalidations.clear();
+        this.invalidationGenerations.clear();
+        this.restart(false);
+    }
+
     private load(): void {
         this.searched = true;
         const byMeaning = this.byMeaning();

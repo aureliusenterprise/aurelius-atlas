@@ -370,6 +370,10 @@ atlas-server:
     # Search by meaning (10.23, CHT-178): on together with atlas-embedder below.
     embedding:
         enabled: false
+    # Entity-change SSE (24.5, RT-04/RT-11): off by default; enable it with
+    # the shared Redis chart to give every replica the event bus URL.
+    events:
+        enabled: false
 atlas-webapp:
     enabled: true
 atlas-data2model:
@@ -401,3 +405,15 @@ atlas-observability:
     # ADR 016: the system observes itself. Off only for deployments that
     # point telemetry at their own collector (values, not a fork).
     enabled: true
+atlas-redis:
+    # 24.5/24.6: the shared entity-change event bus and its authenticated
+    # metrics puller. Off by default: enable it with atlas-server.events.enabled.
+    enabled: false
+    telemetry:
+        enabled: true
+    auth:
+        # "" generates and preserves <release>-redis (key: password).
+        password: ""
+        # Set an existing Secret (key: password) to bring your own; also set
+        # atlas-server.events.passwordSecretName to that Secret's name.
+        secretName: ""

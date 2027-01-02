@@ -40,6 +40,7 @@ def relationships(
         tasks=tasks_enabled(settings),
         notifier=notifier(store, found),
         authorizer=authorized,
+        relationship_updates=True,
     )
 
 

@@ -29,5 +29,8 @@ dependencies:
 - name: atlas-observability
   repository: file://../infra/observability/helm
   version: 0.1.0-rc.17
-digest: sha256:6f97ef35d4760af4dad9bb40032618ecca3aef9de7453706fe4e3edb91ab9c15
-generated: "2026-12-23T06:52:54.667800998Z"
+- name: atlas-redis
+  repository: file://../infra/redis/helm
+  version: 0.1.0-rc.17
+digest: sha256:19e91fc188d3546c216f8e2ba4b8ecf26f11e79f2e885b0bcbe4c14e553606e1
+generated: "2027-01-01T13:46:37.971503288Z"

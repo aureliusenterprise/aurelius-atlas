@@ -2,16 +2,19 @@ import { HttpErrorResponse } from "@angular/common/http";
 import {
     Injectable,
     computed,
+    effect,
     inject,
     linkedSignal,
     resource,
     signal,
+    untracked,
     type ResourceSnapshot,
     type ResourceStreamItem,
 } from "@angular/core";
 import { type EntityView, ViewEntityService } from "aurelius-atlas-data-access";
 
 import { type AlertNotice } from "../shared/alert-on-failure";
+import { RealtimeService } from "../../realtime/realtime.service";
 
 interface DetailsRequest {
     guid: string;
@@ -32,6 +35,11 @@ interface DetailsRequest {
 @Injectable()
 export class DetailsStore {
     private readonly views = inject(ViewEntityService);
+
+    private readonly realtime = inject(RealtimeService, { optional: true });
+
+    /** The last successfully shown entity, retained during background refreshes. */
+    private readonly retained = signal<EntityView | null>(null);
 
     /** A new request for the same guid, including a save re-read. */
     private readonly reloads = signal(0);
@@ -105,9 +113,9 @@ export class DetailsStore {
         source: () => this.read.snapshot(),
         computation: (snapshot, previous) => {
             if (snapshot.status === "error") {
-                return null;
+                return previous?.value?.guid === this.guid() ? previous.value : null;
             }
-            return snapshot.value ?? previous?.value ?? null;
+            return snapshot.value ?? previous?.value ?? this.retained();
         },
     });
 
@@ -125,6 +133,47 @@ export class DetailsStore {
         ];
     });
 
+    constructor() {
+        const realtime = this.realtime;
+        if (realtime !== null) {
+            let seenRevision = realtime.revision();
+            let seenResyncRevision = realtime.resyncRevision();
+            effect(() => {
+                const revision = realtime.revision();
+                if (revision === seenRevision) {
+                    return;
+                }
+                seenRevision = revision;
+                untracked(() => {
+                    const guid = this.guid();
+                    const event = realtime.event();
+                    if (guid === "" || event === null || realtime.isProtected(guid)) {
+                        return;
+                    }
+                    const related = (this.entity()?.sections ?? []).some((section) =>
+                        (section.entities ?? []).some((entity) => event.guids.includes(entity.guid)),
+                    );
+                    if (event.guids.includes(guid) || related) {
+                        this.reload(guid);
+                    }
+                });
+            });
+            effect(() => {
+                const revision = realtime.resyncRevision();
+                if (revision === seenResyncRevision) {
+                    return;
+                }
+                seenResyncRevision = revision;
+                untracked(() => {
+                    const guid = this.guid();
+                    if (guid !== "" && !realtime.isProtected(guid)) {
+                        this.reload(guid);
+                    }
+                });
+            });
+        }
+    }
+
     /** Mark the current resource failure shown ({@link alertOnFailure}, DD-871). */
     handled(): void {
         this.handledError.set(this.read.error());
@@ -138,6 +187,7 @@ export class DetailsStore {
      */
     reload(guid: string): void {
         this.views.evict(guid);
+        this.retained.set(this.guid() === guid ? this.entity() : null);
         if (guid === this.guid()) {
             this.reloads.update((reload) => reload + 1);
         }

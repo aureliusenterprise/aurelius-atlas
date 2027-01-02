@@ -226,6 +226,25 @@ off (VEC-08's no-URL rule). The URL joins the co-deployed embedder's Service
 
 
 {{/*
+The entity-change event bus (24.5, RT-04/RT-11): rendered only when enabled,
+so an unconfigured server keeps its disabled behavior. Every replica gets the
+same Redis Service URL and subscribes to the tenant channels.
+*/}}
+{{- define "atlas-server.redisEnv" -}}
+{{- if .Values.events.enabled }}
+{{- $redis := include "atlas-server.siblingService" (dict "name" "atlas-redis" "release" .Release.Name "override" .Values.events.service) }}
+{{- $passwordSecret := default (printf "%s-redis" .Release.Name) .Values.events.passwordSecretName }}
+- name: AURELIUS_ATLAS_SERVER_REDIS_URL
+  value: {{ printf "redis://%s:%d/0" $redis (int .Values.events.port) | quote }}
+- name: AURELIUS_ATLAS_SERVER_REDIS_PASSWORD
+  valueFrom:
+      secretKeyRef:
+          name: {{ $passwordSecret }}
+          key: password
+{{- end }}
+{{- end -}}
+
+{{/*
 The provisioning command's settings (WPT-08): the store join and password,
 the issuer and the server client, the provisioning client's secret (TRM-11),
 the server's config, its secret references and extra env, and the tenancy
@@ -274,4 +293,5 @@ setting the server can't start without is here, or the command fails.
 {{- end }}
 {{- include "atlas-server.tenancyEnv" $root }}
 {{- include "atlas-server.embeddingEnv" $root }}
+{{- include "atlas-server.redisEnv" $root }}
 {{- end -}}

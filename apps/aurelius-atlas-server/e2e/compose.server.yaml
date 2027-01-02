@@ -43,6 +43,9 @@ services:
             AURELIUS_ATLAS_SERVER_ELASTICSEARCH_HOSTS: '["https://elasticsearch:9200"]'
             AURELIUS_ATLAS_SERVER_ELASTICSEARCH_PASSWORD: ${AURELIUS_ATLAS_SERVER_ELASTICSEARCH_PASSWORD:?}
             AURELIUS_ATLAS_SERVER_ELASTICSEARCH_CA_CERTS: /certs/ca.pem
+            # Event replicas override the URL; the shared password comes from
+            # the consuming suite's encrypted env (RT-04).
+            AURELIUS_ATLAS_SERVER_REDIS_PASSWORD: ${AURELIUS_ATLAS_SERVER_REDIS_PASSWORD:-}
             # HTTPS with the server's certificate (`nx certgen`); the healthcheck
             # verifies it.
             AURELIUS_ATLAS_SERVER_TLS_CERT_FILE: /certs/aurelius-atlas-server.pem

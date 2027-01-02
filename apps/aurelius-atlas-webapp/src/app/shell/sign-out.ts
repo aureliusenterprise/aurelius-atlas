@@ -5,6 +5,7 @@ import { LineageStore } from "../lineage/lineage.store";
 import { ClassificationNamesStore } from "../search/meta/classification-names.store";
 import { TypeAliasesStore } from "../search/meta/type-aliases.store";
 import { DashboardsService } from "./dashboards.service";
+import { RealtimeService } from "../realtime/realtime.service";
 
 /** What a member of the sign-out list must offer (CCH-03). */
 export interface ClearOnSignOut {
@@ -33,6 +34,7 @@ export class SignOut {
      */
     private readonly stores: readonly ClearOnSignOut[] = [
         inject(EntityViewCache),
+        inject(RealtimeService),
         inject(ViewTypeService),
         inject(ClassificationMetadataService),
         inject(DashboardsService),

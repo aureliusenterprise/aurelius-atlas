@@ -13,6 +13,7 @@ import { LineageStore } from "../lineage/lineage.store";
 import type { Ar3Model } from "../lineage/parse-ar3";
 import { ClassificationNamesStore } from "../search/meta/classification-names.store";
 import { TypeAliasesStore } from "../search/meta/type-aliases.store";
+import { RealtimeService } from "../realtime/realtime.service";
 import { DashboardsService } from "./dashboards.service";
 import { SignOut } from "./sign-out";
 
@@ -151,6 +152,16 @@ describe("SignOut (CCH-04)", () => {
         aliases.ensureLoaded();
         httpMock.expectOne("/api/aurelius/v1/type-aliases").flush({ aliases: [] }); // asked again
         httpMock.verify();
+    });
+
+    it("CCH-04, RT-07: closes the realtime stream and clears its draft protection", () => {
+        const { signOut } = setup(false);
+        const realtime = TestBed.inject(RealtimeService);
+        const close = vi.spyOn(realtime, "close");
+
+        signOut.clearAll();
+
+        expect(close).toHaveBeenCalledOnce();
     });
 
     it("CCH-04: forgets the lineage model, metadata, selection, drawn view, and categories", () => {

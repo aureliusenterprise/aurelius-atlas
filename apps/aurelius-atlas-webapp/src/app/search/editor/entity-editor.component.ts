@@ -1,6 +1,7 @@
 import {
     ChangeDetectionStrategy,
     Component,
+    DestroyRef,
     computed,
     ElementRef,
     effect,
@@ -15,7 +16,7 @@ import { disabled, FieldTree, form, required, SchemaPathTree } from "@angular/fo
 import { Router } from "@angular/router";
 
 import { Holdable, Modal } from "aurelius-atlas-ui";
-import { type EntityValidationResponse, type GovernanceVerdict } from "aurelius-atlas-data-access";
+import { type EntityValidationResponse, type GovernanceVerdict, ViewEntityService } from "aurelius-atlas-data-access";
 
 import { cardTypeAlias, isTypeAliasGuid, sameTypeAliasGuid } from "../shared/type-alias";
 import { TypeAliasesStore } from "../meta/type-aliases.store";
@@ -60,6 +61,7 @@ import {
 import { bodyFromEdits, picksAfterConflict, valuesAfterConflict } from "./view-as-entity";
 import { QualityFields, QUALITY_FIELDS_RELATIONSHIP, QUALITY_TYPE_NAME, storedCheckKind } from "./quality-fields";
 import { GovQualityFields, GOV_QUALITY_TYPE_NAME, storedGovCheckKind } from "./gov-quality-fields";
+import { RealtimeService } from "../../realtime/realtime.service";
 
 /** The drawer's pane (HST-01, DD-816): the entity form or the audit list. */
 type EditorTab = "entity" | "history";
@@ -131,6 +133,12 @@ export class EntityEditor {
      * (LR-005, WFE-01 — never inferred from the alerts store, DD-802). */
     private readonly entityWritten = inject(EntityWritten);
 
+    private readonly realtime = inject(RealtimeService);
+
+    private readonly views = inject(ViewEntityService);
+
+    private draftEdited = false;
+
     /** The tenant's curated aliases for the editor's type alias field. */
     private readonly typeAliasesStore = inject(TypeAliasesStore);
 
@@ -201,6 +209,10 @@ export class EntityEditor {
 
     /** The route's `:type` (create mode, DD-330) — "" before the first pick. */
     readonly type = input<string | undefined>(undefined);
+
+    protected readonly editorDisabled = computed(() => this.state.entity()?.status === "DELETED");
+
+    protected readonly remoteChange = signal<"update" | "delete" | null>(null);
 
     protected readonly isCreate = computed(() => (this.editorMode() ?? "edit") === "create");
 
@@ -424,6 +436,12 @@ export class EntityEditor {
 
     protected readonly closeLabel = $localize`:@@components.modal.close:Close`;
 
+    protected readonly refreshLabel = $localize`:@@editor.refresh:Refresh`;
+
+    protected readonly remoteUpdateLine = $localize`:@@editor.remoteUpdate:This entity changed in another session.`;
+
+    protected readonly remoteRefreshWarning = $localize`:@@editor.remoteRefreshWarning:Refreshing replaces your unsaved edits.`;
+
     protected readonly editTitle = $localize`:@@search.editEntity.editEntity:Edit entity`;
 
     protected readonly createTitle = $localize`:@@search.createEntity.newEntity:Create new entity`;
@@ -533,6 +551,22 @@ export class EntityEditor {
             this.state.mode.set(this.editorMode() ?? "edit");
         });
 
+        const releaseDraftProtection = this.realtime.protect(
+            () => this.guid(),
+            () => this.draftDirty(),
+        );
+        inject(DestroyRef).onDestroy(releaseDraftProtection);
+
+        effect(() => {
+            const event = this.realtime.event();
+            const guid = this.guid();
+            if (event === null || guid === "" || !event.guids.includes(guid)) {
+                return;
+            }
+            this.remoteChange.set("update");
+            this.refreshRemoteEntity();
+        });
+
         effect(() => {
             const guid = this.guid();
             if (!this.isCreate() && guid) {
@@ -567,6 +601,7 @@ export class EntityEditor {
                 .join(",")}`;
             if (signature !== this.builtSignature) {
                 this.builtSignature = signature;
+                this.draftEdited = false;
                 this.values.set(this.seedValues());
                 // `form()` builds its own management effects, which Angular
                 // forbids inside a reactive context. The schema's reads need
@@ -782,6 +817,7 @@ export class EntityEditor {
     /** Drop one multi row; the list always keeps its blank trailing row.
      * The renderer's delete button answers here (7.49). */
     protected removeMultiRow(field: EditorField, index: number): void {
+        this.draftEdited = true;
         this.values.update((current) => {
             const list = [...((current[field.name] as string[]) ?? [])];
             list.splice(index, 1);
@@ -793,11 +829,13 @@ export class EntityEditor {
     /** Write an enum pick into the model (the Select carries no accessor).
      * The renderer's Select answers here (7.49). */
     protected enumPicked(field: EditorField, row: EnumRow | null): void {
+        this.draftEdited = true;
         this.values.update((current) => ({ ...current, [field.name]: row?.value ?? "" }));
     }
 
     /** Write a type alias pick's GUID into the model. */
     protected typeAliasPicked(field: EditorField, row: TypeAliasRow | null): void {
+        this.draftEdited = true;
         this.values.update((current) => ({ ...current, [field.name]: row?.value ?? "" }));
     }
 
@@ -822,7 +860,18 @@ export class EntityEditor {
      * line"): the verdict line is the drawer's to hold (DD-1017), so the rule
      * form's `edits` output lands here. */
     protected clearQualityVerdict(): void {
+        this.draftEdited = true;
         this.qualityVerdict.set(null);
+    }
+
+    /** Record a classification edit without changing the store's write path (RT-09). */
+    protected classificationEdited(name: string, added: boolean): void {
+        this.draftEdited = true;
+        if (added) {
+            this.state.addClassification(name);
+        } else {
+            this.state.removeClassification(name);
+        }
     }
 
     /** The chips a picker holds (the template's seed + the editor's store). */
@@ -832,6 +881,7 @@ export class EntityEditor {
 
     /** A picker answers its full new list (EDT-14): the editor holds the value. */
     protected pickRelationship(field: RelationshipField, picks: readonly RelationshipPick[]): void {
+        this.draftEdited = true;
         this.relationshipValues.update((values) => new Map(values).set(field.name, picks));
     }
 
@@ -976,7 +1026,7 @@ export class EntityEditor {
      * the edit-mode drawer of a person who holds the entity-write privilege.
      * Anywhere else the line stays plain text and asks nothing. */
     protected auditRestoreShown(): boolean {
-        return !this.isCreate() && this.canWrite();
+        return !this.isCreate() && this.canWrite() && this.state.entity()?.status !== "DELETED";
     }
 
     /** The status line a finished restore fills (HST-11, LR-005, HST-19 as
@@ -1025,11 +1075,44 @@ export class EntityEditor {
         }
     }
 
+    protected refreshRemoteEntity(): void {
+        const guid = this.guid();
+        if (guid === "") {
+            return;
+        }
+        this.remoteChange.set(null);
+        this.views.evict(guid);
+        this.commands.loadEntity(guid, (entity) => {
+            if (entity !== null) {
+                this.draftEdited = false;
+                this.builtSignature = "";
+                this.values.set(this.seedValues());
+                this.form.set(this.newForm());
+                this.relationshipValues.set(
+                    new Map(Object.entries(seedRelationshipValues(entity, this.relationshipFields()))),
+                );
+                this.state.chosen.set(entity.classificationNames ?? []);
+            }
+        });
+    }
+
     /** Dismiss (EDT-01): X or Escape (backdrop dismiss is off, DD-985) —
      * navigate the outlet away. */
     protected close(): void {
         this.active.set(false);
         void this.router.navigate([{ outlets: { editor: null } }]);
+    }
+
+    /** Whether the open form, tags, pickers, or create draft has unsaved changes (RT-09). */
+    private draftDirty(): boolean {
+        if (!this.active()) {
+            return false;
+        }
+        if (this.isCreate()) {
+            return true;
+        }
+
+        return this.draftEdited || this.form()().dirty();
     }
 
     /** Whether the form cannot be saved as it stands: a control the generic

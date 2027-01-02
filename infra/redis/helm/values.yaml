@@ -1,0 +1,144 @@
+# The Redis event-bus chart (24.5, RT-04/RT-11): one ClusterIP Service and one
+# Deployment shared by every server replica. Off in the umbrella: with no Redis
+# setting the server keeps its disabled-event behavior (RT-11).
+
+# The umbrella's contract (CHT-03), declared whole — see atlas-server/values.yaml.
+global:
+    namespace: ""
+    labels: {}
+    image:
+        registry: ghcr.io
+        namespace: aureliusenterprise
+        tag: ""
+        pullSecrets: []
+    storageClass: ""
+    issuer:
+        url: ""
+    trust:
+        issuerRef:
+            name: aurelius-atlas-selfsigned
+            kind: Issuer
+        caSecretName: ""
+    domain: ""
+    dnsResolver: ""
+    realm: ""
+
+enabled: true
+component: redis
+nameOverride: ""
+fullnameOverride: ""
+replicaCount: 1
+
+image:
+    # The hardened Redis image. Digest-pinned (CHT-93): bump tag and digest
+    # together; the digest wins in the render (CHT-92).
+    repository: dhi.io/redis
+    tag: "8-alpine3.23"
+    digest: sha256:8c425dc517b0b806915ff73d41585ca7611408ed47b2330d97b621064075224f
+
+service:
+    port: 6379
+
+telemetry:
+    enabled: false
+    service: ""
+    port: 4317
+    image:
+        repository: dhi.io/opentelemetry-collector
+        tag: "0-debian13-contrib"
+        digest: sha256:79de5a3a0319b189dfb428d3fa36a39b8d83ee6605e106089ce78153f7f5ac6e
+    issuerWait:
+        image:
+            repository: dhi.io/curl
+            tag: "8"
+            digest: sha256:229a580c4b21bffe98970883ae1c11248e82390454e5fec79109132f4b774862
+        resources:
+            requests:
+                cpu: 10m
+                memory: 16Mi
+            limits:
+                memory: 32Mi
+    resources:
+        requests:
+            cpu: 50m
+            memory: 128Mi
+        limits:
+            memory: 256Mi
+
+exporter:
+    port: 9121
+    image:
+        repository: dhi.io/redis-exporter
+        tag: "1.97.0"
+        digest: sha256:3ea7651c264940d4849a061168d2796c9fff8b75ccfeb5b068fff597602f3c18
+    resources:
+        requests:
+            cpu: 50m
+            memory: 64Mi
+        limits:
+            memory: 128Mi
+
+auth:
+    # The chart generates and preserves <release>-redis (key: password). Set a
+    # password to supply it explicitly; otherwise randAlphaNum generates one.
+    password: ""
+    # "" generates the Secret above. Set an existing Secret (key: password) to
+    # bring your own; the server must name the same Secret in events.passwordSecretName.
+    secretName: ""
+
+persistence:
+    # Pub/sub needs no retained data. Persistence is off by default; enable it
+    # for a deployment that wants Redis across restarts.
+    enabled: false
+    size: 1Gi
+    accessModes:
+        - ReadWriteOnce
+
+resources:
+    requests:
+        cpu: 50m
+        memory: 64Mi
+    limits:
+        memory: 256Mi
+
+probes:
+    initialDelaySeconds: 0
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 6
+    startup:
+        periodSeconds: 2
+        failureThreshold: 30
+
+serviceAccount:
+    create: true
+    name: ""
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+    # The hardened Redis image runs as uid 65532 (verified from the image).
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+    fsGroup: 65532
+    seccompProfile:
+        type: RuntimeDefault
+
+securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+        drop:
+            - ALL
+
+networkPolicy:
+    enabled: true
+    peers:
+        server: ""
+
+required: []

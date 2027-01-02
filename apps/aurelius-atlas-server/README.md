@@ -30,6 +30,34 @@ Atlas resource. What is ported, and how, is tracked in the
 | `/api/atlas/v2/lineage/...`       | A data set's or process's lineage, by GUID or unique attributes          |
 | `/api/atlas/v2/glossary/...`      | Glossaries, categories and terms: CRUD; terms assigned to entities       |
 | `POST /api/as/v1/engines/...`     | The original webapp's App Search searches: entities, quality, governance |
+| `GET /api/aurelius/v1/events`     | Authenticated entity-change notifications, with Redis configured         |
+
+## Entity-change events
+
+`GET /api/aurelius/v1/events` streams small invalidations for the authenticated tenant through
+server-sent events (SSE). Each event carries the tenant, the affected entity GUIDs and the operation.
+It carries no entity body, audit detail or user identity. The route uses the existing bearer
+authentication and accepts no query parameters. The authenticated tenant selects its channel.
+
+The server publishes one event after each committed entity write through the REST API. Every replica
+uses the same tenant-scoped Redis pub/sub channel, so a write through one replica reaches the streams
+held by every replica. Direct store writes publish no event. A failed write, a Redis publication
+failure, or a Redis subscribe/unsubscribe failure does not change the API response or the store-set
+lifecycle. The listener reconnects and resubscribes after a Redis failure, and the bus closes its
+listener, pub/sub connection and client with `aclose()` at shutdown.
+
+The stream has no replay or event cursor. Delivery is at most once. Each stream has a bounded queue,
+and a full queue closes that stream without blocking other streams or API writes. Heartbeat comments
+arrive every `AURELIUS_ATLAS_SERVER_EVENTS_HEARTBEAT_SECONDS` seconds (15 by default).
+`AURELIUS_ATLAS_SERVER_EVENTS_QUEUE_SIZE` sets the queue size (100 by default).
+
+Set `AURELIUS_ATLAS_SERVER_REDIS_URL` to enable the endpoint. The
+`AURELIUS_ATLAS_SERVER_REDIS_PASSWORD` setting supplies the required Redis password and
+`AURELIUS_ATLAS_SERVER_REDIS_CA_FILE` supplies a PEM CA for Redis TLS. Without a non-empty Redis URL, the route
+answers `404` and entity writes behave as before. The route is excluded from the published OpenAPI document.
+
+See `specs/24-5-entity-change-events/spec.md` and `design.md` for the RT-01 to RT-11 rules and the
+DD-1090 to DD-1093 records, and [DV-223](../../docs/architecture/conversion/deviations.md).
 
 ## Dashboards
 
@@ -127,7 +155,8 @@ entities for good. Deletes are soft unless `AURELIUS_ATLAS_SERVER_DELETE_TYPE` i
 The endpoints of Atlas's `RelationshipREST` (`aurelius_atlas_server/routes/relationship.py`) create, read,
 update and delete relationship instances; deleting an entity deletes its relationships with it. An entity
 write creates, reuses and deletes the relationships its relationship attributes name, in the same write
-(DD-066).
+(DD-066). Committed relationship changes publish the existing small update invalidation for both active ends
+and record full-entity `ENTITY_UPDATE` audits with relationship metadata (RCI-01..RCI-06, DD-1097..DD-1098).
 
 ## Search
 

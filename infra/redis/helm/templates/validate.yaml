@@ -1,0 +1,1 @@
+{{- include "atlas-redis.requireValues" (dict "values" .Values) }}

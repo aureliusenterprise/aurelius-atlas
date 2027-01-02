@@ -27,6 +27,31 @@ name: aurelius-atlas-webapp-e2e
 # overlap), the piece's server gate gone (this stack names no such service),
 # and the fixed host port.
 services:
+    # The browser event suite's private Redis. It lives on the compose-owned
+    # events network, not on a shared infra stack; the Atlas server joins that
+    # network for publication and subscription (24.5, RT-04).
+    events-redis:
+        image: dhi.io/redis:8-alpine3.23
+        # Compose expands ${...} before exec; the image has no shell.
+        command:
+            - redis-server
+            - --bind
+            - 0.0.0.0
+            - --protected-mode
+            - "yes"
+            - --requirepass
+            - ${REDIS_PASSWORD:-${AURELIUS_ATLAS_SERVER_REDIS_PASSWORD:?}}
+        environment:
+            REDIS_PASSWORD: ${REDIS_PASSWORD:-${AURELIUS_ATLAS_SERVER_REDIS_PASSWORD:?}}
+            REDISCLI_AUTH: ${REDIS_PASSWORD:-${AURELIUS_ATLAS_SERVER_REDIS_PASSWORD:?}}
+        networks:
+            - events
+        healthcheck:
+            test: ["CMD", "redis-cli", "-e", "ping"]
+            interval: 1s
+            timeout: 1s
+            retries: 30
+
     aurelius-atlas-webapp:
         extends:
             file: ../docker/compose.yaml
@@ -183,6 +208,17 @@ services:
             # validate-entity app's own client-credentials token, whose azp
             # joins the audiences here (VEV-04, DD-499).
             AURELIUS_ATLAS_SERVER_AUTH_AUDIENCES: '["aurelius", "aurelius-atlas-validate-entity"]'
+            # The browser event suite's private pub/sub service (24.5, RT-04).
+            AURELIUS_ATLAS_SERVER_REDIS_URL: redis://events-redis:6379/0
+            AURELIUS_ATLAS_SERVER_REDIS_PASSWORD: ${AURELIUS_ATLAS_SERVER_REDIS_PASSWORD:?}
+            AURELIUS_ATLAS_SERVER_EVENTS_HEARTBEAT_SECONDS: "0.2"
+        networks:
+            - atlas
+            - observability
+            - events
+        depends_on:
+            events-redis:
+                condition: service_healthy
 
 networks:
     # The dev Elasticsearch stack (started by the e2e target); the server
@@ -197,6 +233,9 @@ networks:
     observability:
         name: aurelius-atlas-infra-observability-network
         external: true
+    # Private to this compose project: the server and its Redis never share a
+    # network with the other suites' event services (DD-223).
+    events: {}
 
 configs:
     webapp_config:

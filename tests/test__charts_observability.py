@@ -679,6 +679,7 @@ def test__collector_legs_admit_their_producers(obs_docs: list[dict[str, Any]]) -
             "atlas-validate-entity",
             "atlas-elasticsearch-metrics-puller",
             "atlas-keycloak-metrics-puller",
+            "atlas-redis-metrics-puller",
         },
         4319: {
             "atlas-server",
@@ -687,6 +688,7 @@ def test__collector_legs_admit_their_producers(obs_docs: list[dict[str, Any]]) -
             "atlas-validate-entity",
             "atlas-elasticsearch-metrics-puller",
             "atlas-keycloak-metrics-puller",
+            "atlas-redis-metrics-puller",
         },
         4320: {"atlas-webapp", "atlas-keycloak"},
         4321: {"atlas-webapp", "atlas-keycloak"},

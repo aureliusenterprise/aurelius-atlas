@@ -12,6 +12,14 @@ and the increment specs in `docs/architecture/conversion/increments/`.
   `aurelius-atlas-observability`), `routes.ts` the guarded shell routes
   (`createAuthGuard` + `rootAuthGuard` → Keycloak login), `config.ts` is the
   typed `/config.json` shape
+- `src/app/realtime/realtime.service.ts` — `RealtimeService`: opens the authenticated tenant event stream through
+  `ngx-sse-client` with the existing bearer-token interceptor. It reconnects with backoff, evicts affected cached
+  GUIDs and closes on sign-out or tenant switch. With no Redis URL, the endpoint answers `404` and the service
+  reconnects with backoff. `DetailsStore` reloads visible entities unless the editor has an unsaved draft.
+  `SearchStore` reloads loaded result cards by GUID with the current query and filters, and restarts the
+  visible search after reconnects. `RelatedSectionsStore` re-resolves affected relationship-seeded cards
+  and rows without resetting their filters or pagination. The editor registers draft protection
+  (RT-07 to RT-09)
 - `src/app/tenancy.ts` — the server's tenancy (`GET /api/aurelius/v1/tenancy`), read at start after
   `/config.json` and before signing in (TNW-02, DD-636), and provided as `TENANCY`. With it on, a sign-in asks
   for `openid organization`, the silent check for the remembered tenant's `organization:<alias>` (TNW-04,
@@ -51,10 +59,12 @@ and the increment specs in `docs/architecture/conversion/increments/`.
   published site's root cannot reach (SHC-03, DD-886)
 - `proxy.conf.json` — dev-server proxy: `/api` → atlas-server :21000 (**no
   rewrite** — the client composes the `/api` prefix, DD-139), `/otel` → 4318
-  (HTTPS, CA-verified)
+  (HTTPS, CA-verified). The existing `/api` rule forwards the event stream; the shipped nginx copies add an exact
+  `/api/aurelius/v1/events` location with buffering off and no browser request-bucket limit
 - `e2e/` — pytest + Playwright (chromium, firefox, webkit) against the built
-  image, with the real atlas-server container behind nginx `/api/` (DD-142) and
-  Keycloak sign-in via the `authenticated` fixture (APC-10), which replays a
+  image, with the real atlas-server container behind nginx `/api/` (DD-142). The Compose fixture reads the
+  server's decrypted `.env` too, so the event Redis and server share the development password; the e2e target
+  decrypts that project first. Keycloak sign-in via the `authenticated` fixture (APC-10), which replays a
   per-browser session state — one form login per browser, silent check-sso for
   every test, form-login self-heal when the shared session dies (DD-224).
   `e2e/docker-compose.yaml` keeps only the webapp service, which `extends` this
@@ -212,8 +222,9 @@ Offline-safe: `test -c ci`, `lint`, `check-purity`, `extract-i18n`,
 - Signing out destroys every in-memory answer (CCH-04, DD-918): the header's logout path calls
   `SignOut.clearAll()` (`shell/sign-out.ts`) before `keycloak.logout()`. The list includes `EntityViewCache`,
   `ViewTypeService`, `ClassificationMetadataService`, and every other root-scoped store that holds tenant or user
-  data. Clearing prevents late responses from repopulating a cache. A new root-scoped store that keeps another
-  person's answer must join that list and name that rule in its own spec. Stores with no person's answer, such
+  data, including `RealtimeService`. Clearing prevents late responses from repopulating a cache. A new
+  root-scoped store that keeps another person's answer must join that list and name that rule in its own spec.
+  Stores with no person's answer, such
   as the alerts feed, version, session identity, and `localStorage` preferences, stay off it (DD-920). Do not
   add a clear of in-memory state anywhere else; add the store to the list.
 - Auth is `keycloak-angular` only: the root guard + `check-sso`/silent-SSO, and

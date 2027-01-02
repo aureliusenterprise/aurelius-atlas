@@ -1,0 +1,11 @@
+apiVersion: v2
+name: atlas-redis
+description: "The entity-change event bus: Redis pub/sub shared by every Atlas server replica (24.5)."
+type: application
+version: 0.1.0-rc.17
+appVersion: "v0.1.0-rc.17"
+keywords:
+    - aurelius-atlas
+home: https://aureliusenterprise.github.io/aurelius-atlas/
+sources:
+    - https://github.com/aureliusenterprise/aurelius-atlas

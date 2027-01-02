@@ -148,6 +148,7 @@ OTEL_CLIENT_IDS = (
     "otel-keycloak",
     "otel-lineage-model",
     "otel-postgres",
+    "otel-redis",
     "otel-validate-entity",
 )
 
@@ -162,8 +163,8 @@ SCANNER_CLIENT_IDS = (
     "aurelius-atlas-db-scanner",
 )
 
-# The committed third-party digests (CHT-93, DD-278): the eight distinct dhi.io
-# pins the chart values carry. Chart suites assert their own renders against
+# The committed third-party digests (CHT-93, DD-278): eleven distinct dhi.io repositories
+# pinned in the chart values. Chart suites assert their own renders against
 # this map; ``tools/images/chart_digests.py --check`` is the registry-side
 # twin, and the umbrella guard (CHT-97) knows these repos as the legal
 # digest-pinned set. Keep in sync with the values files — the drift guard
@@ -179,6 +180,8 @@ PINNED = {
     "dhi.io/loki": "sha256:4e7325c57c492c02e8944b22cf0c80299a49d657eced3ed9f56853a01f622a41",
     "dhi.io/tempo": "sha256:e6355af759ed371adca5b1fc76303b9eb7db3da15739ba76def54a3f336734c8",
     "dhi.io/grafana": "sha256:bebca1e1793beba44a742bd43812fecb4414d72d8cb25369287da8d52d4964be",
+    "dhi.io/redis": "sha256:8c425dc517b0b806915ff73d41585ca7611408ed47b2330d97b621064075224f",
+    "dhi.io/redis-exporter": "sha256:3ea7651c264940d4849a061168d2796c9fff8b75ccfeb5b068fff597602f3c18",
 }
 
 

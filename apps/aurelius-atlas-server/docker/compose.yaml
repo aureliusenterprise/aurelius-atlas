@@ -23,11 +23,19 @@ services:
                 condition: service_healthy
             elasticsearch:
                 condition: service_healthy
+            redis:
+                condition: service_healthy
+                required: false
         environment: &server-environment
             AURELIUS_ATLAS_SERVER_ROOT_PATH: /atlas2
             AURELIUS_ATLAS_SERVER_ELASTICSEARCH_HOSTS: '["https://elasticsearch:9200"]'
             AURELIUS_ATLAS_SERVER_ELASTICSEARCH_PASSWORD: ${AURELIUS_ATLAS_SERVER_ELASTICSEARCH_PASSWORD:?}
             AURELIUS_ATLAS_SERVER_ELASTICSEARCH_CA_CERTS: /certs/ca.pem
+            # Entity-change SSE (24.5): set the Redis URL when using the events profile (RT-11).
+            AURELIUS_ATLAS_SERVER_REDIS_URL: ${AURELIUS_ATLAS_SERVER_REDIS_URL:-}
+            # REDIS_PASSWORD is the standalone stack's shared events secret;
+            # the server's dev env supplies the matching fallback (RT-04).
+            AURELIUS_ATLAS_SERVER_REDIS_PASSWORD: ${REDIS_PASSWORD:-${AURELIUS_ATLAS_SERVER_REDIS_PASSWORD:-}}
             AURELIUS_ATLAS_SERVER_TLS_CERT_FILE: /certs/aurelius-atlas-server.pem
             AURELIUS_ATLAS_SERVER_TLS_KEY_FILE: /certs/aurelius-atlas-server-key.pem
             AURELIUS_ATLAS_SERVER_TLS_CA_FILE: /certs/ca.pem

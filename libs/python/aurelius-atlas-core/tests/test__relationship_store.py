@@ -9,15 +9,19 @@ from typing import Any
 
 import pytest
 from aurelius_atlas_core.delete_type import DeleteType
+from aurelius_atlas_core.entity_audit_listener import EntityAuditListener
+from aurelius_atlas_core.entity_change_notifier import EntityChangeNotifier
 from aurelius_atlas_core.entity_store import EntityStore
 from aurelius_atlas_core.entity_writer import EntityWriter
 from aurelius_atlas_core.relationship_store import RelationshipStore
 from aurelius_atlas_core.testing.entity_samples import sample_registry
-from aurelius_atlas_core.testing.memory import MemoryEntityDocuments, SimulatedCrashError
+from aurelius_atlas_core.testing.memory import InMemoryEntityAuditRepository, MemoryEntityDocuments, SimulatedCrashError
 from aurelius_atlas_model import codec
+from aurelius_atlas_model.audit import EntityAuditActionV2
 from aurelius_atlas_model.errors import AtlasError, AtlasErrorCode
 from aurelius_atlas_model.instance import (
     AtlasEntitiesWithExtInfo,
+    AtlasEntity,
     AtlasObjectId,
     AtlasRelationship,
     RelationshipStatus,
@@ -269,6 +273,62 @@ async def test__deleting_an_entity_deletes_its_relationships(store: EntityStore)
     assert table is not None
     assert table.entity.relationship_guids is None
     assert not await store.type_in_use("s_table_home")
+
+
+@pytest.mark.covers(f"{R}.create", f"{R}.update", f"{R}.delete_by_id", rules=["RCI-02", "RCI-06"])
+async def test__relationship_changes_audit_both_active_ends_once(store: EntityStore) -> None:
+    """Each end gets full entity JSON and its relationship change, including a hard delete."""
+    audits = InMemoryEntityAuditRepository()
+    notifier = EntityChangeNotifier(store, [EntityAuditListener(audits, lambda: NOW)])
+    relationships = RelationshipStore(store, notifier=notifier, relationship_updates=True)
+    created = await relationships.create(relationship("s_table_home", "t", "d"))
+    guid = str(created.guid)
+
+    await relationships.update(relationship(None, None, None, guid=guid, attributes={"note": "changed"}))
+    await relationships.delete_by_id(guid, DeleteType.HARD)
+
+    updates = [event for event in audits.events if event.action is EntityAuditActionV2.ENTITY_UPDATE]
+    assert len(updates) == 6
+    assert {event.entity_id for event in updates} == {g("t"), g("d")}
+    for event in updates:
+        details = codec.loads("{" + (event.details or "").split("{", 1)[1])
+        assert details["attributes"]["qualifiedName"] in {"t@cl", "d@cl"}
+        assert "relationshipAttributes" in details
+        assert details["relationshipChanges"][0]["guid"] == guid
+    deleted = [
+        codec.loads("{" + (event.details or "").split("{", 1)[1]) for event in updates if event.entity_id == g("t")
+    ][-1]
+    assert deleted["relationshipChanges"][0]["status"] == "DELETED"
+
+
+@pytest.mark.covers(
+    "aurelius_atlas_core.entity_change_notifier.EntityChangeNotifier.on_entities_mutated", rules=["RCI-05"]
+)
+async def test__notification_failures_do_not_change_committed_relationship_writes(
+    store: EntityStore,
+) -> None:
+    """A listener failure after commit is logged and does not fail the relationship response."""
+    audits = InMemoryEntityAuditRepository()
+    notifier = EntityChangeNotifier(store, [EntityAuditListener(audits, lambda: NOW)])
+
+    class FailingListener:
+        async def on_entities_updated(
+            self,
+            entities: list[AtlasEntity],
+            *,
+            user: str | None,
+            importing: bool = False,
+        ) -> None:
+            del entities, user, importing
+            msg = "audit unavailable"
+            raise RuntimeError(msg)
+
+    notifier._listeners.append(FailingListener())  # type: ignore[arg-type]  # noqa: SLF001
+    relationships = RelationshipStore(store, notifier=notifier, relationship_updates=True)
+
+    created = await relationships.create(relationship("s_table_home", "t", "d"))
+
+    assert created.guid is not None
 
 
 @pytest.mark.covers(

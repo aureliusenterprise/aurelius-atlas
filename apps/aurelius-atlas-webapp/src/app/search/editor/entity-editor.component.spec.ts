@@ -36,6 +36,7 @@ import {
 import { AlertsStore } from "../../alerts/alerts.store";
 import { EntityWritten } from "../shared/entity-written";
 import { createEntityMatcher } from "../../routes";
+import { RealtimeService } from "../../realtime/realtime.service";
 
 import { EntityEditor } from "./entity-editor.component";
 import { EditorStore } from "./editor.store";
@@ -81,6 +82,76 @@ import {
 } from "../../../testing/editor-testing";
 
 describe("EntityEditor (EDT-01..EDT-08, EDT-10, EDT-19, VDE-01..VDE-05)", () => {
+    it("RT-09: protects an open editor while its draft has unsaved changes", () => {
+        const { fixture, compiled, httpMock } = setup();
+        arrive(fixture, httpMock);
+        const realtime = TestBed.inject(RealtimeService);
+
+        expect(realtime.isProtected("7a1b")).toBe(false);
+
+        const name = compiled.querySelector<HTMLInputElement>("#editor-name")!;
+        name.value = "half-typed";
+        name.dispatchEvent(new Event("input"));
+        fixture.detectChanges();
+
+        expect(realtime.isProtected("7a1b")).toBe(true);
+        fixture.destroy();
+        expect(realtime.isProtected("7a1b")).toBe(false);
+    });
+
+    it("RT-09: notifies about remote updates and refreshes only on request", () => {
+        const { fixture, compiled, httpMock } = setup();
+        arrive(fixture, httpMock);
+        const realtime = TestBed.inject(RealtimeService);
+        realtime.start();
+        realtime.event.set({ tenant: "default", guids: ["7a1b"], operation: "update" });
+        fixture.detectChanges();
+
+        httpMock
+            .expectOne(`${VIEW_URL}7a1b`)
+            .flush({ ...ANSWER, attributes: { ...ANSWER.attributes, name: "updated" } });
+        fixture.detectChanges();
+        expect(compiled.querySelector<HTMLInputElement>("#editor-name")?.value).toBe("updated");
+    });
+
+    it("RT-09: reloads a remote delete and disables the editor", () => {
+        const { fixture, compiled, httpMock } = setup();
+        arrive(fixture, httpMock);
+        const realtime = TestBed.inject(RealtimeService);
+        realtime.start();
+        realtime.event.set({ tenant: "default", guids: ["7a1b"], operation: "delete" });
+        fixture.detectChanges();
+
+        httpMock.expectOne(`${VIEW_URL}7a1b`).flush({ ...ANSWER, status: "DELETED" });
+        fixture.detectChanges();
+        expect(compiled.querySelector(".aurelius-editor-form")?.classList.contains("is-disabled")).toBe(true);
+        expect((compiled.querySelector(".aurelius-editor-save") as HTMLButtonElement).disabled).toBe(true);
+        (compiled.querySelector(".aurelius-editor-save") as HTMLButtonElement).click();
+        httpMock.expectNone(VIEW_POST_URL);
+    });
+
+    it("HST-11: does not offer restore for a deleted entity", () => {
+        const { fixture, compiled, httpMock } = setup();
+        arrive(fixture, httpMock);
+        const state = fixture.debugElement.injector.get(EditorStore);
+        state.view.set({ ...ANSWER, status: "DELETED" });
+        fixture.detectChanges();
+        openHistoryTab(compiled, fixture);
+        expect(compiled.textContent).not.toContain("Restore");
+    });
+
+    it("HST-11: keeps a deleted editor disabled after reload", () => {
+        const { fixture, compiled, httpMock } = setup();
+        arrive(fixture, httpMock);
+        const state = fixture.debugElement.injector.get(EditorStore);
+        state.view.set({ ...ANSWER, status: "DELETED" });
+        fixture.detectChanges();
+
+        expect(compiled.querySelector(".aurelius-editor-form")?.classList.contains("is-disabled")).toBe(true);
+        expect((compiled.querySelector(".aurelius-editor-save") as HTMLButtonElement).disabled).toBe(true);
+        expect((compiled.querySelector(".aurelius-editor-delete") as HTMLButtonElement).disabled).toBe(true);
+    });
+
     it("fetches its own view and its type material on arrival (EDT-02, EDT-04, VDE-01, VDE-02)", () => {
         const { fixture, httpMock } = setup();
 

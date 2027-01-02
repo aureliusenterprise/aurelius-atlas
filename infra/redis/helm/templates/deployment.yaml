@@ -1,0 +1,144 @@
+{{/*
+The Redis Deployment (24.5): one replica of the shared event bus. The image
+runs unprivileged; its only writable paths are the mounted data directory and
+/tmp. Persistence is optional because pub/sub itself retains no messages.
+*/}}
+{{- $fullname := include "atlas-redis.fullname" . -}}
+{{- $ns := default .Release.Namespace .Values.global.namespace -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: {{ $fullname }}
+    namespace: {{ $ns }}
+    labels:
+        {{- include "atlas-redis.labels" . | nindent 8 }}
+spec:
+    replicas: {{ int .Values.replicaCount }}
+    strategy:
+        type: Recreate
+    selector:
+        matchLabels:
+            {{- include "atlas-redis.selectorLabels" . | nindent 12 }}
+    template:
+        metadata:
+            labels:
+                {{- include "atlas-redis.labels" . | nindent 16 }}
+                {{- with .Values.podLabels }}
+                {{- toYaml . | nindent 16 }}
+                {{- end }}
+            {{- with .Values.podAnnotations }}
+            annotations:
+                {{- toYaml . | nindent 14 }}
+            {{- end }}
+        spec:
+            serviceAccountName: {{ default $fullname .Values.serviceAccount.name }}
+            {{- with .Values.global.image.pullSecrets }}
+            imagePullSecrets:
+                {{- toYaml . | nindent 14 }}
+            {{- end }}
+            securityContext:
+                {{- toYaml .Values.podSecurityContext | nindent 16 }}
+            containers:
+                -   name: redis
+                    image: {{ include "atlas-redis.image" . | quote }}
+                    imagePullPolicy: IfNotPresent
+                    securityContext:
+                        {{- toYaml .Values.securityContext | nindent 24 }}
+                    env:
+                        - name: REDIS_PASSWORD
+                          valueFrom:
+                              secretKeyRef:
+                                  name: {{ include "atlas-redis.secretName" . }}
+                                  key: password
+                        - name: REDISCLI_AUTH
+                          valueFrom:
+                              secretKeyRef:
+                                  name: {{ include "atlas-redis.secretName" . }}
+                                  key: password
+                    # Kubernetes expands $(REDIS_PASSWORD) in args; the image has no shell.
+                    command: ["redis-server"]
+                    args:
+                        - --bind
+                        - 0.0.0.0
+                        # Password authentication is mandatory; the ingress
+                        # policy admits server pods only (24.5).
+                        - --protected-mode
+                        - "yes"
+                        - --requirepass
+                        - $(REDIS_PASSWORD)
+                        - --appendonly
+                        - {{ ternary "yes" "no" .Values.persistence.enabled | quote }}
+                        - --dir
+                        - /data
+                    ports:
+                        - name: redis
+                          containerPort: {{ int .Values.service.port }}
+                          protocol: TCP
+                    volumeMounts:
+                        - name: data
+                          mountPath: /data
+                        - name: tmp
+                          mountPath: /tmp
+                    readinessProbe:
+                        exec:
+                            command: ["redis-cli", "-e", "ping"]
+                        initialDelaySeconds: {{ int .Values.probes.initialDelaySeconds }}
+                        periodSeconds: {{ int .Values.probes.periodSeconds }}
+                        timeoutSeconds: {{ int .Values.probes.timeoutSeconds }}
+                        failureThreshold: {{ int .Values.probes.failureThreshold }}
+                    livenessProbe:
+                        exec:
+                            command: ["redis-cli", "-e", "ping"]
+                        initialDelaySeconds: {{ int .Values.probes.initialDelaySeconds }}
+                        periodSeconds: {{ int .Values.probes.periodSeconds }}
+                        timeoutSeconds: {{ int .Values.probes.timeoutSeconds }}
+                        failureThreshold: {{ int .Values.probes.failureThreshold }}
+                    startupProbe:
+                        exec:
+                            command: ["redis-cli", "-e", "ping"]
+                        periodSeconds: {{ int .Values.probes.startup.periodSeconds }}
+                        failureThreshold: {{ int .Values.probes.startup.failureThreshold }}
+                        timeoutSeconds: {{ int .Values.probes.timeoutSeconds }}
+                    resources:
+                        {{- toYaml .Values.resources | nindent 24 }}
+            volumes:
+                -   name: data
+                    {{- if .Values.persistence.enabled }}
+                    persistentVolumeClaim:
+                        claimName: {{ $fullname }}
+                    {{- else }}
+                    emptyDir: {}
+                    {{- end }}
+                -   name: tmp
+                    emptyDir: {}
+            {{- with .Values.nodeSelector }}
+            nodeSelector:
+                {{- toYaml . | nindent 16 }}
+            {{- end }}
+            {{- with .Values.tolerations }}
+            tolerations:
+                {{- toYaml . | nindent 16 }}
+            {{- end }}
+            {{- with .Values.affinity }}
+            affinity:
+                {{- toYaml . | nindent 16 }}
+            {{- end }}
+{{- if .Values.persistence.enabled }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+    name: {{ $fullname }}
+    namespace: {{ $ns }}
+    labels:
+        {{- include "atlas-redis.labels" . | nindent 8 }}
+spec:
+    accessModes:
+        {{- toYaml .Values.persistence.accessModes | nindent 8 }}
+    {{- with .Values.global.storageClass }}
+    storageClassName: {{ . | quote }}
+    {{- end }}
+    resources:
+        requests:
+            storage: {{ .Values.persistence.size | quote }}
+{{- end }}

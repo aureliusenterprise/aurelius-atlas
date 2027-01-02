@@ -15,6 +15,14 @@ workspace-wide rules, including the conversion workflow, live in the root `AGENT
   the models of `models_dir` through `ModelLoader` (MDL-16); `app.state.type_registry` and
   `app.state.typedef_store` hold them. Tests set `models_dir` to an empty directory (`tests/conftest.py`),
   since Atlas's models take seconds to load; only the MDL-16 test loads them
+- `aurelius_atlas_server/events.py` — `EventBus`, `RedisEvents` and `EntityChangeEventListener`: with a non-empty
+  `redis_url`, the server publishes committed entity GUIDs and operation names to tenant-scoped Redis channels,
+  subscribes each open store set's channel, recovers the listener after Redis errors and closes the listener,
+  pub/sub connection and client with `aclose()` at shutdown. Subscribe and unsubscribe failures are logged and
+  never escape the store-set hook. With no Redis URL, no bus or listener is created (RT-01 to RT-06, RT-10, RT-11)
+- `aurelius_atlas_server/routes/events.py` — `GET /api/aurelius/v1/events`: the authenticated SSE route is mounted
+  only when `events_enabled` is true. It selects the tenant from the request, sends heartbeat comments and closes
+  a stream whose bounded queue fills. It is excluded from the published OpenAPI document (RT-03, RT-05, RT-11)
 - `aurelius_atlas_server/task_worker.py` — `TaskWorker`: started by the lifespan when `tasks_enabled`, woken
   by the entity store's `task_listeners` and polling every `task_poll_seconds` (DD-080). Tests and the e2e
   server run with tasks disabled so responses show propagation at once (DD-081); `tests/test__*_tasks.py`
@@ -138,8 +146,13 @@ provision|trust|list|remove`, reading the server's settings: a tenant's indices,
   `OTEL_EXPORTER_*` env (static headers cannot carry the dev realm's 60s token).
   With no `otel_token_url`/`otel_client_secret` the server logs telemetry only
   (no OTLP), so the un-instrumented dev path stays zero-config.
-- `.env.enc` — dev settings; the Elasticsearch password mirrors `infra/elasticsearch/.env`. Re-run
-  `nx encrypt aurelius-atlas-server` after changing `.env`.
+- `.env.enc` — dev settings; the Elasticsearch password mirrors `infra/elasticsearch/.env`, and the Redis
+  password mirrors `infra/redis/.env`. Re-run `nx encrypt aurelius-atlas-server` after changing `.env`.
+- Entity-change events use `AURELIUS_ATLAS_SERVER_REDIS_URL`, `_REDIS_PASSWORD`, `_REDIS_CA_FILE`,
+  `_EVENTS_HEARTBEAT_SECONDS` and `_EVENTS_QUEUE_SIZE`. A non-empty URL enables the route and Redis
+  listener; an empty or unset URL disables them (RT-11). The chart's `events` values and the
+  umbrella's `atlas-redis.enabled` join the shared service (RT-04); `events.passwordSecretName`
+  defaults to `<release>-redis`, matching the Redis chart's generated Secret (key `password`).
 - `tls.json` — the server's certificate (`nx certgen`), used by `serve` and `e2e`.
 - `Dockerfile` — installs the wheel `nx build` makes, with the workspace libraries bundled in, and copies
   the built dashboards (`aurelius-atlas-dashboard/dist`).

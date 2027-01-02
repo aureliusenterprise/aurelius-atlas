@@ -33,6 +33,7 @@ joins too.
     (dict "name" "atlas-observability" "override" $np.peers.observability "component" "observability")
     (dict "name" "atlas-observability" "override" $np.peers.observability "component" "grafana")
     (dict "name" (include "atlas-keycloak.siblingService" (dict "name" "atlas-elasticsearch-metrics-puller" "release" $release "override" $np.peers.elasticsearchPuller)) "override" "")
+    (dict "name" (include "atlas-keycloak.siblingService" (dict "name" "atlas-redis-metrics-puller" "release" $release "override" $np.peers.redisPuller)) "override" "")
 -}}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -67,6 +68,10 @@ spec:
             ports:
                 -   port: {{ int .Values.service.port }}
                     protocol: TCP
+                {{- if .Values.service.issuerPort }}
+                -   port: {{ int .Values.service.issuerPort }}
+                    protocol: TCP
+                {{- end }}
         -   from:
                 -   podSelector:
                         matchLabels:

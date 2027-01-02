@@ -26,7 +26,9 @@ observability workloads; 10.4 secrets + publish; 10.5 cluster validation;
   shape without the credential join, DD-893), the embedder in `apps/aurelius-atlas-embedder/helm`
   (10.23 — off by default, its policy admitting the server alone, DD-1033),
   `atlas-elasticsearch` in `infra/elasticsearch/helm`, `atlas-keycloak` in
-  `infra/keycloak/helm`, `atlas-observability` in `infra/observability/helm`.
+  `infra/keycloak/helm`, `atlas-observability` in `infra/observability/helm`, `atlas-redis` in
+  `infra/redis/helm` (off by default with the entity-change event bus; generates/preserves `<release>-redis`
+  with key `password`, supports `auth.secretName`, and the server defaults to that Secret).
 - Every chart ships `tests/values.test.yaml` (its CHT-06 render inputs) and a
   `Chart.yaml` whose `version:`/`appVersion:` are release-managed (DD-288,
   `tools/plugins/chart-yaml-version-actions.ts`). A chart is **not a project**
@@ -166,7 +168,7 @@ abstraction this tree rejects.
 
 Every image block in every `values.yaml` carries a `digest` field and every
 image helper branches on it: `<base>@<digest>` when set, `<base>:<tag>`
-otherwise — the digest always wins (CHT-92). The nine third-party dhi.io
+otherwise — the digest always wins (CHT-92). The ten third-party dhi.io
 pins carry **committed digests** (CHT-93): bump `tag` and `digest` together,
 or `uv run python tools/images/chart_digests.py --check` (weekly workflow +
 dispatchable refresh PR, CHT-96) fails CI's drift job. A new pin needs its
