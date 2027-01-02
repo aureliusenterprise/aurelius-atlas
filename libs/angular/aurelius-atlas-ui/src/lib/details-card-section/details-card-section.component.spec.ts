@@ -7,6 +7,7 @@ import {
     DetailsCardSection,
     DetailsCardSectionColumn,
     DetailsCardSectionRow,
+    DetailsCardSectionTable,
 } from "./details-card-section.component";
 
 /** The rendered button's first svg path, or null. */
@@ -99,6 +100,40 @@ class TableHost {
     readonly allLoaded = signal(false);
     readonly loading = signal(false);
     readonly pages = signal(0);
+}
+
+@Component({
+    imports: [DetailsCardSection],
+    template: `
+        <ng-template #nameHeader>Name</ng-template>
+        <ng-template #nameCell let-row
+            ><span class="descriptor-name">{{ row.name }}</span></ng-template
+        >
+        <ng-template #loadingCell let-row
+            ><span class="descriptor-loading">Loading {{ row?.name }}</span></ng-template
+        >
+        <aurelius-atlas-ui-details-card-section viewMode="table" [table]="table()" />
+    `,
+})
+class DescriptorHost {
+    readonly nameHeader = viewChild.required<TemplateRef<unknown>>("nameHeader");
+    readonly nameCell = viewChild.required<TemplateRef<{ $implicit: TableRowData; index: number }>>("nameCell");
+    readonly loadingCell =
+        viewChild.required<TemplateRef<{ $implicit: TableRowData | null; index: number }>>("loadingCell");
+
+    readonly table = computed<DetailsCardSectionTable<TableRowData>>(() => ({
+        columns: [
+            {
+                key: "name",
+                label: "Name",
+                headerTemplate: this.nameHeader(),
+                cellTemplate: this.nameCell(),
+                rowHeader: true,
+            },
+        ],
+        rows: [{ row: { name: "gene_symbol", type: "Data Element" } }, { row: null, loading: true }],
+        loadingTemplate: this.loadingCell(),
+    }));
 }
 
 describe("DetailsCardSection", () => {
@@ -308,6 +343,21 @@ describe("DetailsCardSection", () => {
         }
         expect(normalize(loadingRows[0].textContent)).toBe("Loading pending 1");
         expect(normalize(loadingRows[1].textContent)).toBe("Loading governance 2");
+    });
+
+    it("renders the complete table descriptor without changing cell semantics", async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ imports: [DescriptorHost] }).compileComponents();
+        const withTable = TestBed.createComponent(DescriptorHost);
+        withTable.detectChanges();
+        await withTable.whenStable();
+
+        const root: HTMLElement = withTable.nativeElement;
+        expect(root.querySelector("thead th")?.textContent?.trim()).toBe("Name");
+        expect(root.querySelector("tbody th")?.getAttribute("scope")).toBe("row");
+        expect(root.querySelector(".descriptor-name")?.textContent?.trim()).toBe("gene_symbol");
+        expect(root.querySelector(".descriptor-loading")?.textContent?.trim()).toBe("Loading");
+        expect(root.querySelector("td")?.getAttribute("colspan")).toBe("1");
     });
 
     it("renders an empty tbody when there are no rows (DET-70)", async () => {

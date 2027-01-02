@@ -254,21 +254,25 @@
                         govQualityDimensionCell,
                         govQualityComplianceCell,
                     ];
-                @let columns =
+                @let table =
                     view.kind === "related"
-                        ? relationshipColumns(relationshipHeaders, relationshipCells)
-                        : govQualityColumns(governanceHeaders, governanceCells);
-                @let rows = view.kind === "related" ? relationshipRows(view) : govQualityRows(view);
-                @let loading = view.kind === "related" ? relationshipLoading : govQualityLoading;
+                        ? {
+                              columns: relationshipColumns(relationshipHeaders, relationshipCells),
+                              rows: relationshipRows(view),
+                              loadingTemplate: relationshipLoading,
+                          }
+                        : {
+                              columns: govQualityColumns(governanceHeaders, governanceCells),
+                              rows: govQualityRows(view),
+                              loadingTemplate: govQualityLoading,
+                          };
                 <aurelius-atlas-ui-details-card-section
                     [title]="view.title"
                     [viewMode]="viewModeFor(view.anchor)"
                     [cardsViewLabel]="cardsViewLabel"
                     [tableViewLabel]="tableViewLabel"
                     (viewModeChange)="onSectionViewMode(view.anchor, $event)"
-                    [columns]="$any(columns)"
-                    [rows]="$any(rows)"
-                    [loadingTemplate]="$any(loading)"
+                    [table]="table"
                     [tableCaption]="view.title"
                     [tableLabel]="view.title"
                     [count]="view.count"

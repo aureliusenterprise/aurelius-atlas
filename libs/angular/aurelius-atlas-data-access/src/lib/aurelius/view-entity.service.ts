@@ -1,7 +1,6 @@
 import { HttpClient } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
 import { Observable, of } from "rxjs";
-import { tap } from "rxjs/operators";
 import { API_BASE_URL } from "../api-config";
 import { EntityView } from "../atlas/atlas-view";
 import { EntityViewCache } from "./entity-view-cache";
@@ -27,16 +26,16 @@ export class ViewEntityService {
 
     /**
      * The live view of one entity: from memory when the session read it, from
-     * the door otherwise (VDR-01, VDR-07).
+     * the door otherwise (VDR-01, VDR-07). Concurrent reads share one request.
      * @param guid the entity to read
      * @returns the entity's view, answered by the door or by the cache
      */
     view(guid: string): Observable<EntityView> {
         const remembered = this.cache.get(guid);
         if (remembered !== undefined) return of(remembered);
-        return this.http
-            .get<EntityView>(`${this.baseUrl}/aurelius/v1/entity/guid/${guid}`)
-            .pipe(tap((view) => this.cache.remember(view)));
+        return this.cache.read(guid, () =>
+            this.http.get<EntityView>(`${this.baseUrl}/aurelius/v1/entity/guid/${guid}`),
+        );
     }
 
     /**

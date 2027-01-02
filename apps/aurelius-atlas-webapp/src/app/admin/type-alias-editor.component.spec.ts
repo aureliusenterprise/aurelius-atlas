@@ -2,9 +2,8 @@ import { provideHttpClient } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
-import { ActivatedRoute, Router, provideRouter } from "@angular/router";
+import { Router, provideRouter } from "@angular/router";
 import { Holdable } from "aurelius-atlas-ui";
-import { of } from "rxjs";
 
 import { provideFakeAppConfig } from "../../testing/config";
 import { TypeAliasEditor } from "./type-alias-editor.component";
@@ -31,21 +30,11 @@ function render(
     headers: readonly { name?: string | null }[] = [{ name: "m4i_dataset" }, { name: "m4i_process" }],
 ) {
     TestBed.configureTestingModule({
-        providers: [
-            provideHttpClient(),
-            provideHttpClientTesting(),
-            provideFakeAppConfig(),
-            provideRouter([]),
-            {
-                provide: ActivatedRoute,
-                useValue: {
-                    snapshot: { data: { editorMode: mode } },
-                    paramMap: of({ get: (key: string) => (key === "guid" ? guid : null) }),
-                },
-            },
-        ],
+        providers: [provideHttpClient(), provideHttpClientTesting(), provideFakeAppConfig(), provideRouter([])],
     });
     const fixture = TestBed.createComponent(TypeAliasEditor);
+    fixture.componentRef.setInput("editorMode", mode);
+    fixture.componentRef.setInput("guid", guid);
     const httpMock = TestBed.inject(HttpTestingController);
     httpMock.expectOne(URL).flush({ aliases: ENTRIES });
     httpMock.expectOne(HEADERS_URL).flush(headers);

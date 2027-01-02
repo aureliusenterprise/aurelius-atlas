@@ -179,7 +179,7 @@
                     }
                     <thead>
                         <tr>
-                            @for (column of columns(); track column.key; let columnIndex = $index) {
+                            @for (column of tableColumns(); track column.key; let columnIndex = $index) {
                                 <th scope="col" [id]="headerId(columnIndex)">
                                     <ng-container *ngTemplateOutlet="column.headerTemplate"></ng-container>
                                 </th>
@@ -187,18 +187,18 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @for (descriptor of rows(); track $index; let rowIndex = $index) {
+                        @for (descriptor of tableRows(); track $index; let rowIndex = $index) {
                             @if (descriptor.loading) {
                                 <!-- One full-width loading row: all column header ids, no per-column label. -->
                                 <tr>
                                     <td
                                         class="aurelius-card-section-table-loading"
-                                        [attr.colspan]="columns().length"
+                                        [attr.colspan]="tableColumns().length"
                                         [attr.headers]="allHeaderIds()"
                                     >
                                         <ng-container
                                             *ngTemplateOutlet="
-                                                loadingTemplate();
+                                                tableLoadingTemplate();
                                                 context: { $implicit: descriptor.row, index: rowIndex }
                                             "
                                         ></ng-container>
@@ -206,7 +206,7 @@
                                 </tr>
                             } @else {
                                 <tr>
-                                    @for (column of columns(); track column.key; let columnIndex = $index) {
+                                    @for (column of tableColumns(); track column.key; let columnIndex = $index) {
                                         @if (column.rowHeader) {
                                             <th
                                                 scope="row"

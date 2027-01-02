@@ -1,7 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
-import { toSignal } from "@angular/core/rxjs-interop";
-import { ActivatedRoute, Router } from "@angular/router";
-import { map } from "rxjs";
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from "@angular/core";
+import { Router } from "@angular/router";
 
 import { ClassificationNamesStore, SOURCE_LOCALE, storedName } from "../search/meta/classification-names.store";
 import { type LocaleNames } from "./classification-form";
@@ -21,7 +19,7 @@ import { takenNames } from "./classification-write";
     imports: [ClassificationDialog],
     selector: "aurelius-atlas-webapp-classification-editor",
     template: `
-        @if (isCreate || loaded()) {
+        @if (isCreate() || loaded()) {
             <aurelius-atlas-webapp-classification-dialog
                 [(active)]="active"
                 [mode]="dialogMode()"
@@ -34,7 +32,7 @@ import { takenNames } from "./classification-write";
                 [initialEntityTypes]="initialEntityTypes()"
                 [error]="store.error()"
                 [pending]="store.busy()"
-                [deleteShown]="!isCreate"
+                [deleteShown]="!isCreate()"
                 [entityCount]="entityCount()"
                 (saved)="onSaved($event)"
                 (deleted)="onDeleted()"
@@ -50,7 +48,11 @@ export class ClassificationEditor {
 
     private readonly router = inject(Router);
 
-    private readonly route = inject(ActivatedRoute);
+    /** The route's `editorMode` data. */
+    readonly editorMode = input<"create" | "edit">("edit");
+
+    /** The route's `:name` (edit mode). */
+    readonly name = input("");
 
     protected readonly store = inject(ClassificationEditorStore);
 
@@ -60,20 +62,15 @@ export class ClassificationEditor {
     /** Whether the names have answered, so edit mode opens with its definition. */
     protected readonly loaded = this.names.loaded;
 
-    /** The route's `:name` (edit mode) — the classification being renamed. */
-    protected readonly name = toSignal(this.route.paramMap.pipe(map((params) => params.get("name") ?? "")), {
-        initialValue: "",
-    });
-
     /** Whether the route opens create or edit mode. */
-    protected readonly isCreate = this.route.snapshot.data["editorMode"] === "create";
+    protected readonly isCreate = computed(() => this.editorMode() === "create");
 
     /** The dialog's mode input. */
-    protected readonly dialogMode = computed<"create" | "rename">(() => (this.isCreate ? "create" : "rename"));
+    protected readonly dialogMode = computed<"create" | "rename">(() => (this.isCreate() ? "create" : "rename"));
 
     /** The names the dialog opens with (CLD-09): the stored ones, the English one at least shown. */
     protected readonly initialNames = computed<LocaleNames>(() => {
-        if (this.isCreate) {
+        if (this.isCreate()) {
             return {};
         }
         const name = this.name();
@@ -92,7 +89,7 @@ export class ClassificationEditor {
 
     /** The entity types the dialog opens with (CLD-18): the stored list on edit, none on create. */
     protected readonly initialEntityTypes = computed<readonly string[]>(() => {
-        if (this.isCreate) {
+        if (this.isCreate()) {
             return [];
         }
 
@@ -100,11 +97,11 @@ export class ClassificationEditor {
     });
 
     /** How many entities carry the classification being edited (CLD-10). */
-    protected readonly entityCount = computed(() => (this.isCreate ? 0 : this.store.countOf(this.name())));
+    protected readonly entityCount = computed(() => (this.isCreate() ? 0 : this.store.countOf(this.name())));
 
     /** The no-repeat check of the dialog (CLD-07): an edit may keep its own names. */
     protected readonly taken = computed(() => {
-        const except = this.isCreate ? undefined : this.name();
+        const except = this.isCreate() ? undefined : this.name();
 
         return (locale: string) =>
             takenNames(this.names.definitions(), (name, at) => this.names.display(name, at), locale, except);
@@ -121,7 +118,7 @@ export class ClassificationEditor {
      * @param draft the checked draft
      */
     protected async onSaved(draft: ClassificationDraft): Promise<void> {
-        const saved = this.isCreate
+        const saved = this.isCreate()
             ? await this.store.create(draft.name, draft.names, draft.entityTypes)
             : await this.store.rename(draft.name, draft.names, draft.entityTypes);
         if (saved) {
@@ -131,7 +128,7 @@ export class ClassificationEditor {
 
     /** Delete the classification being edited (CLD-10); the modal closes on success. */
     protected async onDeleted(): Promise<void> {
-        if (this.isCreate) {
+        if (this.isCreate()) {
             return;
         }
         const removed = await this.store.remove(this.name());

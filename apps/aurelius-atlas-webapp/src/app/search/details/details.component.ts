@@ -6,6 +6,7 @@ import {
     computed,
     effect,
     inject,
+    input,
     signal,
     TemplateRef,
 } from "@angular/core";
@@ -15,7 +16,6 @@ import { ActivatedRoute, Router } from "@angular/router";
 import type { EntityView, RuleScore } from "aurelius-atlas-data-access";
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import { faPenToSquare } from "@fortawesome/free-solid-svg-icons";
-import { map } from "rxjs";
 
 import {
     Breadcrumbs,
@@ -159,7 +159,7 @@ export class Details {
     /** Per-section presentation overrides; an absent anchor follows the global preference. */
     private readonly sectionViewModes = signal<Readonly<Record<string, "cards" | "table">>>({});
 
-    /** The read store (DET-08): the entity, and whether a load is in flight. */
+    /** The route-driven entity read (DET-08). */
     protected readonly state = inject(DetailsStore);
 
     /** The trail the screen renders (DET-12, VDR-06): the view's stored breadcrumb. */
@@ -191,9 +191,7 @@ export class Details {
     protected readonly editTitle = $localize`:@@search.editEntity.editEntity:Edit entity`;
 
     /** The entity address (DET-01): the route's `guid` parameter. */
-    protected readonly guid = toSignal(this.route.paramMap.pipe(map((params) => params.get("guid") ?? "")), {
-        initialValue: "",
-    });
+    protected readonly guid = input("");
 
     /** The address's anchor (DET-25, DD-381): the section the URL names. */
     protected readonly fragment = toSignal(this.route.fragment, { initialValue: null });
@@ -458,14 +456,11 @@ export class Details {
         this.classificationNames.ensureLoaded();
         alertOnFailure(this.sections);
 
-        // The fetch follows the URL (DET-08): on arrival and on every guid
-        // change (the results screen's URL-effect idiom).
+        // The resource follows the route GUID (DET-08). The view-mode reset
+        // remains a screen-side effect, separate from the read itself.
         effect(() => {
-            const guid = this.guid();
-            if (guid !== "") {
-                this.sectionViewModes.set({});
-                this.state.load(guid);
-            }
+            this.state.guid.set(this.guid());
+            this.sectionViewModes.set({});
         });
 
         // The lineage read follows the same address, from the same component

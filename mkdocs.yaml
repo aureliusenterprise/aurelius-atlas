@@ -103,6 +103,7 @@ nav:
           - Operations Ownership: contributor-guide/operations-ownership.md
           - Version Control: contributor-guide/version-control.md
           - SonarQube Remediation Plan: contributor-guide/sonarqube-remediation-plan.md
+          - Web App Refactoring Plan: contributor-guide/web-app-refactoring-plan.md
     - API Reference:
           - api-reference/index.md
           - Apps:

@@ -145,4 +145,31 @@ describe("TypeAliasDialog (7.73)", () => {
         expect(modal.size()).toBe("wide");
         expect(modal.backdropDismiss()).toBe(false);
     });
+
+    it("WP-08: closing and reopening captures fresh inputs", () => {
+        const { fixture, element, type, field, drafts } = render({ initialAlias: "Initial" });
+        type("Cancelled draft");
+        fixture.componentRef.setInput("active", false);
+        fixture.detectChanges();
+
+        expect(fixture.componentInstance.active()).toBe(false);
+        expect(drafts).toEqual([]);
+
+        fixture.componentRef.setInput("initialAlias", "Fresh");
+        fixture.componentRef.setInput("active", true);
+        fixture.detectChanges();
+
+        expect(field()?.value).toBe("Fresh");
+        expect(element.querySelector(".is-danger")).toBeNull();
+    });
+
+    it("WP-08: input changes while open do not reset the draft", () => {
+        const { fixture, type, field } = render({ initialAlias: "Initial" });
+        type("Edited");
+
+        fixture.componentRef.setInput("initialAlias", "Fresh");
+        fixture.detectChanges();
+
+        expect(field()?.value).toBe("Edited");
+    });
 });

@@ -11,9 +11,8 @@ import { HttpRequest } from "@angular/common/http";
 import { HttpTestingController } from "@angular/common/http/testing";
 import { Component } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { ActivatedRoute, ParamMap, RouterOutlet, convertToParamMap } from "@angular/router";
+import { RouterOutlet } from "@angular/router";
 import { By } from "@angular/platform-browser";
-import { Subject, of } from "rxjs";
 import { Holdable } from "aurelius-atlas-ui";
 import {
     type AtlasEntityDef,
@@ -333,7 +332,7 @@ export function parentSearchResult(): Record<string, unknown> {
 
 /**
  * Bring the drawer up in edit mode at the given guid (or create mode with
- * `create: true`): the route parts arrive through the fake ActivatedRoute, the
+ * `create: true`): the route parts arrive through component inputs, and the
  * first `detectChanges` lets the effects fire the reads. The drawer's body
  * appears only after the drawer component renders the panel, so `arrive`
  * flushes the reads and settles the screen.
@@ -343,39 +342,28 @@ export function setup({
     create = false,
     createType = "",
     atlasWrite = true,
-    query = {},
 }: {
     guid?: string;
     create?: boolean;
     createType?: string;
     atlasWrite?: boolean;
-    query?: Record<string, string>;
 } = {}) {
-    const paramMap = new Subject<ParamMap>();
     TestBed.configureTestingModule({
         imports: [EntityEditor],
-        providers: [
-            ...provideScreenTest({ keycloak: { atlasWrite } }),
-            {
-                provide: ActivatedRoute,
-                useValue: {
-                    paramMap,
-                    queryParamMap: of(convertToParamMap(query)),
-                    snapshot: { data: { editorMode: create ? "create" : "edit" } },
-                },
-            },
-        ],
+        providers: [...provideScreenTest({ keycloak: { atlasWrite } })],
     });
     preloadClassificationNames();
     const fixture = TestBed.createComponent(EntityEditor);
-    if (!create) {
-        paramMap.next(convertToParamMap({ guid }));
-    } else if (createType !== "") {
-        paramMap.next(convertToParamMap({ type: createType }));
-    }
+    fixture.componentRef.setInput("editorMode", create ? "create" : "edit");
+    fixture.componentRef.setInput("guid", create ? "" : guid);
+    fixture.componentRef.setInput("type", create ? createType : "");
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    return { fixture, compiled, httpMock: TestBed.inject(HttpTestingController), paramMap };
+    return {
+        fixture,
+        compiled,
+        httpMock: TestBed.inject(HttpTestingController),
+    };
 }
 
 /** One verdict of the live answer (VEV-02, 12.7): the rule measuring `attribute`. */

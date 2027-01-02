@@ -2,9 +2,8 @@ import { provideHttpClient } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
-import { ActivatedRoute, Router, provideRouter } from "@angular/router";
+import { Router, provideRouter } from "@angular/router";
 import { Holdable } from "aurelius-atlas-ui";
-import { of } from "rxjs";
 
 import {
     CLASSIFICATION_SLICE_URL,
@@ -30,21 +29,11 @@ const DEFINITIONS = [
 
 function render(mode: "create" | "edit", name = "", answerNames = true) {
     TestBed.configureTestingModule({
-        providers: [
-            provideHttpClient(),
-            provideHttpClientTesting(),
-            provideFakeAppConfig(),
-            provideRouter([]),
-            {
-                provide: ActivatedRoute,
-                useValue: {
-                    snapshot: { data: { editorMode: mode } },
-                    paramMap: of({ get: (key: string) => (key === "name" ? name : null) }),
-                },
-            },
-        ],
+        providers: [provideHttpClient(), provideHttpClientTesting(), provideFakeAppConfig(), provideRouter([])],
     });
     const fixture = TestBed.createComponent(ClassificationEditor);
+    fixture.componentRef.setInput("editorMode", mode);
+    fixture.componentRef.setInput("name", name);
     const httpMock = TestBed.inject(HttpTestingController);
     const names = httpMock.expectOne(CLASSIFICATION_SLICE_URL);
     if (answerNames) {

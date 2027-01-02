@@ -2,12 +2,12 @@ import { ViewportScroller } from "@angular/common";
 import { HttpTestingController } from "@angular/common/http/testing";
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { ActivatedRoute, ParamMap, Router, convertToParamMap, type UrlTree } from "@angular/router";
+import { ActivatedRoute, Router, type UrlTree } from "@angular/router";
 import { By } from "@angular/platform-browser";
 import { Subject } from "rxjs";
 import { faPenToSquare } from "@fortawesome/free-solid-svg-icons";
 
-import type { EntityView } from "aurelius-atlas-data-access";
+import { EntityViewCache, type EntityView } from "aurelius-atlas-data-access";
 import { Breadcrumbs, PropertiesItem } from "aurelius-atlas-ui";
 
 import modelFixture from "../../../../tests/fixtures/lineage-graph.extract.json";
@@ -34,9 +34,9 @@ import { ends, sectionsOf, view } from "../../../testing/view-fixtures";
  * view family's read door (ADR 064) — the header/description/properties
  * bind to the view that answers (DET-09..DET-11, VDR-04..VDR-06), and every
  * no-entity state keeps the 7.6 empty shape (DET-02, VDR-08). The specs
- * ride the results screen's idiom: a `paramMap` Subject so a guid change is
- * observable, `expectOne` + `flush` for the arrival, `detectChanges` to let
- * the effects and signals settle.
+ * ride the results screen's idiom: component inputs carry the route values,
+ * `expectOne` + `flush` for the arrival, `detectChanges` to let the effects
+ * and signals settle.
  */
 /** The read door's answer for the fixture entity: two renderable properties. */
 const ANSWER: EntityView = view({
@@ -76,24 +76,21 @@ const PROPAGATED: EntityView = {
 };
 
 /**
- * Bring the screen up at the given guid: the paramMap Subject carries the
- * address (a guid change is then observable), and the first
- * `detectChanges` lets the URL effect fire the read. The fake Keycloak
+ * Bring the screen up at the given guid: the input carries the address, and
+ * the first `detectChanges` lets the URL effect fire the read. The fake Keycloak
  * answers `canWrite` for the editor pencil (EDT-09): granted unless a
  * test passes `atlasWrite: false`.
  */
 afterEach(() => localStorage.removeItem("aurelius-atlas.settings.relationshipViewMode"));
 
 function setup(guid = "7a1b", { atlasWrite = true }: { atlasWrite?: boolean } = {}) {
-    const paramMap = new Subject<ParamMap>();
-    // The router's fragment feed (DD-381): a plain Subject — toSignal seeds
-    // the initial null, and the deep-link test pushes after creation.
+    // The properties child and the screen both read the route fragment.
     const fragment$ = new Subject<string | null>();
     TestBed.configureTestingModule({
         imports: [Details],
         providers: [
             ...provideScreenTest({ keycloak: { atlasWrite } }),
-            { provide: ActivatedRoute, useValue: { paramMap, fragment: fragment$ } },
+            { provide: ActivatedRoute, useValue: { fragment: fragment$ } },
             // The lineage box's save flow reads the version (VER-01, DD-725);
             // the screen's own reads are what this spec verifies, so the
             // version never leaves this stub (its fetch is its service's spec).
@@ -103,14 +100,17 @@ function setup(guid = "7a1b", { atlasWrite = true }: { atlasWrite?: boolean } = 
     preloadClassificationNames();
     localStorage.removeItem("aurelius-atlas.settings.relationshipViewMode");
     const fixture = TestBed.createComponent(Details);
-    paramMap.next(convertToParamMap({ guid }));
+    fixture.componentRef.setInput("guid", guid);
     fixture.detectChanges(); // the URL effect runs, the request fires
     const compiled = fixture.nativeElement as HTMLElement;
+    const setFragment = (value: string | null) => {
+        fragment$.next(value);
+        fixture.detectChanges();
+    };
     return {
         fixture,
         compiled,
-        paramMap,
-        fragment: fragment$,
+        setFragment,
         httpMock: TestBed.inject(HttpTestingController),
     };
 }
@@ -146,13 +146,13 @@ describe("Details data spine (DET-08..DET-13)", () => {
     });
 
     it("re-fetches on a guid change and ignores a stale answer (DET-08, DD-318)", () => {
-        const { fixture, compiled, paramMap, httpMock } = setup("first");
+        const { fixture, compiled, httpMock } = setup("first");
 
         // Two reads in flight: the first guid's answer arrives after the
         // screen moved on, and must not paint (the legacy
         // EntityDetailsService.latestEntityId guard).
         const first = httpMock.expectOne("/api/aurelius/v1/entity/guid/first");
-        paramMap.next(convertToParamMap({ guid: "second" }));
+        fixture.componentRef.setInput("guid", "second");
         fixture.detectChanges();
         const second = httpMock.expectOne("/api/aurelius/v1/entity/guid/second");
 
@@ -164,6 +164,45 @@ describe("Details data spine (DET-08..DET-13)", () => {
         fixture.detectChanges();
         settleTypeDefs(httpMock);
         expect(normalize(compiled.querySelector("h1.aurelius-details-title")?.textContent)).toBe("second");
+    });
+
+    it("keeps the shown entity and trail until a guid change answers (DET-08, DET-12)", () => {
+        const { fixture, compiled, httpMock } = setup("first");
+        arrive(fixture, httpMock, {
+            ...ANSWER,
+            guid: "first",
+            breadcrumb: [{ guid: "parent", name: "Genomics", typeName: "m4i_data_domain" }],
+        });
+
+        fixture.componentRef.setInput("guid", "second");
+        fixture.detectChanges();
+
+        expect(normalize(compiled.querySelector("h1.aurelius-details-title")?.textContent)).toBe("genomic_variants");
+        expect(compiled.querySelector("nav.breadcrumb")).not.toBeNull();
+        expect(document.title).toBe("genomic_variants - Aurelius Atlas Data Governance");
+        expect(compiled.querySelector(".aurelius-details-loading")).toBeNull();
+
+        httpMock.expectOne(`${VIEW_URL}second`).flush({ ...ANSWER, guid: "second", attributes: { name: "second" } });
+        fixture.detectChanges();
+        settleTypeDefs(httpMock);
+        expect(normalize(compiled.querySelector("h1.aurelius-details-title")?.textContent)).toBe("second");
+        expect(compiled.querySelector("nav.breadcrumb")).toBeNull();
+    });
+
+    it("ignores a superseded failed read without displacing the current entity (DET-08, DET-13)", () => {
+        const { fixture, compiled, httpMock } = setup("first");
+        const first = httpMock.expectOne(`${VIEW_URL}first`);
+        fixture.componentRef.setInput("guid", "second");
+        fixture.detectChanges();
+        httpMock.expectOne(`${VIEW_URL}second`).flush({ ...ANSWER, guid: "second", attributes: { name: "second" } });
+        fixture.detectChanges();
+        settleTypeDefs(httpMock);
+
+        first.flush({ error: "late failure" }, { status: 500, statusText: "Server Error" });
+        fixture.detectChanges();
+
+        expect(normalize(compiled.querySelector("h1.aurelius-details-title")?.textContent)).toBe("second");
+        expect(TestBed.inject(AlertsStore).hasAlerts()).toBe(false);
     });
 
     it("issues exactly one read per guid: no second client (DET-08)", () => {
@@ -197,7 +236,7 @@ describe("Details data spine (DET-08..DET-13)", () => {
     });
 
     it("falls back: no name, qualifiedName titles; neither, the localized label (DET-09)", () => {
-        const { fixture, compiled, paramMap, httpMock } = setup();
+        const { fixture, compiled, httpMock } = setup();
         arrive(fixture, httpMock, {
             ...ANSWER,
             name: undefined,
@@ -208,7 +247,7 @@ describe("Details data spine (DET-08..DET-13)", () => {
 
         // With neither attribute the fallback title returns (DET-02 shape
         // restored): the same localized chrome label the 7.6 skeleton rode.
-        paramMap.next(convertToParamMap({ guid: "blank" }));
+        fixture.componentRef.setInput("guid", "blank");
         fixture.detectChanges();
         arriveSecond(fixture, httpMock, { ...ANSWER, guid: "blank", name: undefined, attributes: {} });
         expect(normalize(compiled.querySelector("h1.aurelius-details-title")?.textContent)).toBe("Entity type");
@@ -388,7 +427,7 @@ describe("Details data spine (DET-08..DET-13)", () => {
     });
 
     it("the #properties-details jump opens the box on arrival (DET-67, DD-948)", () => {
-        const { fixture, compiled, httpMock, fragment } = setup();
+        const { fixture, compiled, httpMock, setFragment } = setup();
         arrive(fixture, httpMock);
         expect(compiled.querySelector("#properties-details .card-header-icon")!.getAttribute("aria-expanded")).toBe(
             "false",
@@ -396,7 +435,7 @@ describe("Details data spine (DET-08..DET-13)", () => {
 
         // The side navigation's own link (DD-381): a fragment in the URL is a
         // read of the anchor, and the read opens the box it names.
-        fragment.next("properties-details");
+        setFragment("properties-details");
         fixture.detectChanges();
         TestBed.tick();
 
@@ -534,6 +573,25 @@ describe("Details data spine (DET-08..DET-13)", () => {
         });
     });
 
+    it("clears a shown entity and trail when its re-read fails (DET-12, DET-13)", () => {
+        const { fixture, compiled, httpMock } = setup("first");
+        arrive(fixture, httpMock, {
+            ...ANSWER,
+            guid: "first",
+            breadcrumb: [{ guid: "parent", name: "Genomics", typeName: "m4i_data_domain" }],
+        });
+
+        fixture.componentRef.setInput("guid", "second");
+        fixture.detectChanges();
+        httpMock.expectOne(`${VIEW_URL}second`).flush({ error: "boom" }, { status: 500, statusText: "Server Error" });
+        fixture.detectChanges();
+
+        expect(normalize(compiled.querySelector("h1.aurelius-details-title")?.textContent)).toBe("Entity type");
+        expect(compiled.querySelector("nav.breadcrumb")).toBeNull();
+        expect(document.title).toBe("Entity type - Aurelius Atlas Data Governance");
+        expect(TestBed.inject(AlertsStore).hasAlerts()).toBe(true);
+    });
+
     it("answers a 404 with the empty state and no alert (DET-13, ALR-05)", () => {
         const { fixture, compiled, httpMock } = setup("missing");
 
@@ -546,13 +604,13 @@ describe("Details data spine (DET-08..DET-13)", () => {
     });
 
     it("returns the tab to the fallback title when the entity is gone (TITLE-001)", () => {
-        const { fixture, paramMap, httpMock } = setup();
+        const { fixture, httpMock } = setup();
         arrive(fixture, httpMock);
         expect(document.title).toBe("genomic_variants - Aurelius Atlas Data Governance");
 
         // A new guid loads and its read fails: the entity clears, and the
         // tab must not keep the previous entity's name.
-        paramMap.next(convertToParamMap({ guid: "gone" }));
+        fixture.componentRef.setInput("guid", "gone");
         fixture.detectChanges();
         httpMock.expectOne(`${VIEW_URL}gone`).flush({ error: "boom" }, { status: 500, statusText: "Server Error" });
         fixture.detectChanges();
@@ -618,6 +676,27 @@ describe("Details data spine (DET-08..DET-13)", () => {
         second.flush({ ...ANSWER, attributes: { name: "renamed_after_save" } });
         fixture.detectChanges();
         expect(normalize(compiled.querySelector("h1.aurelius-details-title")?.textContent)).toBe("renamed_after_save");
+    });
+
+    it("returns to a cached guid without a request and evicts it before a save reload (DET-08, DD-327)", () => {
+        const { fixture, compiled, httpMock } = setup("first");
+        arrive(fixture, httpMock, { ...ANSWER, guid: "first", attributes: { name: "first" } });
+        fixture.componentRef.setInput("guid", "second");
+        fixture.detectChanges();
+        arriveSecond(fixture, httpMock, { ...ANSWER, guid: "second", attributes: { name: "second" } });
+
+        fixture.componentRef.setInput("guid", "first");
+        fixture.detectChanges();
+        httpMock.expectNone(`${VIEW_URL}first`);
+        expect(normalize(compiled.querySelector("h1.aurelius-details-title")?.textContent)).toBe("first");
+
+        TestBed.inject(EntityWritten).notify("first", "saved");
+        fixture.detectChanges();
+        expect(TestBed.inject(EntityViewCache).get("first")).toBeUndefined();
+        httpMock.expectOne(`${VIEW_URL}first`).flush({ ...ANSWER, guid: "first", attributes: { name: "updated" } });
+        fixture.detectChanges();
+        settleTypeDefs(httpMock);
+        expect(normalize(compiled.querySelector("h1.aurelius-details-title")?.textContent)).toBe("updated");
     });
 
     it("a child save re-reads the parent whose overview names it (DD-327, VDR-07)", () => {
@@ -1681,14 +1760,14 @@ describe("Details m4i sections (DET-15..DET-26)", () => {
         // effect (DD-381) scrolls it through the ViewportScroller — the
         // router's own seam, navbar offset included — on the render that
         // brings the box, once.
-        const { fixture, httpMock, fragment } = setup("m4i-1");
+        const { fixture, httpMock, setFragment } = setup("m4i-1");
         // jsdom has no window.scrollTo, so the spy records without scrolling.
         const landed: string[] = [];
         vi.spyOn(TestBed.inject(ViewportScroller), "scrollToAnchor").mockImplementation((anchor) => {
             landed.push(anchor);
         });
 
-        fragment.next("related-attributes");
+        setFragment("related-attributes");
         fixture.detectChanges();
         // Nothing to land on yet: the entity has not answered.
         expect(landed).toEqual([]);

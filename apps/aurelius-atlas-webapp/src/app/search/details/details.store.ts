@@ -38,6 +38,9 @@ export class DetailsStore {
 
     private readonly realtime = inject(RealtimeService, { optional: true });
 
+    /** The last successfully shown entity, retained during background refreshes. */
+    private readonly retained = signal<EntityView | null>(null);
+
     /** A new request for the same guid, including a save re-read. */
     private readonly reloads = signal(0);
 
@@ -90,9 +93,6 @@ export class DetailsStore {
             return stream;
         },
     });
-
-    /** The last successfully shown entity, retained during background refreshes. */
-    private readonly retained = signal<EntityView | null>(null);
 
     /** The route's entity address (DET-07), set by the screen's input. */
     readonly guid = signal("");

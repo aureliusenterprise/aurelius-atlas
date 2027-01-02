@@ -80,6 +80,18 @@ Part of the template **spine**.
 - `API_BASE_URL` / `provideApiBaseUrl()` — the base URL the API is reachable under
   (defaults to `/api`); consuming apps provide it from their runtime config
 
+## Shared reads and caches
+
+`ViewEntityService`, `ViewTypeService`, and `ClassificationMetadataService` use the internal `CachedQuery` for
+request coalescing and success caching.
+
+- `CachedQuery` shares concurrent requests and caches successful answers by key. Failed reads leave no cached
+  entry, so callers can retry.
+- `invalidate()` drops one key. `clear()` empties the cache and prevents late responses from repopulating it.
+- `EntityViewCache` keeps the last 50 entity views. `ViewEntityService` is the only HTTP and cache door for entity
+  views.
+- Classification writers invalidate typedef headers and metrics after a successful write.
+
 ## Usage
 
 ```ts

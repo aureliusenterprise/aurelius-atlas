@@ -78,6 +78,13 @@ export interface DetailsCardSectionRow<T> {
     readonly loading?: boolean;
 }
 
+/** The complete table contract: column templates, typed rows, and loading content. */
+export interface DetailsCardSectionTable<T> {
+    readonly columns: readonly DetailsCardSectionColumn<T>[];
+    readonly rows: readonly DetailsCardSectionRow<T>[];
+    readonly loadingTemplate: TemplateRef<{ $implicit: T | null; index: number }> | null;
+}
+
 /**
  * The Aurelius card section (`models4insight-details-cards-list`, UIC-27,
  * DET-17..DET-22): the box title, the `N result(s)` count line — the
@@ -121,6 +128,13 @@ export class DetailsCardSection<T = unknown> {
 
     /** The caller's loading content, rendered in a full-width cell for every loading row. */
     readonly loadingTemplate = input<TemplateRef<{ $implicit: T | null; index: number }> | null>(null);
+
+    /**
+     * The complete table contract, bound as one descriptor. The `unknown`
+     * branch accepts hosts whose sections have different row types; the
+     * descriptor itself remains generic for each caller.
+     */
+    readonly table = input<DetailsCardSectionTable<T> | DetailsCardSectionTable<unknown> | null>(null);
 
     /** Accessible table caption. The caller localises it and names the section (UIC-47). */
     readonly tableCaption = input("");
@@ -256,6 +270,13 @@ export class DetailsCardSection<T = unknown> {
     /** The table's per-instance id, used to associate narrow-layout cells with their headers. */
     protected readonly tableId = `aurelius-card-section-table-${nextInstanceId()}`;
 
+    protected readonly tableColumns = computed(() => this.table()?.columns ?? this.columns());
+    protected readonly tableRows = computed(() => this.table()?.rows ?? this.rows());
+    protected readonly tableLoadingTemplate = computed(() => {
+        const table = this.table();
+        return table === null ? this.loadingTemplate() : table.loadingTemplate;
+    });
+
     /** The funnel button element — focus returns here when a click outside closes. */
     private readonly funnel = viewChild<ElementRef<HTMLButtonElement>>("funnel");
 
@@ -266,7 +287,7 @@ export class DetailsCardSection<T = unknown> {
 
     /** Every column header id, for a loading cell that spans the whole table. */
     protected allHeaderIds(): string {
-        return this.columns()
+        return this.tableColumns()
             .map((_, index) => this.headerId(index))
             .join(" ");
     }
